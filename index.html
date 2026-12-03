@@ -753,7 +753,7 @@ for (let i = 0; i < 8; i++) {
   const F = { i, home, g, slot, ring, beam, state: 'home', holder: null, claim: null, fetch: null, t: 0, pos: home.clone() };
   flags.push(F); putHome(F);
 }
-function putHome(F) { F.state = 'home'; F.holder = null; F.fetch = null; scene.add(F.g); F.g.position.copy(F.home); F.g.rotation.set(0, 0, 0); F.pos.copy(F.home); F.ring.visible = F.beam.visible = false; }
+function putHome(F) { F.state = 'home'; F.holder = null; F.fetch = null; F.arcT = F.bounceT = 0; scene.add(F.g); F.g.position.copy(F.home); F.g.rotation.set(0, 0, 0); F.pos.copy(F.home); F.ring.visible = F.beam.visible = false; }
 function stealFlag(F, M) { F.state = 'stolen'; F.holder = M; F.claim = null; M.flag = F; M.state = 'carry'; M.grip = M.K.grip || 1; M.g.add(F.g); if (M.K.boss) F.g.position.set(0, M.r * 1.7, -M.r * 0.8); else F.g.position.set(0, M.r * 1.25 + M.lift, -M.r * 0.55); F.g.rotation.set(-0.35, 0, 0); F.g.scale.setScalar(1 / M.scale); M.grabT = 0.3; (M.gripP || (M.gripP = V())).copy(F.g.position); toast('FLAG STOLEN!', '#ff4a2a', whereIs(F.home)); sfx('alarm'); sfx('rustle', 1, 150, M.pos, 4); shake = Math.max(shake, 0.2); mates.forEach((u, i) => bark(u, 0, ['THE FLAG!', 'STOP IT!', 'ON IT!'][i], 0.25 + i * 0.3)); }
 function whereIs(P) {   // which way that is from where the player is looking
   const dx = P.x - player.pos.x, dz = P.z - player.pos.z, a = angDiff(Math.atan2(dx, dz), Math.atan2(aimDir.x, aimDir.z)), d = Math.round(Math.hypot(dx, dz));
@@ -766,7 +766,7 @@ function dropFlag(F, x, z) {
   F.state = 'dropped'; F.holder = null; F.t = 15; F.g.scale.setScalar(1); scene.add(F.g); F.pos.set(x, groundY(x, z), z); F.g.position.copy(F.pos); F.g.rotation.set(0, Math.random() * 6, 0.45); if (flew) { (F.from || (F.from = V())).copy(_fw); F.arcT = 0.3; F.g.position.copy(_fw); } F.popT = 0.5;
   F.ring.visible = F.beam.visible = true; F.ring.position.set(x, F.pos.y + 0.04, z); F.beam.position.set(x, F.pos.y + 4.5, z); sfx('drop');
 }
-function pickFlag(F, u) { F.state = 'friend'; F.holder = u; F.fetch = null; u.carry = F; u.S.spine.add(F.g); F.g.position.set(0, 0.05, 0.32); F.g.rotation.set(0.3, 0, 0); F.ring.visible = F.beam.visible = false; if (u === player) { note('BRING THE FLAG BACK TO ITS SPOT', 4); sfx('pick'); } }
+function pickFlag(F, u) { F.state = 'friend'; F.holder = u; F.fetch = null; F.arcT = F.bounceT = 0; u.carry = F; u.S.spine.add(F.g); F.g.position.set(0, 0.05, 0.32); F.g.rotation.set(0.3, 0, 0); F.ring.visible = F.beam.visible = false; if (u === player) { note('BRING THE FLAG BACK TO ITS SPOT', 4); sfx('pick'); } }
 function plantFlag(F, u) { u.carry = null; putHome(F); F.riseT = 0.4; sfx('ding', 0.7); const pts = u === player ? 50 : 20; game.score += pts; if (u === player) toast('FLAG SAVED  +' + pts, '#8dff7a'); sfx('plant'); burst(F.home.clone().setY(1.5), 0xffd21f, 12, 4); }
 function loseFlag(F) { F.state = 'lost'; F.holder = null; F.g.removeFromParent(); F.slot.material.color.setHex(0x7a1f1f); F.slot.material.opacity = 0.9; toast('A FLAG IS GONE!', '#ff6b5e'); sfx('lost'); shake = Math.max(shake, 0.45); game.lost++; if (game.lost >= flags.length) gameOver(); }
 function waveCloths(t) {
