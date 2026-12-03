@@ -99,3 +99,12 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **Dash cut** (`MOVES.dash`): a click within 0.6 s of a dodge shoots the knight forward (11 m/s) and cuts on the way through; he stops at the enemy he is aimed at.
 - **Whirl**: hold `F` and the spin goes round again, up to three more turns, each costing stamina and hitting at 0.7×; the clip is re-entered where the blade already is (`pre` 0.32), so the turn is unbroken.
 - **Landing shock**: the leap's landing throws back and hurts (0.35×) every enemy within 2.9 m of the blade.
+
+## Thrown bodies, a dropped sword, three ways in at a run
+
+- No slow motion anywhere; hit-stop is capped at 0.05 s. The aiming dot is gone. Enemies break into shards again (the mist version is out).
+- **Thrown**: a heavy blow frees the body from the AI for a moment (`E.fly`), it leaves the ground (`F.y`, `F.vy`), skids with dust. Measured on a soldier: light cut 0.9 m, heavy 2.5 m, full charge 3.7 m (brute: 0.4 / 1.15 / 2.2 m). A thrown body that meets another knocks it on (`bump`); thrown into the wall it rebounds, staggers and takes 8.
+- **Disarm** (`disarm`, `?dis=` chance, default 0.2): a clash, a blocked cut (×0.4) or a broken guard can knock the weapon from the hand (never the captain's). It spins away and lies in the sand; its owner cannot attack or block and runs to pick it up.
+- **Running strike** is one of three, never the same twice running: the leap, a rising cut dragged up from the sand (`runup`, lifts the target), a leg sweep (`slide`, the target pitches forward and is slow to rise). All three now stop at the enemy they are aimed at; the leap used to overshoot.
+- Weak-point chance cut to 2.5 % (+3.5 head, +7 from behind, +6 opened); a soldier dies outright only below 70 % health. Bot run: 2 FATAL in 56 hits.
+- Held `F` whirl no longer throws its targets out of reach and drifts toward the nearest enemy (4 turns, 4 hits on a standing target).
