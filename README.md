@@ -40,3 +40,11 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 ## Test
 - `?demo=1` bot dövüşür, `?demo=2` yalnız blok, `?demo=3` hareketsiz, `?demo=4` hep savuşturur, `?demo=5` hep çarpışır.
 - `?nolock=1&dbg=1`: fare kilidi olmadan, `window.__fg` ile. `?wave=N`, `?kind=brute`, `?tok=N`, `?cam=açı,uzaklık,yükseklik`.
+
+## Swing timing and impact
+
+- Each swing has a measured impact time (the moment the blade tip crosses in front of the body), not the moment the hand moves fastest: `atkH` 0.96 s, `atkB` 0.95 s, `c2` 2.66 s, `spin` 1.09 s, `low` 1.03 s.
+- The combo is a level cut, a rising cut and a heavy overhead chop; the spin reaches all around. A swing gathers slowly and snaps through the target.
+- Blows land where the blade is: the blade segment is tested against the body for the player and for enemies alike.
+- A struck fighter flinches to the side the blow came from (`reactL`, `reactR`, `reactG`), rocks on its feet and is thrown along the blade's path. A blocked swing bounces back (`blockhit`). A dying fighter falls the way it was struck.
+- With `dbg=1`, `__fg.game.log` lists every landed blow: who, how, swing phase, blade-to-body distance, clip.
