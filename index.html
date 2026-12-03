@@ -1282,31 +1282,33 @@ function mateAI(u, dt, time) {
   g.fillStyle = '#ffd23f'; g.font = '800 62px Trebuchet MS, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TURRET', 256, 150); g.font = '800 40px Trebuchet MS, sans-serif'; g.fillStyle = '#cfd6e4'; g.fillText('STEP HERE', 256, 232);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   for (const P of PADS) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.7), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); m.rotation.x = -Math.PI / 2; m.rotation.z = P.a + Math.PI; m.position.set(P.x, 0.035, P.z); m.receiveShadow = true; scene.add(m);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.7), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); m.rotation.x = -Math.PI / 2; m.rotation.z = P.a + Math.PI; m.position.set(P.x, 0.035, P.z); m.receiveShadow = true; scene.add(m); P.m = m;
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), new THREE.MeshBasicMaterial({ color: 0xffd23f })); arrow.position.set(P.x, 1.1, P.z); arrow.visible = false; scene.add(arrow); P.arrow = arrow;
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.3), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.3, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.rotation.z = P.a; glow.position.set(P.x, 0.025, P.z); scene.add(glow);
     const tag = nameTag('BUILD TURRET', '#ffd23f'); tag.scale.set(3.2, 0.8, 1); tag.position.set(P.x, 1.9, P.z); scene.add(tag); P.glow = glow; P.tag = tag;
   }
 }
 const turrets = [];
 function buildTurret(P) {
-  if (P.turret) return; const steel = std(0x4a5463, 0.45, 0.7), dark = std(0x23262d, 0.5, 0.6), blue = std(0x3b82f0, 0.45, 0.25), g = new THREE.Group(); g.position.set(P.x, 0, P.z); scene.add(g);
+  if (P.turret) return; const steel = std(0x5d626c, 0.42, 0.6), dark = std(0x24262b, 0.5, 0.55), blue = std(0x43474f, 0.5, 0.45), mark = std(0x2f6fd8, 0.5, 0.2), g = new THREE.Group(); g.position.set(P.x, 0, P.z); scene.add(g);
   const add = (m, x, y, z, parent = g) => { m.position.set(x, y, z); parent.add(m); return m; };
   add(mesh(new THREE.CylinderGeometry(0.8, 1.0, 0.45, 10), steel), 0, 0.225, 0); add(mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.1, 10), std(0xffd23f, 0.5, 0.3)), 0, 0.42, 0);
   for (let k = 0; k < 3; k++) { const a = k * 2.094, leg = add(mesh(new THREE.BoxGeometry(0.3, 0.16, 1.0), dark), Math.sin(a) * 0.95, 0.09, Math.cos(a) * 0.95); leg.rotation.y = a; }
   add(mesh(new THREE.CylinderGeometry(0.28, 0.38, 0.75, 10), dark), 0, 0.82, 0);
   const head = new THREE.Group(); head.position.y = 1.32; g.add(head); const gun = new THREE.Group(); head.add(gun);
-  add(mesh(new THREE.BoxGeometry(0.78, 0.5, 0.95), blue), 0, 0, 0.05, gun); add(mesh(new THREE.BoxGeometry(0.86, 0.14, 0.6), steel), 0, 0.3, 0.1, gun);
+  add(mesh(new THREE.BoxGeometry(0.78, 0.5, 0.95), blue), 0, 0, 0.05, gun); add(mesh(new THREE.BoxGeometry(0.86, 0.14, 0.6), steel), 0, 0.3, 0.1, gun); add(mesh(new THREE.BoxGeometry(0.8, 0.09, 0.3), mark), 0, 0.12, 0.3, gun); add(mesh(new THREE.BoxGeometry(0.5, 0.2, 0.12), dark), 0, 0.02, -0.44, gun);   // gunmetal head with the team's blue band
   for (const sx of [-1, 1]) { add(mesh(new THREE.BoxGeometry(0.08, 0.6, 0.8), steel), sx * 0.44, -0.02, 0.05, gun); const b = add(mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.05, 10), dark), sx * 0.17, 0.02, -0.9, gun); b.rotation.x = Math.PI / 2; const tip = add(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 10), steel), sx * 0.17, 0.02, -1.38, gun); tip.rotation.x = Math.PI / 2; }
-  const drum = add(mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 12), std(0xffd23f, 0.5, 0.3)), 0, -0.02, 0.62, gun); drum.rotation.z = Math.PI / 2;
-  const lamp = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0x53ff7a })), 0, 0.43, 0.25, gun); add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 5), dark), 0.3, 0.6, 0.35, gun);
-  const flash = add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff3a0 })), 0, 0.02, -1.55, gun); flash.scale.z = 2; flash.visible = false;
-  const T = P.turret = { P, g, head, gun, lamp, flash, yaw: P.a, pitch: 0, cool: 0.5, think: 0, target: null, build: 0, side: 1, flashT: 0 };
-  head.rotation.y = T.yaw; g.scale.setScalar(0.01); turrets.push(T); colliders.push({ x: P.x, z: P.z, r: 1.0, h: 1.9 }); navStamp++; P.glow.visible = false; P.tag.visible = false;
-  toast('TURRET BUILT', '#ffd23f'); sfx('build'); burst(V(P.x, 0.3, P.z), 0xffd23f, 16, 5);
+  const drum = add(mesh(new THREE.BoxGeometry(0.25, 0.42, 0.2), dark), 0.56, -0.12, 0.12, gun); drum.rotation.z = -0.22; add(mesh(new THREE.BoxGeometry(0.27, 0.06, 0.22), std(0xffd23f, 0.5, 0.3)), 0.6, 0.1, 0.12, gun).rotation.z = -0.22; add(mesh(new THREE.BoxGeometry(0.5, 0.3, 0.3), steel), 0, -0.02, 0.62, gun);   // box magazine on the side, counterweight at the back
+  add(mesh(new THREE.BoxGeometry(0.2, 0.14, 0.22), dark), 0, 0.43, -0.08, gun); const lamp = add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshBasicMaterial({ color: 0x4a0c0c })), 0, 0.43, -0.2, gun);   // sensor eye add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 5), dark), 0.3, 0.6, 0.35, gun);
+  const flash = new THREE.Group(); flash.position.set(0, 0.02, -1.47); gun.add(flash); { const c = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.5, 6, 1, true), flashMat); c.rotation.x = -Math.PI / 2; c.position.z = -0.25; flash.add(c); const k = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), coreMat); flash.add(k); } flash.visible = false;
+  const T = P.turret = { P, g, head, gun, lamp, flash, yaw: P.a, pitch: 0, cool: 0.5, think: 0, target: null, build: 0, side: 1, flashT: 0, kick: 0, shots: 0 };
+  head.rotation.y = T.yaw; g.scale.setScalar(0.01); turrets.push(T); colliders.push({ x: P.x, z: P.z, r: 1.0, h: 1.9 }); navStamp++; P.glow.visible = false; P.tag.visible = false; P.arrow.visible = false;
+  toast('TURRET BUILT', '#ffd23f'); sfx('build'); sfx('clang', 0.8); burst(V(P.x, 0.3, P.z), 0xffd23f, 10, 5); burst(V(P.x, 0.15, P.z), 0x9a9488, 8, 3); shake = Math.max(shake, 0.08); P.m.material.color.setScalar(0.42);   // slams down in a ring of dust; the pad under it goes dark
 }
-const _tv = V(), _to = V();
+const _tv = V(), _to = V(), _h2 = V(), _r2 = V(), _f2 = V();
 function updateTurret(T, dt, time) {
-  if (T.build < 1) { T.build = Math.min(1, T.build + dt / 1.1); const k = T.build, e = 1 - Math.pow(1 - k, 3); T.g.scale.set(0.6 + 0.4 * e, Math.max(0.01, e * (1 + 0.18 * Math.sin(k * Math.PI))), 0.6 + 0.4 * e); return; }
+  if (T.build < 1) { T.build = Math.min(1, T.build + dt / 1.1); const k = Math.min(1, T.build / 0.36), e = 1 - Math.pow(1 - k, 3), w = clamp((T.build - 0.36) / 0.64, 0, 1); T.g.scale.set(0.5 + 0.5 * e, Math.max(0.01, e * (1 + 0.16 * Math.sin(k * Math.PI))), 0.5 + 0.5 * e);
+    T.head.rotation.y = T.yaw + Math.sin(w * Math.PI * 2) * 0.55; T.gun.rotation.x = -0.5 * (1 - w) * (1 - w); T.lamp.material.color.setHex(w > 0.45 ? 0xff2020 : 0x4a0c0c); return; }   // up in 0.4 s, then the eye lights and the head looks left and right
   T.think -= dt; _to.set(T.P.x, 1.34, T.P.z);
   if (T.think <= 0 || (T.target && T.target.dead)) {   // nearest monster in range that it can actually see; carriers first
     T.think = 0.2; let best = null, bs = 1e9;
@@ -1316,12 +1318,13 @@ function updateTurret(T, dt, time) {
   }
   const M = T.target; let wantYaw = T.P.a + Math.PI + Math.sin(time * 0.6 + T.P.a) * 0.9, wantPitch = 0, fireOk = false;   // idle: sweep the side it faces (outward)
   if (M) { _tv.set(M.pos.x - _to.x, M.pos.y + M.r + M.lift - _to.y, M.pos.z - _to.z); const d = _tv.length(); wantYaw = Math.atan2(-_tv.x, -_tv.z); wantPitch = Math.asin(clamp(_tv.y / d, -0.6, 0.6)); fireOk = Math.abs(angDiff(wantYaw, T.yaw)) < 0.09; }
-  T.yaw += clamp(angDiff(wantYaw, T.yaw), -6 * dt, 6 * dt); T.pitch = damp(T.pitch, wantPitch, 10, dt); T.head.rotation.y = T.yaw; T.gun.rotation.x = T.pitch; T.gun.position.z = damp(T.gun.position.z, 0, 14, dt);
-  T.lamp.material.color.setHex(M ? 0xff5040 : 0x53ff7a); if (T.flashT > 0) { T.flashT -= dt; if (T.flashT <= 0) T.flash.visible = false; }
+  T.yaw += clamp(angDiff(wantYaw, T.yaw), -6 * dt, 6 * dt); T.pitch = damp(T.pitch, wantPitch, 10, dt); T.kick = damp(T.kick, 0, 16, dt); T.head.rotation.y = T.yaw; T.gun.rotation.x = T.pitch + T.kick; T.gun.position.z = damp(T.gun.position.z, 0, 14, dt);
+  T.lamp.material.color.setHex(M ? 0xff2020 : 0x8a1414); T.lamp.scale.setScalar(M ? 1.25 + 0.2 * Math.sin(time * 18) : 1); if (T.flashT > 0) { T.flashT -= dt; if (T.flashT <= 0) T.flash.visible = false; }
   T.cool -= dt;
   if (fireOk && T.cool <= 0) {
     T.cool = 0.3; T.side = -T.side; _tv.normalize(); _tv.x += rnd(-0.03, 0.03); _tv.y += rnd(-0.02, 0.02); _tv.z += rnd(-0.03, 0.03); _tv.normalize();
-    const hit = rayHit(_to, _tv, 26, 1.35); _h.copy(_to).addScaledVector(_tv, hit.t); T.flash.position.x = T.side * 0.17; T.flash.visible = true; T.flashT = 0.05; T.gun.position.z = 0.09;
+    const hit = rayHit(_to, _tv, 26, 1.35); _h.copy(_to).addScaledVector(_tv, hit.t); T.flash.position.x = T.side * 0.17; T.flash.visible = true; T.flashT = 0.06; T.flash.rotation.z = rnd(0, 6.28); T.flash.scale.setScalar(rnd(0.85, 1.15)); T.gun.position.z = 0.05; T.kick = 0.035;
+    if (++T.shots % 3 === 0) { const cy = Math.cos(T.yaw), sy = Math.sin(T.yaw); shell(_h2.set(T.P.x + cy * 0.5, 1.3, T.P.z - sy * 0.5), _r2.set(cy, 0, -sy), _f2.set(-sy, 0, -cy)); }
     T.flash.getWorldPosition(_mz); tracer(_mz, _h, true); sfx(2, 0.8, 150, _mz, 7);
     if (hit.M) hurtMonster(hit.M, hit.M.K.heavy ? 2.5 : 5, _h, false); else if (hit.t < 26) burst(_h, 0x8a6b3a, 1, 2);
   }
@@ -1482,7 +1485,7 @@ function step(dt) {
   // build pads: stepping on an empty one builds its turret
   for (const P of PADS) {
     if (P.turret) continue; const dx = p.pos.x - P.x, dz = p.pos.z - P.z, rad = dx * Math.sin(P.a) + dz * Math.cos(P.a), tan = dx * Math.cos(P.a) - dz * Math.sin(P.a);
-    P.glow.material.opacity = 0.22 + 0.16 * Math.sin(time * 4); P.tag.position.y = 1.9 + Math.sin(time * 2.5) * 0.12;
+    const near = Math.hypot(dx, dz) < 4.2; P.glow.material.opacity = (near ? 0.5 : 0.24) + (near ? 0.2 : 0.12) * Math.sin(time * (near ? 7 : 3.14)); P.tag.position.y = 1.9 + Math.sin(time * 2.5) * 0.12; P.arrow.visible = near; P.arrow.position.y = 1.0 + 0.14 * Math.sin(time * 6); P.arrow.rotation.y = time * 2;   // a slow pulse from afar, bright and beckoning up close
     if ((Math.abs(rad) < 1.35 && Math.abs(tan) < 1.8 && p.onGround && started) || (DEMO === 8 && time > 1)) buildTurret(P);
   }
   for (const T of turrets) updateTurret(T, dt, time);
@@ -1507,7 +1510,8 @@ function step(dt) {
   camera.lookAt(_h.copy(camPos).addScaledVector(aimDir, 30));
   if (focusT > 0) { _fq.copy(camera.quaternion); camera.lookAt(focusP); const k = Math.sin((1 - focusT / 0.9) * Math.PI) * 0.75; camera.quaternion.slerpQuaternions(_fq, camera.quaternion.clone(), k); }   // a glance at the falling boss
   if (SIDE) { camera.position.set(p.pos.x + right.x * 4.2, p.pos.y + 1.0, p.pos.z + right.z * 4.2); camera.lookAt(p.pos.x, p.pos.y + 0.9, p.pos.z); }
-  if ('bmsrl'.includes(LOOK)) { const want = { s: 'scout', r: 'brute', l: 'leaper' }[LOOK], M = monsters.filter(m => !want || m.kind === want).reduce((b, m) => !b || (LOOK === 'b' ? m.r > b.r : m.pos.lengthSq() < b.pos.lengthSq()) ? m : b, null); if (M) { const a = M.yaw + 0.5, d = 3 + M.r * 3; camera.position.set(M.pos.x + Math.sin(a) * d, M.pos.y + 1.2 + M.r, M.pos.z + Math.cos(a) * d); camera.lookAt(M.pos.x, M.pos.y + M.r, M.pos.z); } }
+  if (LOOK === 't') { const T = turrets[0]; if (T) { const a = T.yaw + Math.PI - 0.8; camera.position.set(T.P.x + Math.sin(a) * 3.6, 2.3, T.P.z + Math.cos(a) * 3.6); camera.lookAt(T.P.x, 1.15, T.P.z); } }
+  else if ('bmsrl'.includes(LOOK)) { const want = { s: 'scout', r: 'brute', l: 'leaper' }[LOOK], M = monsters.filter(m => !want || m.kind === want).reduce((b, m) => !b || (LOOK === 'b' ? m.r > b.r : m.pos.lengthSq() < b.pos.lengthSq()) ? m : b, null); if (M) { const a = M.yaw + 0.5, d = 3 + M.r * 3; camera.position.set(M.pos.x + Math.sin(a) * d, M.pos.y + 1.2 + M.r, M.pos.z + Math.cos(a) * d); camera.lookAt(M.pos.x, M.pos.y + M.r, M.pos.z); } }
   else if (LOOK) { const u = LOOK === 'p' ? p : mates[+LOOK], a = u.yaw + 0.55; camera.position.set(u.pos.x - Math.sin(a) * 2.6, u.pos.y + 1.35, u.pos.z - Math.cos(a) * 2.6); camera.lookAt(u.pos.x, u.pos.y + 1.05, u.pos.z); }
   if (TOPCAM) { camera.position.set(0, TOPCAM, TOPCAM * 0.75); camera.lookAt(0, 0, 0); }
   sun.position.set(p.pos.x + 24, 40, p.pos.z + 17); sun.target.position.copy(p.pos);
