@@ -113,6 +113,32 @@ addEventListener('resize', resize); resize();
 const matCache = {};
 const std = (c, rough = 0.82, metal = 0) => { const k = c + '_' + rough + '_' + metal; return matCache[k] || (matCache[k] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal })); };
 const mat = c => std(c);
+// ---------- fewer draw calls: pieces that never move against each other are fused into one mesh ----------
+const _fm = new THREE.Matrix4(), HIDE = new THREE.MeshBasicMaterial({ visible: false }), vcMats = {};
+const vcMat = (rough, metal) => vcMats[rough + '_' + metal] || (vcMats[rough + '_' + metal] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal }));
+// list: meshes; inv: null = each mesh's own local matrix (they share a parent), else a matrix that takes world space to the target space; colored: bake the material colours into the vertices
+function fuseGeo(list, inv, colored) {
+  let n = 0; const gs = list.map(m => { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); if (inv) _fm.multiplyMatrices(inv, m.matrixWorld); else { m.updateMatrix(); _fm.copy(m.matrix); } g.applyMatrix4(_fm);
+    if (_fm.determinant() < 0) for (const key of ['position', 'normal', 'uv']) { const at = g.attributes[key]; if (!at) continue; const a = at.array, w = at.itemSize; for (let t = 0; t < at.count; t += 3) for (let k = 0; k < w; k++) { const i = (t + 1) * w + k, j = (t + 2) * w + k, v = a[i]; a[i] = a[j]; a[j] = v; } }
+    n += g.attributes.position.count; return g; });
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), X = new Float32Array(n * (colored ? 3 : 2)); let o = 0;
+  gs.forEach((g, i) => { const c = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3);
+    if (colored) { const col = list[i].material.color; for (let k = 0; k < c; k++) { X[(o + k) * 3] = col.r; X[(o + k) * 3 + 1] = col.g; X[(o + k) * 3 + 2] = col.b; } } else if (g.attributes.uv) X.set(g.attributes.uv.array, o * 2);
+    o += c; g.dispose(); });
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute(colored ? 'color' : 'uv', new THREE.BufferAttribute(X, colored ? 3 : 2)); return out;
+}
+const plain = o => o.isMesh && !o.isInstancedMesh && o.material.isMeshStandardMaterial && !o.material.map && !o.material.transparent && !o.material.emissive.getHex() && !o.material.userData.own && !o.material.flatShading;
+// the static world: every top-level mesh (and what hangs on it) that shares its material with another becomes part of one mesh per material
+function fuseWorld() {
+  scene.updateMatrixWorld(true); const by = new Map(), one = new THREE.Matrix4();
+  for (const top of scene.children) { if (!top.isMesh || top.isInstancedMesh) continue; top.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.material.isMeshStandardMaterial || o.material.transparent || !o.geometry.attributes.normal) return; const k = o.material.uuid + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }); }
+  for (const list of by.values()) { if (list.length < 2) continue; const m = new THREE.Mesh(fuseGeo(list, one, false), list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; scene.add(m); for (const o of list) { o.material = HIDE; o.castShadow = false; } }
+}
+// a jointed figure: the loose pieces on each bone become one mesh per bone
+function fuseParts(root) {
+  const by = new Map(); root.traverse(o => { if (!o.userData.st || o.children.length || !plain(o)) return; const k = o.parent.uuid + '|' + o.material.roughness + '|' + o.material.metalness + '|' + o.castShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
+  for (const list of by.values()) { if (list.length < 2) continue; const m = new THREE.Mesh(fuseGeo(list, null, true), vcMat(list[0].material.roughness, list[0].material.metalness)); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; list[0].parent.add(m); for (const o of list) o.removeFromParent(); }
+}
 function mesh(geo, c, shadow = true) { const m = new THREE.Mesh(geo, typeof c === 'number' ? mat(c) : c); m.castShadow = shadow; m.receiveShadow = shadow; return m; }
 
 // =====================================================================================================================
@@ -323,7 +349,8 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
     for (let i = 0; i < B; i++) { const a = R() * 7, d = i < 60 ? ARENA - 1.6 - R() * 1.5 : ARENA + 3 + R() * 20, s = 0.6 + R() * 0.8; dm.position.set(Math.sin(a) * d, s * 0.5, Math.cos(a) * d); if (i < 60 && GATES.some(G => Math.abs(angDiff(a, G.a)) < 7 / ARENA)) dm.position.y = -9; dm.rotation.set(0, R() * 6, 0); dm.scale.set(s * 1.3, s, s * 1.3); dm.updateMatrix(); bush.setMatrixAt(i, dm.matrix); bush.setColorAt(i, col.setHSL(0.29 + R() * 0.06, 0.55, 0.26 + R() * 0.1)); }
     bush.castShadow = true; scene.add(bush);
     const crag = (rad, h) => { const g = new THREE.ConeGeometry(rad, h, 9, 5), q = g.attributes.position, seen = {}; for (let i = 0; i < q.count; i++) { const y = q.getY(i); if (y > h / 2 - 0.01) continue; const k = q.getX(i).toFixed(1) + '_' + y.toFixed(1) + '_' + q.getZ(i).toFixed(1), j = seen[k] || (seen[k] = [0.72 + R() * 0.56, (R() - 0.5) * h * 0.16]); q.setXYZ(i, q.getX(i) * j[0], y + j[1] * (y > -h / 2 + 1 ? 1 : 0), q.getZ(i) * j[0]); } g.computeVertexNormals(); return g; };
-    for (let i = 0; i < 26; i++) { const far = i >= 12, a = i / (far ? 14 : 12) * Math.PI * 2 + R() * 0.3, h = (far ? 95 : 55) + R() * 60, m = new THREE.Mesh(crag((far ? 95 : 70) + R() * 40, h), new THREE.MeshStandardMaterial({ color: far ? 0xb9ab9a : i % 2 ? 0x6f8473 : 0x7b8d7a, roughness: 1, flatShading: true, fog: false })); m.position.set(Math.sin(a) * (far ? 335 : 255), h / 2 - 6, Math.cos(a) * (far ? 335 : 255)); m.rotation.y = R() * 6; scene.add(m); }   // two ranges: a near green-grey one, a far pale one
+    const mtn = [0x7b8d7a, 0x6f8473, 0xb9ab9a].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 1, flatShading: true, fog: false }));
+    for (let i = 0; i < 26; i++) { const far = i >= 12, a = i / (far ? 14 : 12) * Math.PI * 2 + R() * 0.3, h = (far ? 95 : 55) + R() * 60, m = new THREE.Mesh(crag((far ? 95 : 70) + R() * 40, h), mtn[far ? 2 : i % 2]); m.position.set(Math.sin(a) * (far ? 335 : 255), h / 2 - 6, Math.cos(a) * (far ? 335 : 255)); m.rotation.y = R() * 6; scene.add(m); }   // two ranges: a near green-grey one, a far pale one
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3, h = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), std(i % 2 ? 0x57a444 : 0x4c983c, 1)); h.scale.set(45 + R() * 25, 12 + R() * 10, 45); h.position.set(Math.sin(a) * 150, -3, Math.cos(a) * 150); scene.add(h); }
     const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffe9cf, fog: false });
     // low mist over the field: two big see-through sheets with soft patches
@@ -332,6 +359,7 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
     for (let i = 0; i < 16; i++) { const g = new THREE.Group(), a = R() * Math.PI * 2, d = 90 + R() * 150; for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(5 + R() * 5, 10, 8), cloudMat); b.position.set(k * 6 - 12, R() * 2, R() * 4); b.scale.y = 0.55; g.add(b); } g.position.set(Math.sin(a) * d, 55 + R() * 30, Math.cos(a) * d); scene.add(g); }
   }
 }
+fuseWorld();
 // pushes a walker of radius rad out of every obstacle and keeps it inside the wall
 // obstacles with a flat top can be stood on: a walker whose feet are level with the top is "above" it and is not pushed away
 function pushOut(pos, rad, inside = true, y = 0) {
@@ -471,7 +499,7 @@ function buildSoldier(K) {
   const b = (K.bulk || 1) * 0.9, hairC = K.hair ?? 0x3a2a1c, boot = 0x241b14, dark = 0x1c1e23, glove = 0x202329;
   const root = new THREE.Group(); scene.add(root);
   const S = { root, phase: 0, air: 0, land: 0, leanF: 0, leanR: 0, recoil: 0, swap: 0, hipY: HIP, legs: [], arms: [] };
-  const part = (geo, c, x = 0, y = 0, z = 0, parent) => { const m = mesh(geo, c); m.position.set(x, y, z); if (parent) parent.add(m); return m; };
+  const part = (geo, c, x = 0, y = 0, z = 0, parent) => { const m = mesh(geo, c); m.userData.st = 1; m.position.set(x, y, z); if (parent) parent.add(m); return m; };
   const cyl = (rTop, rBot, h, seg = 12) => new THREE.CylinderGeometry(rTop, rBot, h, seg), sph = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h), box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   for (let i = 0; i < 2; i++) {
     const side = i ? 1 : -1, L = { side, hip: V(), knee: V(), ankle: V() };
@@ -534,7 +562,7 @@ function buildSoldier(K) {
   }
   const aim = S.aim = new THREE.Group(); aim.position.set(0, 0.42, 0); spine.add(aim);
   const gunHold = S.gunHold = new THREE.Group(); aim.add(gunHold);
-  S.guns = WEAPONS.map((w, i) => { const g = buildGun(i); g.visible = false; gunHold.add(g); return g; });
+  S.guns = WEAPONS.map((w, i) => { const g = buildGun(i), held = Object.values(g.userData); for (const c of g.children) if (!held.includes(c)) c.userData.st = 1; g.visible = false; gunHold.add(g); return g; });
   for (let i = 0; i < 2; i++) {
     const side = i ? 1 : -1, A = { side, sh: V(side * 0.262 * b, 0.47, 0), el: V(), wr: V() };
     A.upper = mesh(cyl(0.05 * b, 0.068 * b, UARM + 0.02), K.uniform);
@@ -546,6 +574,7 @@ function buildSoldier(K) {
     part(cyl(0.071 * b, 0.073 * b, 0.045), K.accent, 0, 0.03, 0, A.upper);                                                                                 // arm band
   }
   if (K.name) { const tag = nameTag(K.name, '#' + new THREE.Color(K.accent).getHexString()); tag.position.y = 2.25; root.add(tag); }
+  fuseParts(root);
   return S;
 }
 const _m = V(), _pole = V(), _t = V();
@@ -709,7 +738,7 @@ const eyeGeo = new THREE.SphereGeometry(1, 12, 10), pupilGeo = new THREE.SphereG
 const boxGeo = new THREE.BoxGeometry(1, 1, 1), bossTorus = new THREE.TorusGeometry(1, 0.03, 6, 30), hornSeg = new THREE.CylinderGeometry(0.72, 1, 1, 8), hornTip = new THREE.ConeGeometry(1, 1, 8);
 const hornGeo = new THREE.ConeGeometry(0.13, 0.42, 8), toothGeo = new THREE.BoxGeometry(0.12, 0.16, 0.06);
 const markMat = new THREE.MeshBasicMaterial({ color: 0xffe14d, depthTest: false, transparent: true });
-const KMAT = {};
+const KMAT = {}, FUSED = {};
 const redEye = new THREE.MeshStandardMaterial({ color: 0x2a0505, emissive: 0xff2010, emissiveIntensity: 1.8 }), ringGeo = new THREE.CylinderGeometry(1.2, 1.2, 0.16, 10);
 // kinds: all built from the same blob, told apart from far away by size and colour
 //   scout  small, light green, fast, weak; zigzags while it runs off with a flag
@@ -800,7 +829,14 @@ function spawnMonster(gi, kind = 'scout') {
       for (const f of feet) for (const cx of [-0.45, 0.45]) { const c = new THREE.Mesh(hornTip, T.black); c.scale.set(0.3, 0.9, 0.1); c.position.set(cx, -0.9, 0.75); c.rotation.x = Math.PI / 2; f.add(c); }
     }
   }
-  if (K.leap) for (const f of feet) { const ring = new THREE.Mesh(ringGeo, std(light, 0.4)); ring.position.y = 0.35; f.add(ring); const ring2 = new THREE.Mesh(ringGeo, std(light, 0.4)); ring2.position.y = -0.2; f.add(ring2); }   // leg joints
+  if (K.leap) for (const f of feet) { const ring = new THREE.Mesh(ringGeo, std(K.stripe, 0.4)); ring.position.y = 0.35; f.add(ring); const ring2 = new THREE.Mesh(ringGeo, std(K.stripe, 0.4)); ring2.position.y = -0.2; f.add(ring2); }   // leg joints
+  { // one mesh for all the teeth, spikes and stripes, one for the glowing eyes, one per foot for claws; the fused shapes are made once per kind
+    m.userData.own = 1; const FK = FUSED[kind] || (FUSED[kind] = {}); face.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(face.matrixWorld).invert(), solid = [], glow = [];
+    face.traverse(o => { if (!o.isMesh) return; if (plain(o)) solid.push(o); else if (o.material.emissive && o.material.emissive.getHex() && o.material !== m) glow.push(o); });
+    if (solid.length > 1) { const f = new THREE.Mesh(FK.solid || (FK.solid = fuseGeo(solid, inv, true)), vcMat(0.5, 0)); f.castShadow = true; for (const o of solid) o.removeFromParent(); face.add(f); }
+    for (const gm of new Set(glow.map(o => o.material))) { const list = glow.filter(o => o.material === gm), key = 'g' + gm.uuid; if (list.length < 2) continue; const f = new THREE.Mesh(FK[key] || (FK[key] = fuseGeo(list, inv, false)), gm); for (const o of list) o.removeFromParent(); face.add(f); }
+    for (const f of feet) { const list = f.children.filter(plain); if (list.length < 2) continue; const c = new THREE.Mesh(FK.foot || (FK.foot = fuseGeo(list, null, true)), vcMat(0.5, 0)); c.castShadow = true; for (const o of list) o.removeFromParent(); f.add(c); }
+  }
   if (K.boss) { aura = new THREE.Mesh(bodyGeo, new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.15, depthWrite: false })); aura.position.y = r * 1.25; g.add(aura); }
   const mark = new THREE.Mesh(markGeo, markMat); mark.rotation.x = Math.PI; mark.renderOrder = 20; mark.visible = false; g.add(mark);
   const w = game.wave, off = rnd(-2.2, 2.2), ca = Math.cos(G.a), sa = Math.sin(G.a);
@@ -971,7 +1007,7 @@ addEventListener('mousemove', e => { if (!locked || game.over) return; const k =
 let sens = 1;
 addEventListener('wheel', e => { if (locked) setWeapon(player, (player.wi + (e.deltaY > 0 ? 1 : WEAPONS.length - 1)) % WEAPONS.length); }, { passive: true });
 function grab() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
-startEl.addEventListener('click', () => { audioOn(); if (AC && AC.state === 'suspended') AC.resume(); started = true; startEl.style.display = 'none'; grab(); });
+startEl.addEventListener('click', () => { audioOn(); if (AC && AC.state === 'suspended') AC.resume(); started = true; startEl.style.display = 'none'; if (Q.get('nolock')) locked = true; else grab(); });   // nolock: for automated real-time tests, where the browser grants no pointer lock
 canvas.addEventListener('click', () => { if (!locked && !game.over) grab(); });
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas; if (!locked) { fire = false; aiming = false; }
@@ -1251,6 +1287,7 @@ function streakKill(head) {   // kills within 2.5 s of each other chain; a heads
 }
 function feel(dt) {
   if (streakT > 0) { streakT -= dt; if (streakT <= 0) { streak = 0; hsRun = 0; } }
+  if (DEMO_T) hsT = Math.max(0, hsT - dt);
   bossT = Math.max(0, bossT - dt); whiteT = Math.max(0, whiteT - dt); glowT = Math.max(0, glowT - dt); focusT = Math.max(0, focusT - dt);
   // danger: few flags left, or a carrier about to reach its gate
   const left = flags.length - game.lost; let want = game.over ? 0 : left <= 1 ? 0.25 : left <= 2 ? 0.15 : 0; dangerHot = false;
@@ -1408,6 +1445,7 @@ function frame(now) {
   const paused = started && !locked && !game.over && !DEMO;
   if (!paused) step(started || DEMO ? dt : 0); hud(dt); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
+if (Q.get('dbg')) window.__fg = { renderer, scene, game, monsters, player, flags, parts: () => ({ streak, danger, slowT, hitStop }) };
 for (let i = 0, n = +Q.get('gone') || 0; i < n; i++) { loseFlag(flags[i]); toastEl.classList.remove('show'); }
 if (DEMO && DEMO_T) {   // fixed-step test: advance to the asked moment, keep drawing that frame, report numbers in the page title
   startEl.style.display = 'none'; started = true; let minSole = 9, bad = 0, sunk = 0, sunkAt = 0;
