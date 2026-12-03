@@ -85,3 +85,10 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - A kill gives life back (soldier 8, brute 14, captain 40); the wave-clear bonus dropped from 30 to 15.
 - Below 40 % health the knight runs slower, with an uneven gait, and sprinting costs more stamina (`hurt`, `limp` in `playerStep`).
 - Damage varies per cut (×0.75–1.3). A cut can find a weak point: base 6 %, more at head height, from behind, or on an opened enemy. That kills a soldier outright, ×3 on a brute, ×2.4 on the captain.
+
+## Swings that reach, a held blow, bodies that give
+
+- The little lights shed by the blade and around the knight are gone.
+- **A swing carries the knight the last step** to the enemy he is cutting at (up to ~1.25 m), and his body, not the camera, turns into the blow (up to ~34°). The overhead chop is turned so it lands in front. Measured against a pinned target at 1.2–2.8 m and −60…+60°: every move now connects in every cell (before: the three combo cuts connected in 8–13 of 20 cells out to 2.4 m).
+- **Hold the button**: the swing waits drawn back (`HOLD`, 0.22 s before impact) and gathers weight for up to 0.75 s — up to 2.5× damage, a longer step, more knock-back, guard break past half charge. It costs stamina while held; the right button cancels it. Holding no longer repeats the combo: click for each cut.
+- **Being hit**: the chest and head bend with the blade (`R.bend`, a sprung turn of spine and neck), fold forward under an overhead blow or a cut at the legs, the body shivers on impact, a head hit rings on the helmet, heavier blows stagger longer; armoured enemies that keep their feet still flinch from the waist up.
