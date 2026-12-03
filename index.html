@@ -14,7 +14,15 @@
   #cross .e { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; }
   #hitm { left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
   #hitm i { position: absolute; left: -1.5px; top: -9px; width: 3px; height: 9px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); border-radius: 2px; transform-origin: 1.5px 9px; }
-  #hitm.kill i { background: #ff4d3d; height: 12px; top: -12px; transform-origin: 1.5px 12px; }
+  #hitm.kill i { background: #ff3326; height: 13px; top: -13px; width: 5px; left: -2.5px; transform-origin: 2.5px 13px; }
+  #hitm.head { transform: scale(1.2); } #hitm.head i { background: #ff7a2a; }
+  #hitm.gold { transform: scale(1.35); } #hitm.gold i { background: #ffd23d; }
+  #danger { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 38%, rgba(255,20,10,1) 100%); }
+  #wflash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: #fff; }
+  #glow { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 140px 30px rgba(255,205,90,.75); }
+  #streak { right: 26px; top: 74px; text-align: right; font-size: 30px; opacity: 0; line-height: 1; } #streak small { display: block; font-size: 13px; letter-spacing: 1.5px; margin-top: 4px; color: #ffe14d; }
+  #bosst { left: 50%; top: 40%; font-size: 120px; letter-spacing: 14px; color: #ff3a25; opacity: 0; text-shadow: 0 5px 0 rgba(0,0,0,.6), 0 0 40px rgba(255,40,20,.7); white-space: nowrap; }
+  #toast small { display: block; font-size: 14px; letter-spacing: 6px; opacity: .85; margin-top: 2px; } #left { display: inline-block; }
   #rl { left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; display: none; -webkit-mask: radial-gradient(circle, transparent 21px, #000 22px); mask: radial-gradient(circle, transparent 21px, #000 22px); }
   #use { left: 50%; top: 62%; transform: translateX(-50%); font-size: 20px; opacity: 0; transition: opacity .15s; white-space: nowrap; } #use b { display: inline-block; background: #ffe14d; color: #2a2000; text-shadow: none; border-radius: 6px; padding: 1px 9px; margin-right: 8px; }
   #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.46) 100%); transition: background 0.5s; }
@@ -57,7 +65,7 @@
 <canvas id="c"></canvas><div id="vig"></div>
 <div id="cross" class="hud"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i></div>
 <div id="hitm" class="hud"><i style="transform:rotate(45deg) translateY(-7px)"></i><i style="transform:rotate(135deg) translateY(-7px)"></i><i style="transform:rotate(225deg) translateY(-7px)"></i><i style="transform:rotate(315deg) translateY(-7px)"></i></div>
-<div id="flash"></div><div id="rl" class="hud"></div><div id="hs" class="hud">HEADSHOT +25</div><div id="use" class="hud"><b>E</b> RESUPPLY</div><div id="dns"></div>
+<div id="danger"></div><div id="wflash"></div><div id="glow"></div><div id="flash"></div><div id="streak" class="hud"></div><div id="bosst" class="hud">BOSS</div><div id="rl" class="hud"></div><div id="hs" class="hud">HEADSHOT +25</div><div id="use" class="hud"><b>E</b> RESUPPLY</div><div id="dns"></div>
 <div id="flagbar" class="hud"><div class="t">FLAGS <b id="fhome">8</b> / 8<span id="fcar"></span></div><div id="fl"></div></div>
 <div id="top" class="hud"><div id="wave">GET READY</div><div id="left"></div></div>
 <div id="score" class="hud">SCORE<b id="sc">0</b></div>
@@ -798,19 +806,20 @@ function spawnMonster(gi, kind = 'scout') {
   const w = game.wave, off = rnd(-2.2, 2.2), ca = Math.cos(G.a), sa = Math.sin(G.a);
   const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: (48 + w * 11) * K.hp, speed: Math.min(7.6, 4.6 + w * 0.24) * rnd(0.92, 1.08) * K.sp, kind, K, aura, bs, flash: 0, lift: K.lift * r, navT: 0, nd: V(), jy: 0, jv: 0, zz: 1, zzT: 0, grip: 1, state: 'seek', flag: null, target: null, gate: gi,
     stun: 0, wob: -0.5, wobV: 0, hop: Math.random() * 6, yaw: G.a + Math.PI, orbit: Math.random() < 0.5 ? 1 : -1, dead: false };
-  M.hpMax = M.hp; if (K.boss) { toast('BOSS INCOMING!', '#ff6b5e'); sfx('boss'); const u = mates[(Math.random() * 3) | 0]; u.barkAt = 0; bark(u, 2, 'BIG ONE!', 0.9); }
+  M.hpMax = M.hp; if (K.boss) { bossT = 1.2; flashT = 0.3; slowmo(0.5, 0.35); shake = Math.max(shake, 0.4); sfx('boss'); const u = mates[(Math.random() * 3) | 0]; u.barkAt = 0; bark(u, 2, 'BIG ONE!', 0.9); }
   g.position.copy(M.pos); scene.add(g); monsters.push(M); if (Math.random() < 0.5) sfx('squeak', 0.35); return M;
 }
 // zone: where the shot landed. 2 head (eyes and horns, x2.5), 1 body, 0 feet (x0.7)
 const ZMUL = [0.7, 1, 2.5], dying = []; let hitStop = 0, stopCd = 0;
 function hurtMonster(M, dmg, at, byPlayer, zone = 1) {
-  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitMarkKill = true; hitMark = 0.3; } else if (hitMark <= 0.14) { hitMarkKill = false; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } if (!M.K.heavy) M.stun = Math.max(M.stun, 0.12); M.flash = 0.06; burst(at, 0xc81e2c, 4, 3.4, 0.4); burst(at, M.col, 2, 3);
+  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitCls = ' kill'; hitMark = 0.4; } else if (hitMark <= 0.14) { hitCls = M.K.boss ? ' gold' : zone === 2 ? ' head' : ''; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } if (!M.K.heavy) M.stun = Math.max(M.stun, 0.12); M.flash = 0.06; burst(at, 0xc81e2c, 4, 3.4, 0.4); burst(at, M.col, 2, 3);
   if (byPlayer && stopCd <= 0 && (M.K.boss || (zone === 2 && M.hp <= 0))) { hitStop = 0.05; stopCd = 0.3; }   // a blink of slow motion on a headshot kill or a hit on the boss
   const carried = M.flag;
   if (carried && ((byPlayer && --M.grip <= 0) || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('FLAG DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
   if (M.hp <= 0) {
-    M.dead = true; if (M.target && M.target.claim === M) M.target.claim = null; game.kills++; if (byPlayer) game.score += carried ? 25 : 10; if (carried && shooter) bark(shooter, 1, 'GOT IT!', 0.15); if (byPlayer && zone === 2) { game.score += 25; hsT = 0.6; }
-    burst(V(M.pos.x, M.pos.y + M.r, M.pos.z), null, M.K.boss ? 40 : 8, M.K.boss ? 10 : 6); sfx('pop'); if (M.K.boss) { game.score += 500; toast('BOSS DOWN  +500', '#ffe14d'); sfx('boom'); flashT = 0.3; shake = Math.max(shake, 0.8); } M.mark.visible = false; dying.push({ g: M.g, mat: M.mat, t: 0 });   // shrinks away over 0.3 s
+    M.dead = true; if (M.target && M.target.claim === M) M.target.claim = null; game.kills++; if (byPlayer) game.score += carried ? 25 : 10; if (carried && shooter) bark(shooter, 1, 'GOT IT!', 0.15); if (byPlayer) { if (zone === 2) { game.score += 25; hsText = 'HEADSHOT +25'; hsT = 0.6; } streakKill(zone === 2); }
+    if (!game.toSpawn && game.phase === 'fight' && !monsters.some(o => !o.dead)) { slowmo(0.3, 0.35); hsText = 'LAST KILL'; hsT = 0.9; }
+    burst(V(M.pos.x, M.pos.y + M.r, M.pos.z), null, M.K.boss ? 40 : 8, M.K.boss ? 10 : 6); sfx('pop'); if (M.K.boss) { game.score += 500; toast('BOSS DOWN  +500', '#ffe14d'); sfx('boom'); flashT = 0.3; shake = Math.max(shake, 0.8); slowmo(0.6, 0.3); focusT = 0.9; focusP.set(M.pos.x, M.pos.y + M.r, M.pos.z); } M.mark.visible = false; dying.push({ g: M.g, mat: M.mat, t: 0 });   // shrinks away over 0.3 s
   }
 }
 const _g = V();
@@ -915,7 +924,12 @@ function sfx(kind, vol = 1, f = 150) {
   else if (kind === 'bird') { tone(f, f * 1.3, 0.07, 0.16); tone(f * 1.2, f * 0.95, 0.09, 0.16, 'sine', 0.11); tone(f * 1.05, f * 1.4, 0.07, 0.13, 'sine', 0.25); }
   else if (kind === 'swoosh') { noise(0.2, f * 7, 1.1, 0.4); noise(0.12, f * 14, 1.5, 0.2, 0.04); }
   else if (kind === 'clang') { tone(190, 85, 0.09, 0.55); noise(0.06, 2400, 1.5, 0.3); tone(950, 700, 0.05, 0.12, 'triangle'); }
-  else if (kind === 'boss') { tone(110, 70, 0.6, 0.5, 'sawtooth'); tone(82, 52, 0.7, 0.5, 'sawtooth', 0.25); noise(0.8, 200, 0.5, 0.4); }
+  else if (kind === 'st5') { tone(1500, 1500, 0.06, 0.3, 'square'); }
+  else if (kind === 'st10') { tone(1320, 1320, 0.35, 0.3, 'triangle'); tone(1980, 1980, 0.3, 0.14, 'sine'); }
+  else if (kind === 'st15') { tone(1760, 1760, 0.6, 0.32, 'triangle'); tone(2640, 2640, 0.55, 0.2, 'sine'); tone(3520, 3520, 0.5, 0.1, 'sine', 0.05); }
+  else if (kind === 'beat') { tone(62, 40, 0.13, 0.9); tone(56, 36, 0.15, 0.7, 'sine', 0.17); }
+  else if (kind === 'clear') { tone(880, 880, 0.25, 0.25, 'triangle'); tone(1320, 1320, 0.45, 0.25, 'triangle', 0.12); }
+  else if (kind === 'boss') { tone(50, 34, 0.6, 1.0); tone(110, 70, 0.6, 0.5, 'sawtooth'); tone(82, 52, 0.7, 0.5, 'sawtooth', 0.25); noise(0.8, 200, 0.5, 0.4); }
   else if (kind === 'head') { tone(2500, 1900, 0.1, 0.32, 'triangle'); tone(3700, 3100, 0.07, 0.16, 'sine', 0.012); }
   else if (kind === 'boom') { noise(0.6, 180, 0.4, 0.9); tone(110, 30, 0.5, 0.7); }
   else if (kind === 'pop') { tone(520, 1200, 0.09, 0.35); noise(0.08, 2600, 1.2, 0.25); }
@@ -925,7 +939,7 @@ function sfx(kind, vol = 1, f = 150) {
   else if (kind === 'pick') { tone(520, 780, 0.1, 0.3, 'triangle'); }
   else if (kind === 'plant') { tone(523, 523, 0.1, 0.3, 'triangle'); tone(659, 659, 0.1, 0.3, 'triangle', 0.1); tone(784, 784, 0.2, 0.3, 'triangle', 0.2); }
   else if (kind === 'lost') { tone(300, 120, 0.5, 0.4, 'sawtooth'); }
-  else if (kind === 'wave') { tone(392, 392, 0.14, 0.3, 'sawtooth'); tone(523, 523, 0.3, 0.3, 'sawtooth', 0.15); }
+  else if (kind === 'wave') { tone(60, 120, 1.1, 0.35); tone(90, 181, 1.1, 0.15, 'triangle'); tone(392, 392, 0.14, 0.3, 'sawtooth'); tone(523, 523, 0.3, 0.3, 'sawtooth', 0.15); }
   else if (kind === 'hit') { tone(270, 120, 0.055, 0.34); tone(1500, 1100, 0.03, 0.12, 'square'); }
   else if (kind === 'build') { noise(0.25, 900, 0.6, 0.4); tone(180, 520, 0.35, 0.3, 'square'); tone(660, 880, 0.2, 0.25, 'triangle', 0.35); }
   else if (kind === 'reload') { noise(0.05, 3200, 3, 0.25); }
@@ -939,7 +953,7 @@ function sfx(kind, vol = 1, f = 150) {
 // INPUT
 // =====================================================================================================================
 const keys = {}; let useTap = false, fire = false, fireTap = false, locked = false, shake = 0, started = false;
-let aiming = false, ads = 0, bloom = 0, recoilP = 0, recoilY = 0, hitMarkKill = false, sprayF = 0, sinceShot = 9, crouch = 0;   // sprayF: how many shots deep the current spray is; crouch: 0 standing .. 1 crouched
+let aiming = false, ads = 0, bloom = 0, recoilP = 0, recoilY = 0, hitCls = '', sprayF = 0, sinceShot = 9, crouch = 0;   // sprayF: how many shots deep the current spray is; crouch: 0 standing .. 1 crouched
 const sprayOff = { x: 0, y: 0 }, sprayK = () => (1 - 0.4 * crouch) * (1 - 0.25 * ads) * (player.onGround ? 1 : 1.3);   // ads: 0 hip .. 1 zoomed in; bloom: how wide the shots scatter right now
 const el = id => document.getElementById(id), startEl = el('start');
 function reload() { const p = player, w = WEAPONS[p.wi]; if (w.melee || p.reloadT > 0 || p.ammo[p.wi] >= w.mag || p.reserve[p.wi] <= 0) return; p.reloadT = w.reload; sfx('reload'); }
@@ -1201,7 +1215,7 @@ function updateTurret(T, dt, time) {
 let flashT = 0;
 const game = { wave: Math.max(0, (+Q.get('wave') || 1) - 1), phase: 'break', timer: 5, toSpawn: 0, spawnT: 0, score: 0, kills: 0, lost: 0, over: false, overT: 0 };
 function startWave() {
-  game.wave++; game.phase = 'fight'; game.toSpawn = Math.min(80, 5 + game.wave * 4); game.spawnT = 0.5; game.bossDue = game.wave % 5 === 0; toast('WAVE ' + game.wave, '#fff'); sfx('wave');
+  game.wave++; game.phase = 'fight'; game.toSpawn = Math.min(80, 5 + game.wave * 4); game.spawnT = 0.5; game.bossDue = game.wave % 5 === 0; toast('WAVE ' + game.wave, '#fff', 'INCOMING'); whiteT = 0.2; sfx('wave');
 }
 function gameOver() {
   if (game.over) return; game.over = true; game.overT = 0; sfx('lost'); el('vig').className = 'dead';
@@ -1212,7 +1226,7 @@ function updateGame(dt) {
   if (game.phase === 'break') { game.timer -= dt; if (game.timer <= 0) startWave(); return; }
   if (game.toSpawn > 0) { game.spawnT -= dt; if (game.spawnT <= 0) { if (game.bossDue && game.toSpawn < Math.min(80, 5 + game.wave * 4) - 3) { game.bossDue = false; spawnMonster((Math.random() * 4) | 0, 'boss'); } else spawnMonster((Math.random() * 4) | 0, pickKind(game.wave)); game.toSpawn--; game.spawnT = Math.max(0.3, 1.25 - game.wave * 0.08) * rnd(0.7, 1.3); } }
   else if (!monsters.length) {   // wave cleared: 10 second break (ammo comes from the crates)
-    game.phase = 'break'; game.timer = 10; game.score += 100; toast('WAVE ' + game.wave + ' CLEARED  +100', '#8dff7a');
+    game.phase = 'break'; game.timer = 10; game.score += 100; toast('WAVE ' + game.wave + ' CLEARED  +100', '#8dff7a'); sfx('clear');
   }
 }
 
@@ -1220,18 +1234,48 @@ function updateGame(dt) {
 const slotsEl = el('slots'), flEl = el('fl'), toastEl = el('toast'), noteEl = el('note'), arrowsEl = el('arrows');
 slotsEl.innerHTML = WEAPONS.map((w, i) => `<div><b>${i + 1}</b>${w.name}</div>`).join(''); flEl.innerHTML = flags.map(() => '<i></i>').join('');
 for (let i = 0; i < 8; i++) arrowsEl.appendChild(document.createElement('i'));
-function toast(text, color) { toastEl.textContent = text; toastEl.style.color = color; toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show'); }
+function toast(text, color, sub) { toastEl.textContent = text; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; toastEl.appendChild(sm); } toastEl.style.color = color; toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show'); }
 let noteT = 0; function note(text, secs) { noteEl.textContent = text; noteEl.style.opacity = 1; noteT = secs; }
 const hsEl = el('hs'), useEl = el('use'), crossEl = el('cross'), hitEl = el('hitm'), rlEl = el('rl'), dnsEl = el('dns'), dns = [];
 for (let i = 0; i < 18; i++) { const d = document.createElement('div'); d.className = 'dn'; dnsEl.appendChild(d); dns.push({ d, t: 0, p: V(), vx: 0 }); }
 let hsT = 0;
 function dmgNum(text, at, color, big = 1) { let n = dns.find(q => q.t <= 0) || dns[0]; n.s = big; n.t = 0.75; n.p.copy(at); n.vx = rnd(-30, 30); n.d.textContent = text; n.d.style.color = color; n.d.style.display = 'block'; }
+// ---------- tension and reward: kill streak, boss entrance, danger, slow motion ----------
+let streak = 0, streakT = 0, hsRun = 0, bossT = 0, whiteT = 0, glowT = 0, danger = 0, dangerHot = false, beatT = 0, slowT = 0, slowD = 1, slowMin = 1, focusT = 0, hsText = '', scShown = 0;
+const focusP = V(), _fq = new THREE.Quaternion(), streakEl = el('streak'), bossEl = el('bosst'), dangerEl = el('danger'), whiteEl = el('wflash'), glowEl = el('glow'), leftEl = el('left'), fhEl = el('fhome');
+function slowmo(secs, min) { if (DEMO_T) return; slowT = slowD = secs; slowMin = min; }
+function streakKill(head) {   // kills within 2.5 s of each other chain; a headshot counts twice
+  const was = streakT > 0 ? streak : 0; streak = was + (head ? 2 : 1); streakT = 2.5; hsRun = head ? hsRun + 1 : 0;
+  for (const [n, pts, snd] of [[5, 50, 'st5'], [10, 150, 'st10'], [15, 300, 'st15']]) if (was < n && streak >= n) { game.score += pts; sfx(snd, 0.8); if (n === 15) glowT = 0.7; }
+  if (streak > 15 && ((was / 5) | 0) < ((streak / 5) | 0)) { game.score += 300; sfx('st15', 0.8); glowT = 0.7; }
+}
+function feel(dt) {
+  if (streakT > 0) { streakT -= dt; if (streakT <= 0) { streak = 0; hsRun = 0; } }
+  bossT = Math.max(0, bossT - dt); whiteT = Math.max(0, whiteT - dt); glowT = Math.max(0, glowT - dt); focusT = Math.max(0, focusT - dt);
+  // danger: few flags left, or a carrier about to reach its gate
+  const left = flags.length - game.lost; let want = game.over ? 0 : left <= 1 ? 0.25 : left <= 2 ? 0.15 : 0; dangerHot = false;
+  if (!game.over) for (const M of monsters) { if (M.dead || M.state !== 'carry') continue; const G = GATES[M.gate]; if (Math.hypot(G.x - M.pos.x, G.z - M.pos.z) < 12) { dangerHot = true; want = 0.35; break; } }
+  danger = damp(danger, want, want > danger ? 7 : 2.2, dt);
+  if (want >= 0.25) { beatT -= dt; if (beatT <= 0) { beatT = dangerHot ? 0.5 : 1.0; sfx('beat', dangerHot ? 0.9 : 0.55); } } else beatT = 0;
+}
 let hudKey = '';
 function hud(dt) {
+  { // the feel layer
+    const sOn = streak >= 2 && streakT > 0; streakEl.style.opacity = sOn ? Math.min(1, streakT / 0.5) : 0;
+    if (sOn) { const txt = '×' + streak + (hsRun >= 2 ? '|' + hsRun : ''); if (streakEl.dataset.k !== txt) { streakEl.dataset.k = txt; streakEl.textContent = '×' + streak; if (hsRun >= 2) { const sm = document.createElement('small'); sm.textContent = 'HEADSHOT ×' + hsRun; streakEl.appendChild(sm); } streakEl.style.color = streak >= 10 ? '#ff5a2a' : streak >= 5 ? '#ff9d2e' : '#ffe14d'; }
+      const pop = 1 + 0.35 * Math.max(0, (streakT - 2.3) / 0.2), j = streak >= 10 ? 2 : 0; streakEl.style.transform = `translate(${Math.sin(time * 61) * j}px, ${Math.cos(time * 47) * j}px) scale(${pop})`; }
+    if (bossT > 0) { const k = 1 - bossT / 1.2, sc = k < 0.2 ? 0.5 + 0.7 * (k / 0.2) : k < 0.33 ? 1.2 - 0.2 * ((k - 0.2) / 0.13) : 1; bossEl.style.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; bossEl.style.transform = `translate(-50%, -50%) scale(${sc})`; } else bossEl.style.opacity = 0;
+    dangerEl.style.opacity = danger * 2 * (0.8 + 0.2 * Math.sin(time * (dangerHot ? 9 : Math.PI)));
+    whiteEl.style.opacity = whiteT / 0.2 * 0.1; glowEl.style.opacity = Math.min(1, glowT / 0.35);
+    fhEl.parentElement.style.transform = dangerHot ? `translate(${Math.sin(time * 53) * 1.5}px, ${Math.cos(time * 41) * 1.5}px)` : '';
+    const ct = game.phase === 'break' && game.timer <= 3 && game.timer > 0 ? Math.max(0, 1 - (Math.ceil(game.timer) - game.timer) * 4) : 0; leftEl.style.transform = ct ? `scale(${1 + 0.15 * ct})` : '';
+    if (scShown !== game.score) { scShown = dt === 0 || Math.abs(game.score - scShown) < 1 ? game.score : scShown + (game.score - scShown) * Math.min(1, dt * 6); el('sc').textContent = Math.round(scShown); }
+    if (hsEl.textContent !== hsText && hsText) hsEl.textContent = hsText;
+  }
   { // crosshair opens and closes with the real scatter of the weapon; hit marker; reload ring; damage numbers
     const w = WEAPONS[player.wi], gap = w.melee ? 3 : 4 + Math.tan(curSpread(w)) * (innerHeight / 2) / Math.tan(camera.fov * Math.PI / 360), c = crossEl.children;
     c[0].style.transform = `translateY(${-gap - 9}px)`; c[1].style.transform = `translateY(${gap}px)`; c[2].style.transform = `translateX(${-gap - 9}px)`; c[3].style.transform = `translateX(${gap}px)`;
-    hitEl.style.opacity = hitMark > 0 ? Math.min(1, hitMark / 0.08) : 0; hitEl.className = 'hud' + (hitMarkKill ? ' kill' : '');
+    hitEl.style.opacity = hitMark > 0 ? Math.min(1, hitMark / 0.08) : 0; hitEl.className = 'hud' + hitCls;
     if (player.reloadT > 0) { const k = 1 - player.reloadT / w.reload; rlEl.style.display = 'block'; rlEl.style.background = `conic-gradient(#ffe14d ${k * 360}deg, rgba(255,255,255,.25) 0)`; } else rlEl.style.display = 'none';
     for (const n of dns) if (n.t > 0) { n.t -= dt; if (n.t <= 0) { n.d.style.display = 'none'; continue; } _h.copy(n.p).project(camera); if (_h.z > 1) { n.d.style.display = 'none'; continue; } const k = 1 - n.t / 0.75; n.d.style.display = 'block'; n.d.style.opacity = Math.min(1, n.t / 0.25); n.d.style.transform = `translate(${(_h.x * 0.5 + 0.5) * innerWidth + n.vx * k - 8}px, ${(-_h.y * 0.5 + 0.5) * innerHeight - 20 - 46 * k}px) scale(${(1.25 - 0.25 * k) * n.s})`; }
     if (flashT > 0) { flashT -= dt; el('flash').style.opacity = Math.max(0, flashT / 0.3) * 0.45; } else if (flashT > -1) { flashT = -2; el('flash').style.opacity = 0; }
@@ -1244,7 +1288,6 @@ function hud(dt) {
     hudKey = k;
     el('wname').textContent = w.name; el('ammo').innerHTML = w.melee ? '<small>COMBO x3</small>' : p.ammo[p.wi] + ' <small>/ ' + (res === Infinity ? '∞' : res) + '</small>';
     el('reload').textContent = p.reloadT > 0 ? 'RELOADING...' : p.ammo[p.wi] === 0 && res <= 0 ? 'OUT OF AMMO' : '';
-    el('sc').textContent = game.score;
     [...slotsEl.children].forEach((c, i) => c.className = i === p.wi ? 'on' : '');
     el('wave').textContent = game.wave ? 'WAVE ' + game.wave : 'GET READY';
     el('left').textContent = game.phase === 'break' ? (game.wave ? 'NEXT WAVE IN ' : 'FIRST WAVE IN ') + Math.max(1, Math.ceil(game.timer)) : 'ENEMIES LEFT ' + left;
@@ -1329,6 +1372,7 @@ function step(dt) {
   camBack = damp(camBack, Math.max(1.5, bt - 0.3), bt < camBack ? 30 : 10, started ? dt : 0.1);
   camPos.copy(_o).addScaledVector(aimDir, -camBack); camPos.y = Math.max(groundY(camPos.x, camPos.z) + 0.3, camPos.y);
   camera.position.copy(camPos).add(_h.set(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(shake * 0.12)); camera.lookAt(_h.copy(camPos).addScaledVector(aimDir, 30));
+  if (focusT > 0) { _fq.copy(camera.quaternion); camera.lookAt(focusP); const k = Math.sin((1 - focusT / 0.9) * Math.PI) * 0.75; camera.quaternion.slerpQuaternions(_fq, camera.quaternion.clone(), k); }   // a glance at the falling boss
   if (SIDE) { camera.position.set(p.pos.x + right.x * 4.2, p.pos.y + 1.0, p.pos.z + right.z * 4.2); camera.lookAt(p.pos.x, p.pos.y + 0.9, p.pos.z); }
   if ('bmsrl'.includes(LOOK)) { const want = { s: 'scout', r: 'brute', l: 'leaper' }[LOOK], M = monsters.filter(m => !want || m.kind === want).reduce((b, m) => !b || (LOOK === 'b' ? m.r > b.r : m.pos.lengthSq() < b.pos.lengthSq()) ? m : b, null); if (M) { const a = M.yaw + 0.5, d = 3 + M.r * 3; camera.position.set(M.pos.x + Math.sin(a) * d, M.pos.y + 1.2 + M.r, M.pos.z + Math.cos(a) * d); camera.lookAt(M.pos.x, M.pos.y + M.r, M.pos.z); } }
   else if (LOOK) { const u = LOOK === 'p' ? p : mates[+LOOK], a = u.yaw + 0.55; camera.position.set(u.pos.x - Math.sin(a) * 2.6, u.pos.y + 1.35, u.pos.z - Math.cos(a) * 2.6); camera.lookAt(u.pos.x, u.pos.y + 1.05, u.pos.z); }
@@ -1353,17 +1397,18 @@ function step(dt) {
     if (hit.t < stepLen + 0.3 || R.far > R.w.range) { R.m.position.y = Math.max(R.m.position.y, 0.15); blast(R.m.position, R.w.splash, R.w.dmg); scene.remove(R.m); rockets.splice(i, 1); }
   }
   for (let i = blasts.length - 1; i >= 0; i--) { const B = blasts[i]; B.t += dt / 0.32; B.m.scale.setScalar(0.4 + B.radius * 0.75 * Math.sqrt(B.t)); B.m.material.opacity = Math.max(0, 0.85 * (1 - B.t)); if (B.t >= 1) { scene.remove(B.m); B.m.material.dispose(); blasts.splice(i, 1); } }
-  waveCloths(time); hitMark = Math.max(0, hitMark - dt); ambient(dt); if (DEMO_T && flashT > 0) flashT -= dt;   // in fixed-step test runs the HUD is drawn once, so the white-out is counted down here
+  waveCloths(time); hitMark = Math.max(0, hitMark - dt); ambient(dt); feel(dt); if (DEMO_T && flashT > 0) flashT -= dt;   // in fixed-step test runs the HUD is drawn once, so the white-out is counted down here
   if (mist[0]) { mist[0].offset.x = time * 0.004; mist[1].offset.y = time * 0.006; }
 }
 
 // ---------- loop ----------
 let last = performance.now();
 function frame(now) {
-  let dt = clamp((now - last) / 1000, 0, 0.05); last = now; stopCd -= dt; if (hitStop > 0) { hitStop -= dt; dt *= 0.1; }   // the first frame's clock can be earlier than page start: never step backwards
+  let dt = clamp((now - last) / 1000, 0, 0.05); last = now; stopCd -= dt; if (hitStop > 0) { hitStop -= dt; dt *= 0.1; } else if (slowT > 0) { slowT -= dt; const k = 1 - Math.max(0, slowT) / slowD; dt *= slowMin + (1 - slowMin) * k * k; }   // the first frame's clock can be earlier than page start: never step backwards
   const paused = started && !locked && !game.over && !DEMO;
   if (!paused) step(started || DEMO ? dt : 0); hud(dt); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
+for (let i = 0, n = +Q.get('gone') || 0; i < n; i++) { loseFlag(flags[i]); toastEl.classList.remove('show'); }
 if (DEMO && DEMO_T) {   // fixed-step test: advance to the asked moment, keep drawing that frame, report numbers in the page title
   startEl.style.display = 'none'; started = true; let minSole = 9, bad = 0, sunk = 0, sunkAt = 0;
   for (let t = 0; t < DEMO_T; t += 1 / 60) {
@@ -1372,7 +1417,7 @@ if (DEMO && DEMO_T) {   // fixed-step test: advance to the asked moment, keep dr
     for (const M of monsters) if (!(M.pos.x === M.pos.x)) bad++;
   }
   hud(0); renderer.render(scene, camera); (function again() { requestAnimationFrame(again); renderer.render(scene, camera); })();
-  document.title = 'ready wave=' + game.wave + ' kills=' + game.kills + ' score=' + game.score + ' flags=' + flags.map(F => F.state[0]).join('') + ' lost=' + game.lost + ' over=' + game.over + ' monsters=' + monsters.length + ' cam=' + camPos.toArray().map(v => v.toFixed(1)) + ' cb=' + camBack.toFixed(2) + ' aim=' + aimDir.toArray().map(v => v.toFixed(2)) + ' spray=' + sprayF.toFixed(1) + ' bloom=' + bloom.toFixed(4) + ' minSole=' + minSole.toFixed(3) + ' sunk=' + sunk + (sunkAt ? '@' + sunkAt : '') + ' nan=' + bad + ' ppos=' + player.pos.toArray().map(v => v.toFixed(1)) + ' M=' + monsters.map(M => M.kind[0] + M.kind[1] + ':' + M.state + ':' + M.pos.x.toFixed(1) + ',' + M.pos.z.toFixed(1) + ':hp' + M.hp.toFixed(0) + ':st' + M.stun.toFixed(1) + (M.target ? ':t' + M.target.i : '')).join(' | ') + ' mates=' + mates.map(u => u.pos.x.toFixed(1) + ',' + u.pos.z.toFixed(1) + (u.target ? 'T' : '-') + (u.carry ? 'C' : '')).join(' ');
+  document.title = 'ready wave=' + game.wave + ' kills=' + game.kills + ' score=' + game.score + ' flags=' + flags.map(F => F.state[0]).join('') + ' lost=' + game.lost + ' over=' + game.over + ' streak=' + streak + ' bossT=' + bossT.toFixed(2) + ' danger=' + danger.toFixed(2) + ' monsters=' + monsters.length + ' cam=' + camPos.toArray().map(v => v.toFixed(1)) + ' cb=' + camBack.toFixed(2) + ' aim=' + aimDir.toArray().map(v => v.toFixed(2)) + ' spray=' + sprayF.toFixed(1) + ' bloom=' + bloom.toFixed(4) + ' minSole=' + minSole.toFixed(3) + ' sunk=' + sunk + (sunkAt ? '@' + sunkAt : '') + ' nan=' + bad + ' ppos=' + player.pos.toArray().map(v => v.toFixed(1)) + ' M=' + monsters.map(M => M.kind[0] + M.kind[1] + ':' + M.state + ':' + M.pos.x.toFixed(1) + ',' + M.pos.z.toFixed(1) + ':hp' + M.hp.toFixed(0) + ':st' + M.stun.toFixed(1) + (M.target ? ':t' + M.target.i : '')).join(' | ') + ' mates=' + mates.map(u => u.pos.x.toFixed(1) + ',' + u.pos.z.toFixed(1) + (u.target ? 'T' : '-') + (u.carry ? 'C' : '')).join(' ');
 } else { if (DEMO) { startEl.style.display = 'none'; started = true; } requestAnimationFrame(frame); }
 </script>
 </body>
