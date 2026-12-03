@@ -375,29 +375,31 @@ function strike(A, T, a, at) {
     if (!a.brk) { T.hp -= a.dmg * 0.12; T.vel.addScaledVector(_d, 1.8); T.leanV.addScaledVector(_d, 3); burst(at, 0xffe2a0, 14, 7, 0.3); flashAt(at, 0.9, 0xffe6b0); sfx('block'); hitStop = Math.max(hitStop, 0.06); shake = Math.max(shake, 0.2); dmgNum('BLOCKED', at, '#cfd6e0', 0.75); playOne(T.R, 'blockhit', { at: 0.2 + rnd(0, 0.08), pre: 0.15, post: rnd(0.32, 0.5), speed: rnd(1.25, 1.75) }); T.twV += -a.side * rnd(2, 5);
       cut(A); A.stag = Math.max(A.stag, 0.14); A.leanV.addScaledVector(_d, -2.5); A.vel.addScaledVector(_d, -1.5); if (T.hp <= 0) die(T, A, _kn, a); return; }   // steel on steel: the swing is thrown back
     T.guard = false; T.guardT = 0; sfx('break', 0.8); dmgNum('GUARD BREAK', _a2.copy(at).setY(at.y + 0.5), '#ffb347', 0.8); }
-  const crit = T.open > 0, big = a.heavy || crit, dmg = Math.round(a.dmg * (crit ? 2 : 1) * rnd(0.92, 1.08)); T.hp -= dmg; T.open = 0; T.flash = 0.1; const poise = T.K && T.K.poise;
+  const crit = T.open > 0; let mul = rnd(0.75, 1.3), weak = false, fatal = false;
+  if (A.isPlayer) { const head = at.y > 1.45 * T.size, ch = 0.06 + (head ? 0.1 : 0) + (facing ? 0 : 0.12) + (crit ? 0.1 : 0); if (Math.random() < ch) { weak = true; if (T.K.boss) mul = 2.4; else if (T.K.poise) mul = 3; else fatal = true; } else if (head) mul *= 1.35; }   // no two cuts bite alike: one that finds the neck, the back or a gap in the plate can end it at once
+  const big = a.heavy || crit || weak, dmg = fatal ? Math.max(Math.ceil(T.hp), Math.round(a.dmg * 2)) : Math.round(a.dmg * (crit ? 2 : 1) * mul); T.hp -= dmg; T.open = 0; T.flash = 0.1; const poise = T.K && T.K.poise;
   T.vel.addScaledVector(_kn, (poise ? 2.4 : 5.2) * a.kb); T.leanV.addScaledVector(_kn, (poise ? 4 : 7) * Math.min(2, a.kb));
   burst(at, 0xffe9a8, big ? 16 : 9, big ? 9 : 7, 0.3); burst(at, 0x8a1010, big ? 18 : 10, 4.5, 0.5, 1.2); flashAt(at, big ? 1.5 : 1.0);
   if (T.isPlayer) { hurtFx = 1; shake = Math.max(shake, a.heavy ? 0.7 : 0.5); hitStop = Math.max(hitStop, 0.05); sfx('hurt'); T.stDelay = 0.6; T.stag = Math.max(T.stag, a.heavy ? 0.85 : 0.32); cut(T); T.dodge = null; react(T, a, side, a.heavy);
     T.kbT = a.heavy ? 0.55 : 0.1; if (a.heavy) { T.vel.addScaledVector(_kn, 4.5); T.leanV.addScaledVector(_kn, 5); shake = Math.max(shake, 1.0); hitStop = Math.max(hitStop, 0.09); burst(_mid.copy(T.pos).setY(0.1), 0xb9a686, 14, 3, 0.3, 1.8, 3.5); sfx('fall', 0.8); } { const v = Math.hypot(T.vel.x, T.vel.z); if (v > 12.5) T.vel.multiplyScalar(12.5 / v); } }   // a heavy blow sends the knight skidding back across the sand
-  else { sfx('hit', big ? 1.2 : 1); if (big) sfx('fall', 0.5); if (a.low) T.stag = Math.max(T.stag, 0.9); dmgNum(dmg, at, crit ? '#ffe14d' : '#fff', crit ? 1.5 : a.heavy ? 1.25 : 1); hitStop = Math.max(hitStop, big ? 0.11 : 0.065); shake = Math.max(shake, big ? 0.4 : 0.2); punch = Math.max(punch, big ? 0.35 : 0.18);
+  else { sfx('hit', big ? 1.2 : 1); if (big) sfx('fall', 0.5); if (a.low) T.stag = Math.max(T.stag, 0.9); dmgNum(fatal ? 'FATAL' : dmg, at, weak ? '#ff7a3a' : crit ? '#ffe14d' : '#fff', weak ? 1.6 : crit ? 1.5 : a.heavy ? 1.25 : 1); if (weak) { flashAt(at, 1.7, 0xffb060); slowT = Math.max(slowT, 0.25); } hitStop = Math.max(hitStop, big ? 0.11 : 0.065); shake = Math.max(shake, big ? 0.4 : 0.2); punch = Math.max(punch, big ? 0.35 : 0.18);
     T.hitsR = (game.time - (T.lastHit ?? -9) < 1.3 ? T.hitsR : 0) + 1; T.lastHit = game.time; if (T.hitsR >= 3 && !a.heavy) { T.steadyT = game.time + 1.5; T.cd = 0; T.hitsR = 0; }   // cut at three times running, it grits its teeth and answers
     if ((!poise && !(T.steadyT > game.time)) || big) { cut(T); T.stag = Math.max(T.stag, big ? 0.75 : 0.42); react(T, a, side, big); } else { T.twV += (side || 0.4) * rnd(3, 6); } }   /* even one that stands its ground is jolted */
   if (T.hp <= 0) die(T, A, _kn, a);
 }
 // SHARDS: what an enemy becomes when the last blow lands
-const SHN = 900, shards = [], shGeo = new THREE.TetrahedronGeometry(0.075), shInst = new THREE.InstancedMesh(shGeo, new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }), SHN), _so = new THREE.Object3D(), _sc = new THREE.Color(), _bw = V();
+const SHN = 900, shards = [], shGeo = new THREE.PlaneGeometry(1, 1), mistTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, '#777'); gr.addColorStop(0.65, '#1c1c1c'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), shInst = new THREE.InstancedMesh(shGeo, new THREE.MeshBasicMaterial({ map: mistTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }), SHN), _so = new THREE.Object3D(), _sc = new THREE.Color(), _bw = V();
 shInst.frustumCulled = false; shInst.count = 0; shInst.renderOrder = 20; shInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(shInst); for (let i = 0; i < SHN; i++) { shards.push({ p: V(), v: V(), c: new THREE.Color(), life: 0, max: 1, s: 1, r: V(), w: 0, ax: 0, az: 0, sw: 1.6, up: 3.2, pop: true }); shInst.setColorAt(i, _sc.set(0)); } let shNext = 0;
 function shatter(F, dir) {
   const L = F.K.look, body = new THREE.Color(L.tint), acc = new THREE.Color(L.visor ?? 0xffffff), cx = F.pos.x, cz = F.pos.z; body.offsetHSL(0, 0.25, 0.08);
-  F.R.root.traverse(o => { if (!o.isBone) return; o.getWorldPosition(_bw); if (_bw.y < 0.02) return; const n = /Spine|Hips|Head|Arm|UpLeg/.test(o.name) ? 7 : 4;
+  F.R.root.traverse(o => { if (!o.isBone) return; o.getWorldPosition(_bw); if (_bw.y < 0.02) return; const n = /Spine|Hips|Head|Arm|UpLeg/.test(o.name) ? 3 : 1;
     for (let i = 0; i < n; i++) { const q = shards[shNext = (shNext + 1) % SHN]; q.p.copy(_bw).add(_a2.set(rnd(-0.14, 0.14), rnd(-0.14, 0.14), rnd(-0.14, 0.14))); const ox = q.p.x - cx, oz = q.p.z - cz, ol = Math.hypot(ox, oz) || 1;
       q.v.set(ox / ol * rnd(0.6, 3.2) + dir.x * rnd(1, 4.5), rnd(0.2, 3.2), oz / ol * rnd(0.6, 3.2) + dir.z * rnd(1, 4.5)); q.life = q.max = rnd(0.9, 1.9); q.s = rnd(0.5, 1.5); q.c.copy(Math.random() < 0.5 ? acc : body).multiplyScalar(rnd(0.35, 0.7)); q.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); q.w = rnd(-9, 9); q.ax = cx; q.az = cz; q.sw = 1.6; q.up = 3.2; q.pop = true; } });
   _mid.set(cx, 1.1 * F.size, cz); flashAt(_mid, 2.6 * F.size, body.getHex()); flashAt(_mid, 1.4 * F.size, acc.getHex()); sfx('parry', 0.45); sfx('break', 0.5);
 }
 function shardsStep(dt) { let n = 0; for (const q of shards) { if (q.life <= 0) continue; q.life -= dt; const k = Math.max(0, q.life / q.max), age = q.max - q.life;
     q.v.multiplyScalar(Math.exp(-2.6 * dt)); q.v.y += (q.pop && age < 0.25 ? -2 : q.up) * dt; if (q.sw) { const ox = q.p.x - q.ax, oz = q.p.z - q.az; q.v.x += -oz * q.sw * dt; q.v.z += ox * q.sw * dt; }   // they slow, turn about the place it stood, and drift upward
-    q.p.addScaledVector(q.v, dt); if (q.p.y < 0.04) { q.p.y = 0.04; q.v.y = Math.abs(q.v.y) * 0.4; } _so.position.copy(q.p); _so.rotation.set(q.r.x + age * q.w, q.r.y + age * q.w * 0.7, q.r.z); _so.scale.setScalar(q.s * (k < 0.5 ? k * 2 : 1)); _so.updateMatrix(); shInst.setMatrixAt(n, _so.matrix); shInst.setColorAt(n, _sc.copy(q.c).multiplyScalar(0.35 + 0.65 * k)); n++; }
+    q.p.addScaledVector(q.v, dt); if (q.p.y < 0.04) { q.p.y = 0.04; q.v.y = Math.abs(q.v.y) * 0.4; } _so.position.copy(q.p); _so.quaternion.copy(camera.quaternion); _so.scale.setScalar(q.s * 0.5 * (0.55 + 1.2 * age / q.max)); _so.updateMatrix(); shInst.setMatrixAt(n, _so.matrix); shInst.setColorAt(n, _sc.copy(q.c).multiplyScalar(0.36 * k * Math.min(1, age * 9))); n++;   /* each one is a soft breath of mist that swells as it thins */ }
   shInst.count = n; shInst.instanceMatrix.needsUpdate = true; if (shInst.instanceColor) shInst.instanceColor.needsUpdate = true; }
 // MOTES: small lights shed by a blade or rising round a fighter; they share the shard pool
 const _mc = new THREE.Color(), _mp = V(), _mw = V();
@@ -418,7 +420,7 @@ function die(T, A, dir, a) {
   if (dir) { T.vel.addScaledVector(dir, big ? 4.5 : 2); const c = Math.cos(T.yaw), sn = Math.sin(T.yaw); T.fall = { x: dir.x * c - dir.z * sn, z: dir.x * sn + dir.z * c }; } else T.fall = { x: 0, z: -1 };   // it falls the way it was struck
   flinch(T, T.fall.x > 0.4 ? 'reactL' : T.fall.x < -0.4 ? 'reactR' : 'reactG', 0.9, 1.0); dying.push({ F: T, t: 0, landed: false, dir: dir ? dir.clone() : V(0, 0, 0) });
   if (T.isPlayer) { game.over = true; game.overT = 0; slowT = 0.8; }
-  else { game.kills++; T.tok = false; if (T.bar) T.bar.visible = false; if (enemies.every(e => e.dead) && !game.toSpawn.length) slowT = Math.max(slowT, 0.7); }
+  else { game.kills++; T.tok = false; if (!player.dead) { const h = T.K.boss ? 40 : T.K.poise ? 14 : 8, p = player; p.hp = Math.min(p.hpMax, p.hp + h); dmgNum('+' + h, _mid.copy(p.pos).setY(2.05), '#8fe38f', 0.85); aura(p, 0x6fe89a, 7, 0.5); } if (T.bar) T.bar.visible = false; if (enemies.every(e => e.dead) && !game.toSpawn.length) slowT = Math.max(slowT, 0.7); }
 }
 
 // =====================================================================================================================
@@ -459,7 +461,8 @@ function playerStep(p, dt) {
   let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if (p.dead || !started) mx = mz = 0;
   _mv.set(0, 0, 0).addScaledVector(_f1, mz).addScaledVector(_rt, mx); const moving = _mv.lengthSq() > 0; if (moving) _mv.normalize();
   const sprint = (keys.ShiftLeft || keys.ShiftRight) && mz > 0 && !p.guard && !busy && p.st > 2; if (sprint && moving) { p.st = Math.max(0, p.st - 9 * dt); p.stDelay = Math.max(p.stDelay, 0.25); }
-  const top = p.stag > 0 ? 0 : p.guard ? 1.9 : busy && ph < 0.12 ? 1.6 : sprint ? 6.6 : mz < 0 ? 3.3 : 4.2;
+  const hurt = p.hp < p.hpMax * 0.4 && !p.dead, limp = hurt ? 1 - 0.14 * Math.max(0, Math.sin(game.time * 7.5)) : 1; if (hurt && sprint && moving) p.st = Math.max(0, p.st - 5 * dt);   // badly hurt, the knight runs slower, unevenly, and tires sooner
+  const top = p.stag > 0 ? 0 : p.guard ? 1.9 : busy && ph < 0.12 ? 1.6 : sprint ? (hurt ? 5.3 : 6.6) * limp : mz < 0 ? (hurt ? 2.9 : 3.3) : (hurt ? 3.5 : 4.2) * limp;
   // dodge: a quick step that no blade can touch
   if (dodgeTap && can && p.dodgeCd <= 0 && spend(p, 20)) { if (busy && (ph < -0.05 || ph > 0.1)) cut(p); const d = moving ? _mv.clone() : _f1.clone().multiplyScalar(-1); p.dodge = { t: 0, d }; p.inv = 0.32; p.dodgeCd = 0.55; p.guard = false; sfx('dodge'); burst(_mid.copy(p.pos).setY(0.1), 0xb9a686, 8, 2.5, 0.2, 1.6, 3); }
   dodgeTap = false;
@@ -543,7 +546,7 @@ function wavesStep(dt) {
   if (game.phase === 'rest') { game.restT -= dt; if (game.restT <= 0) startWave(); return; }
   const alive = enemies.filter(e => !e.dead).length;
   if (game.toSpawn.length && alive < 7) { game.spawnT -= dt; if (game.spawnT <= 0) { game.spawnT = 0.9; spawnEnemy(game.toSpawn.shift(), (Math.random() * 4) | 0); } }
-  else if (!game.toSpawn.length && !alive) { game.phase = 'rest'; game.restT = 3.5; player.hp = Math.min(player.hpMax, player.hp + 30); toast('WAVE CLEARED', '+30 HEALTH', '#8fe38f', 1.6); }
+  else if (!game.toSpawn.length && !alive) { game.phase = 'rest'; game.restT = 3.5; player.hp = Math.min(player.hpMax, player.hp + 15); toast('WAVE CLEARED', '+15 HEALTH', '#8fe38f', 1.6); }
   // who may press the attack: the nearest ones, never more than a few at once
   const maxTok = Q.has('tok') ? +Q.get('tok') : game.wave >= 7 ? 3 : game.wave >= 3 ? 2 : 1; game.gap -= dt; let n = 0; for (const e of enemies) if (!e.dead && e.tok) n++;
   while (n < maxTok) { let best = null, bd = 1e9; for (const e of enemies) { if (e.dead || e.tok || e.tokCd > 0) continue; const d = e.pos.distanceToSquared(player.pos); if (d < bd) { bd = d; best = e; } } if (!best) break; best.tok = true; best.swings = 0; n++; }

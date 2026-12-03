@@ -78,3 +78,10 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **Light.** The player's rarer moves (finisher, spin, leap, low cut) shed small motes from the blade and around the feet; heavy enemy swings leave a faint trail. Motes share the shard pool. Kept sparse on purpose.
 - The recorded leap was scaled down (`jump` in `loadWarriors`) to a short heavy bound.
 - Test: `?dbg=1&nolock=1&solo=1&demo=3`, spawn with `__fg.spawnEnemy(kind, gate)`, set `e.tok = true` and `game.gap = 0` each tick (waves are off in solo); `game.log` rows start with the attacker's kind.
+
+## Mist, weak points, wounds
+
+- Magic is drawn as soft mist: the shard pool is now camera-facing additive puffs that swell as they fade (`shardsStep`), fewer per body.
+- A kill gives life back (soldier 8, brute 14, captain 40); the wave-clear bonus dropped from 30 to 15.
+- Below 40 % health the knight runs slower, with an uneven gait, and sprinting costs more stamina (`hurt`, `limp` in `playerStep`).
+- Damage varies per cut (×0.75–1.3). A cut can find a weak point: base 6 %, more at head height, from behind, or on an opened enemy. That kills a soldier outright, ×3 on a brute, ×2.4 on the captain.
