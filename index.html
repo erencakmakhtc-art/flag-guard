@@ -61,7 +61,7 @@
   #toast { left: 50%; top: 23%; transform: translateX(-50%); font-size: 38px; text-align: center; opacity: 0; white-space: nowrap; text-shadow: 0 2px 4px rgba(0,0,0,.7), 0 0 3px rgba(0,0,0,.5); }
   #toast.show { animation: toast 2.2s ease-out forwards; }
   @keyframes toast { 0% { opacity: 0; transform: translateX(-50%) scale(.8); } 9% { opacity: 1; transform: translateX(-50%) scale(1.12); } 18% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
-  #note { left: 50%; top: 33%; transform: translateX(-50%); font-size: 20px; color: #ffb020; text-shadow: 0 2px 4px rgba(0,0,0,.75); opacity: 0; transition: opacity .25s; white-space: nowrap; }
+  #note { left: 50%; top: 38%; transform: translateX(-50%); font-size: 20px; color: #ffb020; text-shadow: 0 2px 4px rgba(0,0,0,.75); opacity: 0; transition: opacity .25s; white-space: nowrap; }
   #arrows i { position: fixed; left: 0; top: 0; width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent; border-bottom: 26px solid #ff4d3d; filter: drop-shadow(0 0 3px #000); pointer-events: none; display: none; }
   .ov { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; background: rgba(10,30,60,.2); color: #fff; cursor: pointer; text-shadow: 0 3px 0 rgba(0,0,0,.4); }
   .ov h1 { font-size: 64px; margin: 0 0 6px; letter-spacing: 2px; } .ov p { font-size: 22px; margin: 4px; font-weight: 700; }
@@ -881,7 +881,7 @@ function spawnMonster(gi, kind = 'scout') {
     m.userData.own = 1; const FK = FUSED[kind] || (FUSED[kind] = {}); face.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(face.matrixWorld).invert(), solid = [], glow = [];
     face.traverse(o => { if (!o.isMesh) return; if (plain(o)) solid.push(o); else if (o.material.emissive && o.material.emissive.getHex() && o.material !== m) glow.push(o); });
     if (solid.length > 1) { const f = new THREE.Mesh(FK.solid || (FK.solid = fuseGeo(solid, inv, true)), vcMat(0.5, 0)); f.castShadow = !!K.boss; for (const o of solid) o.removeFromParent(); face.add(f); }
-    for (const gm of new Set(glow.map(o => o.material))) { const list = glow.filter(o => o.material === gm), key = 'g' + gm.uuid; if (list.length < 2) continue; const f = new THREE.Mesh(FK[key] || (FK[key] = fuseGeo(list, inv, false)), gm); for (const o of list) o.removeFromParent(); face.add(f); }
+    let gk = 0; for (const gm of new Set(glow.map(o => o.material))) { const list = glow.filter(o => o.material === gm), key = 'g' + gk++;   /* keyed by order, not by material: a material made per monster must not make a new geometry per monster */ if (list.length < 2) continue; const f = new THREE.Mesh(FK[key] || (FK[key] = fuseGeo(list, inv, false)), gm); for (const o of list) o.removeFromParent(); face.add(f); }
     for (const f of feet) { const list = f.children.filter(plain); if (list.length < 2) continue; const c = new THREE.Mesh(FK.foot || (FK.foot = fuseGeo(list, null, true)), vcMat(0.5, 0)); for (const o of list) o.removeFromParent(); f.add(c); }
   }
   if (K.boss) { aura = new THREE.Mesh(bodyGeo, new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.15, depthWrite: false })); aura.position.y = r * 1.25; g.add(aura); }

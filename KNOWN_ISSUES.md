@@ -18,6 +18,7 @@
 - Son ölçüm (temiz sekme, gerçek zamanlı): otomatik pilot, 6.-7. dalga, 60 sn: 59,9 FPS (en düşük 54,9), çizim çağrısı ortalama 209, tepe 310. Bu, ses ve taret işlerinden önceki ölçümle aynı (ortalama ~205); gerileme yok.
 - 4 taret kurulu, oyuncu ortada dururken (3.-6. dalga, 181 sn): 57,7 FPS (en düşük 50,2), çizim çağrısı ortalama 292, tepe 381. Taretli sahne daha ağır; taretin küçük parçalarının ve kovanların gölgesi kapatıldı ama bu sayı değişmedi (kazanç ölçülemedi).
 - Bellek (temiz sekme, 181 sn): 21-36 MB arasında, artış eğilimi yok. Aynı gece çok kez yeniden yüklenen sekmede 70-99 MB görüldü.
+- (Giderildi) Canavar başına bir geometri sızıyordu (parlayan yüz parçaları malzeme kimliğiyle anahtarlanıyordu): dakikada ~15 artış. Düzeltmeden sonra 60 sn'de 31 canavar doğup ölürken sayı 341 → 343. Son dayanıklılık koşusu (216 sn, ses açık): 59,9 FPS, en düşük 55, hata yok, ses tepe -3,6 dBFS.
 
 ## Denge
 - Taret kurup bekleyen oyuncu 200 sn'de ortalama 4 bayrak kaybeder. Bu, 13. adım sürümünde de aynıydı (8'er koşu: 3,75 ve 4,0); son eklenen görsel/ses işleri dengeyi değiştirmedi.
