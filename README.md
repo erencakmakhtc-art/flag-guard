@@ -48,3 +48,10 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - Blows land where the blade is: the blade segment is tested against the body for the player and for enemies alike.
 - A struck fighter flinches to the side the blow came from (`reactL`, `reactR`, `reactG`), rocks on its feet and is thrown along the blade's path. A blocked swing bounces back (`blockhit`). A dying fighter falls the way it was struck.
 - With `dbg=1`, `__fg.game.log` lists every landed blow: who, how, swing phase, blade-to-body distance, clip.
+
+## Combo flow
+
+- Four blows that each end where the next begins: level cut (`atkH`), return cut (`c1`, impact 2.97 s), rising cut (`atkB`), heavy chop (`c2`). The next blow takes over only after the follow-through has carried the blade to its start (`MOVES[k].next`), and the clip being left keeps moving while it fades.
+- A swing that is not followed plays its follow-through at half speed and eases back to the stance over about 0.8 s; walking, blocking or dodging takes over sooner.
+- Swings play at about 1.6x the motion capture through the impact (they used to play at over 2x).
+- `?ts=0.1` runs the game in slow motion for frame-by-frame checks.

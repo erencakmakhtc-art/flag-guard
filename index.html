@@ -37,7 +37,7 @@
 <div id="top" class="hud"><span id="wave">WAVE 1</span><small id="left"></small></div>
 <div id="score" class="hud">KILLS<b id="kills">0</b></div>
 <div id="weap" class="hud"><div id="w0" class="on">1 &nbsp; SWORD</div><div id="w1">2 &nbsp; AXE</div></div>
-<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>L-CLICK</b>swing (x3 combo)</div><div><b>R-CLICK</b>hold to block &middot; tap in time to parry</div><div><b>F</b>spin attack (also L-CLICK while blocking)</div><div><b>SPACE</b>dodge</div><div><b>SHIFT</b>sprint</div><div><b>1 / 2 / Q</b>sword / axe</div><div><b>M</b>sound</div></div>
+<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>L-CLICK</b>swing (x4 combo)</div><div><b>R-CLICK</b>hold to block &middot; tap in time to parry</div><div><b>F</b>spin attack (also L-CLICK while blocking)</div><div><b>SPACE</b>dodge</div><div><b>SHIFT</b>sprint</div><div><b>1 / 2 / Q</b>sword / axe</div><div><b>M</b>sound</div></div>
 <div id="cross" class="hud"></div>
 <div id="toast" class="hud"></div>
 <div id="start" class="ov"><h1>KNIGHT ARENA</h1><p id="startp">LOADING...</p>
@@ -168,7 +168,7 @@ async function loadWarriors() {
       clips[c.name + '_lo'] = new THREE.AnimationClip(c.name + '_lo', c.duration, lo); clips[c.name + '_up'] = new THREE.AnimationClip(c.name + '_up', c.duration, up); }
     WAR.rigs[name] = { scene: sc, map, clips, h: bb.max.y - bb.min.y, y0: bb.min.y, yaw: 0 };
   }
-  for (const k in WAR.peak) delete WAR.peak[k]; Object.assign(WAR.peak, { atkH: 0.96, atkB: 0.95, c2: 2.66, spin: 1.09, low: 1.03 });   // measured on the knight: when the blade tip crosses in front of the body
+  for (const k in WAR.peak) delete WAR.peak[k]; Object.assign(WAR.peak, { atkH: 0.96, atkB: 0.95, c1: 2.97, c2: 2.66, spin: 1.09, low: 1.03 });   // measured on the knight: when the blade tip crosses in front of the body
   WAR.ok = true;
 }
 // one warrior: o = { tint, metal, rough, visor, right: 'sword' | 'axe' | 'greataxe' | 'blade' | [two of them], shield, cape, plume, horns }
@@ -200,16 +200,16 @@ function makeRig(name, o = {}) {
 // start a one-off move: the part of the clip from `pre` seconds before its fastest moment to `post` after it, at `speed`; onHit fires at that moment
 function playOne(R, name, o = {}) {
   const pk = WAR.peak[name] ?? (o.at ?? 0.4), t0 = Math.max(0, pk - (o.pre ?? 0.42)), t1 = Math.min(WAR.dur[name] - 0.02, pk + (o.post ?? 0.5));
-  if (R.one) R.fade = { name: R.one.name, w: R.one.w || 0, ct: R.one.t0 + R.one.t }; if (R.fade && R.fade.name === name) R.fade = null;
-  R.one = { name, t: 0, t0, t1, peak: pk, speed: o.speed ?? 1.3, onHit: o.onHit, hit: !o.onHit, full: !!o.full, warp: !!o.warp, w: 0 }; return R.one;
+  if (R.one) R.fade = { name: R.one.name, w: R.one.w || 0, ct: R.one.t0 + R.one.t, sp: o.chain ? R.one.speed * (o.fadeSp ?? 0.7) : 0, rate: o.chain ? 6 : 9 }; if (R.fade && R.fade.name === name) R.fade = null;
+  R.one = { name, t: 0, t0, t1, peak: pk, speed: o.speed ?? 1.3, onHit: o.onHit, hit: !o.onHit, full: !!o.full, warp: !!o.warp, in: o.in ?? 0.1, out: o.out ?? 0.22, g: o.g ?? 0.85, gTo: o.gTo ?? -0.2, hurry: false, w: 0 }; return R.one;
 }
 function rigStep(R, dt, lvx, lvz) {
   const v = Math.hypot(lvx, lvz), sp = v / R.k, back = lvz > 0.35 * v && sp > 0.3, mv = clamp(sp / 0.9, 0, 1), rn = clamp((sp - 2.3) / 1.7, 0, 1), w = R.w, dir = back ? -1 : 1;
   const T = { idle: 1 - mv, walk: back ? 0 : mv * (1 - rn), run: back ? 0 : mv * rn, walkb: back ? mv * (1 - rn) : 0, runb: back ? mv * rn : 0 }; for (const n of LOCO) w[n] = damp(w[n], T[n], 10, dt);
   let ow = 0; const a = R.one;
-  if (a) { { const ph = a.t0 + a.t - a.peak; a.t += dt * a.speed * (a.warp ? (ph < -0.2 ? 0.8 : ph < 0.06 ? 1.4 : 1) : 1); }   /* a swing gathers, then snaps through the target */ const ct = a.t0 + a.t, left = a.t1 - ct; a.w = clamp(Math.min(a.t / 0.1, left / 0.22), 0, 1); if (!a.hit && ct >= a.peak) { a.hit = true; a.onHit(); } if (left <= 0) R.one = null; else { R.A[a.name + '_lo'].time = R.A[a.name + '_up'].time = ct; ow = a.w; } }
-  if (R.fade) { R.fade.w -= dt * 9; if (R.fade.w <= 0) R.fade = null; else { R.A[R.fade.name + '_lo'].time = R.A[R.fade.name + '_up'].time = R.fade.ct; ow = Math.min(1, ow + R.fade.w); } }
-  const stand = a && a.full ? 1 : 1 - mv, cur = R.one;
+  if (a) { { const ph = a.t0 + a.t - a.peak; a.t += dt * a.speed * (a.warp ? (ph < a.gTo ? a.g : ph < 0.06 ? 1.25 : a.hurry ? 1.1 : ph < 0.14 ? 0.9 : 0.5) : 1); }   /* a swing gathers, snaps through the target, then follows through: quickly into the next blow, unhurried when it is the last */ const ct = a.t0 + a.t, left = a.t1 - ct; { const k = clamp(left / a.out, 0, 1); a.w = Math.min(clamp(a.t / a.in, 0, 1), a.warp ? k * k * (3 - 2 * k) : k); } if (!a.hit && ct >= a.peak) { a.hit = true; a.onHit(); } if (left <= 0) R.one = null; else { R.A[a.name + '_lo'].time = R.A[a.name + '_up'].time = ct; ow = a.w; } }
+  if (R.fade) { R.fade.w -= dt * R.fade.rate; R.fade.ct = Math.min(WAR.dur[R.fade.name] - 0.02, R.fade.ct + dt * R.fade.sp); if (R.fade.w <= 0) R.fade = null; else { R.A[R.fade.name + '_lo'].time = R.A[R.fade.name + '_up'].time = R.fade.ct; ow = Math.min(1, ow + R.fade.w); } }
+  const stand = a && a.full ? 1 - mv * clamp((a.t0 + a.t - a.peak - 0.14) / 0.25, 0, 1) : 1 - mv, cur = R.one;   // once the blow is spent the legs are free to walk it off
   for (const n of ONESHOT) { const wu = cur && cur.name === n ? cur.w : R.fade && R.fade.name === n ? R.fade.w : 0; R.A[n + '_up'].setEffectiveWeight(wu); R.A[n + '_lo'].setEffectiveWeight(wu * stand); }
   const gw = R.gw = damp(R.gw || 0, R.guard ? 1 : 0, 18, dt); R.A.block_up.time = R.A.block_lo.time = GUARD_T; R.A.block_up.setEffectiveWeight(gw * (1 - ow)); R.A.block_lo.setEffectiveWeight(0);   // a raised guard: the arms hold the block, the legs keep walking
   for (const n of LOCO) { R.A[n + '_up'].setEffectiveWeight(w[n] * (1 - ow) * (1 - gw) + (n === 'idle' ? 1e-4 : 0)); R.A[n + '_lo'].setEffectiveWeight(w[n] * (1 - ow * stand) + (n === 'idle' ? 1e-4 : 0)); }
@@ -239,7 +239,7 @@ await loadWarriors().catch(e => { el('startp').textContent = 'COULD NOT LOAD'; t
 // FIGHTERS: the player and every enemy are the same kind of thing and obey the same rules of steel
 // =====================================================================================================================
 const WEAP = {
-  sword:    { name: 'SWORD', dmg: 24, speed: 1.55, reach: 2.25, kb: 1.0, cost: 9,  brk: false },
+  sword:    { name: 'SWORD', dmg: 27, speed: 1.3, reach: 2.25, kb: 1.0, cost: 9,  brk: false },
   axe:      { name: 'AXE',   dmg: 40, speed: 1.12, reach: 2.4,  kb: 1.8, cost: 15, brk: true },
   blade:    { dmg: 12, speed: 1.0,  reach: 2.2, kb: 1.0, block: 16 },
   waraxe:   { dmg: 22, speed: 0.9,  reach: 2.45, kb: 1.7, block: 30 },
@@ -262,14 +262,16 @@ const player = Object.assign(makeFighter(HERO, 1, 100), { isPlayer: true, W: WEA
 const game = { gap: 0, wave: 0, kills: 0, phase: 'rest', restT: 2.5, toSpawn: [], spawnT: 0, over: false, overT: 0, time: 0, parries: 0, clashes: 0 };
 let shake = 0, hitStop = 0, slowT = 0, hurtFx = 0, started = false, locked = false;
 
-// start a swing. kind: 1 a level cut, 2 a rising cut, 3 the heavy overhead chop, 'spin' the turning cut that reaches all around
-const MOVES = { 1: { clip: 'atkH', pre: 0.36, side: 1 }, 2: { clip: 'atkB', pre: 0.36, side: 0 }, 3: { clip: 'c2', pre: 0.34, side: 0, heavy: true }, spin: { clip: 'spin', pre: 0.5, side: -1, heavy: true, spin: true } };
+// start a swing. Each cut ends where the next begins, so a run of blows is one unbroken figure:
+// 1 a level cut right to left, 2 the return cut left to right, 3 a rising cut, 4 the heavy chop that ends the run; 'spin' reaches all around.
+// pre: wind-up when started cold; preC: wind-up when it follows another blow; next: how far past the impact the following blow may take over
+const MOVES = { 1: { clip: 'atkH', pre: 0.36, preC: 0.3, side: 1, next: 0.16 }, 2: { clip: 'c1', pre: 0.35, preC: 0.35, side: -1, next: 0.2 }, 3: { clip: 'atkB', pre: 0.36, preC: 0.25, side: 1, next: 0.12 }, 4: { clip: 'c2', pre: 0.34, preC: 0.18, side: 0, heavy: true, next: 0.55, g: 0.32, gTo: -0.07, fadeSp: 0.15 }, spin: { clip: 'spin', pre: 0.5, preC: 0.5, side: -1, heavy: true, spin: true, next: 0.3 } };
 function attack(F, kind, o = {}) {
-  const W = F.W, M = MOVES[kind], heavy = !!M.heavy;
-  const one = playOne(F.R, M.clip, { pre: M.pre + (o.tell || 0), post: o.post ?? (heavy ? 0.55 : 0.42), speed: o.speed ?? W.speed, warp: true, full: true, onHit: () => peakHit(F) });
-  F.atk = { one, spin: !!M.spin, heavy, side: M.side, dmg: W.dmg * (M.spin ? 1.5 : heavy ? 1.6 : 1), kb: W.kb * (heavy ? 1.6 : 1), brk: !!W.brk || heavy, reach: W.reach * F.size * (M.spin ? 1.1 : 1), done: new Set(), stamp: game.time }; F.guard = false; return F.atk;
+  const W = F.W, M = MOVES[kind], heavy = !!M.heavy, chain = !!(F.R.one && F.atk && F.R.one === F.atk.one && !F.atk.heavy);
+  const one = playOne(F.R, M.clip, { pre: (chain ? M.preC : M.pre) + (o.tell || 0), post: o.post ?? (heavy ? 0.7 : 0.6), out: 0.42, in: chain ? 0.16 : 0.1, chain, g: chain ? M.g : undefined, gTo: chain ? M.gTo : undefined, fadeSp: M.fadeSp, speed: o.speed ?? W.speed, warp: true, full: true, onHit: () => peakHit(F) });
+  F.atk = { one, M, spin: !!M.spin, heavy, side: M.side, dmg: W.dmg * (M.spin ? 1.5 : heavy ? 1.6 : 1), kb: W.kb * (heavy ? 1.6 : 1), brk: !!W.brk || heavy, reach: W.reach * F.size * (M.spin ? 1.1 : 1), done: new Set(), stamp: game.time }; F.guard = false; return F.atk;
 }
-function cut(F) { const o = F.R.one; if (o) { o.hit = true; o.t1 = Math.min(o.t1, o.t0 + o.t + 0.14); } F.atk = null; }   // a swing that is stopped short
+function cut(F) { const o = F.R.one; if (o) { o.hit = true; o.t1 = Math.min(o.t1, o.t0 + o.t + 0.14); o.out = Math.min(o.out, 0.14); } F.atk = null; }   // a swing that is stopped short
 const atkPhase = F => { const a = F.atk; return a ? a.one.t0 + a.one.t - a.one.peak : -9; };   // clip seconds relative to the moment of impact
 const _f1 = V(), _f2 = V(), _d = V(), _mid = V(), _a1 = V(), _b1 = V(), _a2 = V(), _b2 = V(), _c1 = V(), _c2 = V(), _d1 = V(), _d2 = V(), _rr = V();
 function segDist(p1, q1, p2, q2) {
@@ -378,7 +380,8 @@ function playerStep(p, dt) {
   if (DEMO) botStep(p, dt);
   p.stag = Math.max(0, p.stag - dt); p.inv = Math.max(0, p.inv - dt); p.heavyCd = Math.max(0, p.heavyCd - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt);
   if (!p.dead) p.yaw = camYaw; fwdOf(p, _f1); _rt.set(-_f1.z, 0, _f1.x);
-  const busy = !!p.atk, ph = atkPhase(p), free = !busy || ph > 0.1, can = !p.dead && p.stag <= 0 && !p.dodge;
+  if (p.atk && blockHeld && atkPhase(p) > 0.1 && p.stag <= 0 && !p.dodge && !p.dead) cut(p);   // once the blow is spent, raising the guard cuts the follow-through short
+  const busy = !!p.atk, ph = atkPhase(p), free = !busy || ph > p.atk.M.next, can = !p.dead && p.stag <= 0 && !p.dodge;
   if (p.armQ != null && !busy) setArm(p.armQ);
   // block: held with the right button; the first quarter second of it is a parry
   const wantG = blockHeld && can && !busy && p.st > 0; if (wantG && !p.guard) p.guardT = 0; p.guard = wantG; if (p.guard) p.guardT += dt; p.R.guard = p.guard;
@@ -388,16 +391,16 @@ function playerStep(p, dt) {
   const sprint = (keys.ShiftLeft || keys.ShiftRight) && mz > 0 && !p.guard && !busy && p.st > 2; if (sprint && moving) { p.st = Math.max(0, p.st - 9 * dt); p.stDelay = Math.max(p.stDelay, 0.25); }
   const top = p.stag > 0 ? 0 : p.guard ? 1.9 : busy && ph < 0.12 ? 1.6 : sprint ? 6.6 : mz < 0 ? 3.3 : 4.2;
   // dodge: a quick step that no blade can touch
-  if (dodgeTap && can && p.dodgeCd <= 0 && spend(p, 20)) { if (busy && ph < -0.05) cut(p); const d = moving ? _mv.clone() : _f1.clone().multiplyScalar(-1); p.dodge = { t: 0, d }; p.inv = 0.32; p.dodgeCd = 0.55; p.guard = false; sfx('dodge'); burst(_mid.copy(p.pos).setY(0.1), 0xb9a686, 8, 2.5, 0.2, 1.6, 3); }
+  if (dodgeTap && can && p.dodgeCd <= 0 && spend(p, 20)) { if (busy && (ph < -0.05 || ph > 0.1)) cut(p); const d = moving ? _mv.clone() : _f1.clone().multiplyScalar(-1); p.dodge = { t: 0, d }; p.inv = 0.32; p.dodgeCd = 0.55; p.guard = false; sfx('dodge'); burst(_mid.copy(p.pos).setY(0.1), 0xb9a686, 8, 2.5, 0.2, 1.6, 3); }
   dodgeTap = false;
   if (p.dodge) { const D = p.dodge; D.t += dt; const k = 1 - D.t / 0.3; p.vel.copy(D.d).multiplyScalar(12.5 * Math.max(0.25, k)); p.lean.copy(D.d).multiplyScalar(0.4 * Math.sin(Math.min(1, D.t / 0.3) * Math.PI)); if (D.t >= 0.3) { p.dodge = null; p.leanV.set(0, 0, 0); } }
   else { p.vel.x = damp(p.vel.x, _mv.x * top, 13, dt); p.vel.z = damp(p.vel.z, _mv.z * top, 13, dt); }
   // swings: clicks a moment early are remembered, holding the button keeps the combo going
-  p.cmbT = busy ? 0 : p.cmbT + dt; if (fireTap || (fire && free && !blockHeld)) { p.swQ = 1; p.swQT = 0.6; } if (heavyTap) { p.swQ = 2; p.swQT = 0.6; } fireTap = heavyTap = false; if (p.swQ && (p.swQT -= dt) <= 0) p.swQ = 0;
+  if (busy) p.atk.one.hurry = !!p.swQ || (fire && !blockHeld); p.cmbT = busy ? 0 : p.cmbT + dt; if (fireTap || (fire && (free || ph > 0) && !blockHeld)) { p.swQ = 1; p.swQT = 0.6; } if (heavyTap) { p.swQ = 2; p.swQT = 0.6; } fireTap = heavyTap = false; if (p.swQ && (p.swQT -= dt) <= 0) p.swQ = 0;
   if (p.swQ && free && can && !game.over && started) {
     const heavy = p.swQ === 2; p.swQ = 0;
     if (heavy) { if (p.heavyCd <= 0 && spend(p, p.W.cost * 2)) { p.heavyCd = 1.6; p.cmb = 0; attack(p, 'spin', { speed: p.W.speed * 0.95 }); p.vel.addScaledVector(_f1, 2); } }
-    else if (spend(p, p.W.cost)) { p.cmb = p.cmbT < 0.7 ? (p.cmb % 3) + 1 : 1; attack(p, p.cmb); if (mz >= 0) p.vel.addScaledVector(_f1, 3.2); }
+    else if (spend(p, p.W.cost)) { p.cmb = p.cmbT < 0.5 ? (p.cmb % 4) + 1 : 1; attack(p, p.cmb); if (mz >= 0) p.vel.addScaledVector(_f1, 3.2); }
     p.cmbT = 0; }
   p.stDelay -= dt; if (p.stDelay <= 0) p.st = Math.min(100, p.st + (p.guard ? 10 : 30) * dt);
 }
@@ -437,7 +440,7 @@ function enemyStep(E, dt) {
     const reach = E.W.reach * E.size;
     if (E.tok && E.back <= 0) {
       const hit = reach * 0.82 + p.r; if (d > hit) { const s = d > 7 ? E.speed * 1.5 : E.speed; vx = _d.x * s; vz = _d.z * s; }
-      else if (E.cd <= 0 && game.gap <= 0 && Math.abs(angDiff(want, E.yaw)) < 0.5 && !E.guard) { game.gap = rnd(0.7, 1.0);   /* never two blows in the same breath: each one can be answered */ const heavy = Math.random() < (E.K.poise ? 0.45 : 0.2); attack(E, heavy ? (E.K.poise && Math.random() < 0.4 ? 'spin' : 3) : 1 + (Math.random() * 2 | 0), { tell: heavy ? 0.3 : 0.22, speed: E.W.speed }); E.cd = rnd(E.K.cd[0], E.K.cd[1]); if (++E.swings >= (E.K.boss ? 3 : 2) || Math.random() < 0.35) { E.swings = 0; E.tok = false; E.tokCd = rnd(2.0, 3.5); E.back = rnd(0.5, 0.9); } }
+      else if (E.cd <= 0 && game.gap <= 0 && Math.abs(angDiff(want, E.yaw)) < 0.5 && !E.guard) { game.gap = rnd(0.7, 1.0);   /* never two blows in the same breath: each one can be answered */ const heavy = Math.random() < (E.K.poise ? 0.45 : 0.2); attack(E, heavy ? (E.K.poise && Math.random() < 0.4 ? 'spin' : 4) : (Math.random() < 0.5 ? 1 : 3), { tell: heavy ? 0.3 : 0.22, speed: E.W.speed }); E.cd = rnd(E.K.cd[0], E.K.cd[1]); if (++E.swings >= (E.K.boss ? 3 : 2) || Math.random() < 0.35) { E.swings = 0; E.tok = false; E.tokCd = rnd(2.0, 3.5); E.back = rnd(0.5, 0.9); } }
     } else {   // circles at a few paces, waiting for its turn
       E.orbT -= dt; if (E.orbT <= 0) { E.orbT = rnd(2, 5); E.orbit = -E.orbit; } const rad = clamp((d - (E.back > 0 ? E.ring + 1 : E.ring)) * 1.2, -1, 1), s = E.speed * 0.6; vx = (_d.x * rad + -_d.z * E.orbit * 0.75) * s; vz = (_d.z * rad + _d.x * E.orbit * 0.75) * s; if (d > 10) { vx = _d.x * E.speed * 1.5; vz = _d.z * E.speed * 1.5; } }
   }
@@ -482,11 +485,12 @@ function poseBody(F, dt) {
   if (!F.dead) { const lx = F.lean.x * Math.cos(F.yaw) - F.lean.z * Math.sin(F.yaw), lz = F.lean.x * Math.sin(F.yaw) + F.lean.z * Math.cos(F.yaw); F.R.hold.rotation.set(lz, 0, -lx); }
   rigStep(F.R, dt, s, -f);
 }
+const TS = +Q.get('ts') || 1;   // ?ts=0.2: slow motion, to look at a swing frame by frame
 const camPos = V(), aim = V(), _piv = V(), trailOn = () => { const a = player.atk; if (!a) return false; const ph = atkPhase(player); return ph > -0.22 && ph < 0.12; };
 let last = performance.now(), fovNow = 60;
 function frame(now) {
   requestAnimationFrame(frame); let raw = Math.min(0.05, (now - last) / 1000); last = now; if (!WAR.ok) { renderer.render(scene, camera); return; }
-  let dt = raw; if (hitStop > 0) { hitStop -= raw; dt *= 0.04; } else if (slowT > 0) { slowT -= raw; dt *= 0.35; } game.time += dt;
+  let dt = raw * TS; if (hitStop > 0) { hitStop -= raw; dt *= 0.04; } else if (slowT > 0) { slowT -= raw; dt *= 0.35; } game.time += dt;
   const p = player; playerStep(p, dt); for (const e of enemies) if (!e.dead) enemyStep(e, dt); wavesStep(dt);
   // bodies do not pass through each other
   const all = [p, ...enemies]; for (const F of all) if (!F.dead) moveBody(F, dt);
