@@ -8,12 +8,15 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3ff; font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
   canvas { display: block; width: 100%; height: 100%; }
   .hud { position: fixed; pointer-events: none; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.45); font-weight: 800; letter-spacing: .5px; }
-  #cross { left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; }
-  #cross i { position: absolute; background: #fff; box-shadow: 0 0 0 1.5px rgba(0,0,0,.55); border-radius: 2px; }
-  #cross .a { left: 16px; top: 0; width: 2px; height: 10px; } #cross .b { left: 16px; bottom: 0; width: 2px; height: 10px; }
-  #cross .c { top: 16px; left: 0; height: 2px; width: 10px; } #cross .d { top: 16px; right: 0; height: 2px; width: 10px; }
-  #cross .e { left: 15px; top: 15px; width: 4px; height: 4px; border-radius: 50%; }
-  #cross.hit i { background: #ff4d4d; }
+  #cross { left: 50%; top: 50%; width: 0; height: 0; }
+  #cross i { position: absolute; left: 0; top: 0; background: #fff; box-shadow: 0 0 0 1.5px rgba(0,0,0,.55); border-radius: 2px; }
+  #cross .a, #cross .b { width: 2px; height: 9px; margin-left: -1px; } #cross .c, #cross .d { width: 9px; height: 2px; margin-top: -1px; }
+  #cross .e { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; }
+  #hitm { left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
+  #hitm i { position: absolute; left: -1.5px; top: -9px; width: 3px; height: 9px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); border-radius: 2px; transform-origin: 1.5px 9px; }
+  #hitm.kill i { background: #ff4d3d; height: 12px; top: -12px; transform-origin: 1.5px 12px; }
+  #rl { left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; display: none; -webkit-mask: radial-gradient(circle, transparent 21px, #000 22px); mask: radial-gradient(circle, transparent 21px, #000 22px); }
+  .dn { position: fixed; left: 0; top: 0; pointer-events: none; font-weight: 800; font-size: 20px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.6), 0 0 4px rgba(0,0,0,.5); display: none; white-space: nowrap; }
   #weapon { right: 26px; bottom: 22px; text-align: right; }
   #wname { font-size: 20px; opacity: .9; } #ammo { font-size: 46px; line-height: 1; } #ammo small { font-size: 22px; opacity: .8; }
   #reload { font-size: 16px; color: #ffe14d; height: 20px; }
@@ -48,10 +51,12 @@
 <body>
 <canvas id="c"></canvas>
 <div id="cross" class="hud"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i></div>
+<div id="hitm" class="hud"><i style="transform:rotate(45deg) translateY(-7px)"></i><i style="transform:rotate(135deg) translateY(-7px)"></i><i style="transform:rotate(225deg) translateY(-7px)"></i><i style="transform:rotate(315deg) translateY(-7px)"></i></div>
+<div id="rl" class="hud"></div><div id="dns"></div>
 <div id="flagbar" class="hud"><div class="t">FLAGS <b id="fhome">8</b> / 8<span id="fcar"></span></div><div id="fl"></div></div>
 <div id="top" class="hud"><div id="wave">GET READY</div><div id="left"></div></div>
 <div id="score" class="hud">SCORE<b id="sc">0</b></div>
-<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>MOUSE</b>aim + shoot</div><div><b>SHIFT</b>sprint</div><div><b>SPACE</b>jump</div><div><b>1-4</b>weapons</div><div><b>R</b>reload &nbsp; <b style="min-width:0">M</b> sound</div></div>
+<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>MOUSE</b>aim + shoot</div><div><b>R-CLICK</b>zoom aim</div><div><b>SHIFT</b>sprint</div><div><b>SPACE</b>jump</div><div><b>1-4</b>weapons</div><div><b>R</b>reload &nbsp; <b style="min-width:0">M</b> sound</div></div>
 <div id="weapon" class="hud"><div id="reload"></div><div id="wname">PISTOL</div><div id="ammo">12</div></div>
 <div id="slots" class="hud"></div>
 <div id="toast" class="hud"></div><div id="note" class="hud"></div><div id="arrows"></div>
@@ -509,7 +514,7 @@ function spawnMonster(gi) {
   g.position.copy(M.pos); scene.add(g); monsters.push(M); if (Math.random() < 0.5) sfx('squeak', 0.35); return M;
 }
 function hurtMonster(M, dmg, at, byPlayer) {
-  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); M.stun = Math.max(M.stun, 0.12); burst(at, M.col, 3, 3);
+  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, M.hp <= 0 ? '#ff6b5e' : '#fff'); if (M.hp <= 0) { hitMarkKill = true; hitMark = 0.3; } else if (hitMark <= 0.14) { hitMarkKill = false; hitMark = 0.14; } sfx('hit', 0.5); } M.stun = Math.max(M.stun, 0.12); burst(at, M.col, 3, 3);
   const carried = M.flag;
   if (carried && (byPlayer || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('FLAG DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
   if (M.hp <= 0) {
@@ -601,6 +606,7 @@ function sfx(kind, vol = 1) {
   else if (kind === 'plant') { tone(523, 523, 0.1, 0.3, 'triangle'); tone(659, 659, 0.1, 0.3, 'triangle', 0.1); tone(784, 784, 0.2, 0.3, 'triangle', 0.2); }
   else if (kind === 'lost') { tone(300, 120, 0.5, 0.4, 'sawtooth'); }
   else if (kind === 'wave') { tone(392, 392, 0.14, 0.3, 'sawtooth'); tone(523, 523, 0.3, 0.3, 'sawtooth', 0.15); }
+  else if (kind === 'hit') { tone(1500, 1100, 0.04, 0.2, 'square'); }
   else if (kind === 'build') { noise(0.25, 900, 0.6, 0.4); tone(180, 520, 0.35, 0.3, 'square'); tone(660, 880, 0.2, 0.25, 'triangle', 0.35); }
   else if (kind === 'reload') { noise(0.05, 3200, 3, 0.25); }
   else if (kind === 'swap') { noise(0.04, 2200, 2, 0.18); }
@@ -613,6 +619,7 @@ function sfx(kind, vol = 1) {
 // INPUT
 // =====================================================================================================================
 const keys = {}; let fire = false, fireTap = false, locked = false, shake = 0, started = false;
+let aiming = false, ads = 0, bloomFire = 0, bloom = 0, recoilP = 0, recoilY = 0, hitMarkKill = false;   // ads: 0 hip .. 1 zoomed in; bloom: how wide the shots scatter right now
 const el = id => document.getElementById(id), startEl = el('start');
 function reload() { const p = player, w = WEAPONS[p.wi]; if (p.reloadT > 0 || p.ammo[p.wi] >= w.mag || p.reserve[p.wi] <= 0) return; p.reloadT = w.reload; sfx('reload'); }
 addEventListener('keydown', e => {
@@ -623,15 +630,16 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; fire = false; });
-canvas.addEventListener('mousedown', e => { if (e.button === 0 && locked) { fire = true; fireTap = true; } });
-addEventListener('mouseup', e => { if (e.button === 0) fire = false; });
-addEventListener('mousemove', e => { if (!locked || game.over) return; player.yaw -= e.movementX * 0.0023; player.pitch = clamp(player.pitch - e.movementY * 0.0021, -0.75, 0.85); });
+canvas.addEventListener('mousedown', e => { if (!locked) return; if (e.button === 0) { fire = true; fireTap = true; } if (e.button === 2) aiming = true; });
+addEventListener('mouseup', e => { if (e.button === 0) fire = false; if (e.button === 2) aiming = false; });
+addEventListener('mousemove', e => { if (!locked || game.over) return; const k = sens * (1 - 0.45 * ads); player.yaw -= e.movementX * 0.0023 * k; player.pitch = clamp(player.pitch - e.movementY * 0.0021 * k, -0.75, 0.85); });
+let sens = 1;
 addEventListener('wheel', e => { if (locked) setWeapon(player, (player.wi + (e.deltaY > 0 ? 1 : WEAPONS.length - 1)) % WEAPONS.length); }, { passive: true });
 function grab() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
 startEl.addEventListener('click', () => { audioOn(); if (AC && AC.state === 'suspended') AC.resume(); started = true; startEl.style.display = 'none'; grab(); });
 canvas.addEventListener('click', () => { if (!locked && !game.over) grab(); });
 document.addEventListener('pointerlockchange', () => {
-  locked = document.pointerLockElement === canvas; if (!locked) fire = false;
+  locked = document.pointerLockElement === canvas; if (!locked) { fire = false; aiming = false; }
   if (!locked && started && !game.over) { el('startp').textContent = 'PAUSED - CLICK TO CONTINUE'; startEl.querySelector('h1').style.display = 'none'; startEl.style.display = 'flex'; } else if (locked) startEl.style.display = 'none';
 });
 addEventListener('contextmenu', e => e.preventDefault());
@@ -661,7 +669,8 @@ let hitMark = 0;
 function shoot() {
   const p = player, w = WEAPONS[p.wi];
   if (p.ammo[p.wi] <= 0) { if (p.reserve[p.wi] > 0) reload(); else if (fireTap) sfx('empty'); return; }
-  p.ammo[p.wi]--; p.cool = w.rate; p.S.recoil = Math.min(1.6, p.S.recoil + w.kick); shake = Math.max(shake, w.kick * 0.09);
+  p.ammo[p.wi]--; p.cool = w.rate; p.S.recoil = Math.min(1.6, p.S.recoil + w.kick); shake = Math.max(shake, w.kick * 0.06);
+  const spread = curSpread(w); bloomFire = Math.min(1.2, bloomFire + (w.pellets > 1 ? 0.7 : w.auto ? 0.16 : 0.4)); recoilP += w.kick * 0.011 * (1 - 0.35 * ads); recoilY += rnd(-1, 1) * w.kick * 0.005;
   flashGun(p); sfx(p.wi); muzzleWorld(p, _mz);
   _r.crossVectors(aimDir, UP).normalize(); _u.crossVectors(_r, aimDir);
   if (w.splash) {
@@ -672,13 +681,15 @@ function shoot() {
   }
   let any = false;
   for (let i = 0; i < w.pellets; i++) {
-    const a = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random()) * w.spread;
+    const a = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random()) * spread;
     _o.copy(aimDir).addScaledVector(_r, Math.cos(a) * s).addScaledVector(_u, Math.sin(a) * s).normalize();
     const hit = rayHit(camPos, _o, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(_o, hit.t); tracer(_mz, _h);
     if (hit.M) { hurtMonster(hit.M, w.dmg, _h, true); any = true; } else if (hit.t < w.range) burst(_h, 0x8a6b3a, 2, 2.2);
   }
-  if (any) hitMark = 0.12;
+  if (any) hitMark = 0.14;
 }
+// how wide the current weapon scatters right now: tighter when zoomed in and standing still, wider when running, in the air or holding the trigger
+function curSpread(w) { return w.pellets > 1 ? w.spread * (1 - 0.3 * ads) : (w.spread + 0.004) * (0.45 + bloom * 2.2) * (1 - 0.55 * ads); }
 
 // =====================================================================================================================
 // TEAMMATES: guard the base, shoot the nearest monster, go after flag carriers first, bring dropped flags home
@@ -803,8 +814,18 @@ slotsEl.innerHTML = WEAPONS.map((w, i) => `<div><b>${i + 1}</b>${w.name}</div>`)
 for (let i = 0; i < 8; i++) arrowsEl.appendChild(document.createElement('i'));
 function toast(text, color) { toastEl.textContent = text; toastEl.style.color = color; toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show'); }
 let noteT = 0; function note(text, secs) { noteEl.textContent = text; noteEl.style.opacity = 1; noteT = secs; }
+const crossEl = el('cross'), hitEl = el('hitm'), rlEl = el('rl'), dnsEl = el('dns'), dns = [];
+for (let i = 0; i < 18; i++) { const d = document.createElement('div'); d.className = 'dn'; dnsEl.appendChild(d); dns.push({ d, t: 0, p: V(), vx: 0 }); }
+function dmgNum(text, at, color) { let n = dns.find(q => q.t <= 0) || dns[0]; n.t = 0.75; n.p.copy(at); n.vx = rnd(-30, 30); n.d.textContent = text; n.d.style.color = color; n.d.style.display = 'block'; }
 let hudKey = '';
 function hud(dt) {
+  { // crosshair opens and closes with the real scatter of the weapon; hit marker; reload ring; damage numbers
+    const w = WEAPONS[player.wi], gap = w.melee ? 3 : 4 + Math.tan(curSpread(w)) * (innerHeight / 2) / Math.tan(camera.fov * Math.PI / 360), c = crossEl.children;
+    c[0].style.transform = `translateY(${-gap - 9}px)`; c[1].style.transform = `translateY(${gap}px)`; c[2].style.transform = `translateX(${-gap - 9}px)`; c[3].style.transform = `translateX(${gap}px)`;
+    hitEl.style.opacity = hitMark > 0 ? Math.min(1, hitMark / 0.08) : 0; hitEl.className = 'hud' + (hitMarkKill ? ' kill' : '');
+    if (player.reloadT > 0) { const k = 1 - player.reloadT / w.reload; rlEl.style.display = 'block'; rlEl.style.background = `conic-gradient(#ffe14d ${k * 360}deg, rgba(255,255,255,.25) 0)`; } else rlEl.style.display = 'none';
+    for (const n of dns) if (n.t > 0) { n.t -= dt; if (n.t <= 0) { n.d.style.display = 'none'; continue; } _h.copy(n.p).project(camera); if (_h.z > 1) { n.d.style.display = 'none'; continue; } const k = 1 - n.t / 0.75; n.d.style.display = 'block'; n.d.style.opacity = Math.min(1, n.t / 0.25); n.d.style.transform = `translate(${(_h.x * 0.5 + 0.5) * innerWidth + n.vx * k - 8}px, ${(-_h.y * 0.5 + 0.5) * innerHeight - 20 - 46 * k}px) scale(${1.25 - 0.25 * k})`; }
+  }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.style.opacity = 0; }
   const p = player, w = WEAPONS[p.wi], res = p.reserve[p.wi], home = flags.filter(F => F.state === 'home').length, car = flags.filter(F => F.state === 'stolen').length;
   const left = monsters.length + game.toSpawn, k = [p.wi, p.ammo[p.wi], res, p.reloadT > 0, game.score, hitMark > 0, game.wave, game.phase, Math.ceil(game.timer), left, flags.map(F => F.state[0]).join('')].join();
@@ -812,7 +833,7 @@ function hud(dt) {
     hudKey = k;
     el('wname').textContent = w.name; el('ammo').innerHTML = p.ammo[p.wi] + ' <small>/ ' + (res === Infinity ? '∞' : res) + '</small>';
     el('reload').textContent = p.reloadT > 0 ? 'RELOADING...' : p.ammo[p.wi] === 0 && res <= 0 ? 'OUT OF AMMO' : '';
-    el('sc').textContent = game.score; el('cross').className = 'hud' + (hitMark > 0 ? ' hit' : '');
+    el('sc').textContent = game.score;
     [...slotsEl.children].forEach((c, i) => c.className = i === p.wi ? 'on' : '');
     el('wave').textContent = game.wave ? 'WAVE ' + game.wave : 'GET READY';
     el('left').textContent = game.phase === 'break' ? (game.wave ? 'NEXT WAVE IN ' : 'FIRST WAVE IN ') + Math.max(1, Math.ceil(game.timer)) : 'ENEMIES LEFT ' + left;
@@ -849,7 +870,8 @@ function step(dt) {
   const p = player, w = WEAPONS[p.wi];
   fwd.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)); right.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); if (game.over) f = r = 0;
-  const sprint = (keys.ShiftLeft || keys.ShiftRight) && f > 0, top = sprint ? SPRINT : f < 0 ? WALK * 0.8 : WALK;
+  const sprint = (keys.ShiftLeft || keys.ShiftRight) && f > 0; ads = damp(ads, aiming && !sprint && !game.over ? 1 : 0, 14, dt);
+  const top = (sprint ? SPRINT : f < 0 ? WALK * 0.8 : WALK) * (1 - 0.42 * ads);
   wish.set(0, 0, 0).addScaledVector(fwd, f).addScaledVector(right, r); if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(top);
   moveUnit(p, wish, dt, keys.Space && !game.over);
   for (const u of mates) mateAI(u, dt, time);
@@ -877,12 +899,14 @@ function step(dt) {
   updateGame(dt);
 
   // camera: over the right shoulder; pulled in if cover is between it and the player
-  aimDir.set(-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch));
-  camY = damp(camY, p.pos.y, 12, dt); fov = damp(fov, sprint && p.vel.lengthSq() > 60 ? 70 : 62, 6, dt);
+  recoilP = damp(recoilP, 0, 9, dt); recoilY = damp(recoilY, 0, 9, dt); bloomFire = Math.max(0, bloomFire - dt * 2.6);
+  bloom = damp(bloom, clamp(Math.hypot(p.vel.x, p.vel.z) / SPRINT * 0.55 + (p.onGround ? 0 : 0.6) + bloomFire, 0, 1.6), 16, dt);
+  { const ay = p.yaw + recoilY, ap = clamp(p.pitch + recoilP, -0.9, 1.0); aimDir.set(-Math.sin(ay) * Math.cos(ap), Math.sin(ap), -Math.cos(ay) * Math.cos(ap)); }
+  camY = damp(camY, p.pos.y, 12, dt); fov = damp(fov, sprint && p.vel.lengthSq() > 60 ? 70 : 62 - 17 * ads, 10, dt);
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 2.5);
-  _o.set(p.pos.x, camY + 2.3, p.pos.z).addScaledVector(right, 0.95); _u.copy(aimDir).multiplyScalar(-1);
-  const block = rayHit(_o, _u, CAM_DIST, 0, false); camBack = damp(camBack, Math.max(1.2, block.t - 0.3), block.t < camBack ? 30 : 6, dt);
+  const camWant = CAM_DIST * (1 - 0.5 * ads); _o.set(p.pos.x, camY + 2.3 - 0.35 * ads, p.pos.z).addScaledVector(right, 0.95 - 0.2 * ads); _u.copy(aimDir).multiplyScalar(-1);
+  const block = rayHit(_o, _u, camWant, 0, false); camBack = damp(camBack, Math.max(1.2, block.t - 0.3), block.t < camBack ? 30 : 12, dt);
   camPos.copy(_o).addScaledVector(aimDir, -camBack); camPos.y = Math.max(groundY(camPos.x, camPos.z) + 0.3, camPos.y);
   camera.position.copy(camPos).add(_h.set(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(shake * 0.12)); camera.lookAt(_h.copy(camPos).addScaledVector(aimDir, 30));
   if (SIDE) { camera.position.set(p.pos.x + right.x * 4.2, p.pos.y + 1.0, p.pos.z + right.z * 4.2); camera.lookAt(p.pos.x, p.pos.y + 0.9, p.pos.z); }
