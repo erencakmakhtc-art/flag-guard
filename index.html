@@ -76,17 +76,17 @@
 <div id="cross" class="hud"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i></div>
 <div id="hitm" class="hud"><i style="transform:rotate(45deg) translateY(-7px)"></i><i style="transform:rotate(135deg) translateY(-7px)"></i><i style="transform:rotate(225deg) translateY(-7px)"></i><i style="transform:rotate(315deg) translateY(-7px)"></i></div>
 <div id="danger"></div><div id="wflash"></div><div id="glow"></div><div id="flash"></div><div id="streak" class="hud"></div><div id="bosst" class="hud">BOSS</div><div id="rl" class="hud"></div><div id="hs" class="hud">HEADSHOT +25</div><div id="use" class="hud"><b>E</b> RESUPPLY</div><div id="dns"></div>
-<div id="flagbar" class="hud"><div class="t">FLAGS <b id="fhome">8</b> / 8<span id="fcar"></span></div><div id="fl"></div></div>
-<div id="top" class="hud"><div id="wave">GET READY</div><div id="left"></div><div id="wbar"><i></i></div></div>
+<div id="flagbar" class="hud"><div class="t">TREASURE <b id="fhome">100</b>%<span id="fcar"></span></div><div id="fl"></div></div>
+<div id="top" class="hud"><div id="wave">GET READY</div><div id="clock" style="font-size:30px;font-weight:800;letter-spacing:2px">5:00</div><div id="left"></div><div id="wbar"><i></i></div></div>
 <div id="bossbar" class="hud"><div class="o"><div class="f"></div><div class="g"></div></div><div class="pc"></div><div class="n">BOSS</div></div>
 <div id="score" class="hud">SCORE<b id="sc">0</b></div>
 <div id="help" class="hud"><div><b>WASD</b>move</div><div><b>MOUSE</b>aim + shoot</div><div><b>R-CLICK</b>zoom aim</div><div><b>SHIFT</b>sprint</div><div><b>SPACE</b>jump / climb</div><div><b>C / CTRL</b>crouch</div><div><b>1-5</b>weapons</div><div><b>E</b>resupply at crate</div><div><b>V</b>first person</div><div><b>DRAGON</b>walk into the blue ring</div><div><b>R</b>reload &nbsp; <b style="min-width:0">M</b> sound</div></div>
 <div id="weapon" class="hud"><div id="reload"></div><div id="wname">PISTOL</div><div id="ammo">12</div></div>
 <div id="slots" class="hud"></div>
 <div id="toast" class="hud"></div><div id="note" class="hud"></div><div id="arrows"></div>
-<div id="start" class="ov"><h1>FLAG GUARD</h1><p id="startp">CLICK TO PLAY</p><p id="mapsel" style="font-size:15px;letter-spacing:2px;opacity:.9">MAP: PRESS <b>1</b> FIELD &nbsp;·&nbsp; <b>2</b> DEPOT</p>
-  <div class="k">Monsters steal the small flags and run back to their gate.<br>Shoot the carrier, walk over the dropped flag and bring it back.<br>Step on a yellow pad to build a turret.<br>WASD move &nbsp; MOUSE aim / shoot &nbsp; SHIFT sprint &nbsp; SPACE jump &nbsp; C crouch &nbsp; 1-5 weapons &nbsp; R reload &nbsp; E resupply</div></div>
-<div id="over" class="ov"><h1>THE FLAG HAS FALLEN</h1><p id="overp"></p><p id="overs"></p><button id="again">PLAY AGAIN</button></div>
+<div id="start" class="ov"><h1>TREASURE GUARD</h1><p id="startp">CLICK TO PLAY</p><p id="mapsel" style="font-size:15px;letter-spacing:2px;opacity:.9">MAP: PRESS <b>1</b> FIELD &nbsp;·&nbsp; <b>2</b> DEPOT</p>
+  <div class="k">Hold out for 5 minutes. Lose 80% of the treasure and it is over.<br>Monsters grab the chests and run back to their gate.<br>Shoot the carrier, walk over the dropped chest and bring it back.<br>Step on a yellow pad to build a turret.<br>WASD move &nbsp; MOUSE aim / shoot &nbsp; SHIFT sprint &nbsp; SPACE jump &nbsp; C crouch &nbsp; 1-5 weapons &nbsp; R reload &nbsp; E resupply</div></div>
+<div id="over" class="ov"><h1 id="overh">THE TREASURE IS LOST</h1><p id="overp"></p><p id="overs"></p><button id="again">PLAY AGAIN</button></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -387,7 +387,7 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
     });
     for (const n of NAMES) { const M = MODELS[n]; if (!M || !M.list.length) continue; for (const o of M.parts) { const im = new THREE.InstancedMesh(o.geometry, o.material, M.list.length), mm = new THREE.Matrix4(); M.list.forEach((m, i) => im.setMatrixAt(i, mm.multiplyMatrices(m, o.matrixWorld))); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im); } }
   }
-  colliders.push({ x: 0, z: 0, r: 0.4, h: 9 });   // the big flag pole
+  colliders.push({ x: 0, z: 0, r: 1.1, h: 1.6 });   // the treasure heap
   // backdrop: forest behind the wall, bushes, mountains, clouds
   if (MAP === 1) {
     const T = 170, flat = () => new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.45, 2.6, 6), std(0x6f4a2a, 1), T);
@@ -801,20 +801,27 @@ const vmGuns = WEAPONS.map((w, i) => { const g = buildGun(i); g.visible = false;
 // =====================================================================================================================
 const bigFlag = new THREE.Group(); bigFlag.position.y = PLAT_H; scene.add(bigFlag);
 const cloths = [];   // waving cloth: { m, base, ph, amp }
+const goldMat = new THREE.MeshStandardMaterial({ color: 0xffc22e, metalness: 0.75, roughness: 0.28, emissive: 0x7a4e00, emissiveIntensity: 0.6 }), woodMat = std(0x6b4423, 0.8), bandMat = std(0x3a2a18, 0.6, 0.4);
+function chest(open) {   // a treasure chest: wooden box, rounded lid, gold bands and lock; the open one shows its gold
+  const g = new THREE.Group(), add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+  add(mesh(new THREE.BoxGeometry(0.62, 0.34, 0.42), woodMat), 0, 0.17, 0);
+  const lid = new THREE.Group(); lid.position.set(0, 0.34, -0.21); g.add(lid); const top = mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.62, 12, 1, false, 0, Math.PI), woodMat); top.rotation.z = Math.PI / 2; top.rotation.y = Math.PI / 2; top.position.z = 0.21; lid.add(top); if (open) lid.rotation.x = -1.1;
+  for (const x of [-0.2, 0.2]) { add(mesh(new THREE.BoxGeometry(0.06, 0.36, 0.44), goldMat), x, 0.17, 0); const b = mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.06, 12, 1, false, 0, Math.PI), goldMat); b.rotation.z = Math.PI / 2; b.rotation.y = Math.PI / 2; b.position.set(x, 0, 0.21); lid.add(b); }
+  add(mesh(new THREE.BoxGeometry(0.1, 0.12, 0.04), goldMat), 0, 0.3, 0.215); if (open) { const h = add(mesh(new THREE.SphereGeometry(0.26, 12, 8), goldMat), 0, 0.3, 0); h.scale.set(1.05, 0.5, 0.7); }
+  return g;
+}
 function cloth(w, h, color, sx = 12, op = 1) { const geo = new THREE.PlaneGeometry(w, h, sx, 5); geo.translate(w / 2, 0, 0); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.8, transparent: op < 1, opacity: op, emissive: op < 1 ? color : 0, emissiveIntensity: op < 1 ? 0.35 : 0 })); m.castShadow = true; cloths.push({ m, base: geo.attributes.position.array.slice(), ph: Math.random() * 6, w }); return m; }
 {
-  const pole = mesh(new THREE.CylinderGeometry(0.09, 0.11, 8.2, 12), 0xf4f4f4); pole.position.y = 4.1; const knob = mesh(new THREE.SphereGeometry(0.2, 12, 8), 0xffd23f); knob.position.y = 8.3;
-  const base = mesh(new THREE.CylinderGeometry(0.55, 0.75, 0.35, 16), 0x9aa3ad); base.position.y = 0.17;
-  const c1 = cloth(3.6, 2.2, 0x2f7bff, 16); c1.position.set(0.08, 6.9, 0); const c2 = cloth(3.6, 0.5, 0xffd23f, 16); c2.position.set(0.08, 6.9, 0.012); cloths[cloths.length - 1].ph = cloths[cloths.length - 2].ph;
-  bigFlag.add(pole, knob, base, c1, c2);
+  // the treasure in the middle: a big open chest on a heap of gold (the small chests around it are what the monsters carry off)
+  const heap = mesh(new THREE.SphereGeometry(1.25, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), goldMat); heap.scale.y = 0.55; const big = chest(true); big.scale.setScalar(2.6); big.position.y = 0.5; big.rotation.y = 0.5; bigFlag.add(heap, big);
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.5 + (i % 5) * 0.2, c = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 10), goldMat); c.position.set(Math.sin(a) * r, 0.7 - r * 0.42 + 0.02, Math.cos(a) * r); c.rotation.set(i * 0.7, 0, i * 1.1); bigFlag.add(c); }
   const halo = new THREE.Mesh(new THREE.RingGeometry(1.36, 1.56, 48), new THREE.MeshBasicMaterial({ color: 0xffb62e, transparent: true, opacity: 0.7, depthWrite: false })); halo.rotation.x = -Math.PI / 2; halo.position.y = 0.04; bigFlag.add(halo); bigFlag.halo = halo;   // a ring of light at the foot of the pole; red while a flag is being carried off
-  const glow = new THREE.PointLight(0xffd27a, 30, 15, 2); glow.position.set(1.2, 5.6, 1.2); bigFlag.add(glow);   // a little gold light so the flag stands out
+  const glow = new THREE.PointLight(0xffd27a, 30, 15, 2); glow.position.set(0.6, 3.2, 0.6); bigFlag.add(glow);   // a little gold light so the flag stands out
 }
 const flags = [], FLAG_HOME = 2.6, flagGlass = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, roughness: 0.3 });
-for (let i = 0; i < 8; i++) {
-  const a = i / 8 * Math.PI * 2 + Math.PI / 8, home = V(Math.sin(a) * FLAG_HOME, PLAT_H, Math.cos(a) * FLAG_HOME), g = new THREE.Group();   // on the stand in the middle of the circle
-  const pole = mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.9, 8), flagGlass); pole.position.y = 0.95; const knob = mesh(new THREE.SphereGeometry(0.07, 8, 6), flagGlass); knob.position.y = 1.93;
-  const c = cloth(0.85, 0.55, 0xffd21f, 6, 0.6); c.position.set(0.03, 1.58, 0); g.add(pole, knob, c);
+for (let i = 0; i < 10; i++) {
+  const a = i / 10 * Math.PI * 2 + Math.PI / 10, home = V(Math.sin(a) * FLAG_HOME, PLAT_H, Math.cos(a) * FLAG_HOME), g = new THREE.Group();   // on the stand in the middle of the circle
+  { const c = chest(false); c.scale.setScalar(1.5); c.rotation.y = a + Math.PI; g.add(c); }
   const slot = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.5, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 })); slot.rotation.x = -Math.PI / 2; slot.position.set(home.x, PLAT_H + 0.03, home.z); scene.add(slot);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 9, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false })); beam.visible = false; scene.add(beam);
@@ -822,7 +829,7 @@ for (let i = 0; i < 8; i++) {
   flags.push(F); putHome(F);
 }
 function putHome(F) { F.state = 'home'; F.holder = null; F.fetch = null; F.arcT = F.bounceT = 0; scene.add(F.g); F.g.scale.setScalar(1); F.g.position.copy(F.home); F.g.rotation.set(0, 0, 0); F.pos.copy(F.home); F.ring.visible = F.beam.visible = false; }
-function stealFlag(F, M) { F.state = 'stolen'; F.holder = M; F.claim = null; M.flag = F; M.state = 'carry'; M.grip = M.K.grip || 1; M.g.add(F.g); if (M.K.boss) F.g.position.set(0, M.r * 1.7, -M.r * 0.8); else F.g.position.set(0, M.r * 1.25 + M.lift, -M.r * 0.55); F.g.rotation.set(-0.35, 0, 0); F.g.scale.setScalar(1 / M.scale); M.grabT = 0.3; (M.gripP || (M.gripP = V())).copy(F.g.position); toast('FLAG STOLEN!', '#ff4a2a', whereIs(F.home)); sfx('alarm'); sfx('rustle', 1, 150, M.pos, 4); shake = Math.max(shake, 0.2); mates.forEach((u, i) => bark(u, 0, ['THE FLAG!', 'STOP IT!', 'ON IT!'][i], 0.25 + i * 0.3)); }
+function stealFlag(F, M) { F.state = 'stolen'; F.holder = M; F.claim = null; M.flag = F; M.state = 'carry'; M.grip = M.K.grip || 1; M.g.add(F.g); if (M.K.boss) F.g.position.set(0, M.r * 1.7, -M.r * 0.8); else F.g.position.set(0, M.r * 1.25 + M.lift, -M.r * 0.55); F.g.rotation.set(-0.35, 0, 0); F.g.scale.setScalar(1 / M.scale); M.grabT = 0.3; (M.gripP || (M.gripP = V())).copy(F.g.position); toast('TREASURE STOLEN!', '#ff4a2a', whereIs(F.home)); sfx('alarm'); sfx('rustle', 1, 150, M.pos, 4); shake = Math.max(shake, 0.2); mates.forEach((u, i) => bark(u, 0, ['THE GOLD!', 'STOP IT!', 'ON IT!'][i], 0.25 + i * 0.3)); }
 function whereIs(P) {   // which way that is from where the player is looking
   const dx = P.x - player.pos.x, dz = P.z - player.pos.z, a = angDiff(Math.atan2(dx, dz), Math.atan2(aimDir.x, aimDir.z)), d = Math.round(Math.hypot(dx, dz));
   return (Math.abs(a) < 0.79 ? 'AHEAD' : Math.abs(a) > 2.36 ? 'BEHIND YOU' : a > 0 ? 'ON YOUR LEFT' : 'ON YOUR RIGHT') + '  ' + d + ' m';
@@ -834,9 +841,9 @@ function dropFlag(F, x, z) {
   F.state = 'dropped'; F.holder = null; F.t = 15; F.g.scale.setScalar(1); scene.add(F.g); F.pos.set(x, groundY(x, z), z); F.g.position.copy(F.pos); F.g.rotation.set(0, Math.random() * 6, 0.45); if (flew) { (F.from || (F.from = V())).copy(_fw); F.arcT = 0.3; F.g.position.copy(_fw); } F.popT = 0.5;
   F.ring.visible = F.beam.visible = true; F.ring.position.set(x, F.pos.y + 0.04, z); F.beam.position.set(x, F.pos.y + 4.5, z); sfx('drop');
 }
-function pickFlag(F, u) { F.state = 'friend'; F.holder = u; F.fetch = null; F.arcT = F.bounceT = 0; u.carry = F; u.S.spine.add(F.g); F.g.scale.setScalar(1 / TALL); F.g.position.set(0, 0.05, 0.32); F.g.rotation.set(0.3, 0, 0); F.ring.visible = F.beam.visible = false; if (u === player) { note('BRING THE FLAG BACK TO ITS SPOT', 4); sfx('pick'); } }
-function plantFlag(F, u) { u.carry = null; putHome(F); F.riseT = 0.4; sfx('ding', 0.7); const pts = u === player ? 50 : 20; game.score += pts; if (u === player) toast('FLAG SAVED  +' + pts, '#8dff7a'); sfx('plant'); burst(F.home.clone().setY(1.5), 0xffd21f, 12, 4); }
-function loseFlag(F) { F.state = 'lost'; F.holder = null; F.g.removeFromParent(); F.slot.material.color.setHex(0x7a1f1f); F.slot.material.opacity = 0.9; toast('A FLAG IS GONE!', '#ff6b5e'); sfx('lost'); shake = Math.max(shake, 0.45); game.lost++; if (game.lost >= flags.length) gameOver(); }
+function pickFlag(F, u) { F.state = 'friend'; F.holder = u; F.fetch = null; F.arcT = F.bounceT = 0; u.carry = F; u.S.spine.add(F.g); F.g.scale.setScalar(1 / TALL); F.g.position.set(0, 0.05, 0.32); F.g.rotation.set(0.3, 0, 0); F.ring.visible = F.beam.visible = false; if (u === player) { note('BRING THE CHEST BACK TO ITS SPOT', 4); sfx('pick'); } }
+function plantFlag(F, u) { u.carry = null; putHome(F); F.riseT = 0.4; sfx('ding', 0.7); const pts = u === player ? 50 : 20; game.score += pts; if (u === player) toast('CHEST SAVED  +' + pts, '#8dff7a'); sfx('plant'); burst(F.home.clone().setY(1.5), 0xffd21f, 12, 4); }
+function loseFlag(F) { F.state = 'lost'; F.holder = null; F.g.removeFromParent(); F.slot.material.color.setHex(0x7a1f1f); F.slot.material.opacity = 0.9; toast('A CHEST IS GONE!', '#ff6b5e'); sfx('lost'); shake = Math.max(shake, 0.45); game.lost++; if (game.lost >= Math.ceil(flags.length * 0.8)) gameOver();   /* 80% of the treasure gone: over */ }
 function waveCloths(t) {
   for (const f of cloths) {
     const p = f.m.geometry.attributes.position, b = f.base, k = 4.2 / Math.max(1, f.w * 0.6);
@@ -943,7 +950,7 @@ function hurtMonster(M, dmg, at, byPlayer, zone = 1) {
   if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitCls = ' kill'; hitMark = 0.4; } else if (hitMark <= 0.14) { hitCls = M.K.boss ? ' gold' : zone === 2 ? ' head' : ''; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } if (!M.K.heavy) M.stun = Math.max(M.stun, 0.12); M.flash = 0.06; M.flashK = byPlayer ? 0.85 : 0.28; { const dx = M.pos.x - at.x, dz = M.pos.z - at.z, d = Math.hypot(dx, dz) || 1, c = Math.cos(M.yaw), sn = Math.sin(M.yaw), k = byPlayer ? 1 : 0.45; { const kb = (M.K.boss ? 0.5 : M.K.heavy ? 2.4 : 6.5) * (byPlayer ? clamp(dmg / 35, 0.45, 2.2) : 0.3); M.vel.x += dx / d * kb; M.vel.z += dz / d * kb; if (M.acts && M.hitT <= 0.1) M.acts.hit.time = 0.04; } M.hitT = 0.35; M.hitX = (dx * c - dz * sn) / d * k; M.hitZ = (dx * sn + dz * c) / d * k; M.hitH = zone === 2 ? 1.9 : 1; } burst(at, 0xc81e2c, 4, 3.4, 0.4); burst(at, M.col, 2, 3);   // hit: pushed along the blow (in the monster's own space); the player's hits flash bright, the team's faintly
   if (byPlayer && stopCd <= 0 && (M.K.boss || (zone === 2 && M.hp <= 0))) { hitStop = 0.05; stopCd = 0.3; }   // a blink of slow motion on a headshot kill or a hit on the boss
   const carried = M.flag;
-  if (carried && ((byPlayer && --M.grip <= 0) || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('FLAG DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
+  if (carried && ((byPlayer && --M.grip <= 0) || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('CHEST DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
   if (M.hp <= 0) {
     M.dead = true; if (M.target && M.target.claim === M) M.target.claim = null; game.kills++; if (byPlayer) game.score += carried ? 25 : 10; if (carried && shooter) bark(shooter, 1, 'GOT IT!', 0.15); if (byPlayer) { game.mine++; if (zone === 2) { game.heads++; game.score += 25; hsText = 'HEADSHOT +25'; hsT = 0.6; } streakKill(zone === 2); }
     if (!game.toSpawn && game.phase === 'fight' && !monsters.some(o => !o.dead)) { slowmo(0.3, 0.35); hsText = 'LAST KILL'; hsT = 0.9; }
@@ -1417,17 +1424,18 @@ function updateTurret(T, dt, time) {
 // GAME FLOW: waves, score, game over
 // =====================================================================================================================
 let flashT = 0;
-const game = { wave: Math.max(0, (+Q.get('wave') || 1) - 1), phase: 'break', timer: 5, toSpawn: 0, spawnT: 0, score: 0, kills: 0, lost: 0, over: false, overT: 0, mine: 0, heads: 0, best: 0, t: 0 };
+const game = { wave: Math.max(0, (+Q.get('wave') || 1) - 1), phase: 'break', timer: 5, toSpawn: 0, spawnT: 0, score: 0, kills: 0, lost: 0, over: false, overT: 0, mine: 0, heads: 0, best: 0, t: 0, left: +Q.get('secs') || 300, win: false };
 function startWave() {
   game.wave++; game.phase = 'fight'; game.toSpawn = Math.min(80, 5 + game.wave * 4); game.spawnT = 0.5; game.bossDue = game.wave % 5 === 0; toast('WAVE ' + game.wave, '#fff', 'INCOMING'); whiteT = 0.2; sfx('wave');
 }
-function gameOver() {
-  if (game.over) return; game.over = true; game.overT = 0; game.t = time; sfx('lost'); el('vig').className = 'dead';
+function gameOver(win) {
+  if (game.over) return; game.over = true; game.overT = 0; game.t = time; game.win = !!win; if (win) { sfx('clear'); sfx('ding'); game.score += 500; for (const M of monsters) if (!M.dead) hurtMonster(M, 1e9, V(M.pos.x, M.pos.y + M.r, M.pos.z), false); } else { sfx('lost'); el('vig').className = 'dead'; } el('overh').textContent = win ? 'THE TREASURE IS SAFE!' : 'THE TREASURE IS LOST'; el('overh').style.color = win ? '#ffd23f' : '';
   setTimeout(() => { el('overp').textContent = 'SCORE ' + game.score + '   -   WAVE ' + game.wave; { const m = Math.floor(game.t / 60), sc = String(Math.floor(game.t % 60)).padStart(2, '0'), hp = game.mine ? Math.round(game.heads / game.mine * 100) : 0;
     el('overs').innerHTML = `KILLS <b>${game.kills}</b> (YOU ${game.mine})&nbsp; | &nbsp;HEADSHOTS <b>${game.heads}</b> (${hp}%)&nbsp; | &nbsp;BEST STREAK <b>${game.best}</b><br>WAVES SURVIVED <b>${Math.max(0, game.wave - 1)}</b>&nbsp; | &nbsp;TIME <b>${m}:${sc}</b>&nbsp; | &nbsp;TURRETS BUILT <b>${turrets.length}</b>`; } el('over').style.display = 'flex'; if (document.exitPointerLock) document.exitPointerLock(); }, DEMO ? 0 : 2200);
 }
 function updateGame(dt) {
-  if (game.over) { game.overT += dt; const k = clamp(game.overT / 1.8, 0, 1); bigFlag.rotation.z = -1.45 * k * k * (3 - 2 * k) - (k >= 1 ? 0 : 0); return; }
+  if (game.over) { game.overT += dt; return; }
+  if (started || DEMO) { game.left -= dt; if (game.left <= 0) { game.left = 0; gameOver(true); return; } }   // hold out until the clock runs down
   if (game.phase === 'break') { game.timer -= dt; if (game.timer <= 0) startWave(); return; }
   if (game.toSpawn > 0) { game.spawnT -= dt; if (game.spawnT <= 0) { if (game.bossDue && game.toSpawn < Math.min(80, 5 + game.wave * 4) - 3) { game.bossDue = false; spawnMonster((Math.random() * 4) | 0, 'boss'); } else spawnMonster((Math.random() * 4) | 0, pickKind(game.wave)); game.toSpawn--; game.spawnT = Math.max(0.3, 1.25 - game.wave * 0.08) * rnd(0.7, 1.3); } }
   else if (!monsters.length) {   // wave cleared: 10 second break (ammo comes from the crates)
@@ -1467,6 +1475,7 @@ function feel(dt) {
 const bbEl = el('bossbar'), bbFill = bbEl.querySelector('.f'), bbG = bbEl.querySelector('.g'), bbTxt = bbEl.querySelector('.pc'), wbEl = el('wbar'), wbFill = wbEl.firstChild; let bbV = -1, bbPc = -1, bbGlint = 0, wbV = 1;
 let hudKey = '';
 function hud(dt) {
+  { const c = el('clock'), t = Math.ceil(game.left), txt = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); if (c.textContent !== txt) { c.textContent = txt; c.style.color = t <= 30 ? '#8dff7a' : ''; } }
   { // boss health bar and wave progress
     const B = monsters.find(M => M.K.boss && !M.dead), fight = game.phase === 'fight' && !game.over;
     if (B) { const want = clamp(B.hp / B.hpMax, 0, 1); if (bbV < 0 || dt === 0) bbV = want; if (want < bbV - 0.0005) bbGlint = 0.1; bbV = damp(bbV, want, 20, dt); bbGlint -= dt;
@@ -1509,7 +1518,7 @@ function hud(dt) {
     [...slotsEl.children].forEach((c, i) => c.className = i === p.wi ? 'on' : '');
     el('wave').textContent = game.wave ? 'WAVE ' + game.wave : 'GET READY';
     el('left').textContent = game.phase === 'break' ? (game.wave ? 'NEXT WAVE IN ' : 'FIRST WAVE IN ') + Math.max(1, Math.ceil(game.timer)) : 'ENEMIES LEFT ' + left;
-    el('fhome').textContent = home; el('fcar').textContent = car ? car + ' BEING CARRIED AWAY!' : '';
+    el('fhome').textContent = Math.round(100 * (flags.length - game.lost) / flags.length); el('fcar').textContent = car ? car + ' BEING CARRIED AWAY!' : '';
     flags.forEach((F, i) => flEl.children[i].className = F.state === 'stolen' ? 'stolen' : F.state === 'dropped' ? 'drop' : F.state === 'friend' ? 'friend' : F.state === 'lost' ? 'lost' : '');
   }
   // arrows at the screen edge for carriers that are out of view
