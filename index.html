@@ -135,9 +135,9 @@ function fuseWorld() {
   for (const list of by.values()) { if (list.length < 2) continue; const m = new THREE.Mesh(fuseGeo(list, one, false), list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; scene.add(m); for (const o of list) { o.material = HIDE; o.castShadow = false; } }
 }
 // a jointed figure: the loose pieces on each bone become one mesh per bone
-function fuseParts(root) {
-  const by = new Map(); root.traverse(o => { if (!o.userData.st || o.children.length || !plain(o)) return; const k = o.parent.uuid + '|' + o.material.roughness + '|' + o.material.metalness + '|' + o.castShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
-  for (const list of by.values()) { if (list.length < 2) continue; const m = new THREE.Mesh(fuseGeo(list, null, true), vcMat(list[0].material.roughness, list[0].material.metalness)); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; list[0].parent.add(m); for (const o of list) o.removeFromParent(); }
+function fuseParts(root, held) {
+  const by = new Map(); root.traverse(o => { if (o.children.length || !plain(o) || held.has(o)) return; const metal = o.material.metalness > 0.4, k = o.parent.uuid + '|' + metal + '|' + o.castShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
+  for (const list of by.values()) { if (list.length < 2) continue; const metal = list[0].material.metalness > 0.4, m = new THREE.Mesh(fuseGeo(list, null, true), metal ? vcMat(0.4, 0.7) : vcMat(0.75, 0)); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; list[0].parent.add(m); for (const o of list) o.removeFromParent(); }
 }
 function mesh(geo, c, shadow = true) { const m = new THREE.Mesh(geo, typeof c === 'number' ? mat(c) : c); m.castShadow = shadow; m.receiveShadow = shadow; return m; }
 
@@ -356,7 +356,9 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
     // low mist over the field: two big see-through sheets with soft patches
     { const [fcv, fg] = canvasOf(256, 256); for (let i = 0; i < 70; i++) { const x = R() * 256, y = R() * 256, rr = 20 + R() * 50; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const gr = fg.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rr); gr.addColorStop(0, 'rgba(255,240,215,0.5)'); gr.addColorStop(1, 'rgba(255,240,215,0)'); fg.fillStyle = gr; fg.fillRect(x + ox - rr, y + oy - rr, rr * 2, rr * 2); } }
       for (const [y, op, rp] of [[0.45, 0.16, 5], [0.95, 0.11, 3.4]]) { const t = tex(fcv, rp, rp); const m = new THREE.Mesh(new THREE.CircleGeometry(150, 48), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: op, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = 5; scene.add(m); mist.push(t); } }
-    for (let i = 0; i < 16; i++) { const g = new THREE.Group(), a = R() * Math.PI * 2, d = 90 + R() * 150; for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(5 + R() * 5, 10, 8), cloudMat); b.position.set(k * 6 - 12, R() * 2, R() * 4); b.scale.y = 0.55; g.add(b); } g.position.set(Math.sin(a) * d, 55 + R() * 30, Math.cos(a) * d); scene.add(g); }
+    const cl = [];
+    for (let i = 0; i < 16; i++) { const g = new THREE.Group(), a = R() * Math.PI * 2, d = 90 + R() * 150; for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(5 + R() * 5, 10, 8), cloudMat); b.position.set(k * 6 - 12, R() * 2, R() * 4); b.scale.y = 0.55; g.add(b); } g.position.set(Math.sin(a) * d, 55 + R() * 30, Math.cos(a) * d); g.updateMatrixWorld(true); cl.push(...g.children); }
+    scene.add(new THREE.Mesh(fuseGeo(cl, new THREE.Matrix4(), false), cloudMat));   // all the clouds are one mesh
   }
 }
 fuseWorld();
@@ -562,7 +564,7 @@ function buildSoldier(K) {
   }
   const aim = S.aim = new THREE.Group(); aim.position.set(0, 0.42, 0); spine.add(aim);
   const gunHold = S.gunHold = new THREE.Group(); aim.add(gunHold);
-  S.guns = WEAPONS.map((w, i) => { const g = buildGun(i), held = Object.values(g.userData); for (const c of g.children) if (!held.includes(c)) c.userData.st = 1; g.visible = false; gunHold.add(g); return g; });
+  S.guns = WEAPONS.map((w, i) => { const g = buildGun(i); g.visible = false; gunHold.add(g); return g; });
   for (let i = 0; i < 2; i++) {
     const side = i ? 1 : -1, A = { side, sh: V(side * 0.262 * b, 0.47, 0), el: V(), wr: V() };
     A.upper = mesh(cyl(0.05 * b, 0.068 * b, UARM + 0.02), K.uniform);
@@ -574,7 +576,7 @@ function buildSoldier(K) {
     part(cyl(0.071 * b, 0.073 * b, 0.045), K.accent, 0, 0.03, 0, A.upper);                                                                                 // arm band
   }
   if (K.name) { const tag = nameTag(K.name, '#' + new THREE.Color(K.accent).getHexString()); tag.position.y = 2.25; root.add(tag); }
-  fuseParts(root);
+  { const held = new Set(), walk = (v, d) => { if (!v || typeof v !== 'object' || d > 4) return; if (v.isObject3D) { held.add(v); return; } for (const k in v) walk(v[k], d + 1); }; walk(S, 0); for (const g of S.guns) { held.delete(g); for (const v of Object.values(g.userData)) if (v && v.isObject3D) held.add(v); } fuseParts(root, held); }   // whatever the animation holds on to stays its own mesh
   return S;
 }
 const _m = V(), _pole = V(), _t = V();
@@ -898,11 +900,12 @@ function updateMonster(M, dt, time) {
 // =====================================================================================================================
 // EFFECTS: particles, tracers, rockets, blasts
 // =====================================================================================================================
-const pGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12), parts = [], CONFETTI = [0xff4d6d, 0xffd23f, 0x4dd2ff, 0x7dff6b, 0xff8ad8, 0xffffff];
+const pGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12), pInst = new THREE.InstancedMesh(pGeo, new THREE.MeshStandardMaterial({ roughness: 0.82 }), 362), parts = [], CONFETTI = [0xff4d6d, 0xffd23f, 0x4dd2ff, 0x7dff6b, 0xff8ad8, 0xffffff];
+pInst.count = 0; pInst.frustumCulled = false; pInst.setColorAt(0, new THREE.Color()); scene.add(pInst);   // every flying bit is drawn in one call
 function burst(at, col, n, speed, life = 0) {
   for (let i = 0; i < n; i++) {
-    let p = parts.find(q => q.life <= 0); if (!p) { if (parts.length > 360) return; p = { m: new THREE.Mesh(pGeo, mat(0xffffff)), v: V(), life: 0, max: 1 }; scene.add(p.m); parts.push(p); }
-    p.m.material = mat(col ?? CONFETTI[i % CONFETTI.length]); p.m.position.copy(at); p.m.visible = true;
+    let p = parts.find(q => q.life <= 0); if (!p) { if (parts.length > 360) return; p = { m: new THREE.Object3D(), c: new THREE.Color(), v: V(), life: 0, max: 1 }; parts.push(p); }
+    p.c.set(col ?? CONFETTI[i % CONFETTI.length]); p.m.position.copy(at);
     p.v.set(rnd(-1, 1), rnd(0.2, 1.4), rnd(-1, 1)).multiplyScalar(speed * rnd(0.4, 1)); p.life = p.max = life || rnd(0.45, 0.95); p.m.rotation.set(rnd(0, 6), rnd(0, 6), 0);
   }
 }
@@ -1425,7 +1428,8 @@ function step(dt) {
   else if (!game.over && (w.auto ? fire : fireTap || (fire && p.cool < -0.12)) && p.cool <= 0) shoot();
   fireTap = false; if (g.userData.tip) g.userData.tip.visible = p.ammo[p.wi] > 0 && p.reloadT <= 0;
 
-  for (const q of parts) if (q.life > 0) { q.life -= dt; q.v.y -= 16 * dt; q.m.position.addScaledVector(q.v, dt); const gy = groundY(q.m.position.x, q.m.position.z) + 0.06; if (q.m.position.y < gy) { q.m.position.y = gy; q.v.y *= -0.35; q.v.x *= 0.7; q.v.z *= 0.7; } q.m.rotation.x += dt * 9; q.m.rotation.z += dt * 7; q.m.scale.setScalar(Math.max(0.01, q.life / q.max)); if (q.life <= 0) q.m.visible = false; }
+  for (const q of parts) if (q.life > 0) { q.life -= dt; q.v.y -= 16 * dt; q.m.position.addScaledVector(q.v, dt); const gy = groundY(q.m.position.x, q.m.position.z) + 0.06; if (q.m.position.y < gy) { q.m.position.y = gy; q.v.y *= -0.35; q.v.x *= 0.7; q.v.z *= 0.7; } q.m.rotation.x += dt * 9; q.m.rotation.z += dt * 7; q.m.scale.setScalar(Math.max(0.01, q.life / q.max)); }
+  { let n = 0; for (const q of parts) if (q.life > 0) { q.m.updateMatrix(); pInst.setMatrixAt(n, q.m.matrix); pInst.setColorAt(n++, q.c); } pInst.count = n; pInst.instanceMatrix.needsUpdate = true; pInst.instanceColor.needsUpdate = true; }
   for (const q of shells) if (q.life > 0) { q.life -= dt; q.v.y -= 15 * dt; q.m.position.addScaledVector(q.v, dt); const gy = groundY(q.m.position.x, q.m.position.z) + 0.02; if (q.m.position.y < gy) { q.m.position.y = gy; q.v.y *= -0.4; q.v.x *= 0.5; q.v.z *= 0.5; } else { q.m.rotation.x += dt * 14; q.m.rotation.y += dt * 9; } if (q.life <= 0) q.m.visible = false; }
   for (let i = dying.length - 1; i >= 0; i--) { const D = dying[i]; D.t += dt / 0.3; const k = Math.max(0.01, 1 - D.t); D.g.scale.set(k * (1 + 0.5 * D.t), k * k, k * (1 + 0.5 * D.t)); if (D.t >= 1) { scene.remove(D.g); D.mat.dispose(); dying.splice(i, 1); } }
   for (const t of tracers) if (t.life > 0) { t.life -= dt; if (t.life <= 0) t.m.visible = false; }
