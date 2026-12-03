@@ -77,3 +77,14 @@ Canavarlar (ninja, ork, kurbağa, iblis) Quaternius'un "Ultimate Platformer Pack
 - Ortada hazine var: 10 sandık. 5 dakika dayanırsan kazanırsın; hazinenin %80'i (8 sandık) giderse oyun biter.
 - Varsayılan harita artık DEPOT (2. harita). Eski saha için `?map=1` ya da başlangıç ekranında 1.
 - Takım arkadaşı YAVUZ hazır modelden: `assets/Soldier.glb` (three.js örnek modeli, Mixamo 'Vanguard' karakteri). Kemikleri oyunun kendi yürüyüş/nişan sistemine bağlanır.
+
+## Dev şövalyeler (yakın dövüş)
+
+- Silah yok: herkes dev bir savaşçı. Oyuncu Zeus (kılıç + balta), arkadaşlar çelik zırhlı şövalyeler, düşmanlar koyu zırhlı dev savaşçılar.
+- Sol tık: 3 vuruşlu kombo (üçüncüsü ağır). Sağ tık: dönerek vuruş (2,4 sn bekleme). 1 / 2 / Q / tekerlek: kılıç ↔ balta.
+- Düşman darbesi can götürmez, geri savurur ve kısa süre sersemletir.
+- Devlik hissi: karakterler büyütüldü, depodaki eşyalar küçültüldü, saha genişletildi (yarıçap 125), taretler de büyütüldü.
+- Hazine: altın yığını, 620 para, mücevherler, açık büyük sandık, taç, külçeler.
+- Modeller: `assets/war/zeus.glb` (kullanıcının kendi Meshy modeli + Mixamo "Pro Melee Axe Pack" hareketleri), şövalyeler `assets/Soldier.glb` gövdesi üzerine çelik doku, pelerin, kalkan, boynuz. Hareketler Zeus iskeletinden şövalye iskeletine dünya uzayında T-poz düzeltmesiyle aktarılır.
+- Ayaklar: her karede en alçak ayak kemiği ölçülür, gövde ona göre kaldırılır; karakter zemine girmez.
+- Test: `?demo=7&t=310` (bot tam maç), `?demo=8` (taret), `?demo=9` (yalnız arkadaşlar), `&nolock=1&dbg=1` ile `window.__fg`.
