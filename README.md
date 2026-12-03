@@ -65,3 +65,8 @@ Adrese parametre olarak eklenir, örnek: `http://localhost:8000/?demo=7&t=60`
 ## Hazır modeller
 
 Canavarlar (ninja, ork, kurbağa, iblis) Quaternius'un "Ultimate Platformer Pack" paketinden; lisansı `assets/License_Monsters.txt` içinde. Modeller yüklenemezse oyun kodla kurulan yedek şekillerle çalışır (`?nopack=1` ile denenebilir).
+
+## İkinci harita ve ejderha
+
+- `?map=2` (ya da başlangıç ekranında 2 tuşu): DEPO haritası. Modeller, zemin dokusu ve gökyüzü Poly Haven'dan (polyhaven.com), CC0 lisanslı; `assets/map2/` içinde.
+- Ejderha (Quaternius, CC0): üssün yanındaki mavi halkaya girince binilir. WASD uçar, SPACE yükselir, C alçalır, E iner; 35 saniye sonra yorulur.

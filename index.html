@@ -80,7 +80,7 @@
 <div id="top" class="hud"><div id="wave">GET READY</div><div id="left"></div><div id="wbar"><i></i></div></div>
 <div id="bossbar" class="hud"><div class="o"><div class="f"></div><div class="g"></div></div><div class="pc"></div><div class="n">BOSS</div></div>
 <div id="score" class="hud">SCORE<b id="sc">0</b></div>
-<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>MOUSE</b>aim + shoot</div><div><b>R-CLICK</b>zoom aim</div><div><b>SHIFT</b>sprint</div><div><b>SPACE</b>jump / climb</div><div><b>C / CTRL</b>crouch</div><div><b>1-5</b>weapons</div><div><b>E</b>resupply at crate</div><div><b>V</b>first person</div><div><b>R</b>reload &nbsp; <b style="min-width:0">M</b> sound</div></div>
+<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>MOUSE</b>aim + shoot</div><div><b>R-CLICK</b>zoom aim</div><div><b>SHIFT</b>sprint</div><div><b>SPACE</b>jump / climb</div><div><b>C / CTRL</b>crouch</div><div><b>1-5</b>weapons</div><div><b>E</b>resupply at crate</div><div><b>V</b>first person</div><div><b>DRAGON</b>walk into the blue ring</div><div><b>R</b>reload &nbsp; <b style="min-width:0">M</b> sound</div></div>
 <div id="weapon" class="hud"><div id="reload"></div><div id="wname">PISTOL</div><div id="ammo">12</div></div>
 <div id="slots" class="hud"></div>
 <div id="toast" class="hud"></div><div id="note" class="hud"></div><div id="arrows"></div>
@@ -764,6 +764,31 @@ const mates = [
   return Object.assign(u, { post: V(Math.sin(a) * 12.5, 0, Math.cos(a) * 12.5), yaw: a, cool: rnd(0, 1), burst: 0, think: 0, target: null, side: i % 2 ? 1 : -1, say, sayG: cv.getContext('2d'), sayT: 0, voice: [150, 215, 112][i] });
 });
 const units = [player, ...mates];
+// DRAGON: it hovers over its ring near the base. Walk into the ring and you are on its back: WASD flies, SPACE climbs, C sinks, E gets off. You can shoot from up there.
+const dragon = { o: null, mixer: null, on: false, t: 0, cd: 0, home: V(Math.sin(-Math.PI / 8) * 10.5, 0, Math.cos(-Math.PI / 8) * 10.5), pos: V(), yaw: 0, bank: 0, SEAT: +Q.get('seat') || 3.9, RIDE: 35 };
+dragon.pos.copy(dragon.home);
+{ const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.95, 40), new THREE.MeshBasicMaterial({ color: 0x66e6ff, transparent: true, opacity: 0.8, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(dragon.home.x, 0.05, dragon.home.z); scene.add(ring); dragon.ring = ring;
+  const tag = nameTag('RIDE THE DRAGON', '#7fe9ff'); tag.scale.set(3.6, 0.9, 1); tag.position.set(dragon.home.x, 6.4, dragon.home.z); scene.add(tag); dragon.tag = tag;
+  new FBXLoader().load('assets/Dragon.fbx', o => { const sc = 0.0185; o.scale.setScalar(sc); o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.frustumCulled = false; } }); scene.add(o); dragon.o = o; dragon.mixer = new THREE.AnimationMixer(o);
+    const clip = k => o.animations.find(a => a.name.endsWith('|' + k)); dragon.idle = dragon.mixer.clipAction(clip('Flying_Idle')); dragon.fast = dragon.mixer.clipAction(clip('Fast_Flying')); dragon.idle.play(); dragon.fast.play(); dragon.fast.setEffectiveWeight(0); }, undefined, () => {}); }
+function dragonOff() { const D = dragon; if (!D.on) return; D.on = false; D.cd = 10; player.vel.y = 0; note('', 0.1); }
+function rideStep(dt, f, r, fast) {
+  const p = player, D = dragon, auto = Q.has('ride'), sp = fast ? 24 : 16, up = (keys.Space || (auto && D.pos.y < 7) ? 1 : 0) - (keys.KeyC || keys.ControlLeft || keys.ControlRight ? 1 : 0);
+  wish.set(0, 0, 0).addScaledVector(fwd, auto ? 0.6 : f).addScaledVector(right, r); if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(sp * (auto ? 0.4 : 1));
+  p.vel.x = damp(p.vel.x, wish.x, 3, dt); p.vel.z = damp(p.vel.z, wish.z, 3, dt); p.vel.y = damp(p.vel.y, up * 9, 4, dt);
+  D.pos.x += p.vel.x * dt; D.pos.z += p.vel.z * dt; { const d = Math.hypot(D.pos.x, D.pos.z), m = WALK_R - 2; if (d > m) { D.pos.x *= m / d; D.pos.z *= m / d; } }
+  D.pos.y = clamp(D.pos.y + p.vel.y * dt, groundY(D.pos.x, D.pos.z) + 0.2, 26); p.pos.set(D.pos.x, D.pos.y + D.SEAT, D.pos.z); p.onGround = false; p.mantle = null;
+}
+function dragonStep(dt) {
+  const D = dragon, p = player; if (!D.o) return; D.mixer.update(dt); D.ring.material.opacity = 0.55 + 0.3 * Math.sin(time * 4); D.ring.visible = D.tag.visible = !D.on && D.cd <= 0;
+  if (D.on) { D.t -= dt; const want = p.yaw + Math.PI, dy = angDiff(want, D.yaw); D.yaw += dy * Math.min(1, dt * 7); D.bank = damp(D.bank, clamp(-dy * 2.2, -0.6, 0.6), 6, dt);
+    const sp = Math.hypot(p.vel.x, p.vel.z), k = clamp(sp / 12, 0, 1); D.fast.setEffectiveWeight(k); D.idle.setEffectiveWeight(1 - k); if (D.t < 5 && D.t + dt >= 5) note('THE DRAGON IS TIRING', 3);
+    if (useTap || D.t <= 0 || game.over) { useTap = false; dragonOff(); } }
+  else { D.cd -= dt; D.bank = damp(D.bank, 0, 4, dt); D.fast.setEffectiveWeight(0); D.idle.setEffectiveWeight(1); const k = 1 - Math.exp(-1.6 * dt); D.pos.x += (D.home.x - D.pos.x) * k; D.pos.z += (D.home.z - D.pos.z) * k; D.pos.y += (0.2 + Math.sin(time * 1.7) * 0.15 - D.pos.y) * k;
+    const back = Math.hypot(D.home.x - D.pos.x, D.home.z - D.pos.z); if (back > 1.5) D.yaw += angDiff(Math.atan2(D.home.x - D.pos.x, D.home.z - D.pos.z), D.yaw) * Math.min(1, dt * 4); else D.yaw += angDiff(Math.atan2(-D.home.x, -D.home.z), D.yaw) * Math.min(1, dt * 2);
+    if (D.cd <= 0 && back < 1 && !game.over && (started || DEMO) && ((p.onGround && Math.hypot(p.pos.x - D.home.x, p.pos.z - D.home.z) < 1.9) || (Q.has('ride') && time > 1))) { D.on = true; D.t = D.RIDE; D.yaw = p.yaw + Math.PI; p.vel.set(0, 0, 0); if (p.carry) dropFlag(p.carry, p.pos.x, p.pos.z); toast('DRAGON RIDE', '#7fe9ff', 'SPACE UP  ·  C DOWN  ·  E GET OFF'); sfx('boss', 0.5); } }
+  D.o.position.copy(D.pos); D.o.rotation.set(0, D.yaw, D.bank, 'YXZ');
+}
 // first person (V): guns of their own that hang on the camera, with two gloved hands on them
 let FP = Q.has('fp'); const vm = new THREE.Group(); vm.visible = false; scene.add(camera); camera.add(vm);
 const vmGuns = WEAPONS.map((w, i) => { const g = buildGun(i); g.visible = false; const sleeve = std(0x46556b, 0.8), glove = std(0x202329, 0.7), a = V(), b = V();
@@ -1526,7 +1551,8 @@ function step(dt) {
   crouch = damp(crouch, crouching && p.onGround && !p.mantle ? 1 : 0, 13, dt); p.crouch = crouch;
   const top = (sprint ? SPRINT : f < 0 ? WALK * 0.8 : WALK) * (1 - 0.42 * ads) * (1 - 0.52 * crouch) * (w.melee ? 0.9 : 1);
   wish.set(0, 0, 0).addScaledVector(fwd, f).addScaledVector(right, r); if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(top);
-  moveUnit(p, wish, dt, keys.Space && !game.over);
+  if (dragon.on) rideStep(dt, f, r, keys.ShiftLeft || keys.ShiftRight); else moveUnit(p, wish, dt, keys.Space && !game.over);
+  dragonStep(dt);
   for (const u of mates) mateAI(u, dt, time);
   for (const u of units) animateSoldier(u, dt, time);
 
@@ -1539,7 +1565,7 @@ function step(dt) {
       if (F.t <= 0) { putHome(F); continue; }
       let near = null, nd = 1e9; for (const u of mates) if (!u.carry) { const d = Math.hypot(u.pos.x - F.pos.x, u.pos.z - F.pos.z); if (d < nd) { nd = d; near = u; } }
       if (!F.fetch || F.fetch.carry) F.fetch = near && !flags.some(o => o !== F && o.fetch === near) ? near : null;
-      for (const u of units) if (!u.carry && Math.hypot(u.pos.x - F.pos.x, u.pos.z - F.pos.z) < 1.25) { pickFlag(F, u); break; }
+      for (const u of units) if (!u.carry && !(u === p && dragon.on) && Math.hypot(u.pos.x - F.pos.x, u.pos.z - F.pos.z) < 1.25) { pickFlag(F, u); break; }
     } else if (F.state === 'friend') { F.pos.copy(F.holder.pos); if (F.holder === p && Math.hypot(F.home.x - p.pos.x, F.home.z - p.pos.z) < 1.5) plantFlag(F, p); }
     if (F.riseT > 0 && F.state === 'home') { F.riseT -= dt; const k = 1 - Math.max(0, F.riseT) / 0.4, e = 1 - (1 - k) * (1 - k); F.g.position.y = F.home.y - 0.9 * (1 - e); F.g.scale.setScalar(1 + 0.3 * Math.sin(k * Math.PI)); F.slot.material.color.setHex(k < 0.75 ? 0xfff1a0 : 0xffffff); if (F.riseT <= 0 && F.state === 'home') { F.g.position.copy(F.home); F.g.scale.setScalar(1); } }
     const emptySlot = F.state !== 'home' && F.state !== 'lost'; F.slot.scale.setScalar(emptySlot ? 1.15 + 0.2 * Math.sin(time * 6) : 1);
@@ -1563,7 +1589,7 @@ function step(dt) {
   camY = damp(camY, p.pos.y, 12, dt); fov = damp(fov, sprint && p.vel.lengthSq() > 60 ? 70 : 62 - 17 * ads, 10, dt);
   fovK = damp(fovK, 0, 16, dt); if (Math.abs(camera.fov - fov - fovK) > 0.05) { camera.fov = fov + fovK; camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 2.5);
-  const camWant = CAM_DIST * (1 - 0.5 * ads) * (game.over ? 1 + 0.8 * Math.min(1, game.overT / 0.5) : 1); _o.set(p.pos.x, camY + 3.4 - 0.5 * ads - 0.7 * crouch, p.pos.z).addScaledVector(right, 1.15 - 0.3 * ads); _u.copy(aimDir).multiplyScalar(-1);
+  const camWant = CAM_DIST * (dragon.on ? 2.1 : 1) * (1 - 0.5 * ads) * (game.over ? 1 + 0.8 * Math.min(1, game.overT / 0.5) : 1); _o.set(p.pos.x, camY + 3.4 + (dragon.on ? 2.2 : 0) - 0.5 * ads - 0.7 * crouch, p.pos.z).addScaledVector(right, 1.15 - 0.3 * ads); _u.copy(aimDir).multiplyScalar(-1);
   let bt = rayHit(_o, _u, camWant, 0, false).t;   // nothing may stand between the camera and the player: also feel to both sides and below, so cover never fills the picture
   for (let k = 0; k < 3; k++) { _cr.copy(_u).multiplyScalar(camWant); if (k < 2) _cr.addScaledVector(right, k ? 0.75 : -0.75); else _cr.y -= 0.55; const L = _cr.length(); _cr.multiplyScalar(1 / L); const t = rayHit(_o, _cr, L, 0, false).t; if (t < L - 0.01) bt = Math.min(bt, t * camWant / L); }
   camBack = damp(camBack, Math.max(1.5, bt - 0.3), bt < camBack ? 30 : 10, started ? dt : 0.1);
