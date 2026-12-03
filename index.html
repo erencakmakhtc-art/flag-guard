@@ -847,7 +847,7 @@ function spawnMonster(gi, kind = 'scout') {
   if (K.boss) { aura = new THREE.Mesh(bodyGeo, new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.15, depthWrite: false })); aura.position.y = r * 1.25; g.add(aura); }
   const mark = new THREE.Mesh(markGeo, markMat); mark.rotation.x = Math.PI; mark.renderOrder = 20; mark.visible = false; g.add(mark);
   const w = game.wave, off = rnd(-2.2, 2.2), ca = Math.cos(G.a), sa = Math.sin(G.a);
-  const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: (48 + w * 11) * K.hp, speed: Math.min(7.6, 4.6 + w * 0.24) * rnd(0.92, 1.08) * K.sp, kind, K, aura, bs, flash: 0, lift: K.lift * r, navT: 0, nd: V(), jy: 0, jv: 0, zz: 1, zzT: 0, grip: 1, state: 'seek', flag: null, target: null, gate: gi,
+  const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: (48 + w * 11) * K.hp, speed: Math.min(7.6, 4.6 + w * 0.24) * rnd(0.92, 1.08) * K.sp, kind, K, aura, bs, flash: 0, flashK: 0.85, lift: K.lift * r, navT: 0, nd: V(), jy: 0, jv: 0, zz: 1, zzT: 0, grip: 1, state: 'seek', flag: null, target: null, gate: gi,
     stun: 0, wob: -0.5, wobV: 0, hop: Math.random() * 6, yaw: G.a + Math.PI, orbit: Math.random() < 0.5 ? 1 : -1, dead: false };
   M.hpMax = M.hp; if (K.boss) { bossT = 1.2; flashT = 0.3; slowmo(0.5, 0.35); shake = Math.max(shake, 0.4); sfx('boss'); const u = mates[(Math.random() * 3) | 0]; u.barkAt = 0; bark(u, 2, 'BIG ONE!', 0.9); }
   g.position.copy(M.pos); scene.add(g); monsters.push(M); if (Math.random() < 0.5) sfx('squeak', 0.35); return M;
@@ -855,7 +855,7 @@ function spawnMonster(gi, kind = 'scout') {
 // zone: where the shot landed. 2 head (eyes and horns, x2.5), 1 body, 0 feet (x0.7)
 const ZMUL = [0.7, 1, 2.5], dying = []; let hitStop = 0, stopCd = 0;
 function hurtMonster(M, dmg, at, byPlayer, zone = 1) {
-  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitCls = ' kill'; hitMark = 0.4; } else if (hitMark <= 0.14) { hitCls = M.K.boss ? ' gold' : zone === 2 ? ' head' : ''; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } if (!M.K.heavy) M.stun = Math.max(M.stun, 0.12); M.flash = 0.06; burst(at, 0xc81e2c, 4, 3.4, 0.4); burst(at, M.col, 2, 3);
+  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitCls = ' kill'; hitMark = 0.4; } else if (hitMark <= 0.14) { hitCls = M.K.boss ? ' gold' : zone === 2 ? ' head' : ''; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } if (!M.K.heavy) M.stun = Math.max(M.stun, 0.12); M.flash = 0.06; M.flashK = byPlayer ? 0.85 : 0.28; burst(at, 0xc81e2c, 4, 3.4, 0.4);   // the player's own hits flash bright, the team's only faintly burst(at, M.col, 2, 3);
   if (byPlayer && stopCd <= 0 && (M.K.boss || (zone === 2 && M.hp <= 0))) { hitStop = 0.05; stopCd = 0.3; }   // a blink of slow motion on a headshot kill or a hit on the boss
   const carried = M.flag;
   if (carried && ((byPlayer && --M.grip <= 0) || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('FLAG DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
@@ -898,7 +898,7 @@ function updateMonster(M, dt, time) {
   const carry = M.state === 'carry'; M.mark.visible = carry;
   if (carry) { M.mat.emissive.setHex(0xff7a00).multiplyScalar(0.35 + 0.3 * Math.sin(time * 12)); M.mark.position.y = M.r * 2 + 2.0 + Math.sin(time * 6) * 0.15; M.mark.rotation.y = time * 3; if (M.flag) M.flag.pos.copy(M.pos); }
   else if (M.mat.emissive.r > 0) M.mat.emissive.setHex(0);
-  if (M.flash > 0) { M.flash -= dt; M.mat.emissive.setRGB(0.85, 0.85, 0.85); }                       // hit: the whole body flashes white for a blink
+  if (M.flash > 0) { M.flash -= dt; M.mat.emissive.setRGB(M.flashK, M.flashK, M.flashK); }                       // hit: the whole body flashes white for a blink
   if (M.aura) { const k = 1 + 0.04 * Math.sin(time * 3.1); M.aura.material.opacity = 0.13 + 0.05 * Math.sin(time * 5); M.aura.scale.set(M.r * 1.12 * k, M.r * 1.5 * k, M.r * 1.15 * k); }
 }
 
