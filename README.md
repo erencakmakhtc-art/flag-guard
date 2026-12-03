@@ -108,3 +108,14 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **Running strike** is one of three, never the same twice running: the leap, a rising cut dragged up from the sand (`runup`, lifts the target), a leg sweep (`slide`, the target pitches forward and is slow to rise). All three now stop at the enemy they are aimed at; the leap used to overshoot.
 - Weak-point chance cut to 2.5 % (+3.5 head, +7 from behind, +6 opened); a soldier dies outright only below 70 % health. Bot run: 2 FATAL in 56 hits.
 - Held `F` whirl no longer throws its targets out of reach and drifts toward the nearest enemy (4 turns, 4 hits on a standing target).
+
+## The grip, the held blow, the fall, the ring
+
+- **Grip**: the fingers had no animation and hung open; they are now closed round the grip once at build time, and the weapon is laid in the tunnel they make (length along the knuckle line, edge along the forearm). Measured at impact, the edge now leads the cut (0.96–1.0 of 1; it was 0.2: the knight was hitting with the flat). All moves re-measured against a pinned target, 1.2–2.8 m, ±60°: 90 of 90 connect.
+- **Held blow**: no bar on screen. Held 0.15 s, any cut turns into the overhead chop and waits with the sword drawn up behind the shoulder (`HOLD` = 0.42 s before impact); letting go brings it down 0.15–0.2 s later. Clicks up to 110 ms are plain cuts (measured). Full charge 68–71 damage against 25–32.
+- **Death**: the last blow throws the body (3.3 m for a light cut, about 4.5 m for a heavy one), it turns over in the air, hits the sand, bounces once, skids, and only then breaks into shards (0.67–0.8 s after the blow).
+- **No camera shake at all**, no zoom punch.
+- **Sparks** fly the way the blade was going, white-hot fading to orange, stretched by their speed; the hit sound deepens and the plate rings with the weight of the blow.
+- **Reactions**: a light cut jolts (head drops 0–3 cm, it used to fold the body 37 cm); only heavy blows double an enemy over.
+- **The ring**: a synthesised throat (`voice`) for the knight's roar when a wave is cleared (with the `taunt` move), a short cry on a run of three kills, enemy war cries; a low murmur from the stands that swells with each kill.
+- Sprinting cancels the tail of a spent light cut.

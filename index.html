@@ -94,8 +94,9 @@ const ARENA = 24, TL = new THREE.TextureLoader(), GATES = [0, 1, 2, 3].map(i => 
 // =====================================================================================================================
 // SOUND: everything is synthesised, nothing is loaded
 // =====================================================================================================================
-let AC = null, master = null, noiseBuf = null, muted = false;
-function audioOn() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(AC.destination); noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { AC = null; } }
+let AC = null, master = null, noiseBuf = null, muted = false, standsG = null, excite = 0;
+function audioOn() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(AC.destination); noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), f2 = AC.createBiquadFilter(); s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = 0.45; f2.type = 'lowpass'; f2.frequency.value = 1500; standsG = AC.createGain(); standsG.gain.value = 0.0; s.connect(f); f.connect(f2); f2.connect(standsG); standsG.connect(master); s.start(); } } catch (e) { AC = null; } }
 function tone(type, f0, f1, dur, vol, delay = 0) { const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02); }
 function noise(f0, f1, q, dur, vol, type = 'bandpass') { const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0008, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.02); }
 // a throat: two saws a little apart, sent through the two resonances of an open 'AH'; the pitch climbs, then drops as the breath runs out
@@ -112,7 +113,7 @@ function sfx(kind, vol = 1, w = 0) {
   else if (kind === 'hit') { tone('sine', (170 - 55 * w) * r, 55 - 12 * w, 0.16 + 0.12 * w, (0.6 + 0.2 * w) * vol); noise(900 - 300 * w, 300 - 120 * w, 0.8, 0.09 + 0.07 * w, (0.4 + 0.15 * w) * vol, 'lowpass'); tone('square', 620 * r, 300, 0.05, 0.06 * vol); tone('triangle', (2300 - 700 * w) * r, 1500, 0.07 + 0.08 * w, (0.05 + 0.05 * w) * vol); if (w > 0.5) { const f = 380 * r; tone('triangle', f, f * 0.96, 0.22, 0.14 * vol); tone('triangle', f * 2.4, f * 2.3, 0.14, 0.07 * vol); } }   /* w: how heavy the blow was: deeper, longer, and the plate rings */
   else if (kind === 'shout') voice(118 * w * r, 0.62, 0.5 * vol);
   else if (kind === 'cry') voice(150 * w * r, 0.3, 0.4 * vol);
-  else if (kind === 'crowd') { noise(500, 950, 0.6, 1.2 + 1.2 * w, 0.11 * vol * (0.6 + 0.6 * w)); noise(1400, 2100, 0.8, 1.0 + 1.0 * w, 0.045 * vol); for (let i = 0; i < 3 + 4 * w; i++) voice(rnd(105, 190), rnd(0.5, 0.9), 0.05 * vol, rnd(0, 0.5 + 0.5 * w)); }
+  else if (kind === 'crowd') { excite = Math.min(1, excite + 0.3 + 0.5 * w); noise(500, 950, 0.6, 1.2 + 1.2 * w, 0.11 * vol * (0.6 + 0.6 * w)); noise(1400, 2100, 0.8, 1.0 + 1.0 * w, 0.045 * vol); for (let i = 0; i < 3 + 4 * w; i++) voice(rnd(105, 190), rnd(0.5, 0.9), 0.05 * vol, rnd(0, 0.5 + 0.5 * w)); }
   else if (kind === 'hurt') { tone('sine', 120, 45, 0.25, 0.7 * vol); noise(600, 200, 0.8, 0.14, 0.45 * vol, 'lowpass'); }
   else if (kind === 'fall') { tone('sine', 90, 38, 0.3, 0.6 * vol, 0.25); noise(400, 120, 0.7, 0.2, 0.3 * vol, 'lowpass'); }
   else if (kind === 'dodge') noise(300, 900, 0.8, 0.16, 0.18 * vol);
@@ -495,6 +496,7 @@ function playerStep(p, dt) {
   p.stag = Math.max(0, p.stag - dt); p.inv = Math.max(0, p.inv - dt); p.heavyCd = Math.max(0, p.heavyCd - dt); p.leapCd = Math.max(0, (p.leapCd || 0) - dt); p.kbT = Math.max(0, (p.kbT || 0) - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt);
   if (!p.dead) p.yaw = camYaw; fwdOf(p, _f1); _rt.set(-_f1.z, 0, _f1.x);
   if (p.atk && blockHeld && atkPhase(p) > 0.1 && p.stag <= 0 && !p.dodge && !p.dead) cut(p);   // once the blow is spent, raising the guard cuts the follow-through short
+  if (p.atk && !p.atk.M.heavy && atkPhase(p) > 0.24 && (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.ArrowUp) && !p.swQ && !fireTap) cut(p);   // the blow is spent: breaking into a run does not wait for the arm to come all the way down
   const busy = !!p.atk, ph = atkPhase(p), free = !busy || ph > p.atk.M.next, can = !p.dead && p.stag <= 0 && !p.dodge;
   if (p.armQ != null && !busy) setArm(p.armQ);
   // block: held with the right button; the first quarter second of it is a parry
@@ -688,7 +690,7 @@ function frame(now) {
   el('wave').textContent = 'WAVE ' + Math.max(1, game.wave); { const left = enemies.filter(e => !e.dead).length + game.toSpawn.length; el('left').textContent = game.phase === 'rest' ? (game.wave ? 'NEXT WAVE IN ' + Math.ceil(game.restT) : 'GET READY') : 'ENEMIES LEFT ' + left; } el('kills').textContent = game.kills;
   hurtFx = Math.max(0, hurtFx - raw * 1.8); el('hurt').style.opacity = Math.max(hurtFx * 0.8, p.hp < 30 && !p.dead ? 0.25 + 0.1 * Math.sin(now * 0.006) : 0);
   if (toastT > 0) { toastT -= raw; el('toast').style.opacity = clamp(toastT * 3, 0, 1); }
-  numsStep(raw);
+  numsStep(raw); excite = Math.max(0, excite - raw * 0.22); if (standsG && AC) standsG.gain.setTargetAtTime(started && !muted ? 0.018 + 0.075 * excite + 0.006 * Math.sin(now * 0.0013) : 0, AC.currentTime, 0.25);
   if (game.over) { game.overT += raw; if (game.overT > 2.2 && el('over').style.display !== 'flex') { el('overp').innerHTML = `WAVE <b>${game.wave}</b> &nbsp;·&nbsp; KILLS <b>${game.kills}</b> &nbsp;·&nbsp; PARRIES <b>${game.parries}</b> &nbsp;·&nbsp; CLASHES <b>${game.clashes}</b>`; el('over').style.display = 'flex'; if (document.exitPointerLock && !NOLOCK) document.exitPointerLock(); locked = false; } }
   renderer.render(scene, camera);
 }
