@@ -232,7 +232,7 @@ function makeRig(name, o = {}) {
   const mixer = new THREE.AnimationMixer(root), A = {}; for (const k in D.clips) { const a = mixer.clipAction(D.clips[k]); a.play(); a.setEffectiveWeight(0); A[k] = a; } for (const n of ONESHOT) A[n + '_lo'].paused = A[n + '_up'].paused = true; A.block_up.paused = A.block_lo.paused = true;
   const feet = ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot'].map(n => B(n)).filter(Boolean).map(b => ({ b, y: hold.worldToLocal(b.getWorldPosition(V())).y }));
   const ph = Math.random() * 2; for (const n of LOCO) { A[n + '_lo'].time = A[n + '_up'].time = ph % WAR.dur[n]; if (n !== 'idle') A[n + '_lo'].paused = A[n + '_up'].paused = true; }
-  const ik = B('LeftUpLeg') && B('LeftLeg') && B('LeftFoot') ? { on: 0, drop: 0, legs: ['Left', 'Right'].map((sd, i) => ({ up: B(sd + 'UpLeg'), lo: B(sd + 'Leg'), ft: B(sd + 'Foot'), ay: hold.worldToLocal(B(sd + 'Foot').getWorldPosition(V())).y, n: V(1, 0, 0), lock: false, st: -1, ox: 0, oz: 0, hop: 0, lx: 0, lz: 0, fx: 0, fz: 0, dur: 0.1, hgt: 0.1, thr: i ? 0.27 : 0.22, e: 0, pr: 0, ax: 0, az: 0 })) } : null;
+  const ik = B('LeftUpLeg') && B('LeftLeg') && B('LeftFoot') ? { on: 0, drop: 0, buck: 0, buckV: 0, legs: ['Left', 'Right'].map((sd, i) => ({ up: B(sd + 'UpLeg'), lo: B(sd + 'Leg'), ft: B(sd + 'Foot'), ay: hold.worldToLocal(B(sd + 'Foot').getWorldPosition(V())).y, n: V(1, 0, 0), q: new THREE.Quaternion(), qw: 0, lock: false, st: -1, ox: 0, oz: 0, hop: 0, lx: 0, lz: 0, fx: 0, fz: 0, dur: 0.1, hgt: 0.1, thr: i ? 0.27 : 0.22, e: 0, pr: 0, ax: 0, az: 0 })) } : null;
   return { hold, root, mat, visor, mixer, A, weapons, cape: capeM, capeT: 0.1, feet, y0: root.position.y, lift: 0, air: false, yaw0: D.yaw, spine: B('Spine'), neck: B('Neck'), bend: 0, bendV: 0, bendAx: V(1, 0, 0), w: { idle: 1, walk: 0, walkb: 0, run: 0, runb: 0 }, twist: 0, one: null, fade: null, k: 1, ik, lph: ph % 1, nat: 1, legW: 1, dirS: 1 };
 }
 // start a one-off move: the part of the clip from `pre` seconds before its fastest moment to `post` after it, at `speed`; onHit fires at that moment
@@ -257,10 +257,11 @@ function rigStep(R, dt, lvx, lvz) {
   R.twist = damp(R.twist, sp > 0.4 ? clamp(-Math.atan2(lvx * dir, -lvz * dir), -0.9, 0.9) : 0, 9, dt); R.root.rotation.y = R.yaw0 + R.twist;   // the legs turn the way they run, the chest keeps facing the enemy
   R.mixer.update(dt);
   if (Math.abs(R.twist) > 0.01 && R.spine) { const s = R.spine; s.parent.updateWorldMatrix(true, false); s.parent.getWorldQuaternion(_pq2); _px.setFromAxisAngle(YAX, -R.twist); s.quaternion.premultiply(_pq.copy(_pq2).invert().multiply(_px).multiply(_pq2)); }
-  R.bendV += (-R.bend * 95 - R.bendV * 10) * dt; R.bend = clamp(R.bend + R.bendV * dt, -0.5, 0.5);
-  if (Math.abs(R.bend) > 0.004) for (const [s, k] of [[R.spine, 0.55], [R.neck, 0.45]]) { if (!s) continue; s.parent.updateWorldMatrix(true, false); s.parent.getWorldQuaternion(_pq2); _px.setFromAxisAngle(R.bendAx, R.bend * k); s.quaternion.premultiply(_pq.copy(_pq2).invert().multiply(_px).multiply(_pq2)); }   // struck, the chest and the head give way in the direction of the blow while the feet stay under the body
+  R.bendV += (-R.bend * 95 - R.bendV * 10) * dt; R.bend = clamp(R.bend + R.bendV * dt, -0.55, 0.55); R.bendL = damp(R.bendL || 0, R.bend, 13, dt);   // the head has its own weight: it is left behind for an instant, then whips after the chest and past it
+  if (R.ik) { const I = R.ik; I.buckV += (-I.buck * 110 - I.buckV * 13) * dt; I.buck = clamp(I.buck + I.buckV * dt, 0, 0.24); if (I.buck <= 0 && I.buckV < 0) I.buckV = 0; }
+  if (Math.abs(R.bend) + Math.abs(R.bendL) > 0.004) for (const [s, k] of [[R.spine, 0.6 * R.bend], [R.neck, 1.5 * R.bendL - 1.05 * R.bend]]) { if (!s) continue; s.parent.updateWorldMatrix(true, false); s.parent.getWorldQuaternion(_pq2); _px.setFromAxisAngle(R.bendAx, k); s.quaternion.premultiply(_pq.copy(_pq2).invert().multiply(_px).multiply(_pq2)); }   // struck, the chest and the head give way in the direction of the blow while the feet stay under the body
   if (R.cape) { R.capeT = damp(R.capeT, 0.1 + 0.55 * clamp(sp / 5, 0, 1) + (R.one ? 0.25 * R.one.w : 0), 6, dt || 1); R.hold.getWorldQuaternion(_pq); _pq.multiply(_px.setFromAxisAngle(XAX, -(R.capeT + 0.04 * Math.sin(performance.now() * 0.004 + R.hold.id)))); R.cape.parent.getWorldQuaternion(_pq2); R.cape.quaternion.copy(_pq2.invert().multiply(_pq)); }   // the cape hangs by its own weight whatever the chest does
-  if (!R.air && R.hold.parent) { const P = R.hold.parent, hs = R.hold.scale.y; R.root.position.y = R.y0; R.hold.updateWorldMatrix(true, false); let low = 9; for (const f of R.feet) low = Math.min(low, (P.worldToLocal(f.b.getWorldPosition(_ft)).y - f.y * hs) / hs); { const want = clamp(-low, -0.07, 0.5); R.lift = want > R.lift ? want : damp(R.lift, want, 18, dt || 1); } R.root.position.y = R.y0 + R.lift - (R.ik ? R.ik.drop : 0); } else R.root.position.y = R.y0;
+  if (!R.air && R.hold.parent) { const P = R.hold.parent, hs = R.hold.scale.y; R.root.position.y = R.y0; R.hold.updateWorldMatrix(true, false); let low = 9; for (const f of R.feet) low = Math.min(low, (P.worldToLocal(f.b.getWorldPosition(_ft)).y - f.y * hs) / hs); { const want = clamp(-low, -0.07, 0.5); R.lift = want > R.lift ? want : damp(R.lift, want, 18, dt || 1); } R.root.position.y = R.y0 + R.lift - (R.ik ? R.ik.drop + R.ik.buck : 0); } else R.root.position.y = R.y0;
 }
 // measured on the clips: the speed of a planted foot at normal pace (m/s at size 1) and the phase at which the left foot comes down
 const GAIT = { walk: { v: 1.17, off: 0.229, share: 1.15, lo: 0.6, hi: 1.5 }, run: { v: 2.37, off: 0.225, share: 1.35, lo: 0.85, hi: 1.75 }, walkb: { v: 0.95, off: 0.287, share: 1.15, lo: 0.6, hi: 1.5 }, runb: { v: 1.7, off: 0.392, share: 1.25, lo: 0.8, hi: 1.6 } }, GAITS = Object.keys(GAIT), IKOFF = Q.get('ik') === '0', TWS = +(Q.get('tws') ?? -1);
@@ -274,34 +275,34 @@ function solveLeg(lg, T) {
   _in.crossVectors(_ia, _ib); if (_in.lengthSq() < 1e-8) _in.copy(lg.n); else lg.n.copy(_in.normalize());
   if (Math.abs(th1 - th0) > 1e-4) rotW(lo, _iq.setFromAxisAngle(_in, th1 - th0));
   ft.getWorldPosition(_iA); _ia.subVectors(_iA, _iH).normalize(); _ib.subVectors(T, _iH).normalize(); rotW(up, _iq.setFromUnitVectors(_ia, _ib));
-  ft.parent.getWorldQuaternion(_ip); ft.quaternion.copy(_ip.invert().multiply(_if)); ft.updateMatrixWorld(true);
+  if (lg.qw > 0.01) _if.slerp(lg.q, lg.qw); ft.parent.getWorldQuaternion(_ip); ft.quaternion.copy(_ip.invert().multiply(_if)); ft.updateMatrixWorld(true);   // a planted foot does not turn with the body either
   return want - (l1 + l2);
 }
 // Feet that hold the ground. Standing, striking or staggering, a planted foot stays where it was put and the body moves over it; when it is left too far behind it takes a step.
 // Walking and running, the clip's stride is stretched (and turned, when stepping sideways) until a planted foot travels back exactly as fast as the body goes forward.
 function legIK(F, dt) {
   const R = F.R, I = R.ik; if (!I) return; const k = R.k, L = I.legs;
-  if (IKOFF || F.dead || R.air || F.dodge) { if (I.on) { I.on = 0; I.drop = 0; for (const lg of L) { lg.lock = false; lg.st = -1; lg.ox = lg.oz = lg.hop = 0; } } return; }
+  if (IKOFF || F.dead || R.air || F.dodge) { if (I.on) { I.on = 0; I.drop = 0; for (const lg of L) { lg.lock = false; lg.st = -1; lg.ox = lg.oz = lg.hop = lg.qw = 0; } } return; }
   I.on = Math.min(1, I.on + dt * 8);
   const w = R.w, sp = Math.hypot(F.vel.x, F.vel.z), mvw = (w.walk + w.run + w.walkb + w.runb) * R.legW, loco = mvw * clamp(sp / (0.5 * k), 0, 1), stick = 1 - mvw, vx = sp > 1e-3 ? F.vel.x / sp : 0, vz = sp > 1e-3 ? F.vel.z / sp : 0;
   let wx = 0, wz = 0, ux = 0, uz = 0, dropT = 0;
   if (loco > 0.02) { const yw = F.g.rotation.y + TWS * R.twist, va = Math.max(0.2, R.nat) * k; ux = Math.sin(yw) * R.dirS; uz = Math.cos(yw) * R.dirS; let sx = F.vel.x / va, sz = F.vel.z / va; const sl = Math.hypot(sx, sz); if (sl > 1.7) { sx *= 1.7 / sl; sz *= 1.7 / sl; } wx = (sx - ux) * loco; wz = (sz - uz) * loco; dropT = 0.05 * clamp(Math.min(sl, 1.7) - 1, 0, 0.7) * loco; }
-  F.g.updateMatrixWorld(true); const gy = F.g.position.y;
-  for (const lg of L) { lg.ft.getWorldPosition(_iT); lg.ax = _iT.x; lg.az = _iT.z; lg.aY = _iT.y; lg.h = (_iT.y - gy) / k + I.drop - lg.ay; if (lg.lock) { lg.ox = lg.lx - lg.ax; lg.oz = lg.lz - lg.az; } lg.e = Math.hypot(lg.ox, lg.oz); lg.pr = (lg.ax + lg.ox) * vx + (lg.az + lg.oz) * vz; }
+  F.g.updateMatrixWorld(true); const gy = F.g.position.y, D = I.drop + I.buck;
+  for (const lg of L) { lg.ft.getWorldPosition(_iT); lg.ax = _iT.x; lg.az = _iT.z; lg.aY = _iT.y; lg.h = (_iT.y - gy) / k + D - lg.ay; if (lg.lock) { lg.ox = lg.lx - lg.ax; lg.oz = lg.lz - lg.az; lg.ft.getWorldQuaternion(_if); lg.ang = lg.q.angleTo(_if); } lg.e = Math.hypot(lg.ox, lg.oz); lg.far = lg.lock && (lg.e > lg.thr * k || lg.ang > 0.65); lg.pr = (lg.ax + lg.ox) * vx + (lg.az + lg.oz) * vz; }
   for (let i = 0; i < 2; i++) { const lg = L[i], ot = L[1 - i], lifted = lg.h > 0.07;
     if (stick > 0.5) {
       if (lg.st >= 0) { lg.st += dt / lg.dur; const ld = Math.min(0.2 * k, sp * 0.09), dx = lg.ax + vx * ld, dz = lg.az + vz * ld;
-        if (lg.st >= 1) { lg.st = -1; lg.lock = true; lg.lx = dx; lg.lz = dz; lg.ox = dx - lg.ax; lg.oz = dz - lg.az; lg.hop = 0; }
+        if (lg.st >= 1) { lg.st = -1; lg.lock = true; lg.lx = dx; lg.lz = dz; lg.ox = dx - lg.ax; lg.oz = dz - lg.az; lg.hop = 0; lg.ft.getWorldQuaternion(lg.q); }
         else { const t = lg.st, e = t * t * (3 - 2 * t); lg.ox = lg.fx + (dx - lg.fx) * e - lg.ax; lg.oz = lg.fz + (dz - lg.fz) * e - lg.az; lg.hop = Math.sin(Math.PI * t) * lg.hgt; } }
       else if (lg.lock) {
         if (lifted) lg.lock = false;   // the clip lifts this foot itself: let it
-        else if (lg.e > lg.thr * k && ((ot.st < 0 && !(ot.lock && ot.e > ot.thr * k && ot.pr < lg.pr)) || lg.e > 0.5 * k) && !(ot.st >= 0 && ot.st < 0.45)) { lg.st = 0; lg.lock = false; lg.fx = lg.lx; lg.fz = lg.lz; lg.dur = clamp(0.45 * k / (sp + 1.2 * k), 0.085, 0.2); lg.hgt = (0.04 + 0.09 * clamp(lg.e / (0.5 * k), 0, 1)) * k; }
-        else if (lg.e > 0.62 * k) { const c = 0.62 * k / lg.e; lg.ox *= c; lg.oz *= c; lg.lx = lg.ax + lg.ox; lg.lz = lg.az + lg.oz; } }
-      else { lg.ox = damp(lg.ox, 0, 16, dt); lg.oz = damp(lg.oz, 0, 16, dt); lg.hop = damp(lg.hop, 0, 20, dt); if (!lifted && Math.hypot(lg.ox, lg.oz) < 0.04 * k) { lg.lock = true; lg.lx = lg.ax + lg.ox; lg.lz = lg.az + lg.oz; } } }
+        else if (lg.far && ((ot.st < 0 && !(ot.far && ot.pr < lg.pr)) || lg.e > 0.42 * k) && !(ot.st >= 0 && ot.st < 0.45)) { lg.st = 0; lg.lock = false; lg.fx = lg.lx; lg.fz = lg.lz; lg.dur = clamp(0.45 * k / (sp + 1.2 * k), 0.085, 0.2); lg.hgt = (0.04 + 0.09 * clamp(lg.e / (0.5 * k), 0, 1)) * k; }
+        else if (lg.e > 0.52 * k) { const c = 0.52 * k / lg.e; lg.ox *= c; lg.oz *= c; lg.lx = lg.ax + lg.ox; lg.lz = lg.az + lg.oz; } }
+      else { lg.ox = damp(lg.ox, 0, 16, dt); lg.oz = damp(lg.oz, 0, 16, dt); lg.hop = damp(lg.hop, 0, 20, dt); if (!lifted && Math.hypot(lg.ox, lg.oz) < 0.04 * k) { lg.lock = true; lg.lx = lg.ax + lg.ox; lg.lz = lg.az + lg.oz; lg.ft.getWorldQuaternion(lg.q); } } }
     else { lg.lock = false; lg.st = -1; lg.ox = damp(lg.ox, 0, 16, dt); lg.oz = damp(lg.oz, 0, 16, dt); lg.hop = damp(lg.hop, 0, 20, dt); }
     const along = loco > 0.02 ? (lg.ax - F.pos.x) * ux + (lg.az - F.pos.z) * uz : 0, ox = (lg.ox + wx * along) * I.on, oz = (lg.oz + wz * along) * I.on;
-    if (Math.abs(ox) + Math.abs(oz) + lg.hop + I.drop < 0.003) continue;
-    const over = solveLeg(lg, _iT.set(lg.ax + ox, lg.aY + I.drop * k + lg.hop, lg.az + oz)); if (over > 0) dropT = Math.max(dropT, Math.min(0.13, over * 0.8 / k)); }
+    lg.qw = lg.lock ? 1 : lg.st >= 0 ? 1 - lg.st : damp(lg.qw, 0, 14, dt); if (Math.abs(ox) + Math.abs(oz) + lg.hop + D < 0.003 && lg.qw < 0.01) continue;
+    const over = solveLeg(lg, _iT.set(lg.ax + ox, lg.aY + D * k + lg.hop, lg.az + oz)); if (over > 0) dropT = Math.max(dropT, Math.min(0.13, over * 0.8 / k)); }
   I.drop = damp(I.drop, dropT, 12, dt);
 }
 const _ft = V(), XAX = V(1, 0, 0);
@@ -353,14 +354,14 @@ let shake = 0, hitStop = 0, slowT = 0, hurtFx = 0, started = false, locked = fal
 // 1 a level cut right to left, 2 the return cut left to right, 3 a rising cut, 4 the heavy chop that ends the run; 'spin' reaches all around.
 // pre: wind-up when started cold; preC: wind-up when it follows another blow; next: how far past the impact the following blow may take over
 const HOLD = -0.42, YAW4 = +(Q.get('y4') ?? -0.15);   // HOLD: where a swing waits, drawn back, while the button is held
-const MOVES = { 1: { c: 1, clip: 'atkH', pre: 0.36, preC: 0.3, side: 1, next: 0.16 }, 2: { c: 1, clip: 'c1', pre: 0.35, preC: 0.35, side: -1, next: 0.2 }, 3: { c: 1, clip: 'atkB', pre: 0.36, preC: 0.25, side: 1, next: 0.12 }, 4: { c: 1, clip: 'c2', rng: 0.5, yawOff: YAW4, pre: 0.34, preC: 0.18, side: 0, heavy: true, next: 0.55, g: 0.32, gTo: -0.07, fadeSp: 0.15 }, spin: { clip: 'spin', pre: 0.5, preC: 0.5, side: -1, heavy: true, spin: true, next: 0.3 },
+const MOVES = { 1: { c: 1, clip: 'atkH', pre: 0.36, preC: 0.3, side: 1, next: 0.16 }, 2: { c: 1, clip: 'c1', pre: 0.35, preC: 0.35, side: -1, next: 0.2 }, 3: { c: 1, clip: 'atkB', pre: 0.36, preC: 0.25, side: 1, next: 0.12 }, 4: { c: 1, clip: 'c2', chop: true, rng: 0.5, yawOff: YAW4, pre: 0.34, preC: 0.18, side: 0, heavy: true, next: 0.55, g: 0.32, gTo: -0.07, fadeSp: 0.15 }, spin: { clip: 'spin', pre: 0.5, preC: 0.5, side: -1, heavy: true, spin: true, next: 0.3 },
   kick: { clip: 'kick', pre: 0.3, side: 0, next: 0.22, kick: true, mul: 0.25, post: 0.5 },   // a boot to the chest: little hurt, but it shoves, breaks a guard and leaves the target open
   low: { clip: 'low', pre: 0.42, side: -1, next: 0.25, low: true, mul: 1.15 },   // a turning cut at the legs: it goes under a raised guard
   5: { clip: 'c3', pre: 0.8, side: 1, heavy: true, wide: true, next: 0.4, mul: 2.3, yawOff: 0.6, post: 0.5 },   // the run's last word: the blade is whirled overhead and brought down across everything in front
   dash: { clip: 'c1', pre: 0.3, side: -1, next: 0.2, mul: 1.4, lunge: 11, dash: true },   // out of a dodge: the knight shoots forward and cuts on the way through
   runup: { clip: 'atkB', pre: 0.5, side: 1, heavy: true, next: 0.25, mul: 1.6, lunge: 8.5, up: 2.7, run: true },   // at a run: the blade is dragged along the sand and ripped upward
   slide: { clip: 'low', pre: 0.55, side: -1, low: true, next: 0.25, mul: 1.45, lunge: 8.5, run: true, trip: true },   // at a run: a turning cut that takes the legs away
-  leap: { clip: 'leap', pre: 0.95, side: 0, heavy: true, next: 0.3, mul: 1.9, lunge: 7.5, post: 0.6, run: true } };   // a running jump that brings the blade down from above
+  leap: { clip: 'leap', chop: true, pre: 0.95, side: 0, heavy: true, next: 0.3, mul: 1.9, lunge: 7.5, post: 0.6, run: true } };   // a running jump that brings the blade down from above
 function attack(F, kind, o = {}) {
   const W = F.W, M = MOVES[kind], heavy = !!M.heavy, chain = !!(M.c && F.R.one && F.atk && F.R.one === F.atk.one && F.atk.M.c && !F.atk.heavy);
   const one = playOne(F.R, M.clip, { pre: (o.pre ?? (chain ? M.preC : M.pre)) + (o.tell || 0), post: o.post ?? M.post ?? (heavy ? 0.7 : 0.6), out: 0.42, in: o.in ?? (chain ? 0.16 : 0.1), chain, g: chain ? M.g : undefined, gTo: chain ? M.gTo : undefined, fadeSp: M.fadeSp, speed: o.speed ?? W.speed, warp: true, full: true, onHit: () => peakHit(F) });
@@ -407,7 +408,8 @@ function peakHit(F) {
 // the blade itself is followed through the air while it cuts: what it touches is struck, and an enemy blade in its way is clashed with
 function sweep(F) {
   const a = F.atk; if (!a) return; if (F.R.one !== a.one) { F.atk = null; return; } const ph = atkPhase(F); if (!a.sw && ph > -0.17) { a.sw = true; sfx(a.heavy ? 'heavy' : 'swoosh', F.isPlayer ? 1 : 0.55); }   // the air is cut when the blade moves, not when the arm is raised
-  if (a.kick || ph < -0.13 || ph > 0.07) return; bladeSeg(F, _a1, _b1);
+  bladeSeg(F, _a1, _b1); { const t = game.time; if (!a.tv) { a.tv = V(); a.tipP = _b1.clone(); a.tipT = t; } else if (t > a.tipT + 1e-4) { a.tv.subVectors(_b1, a.tipP).multiplyScalar(1 / (t - a.tipT)); a.tipP.copy(_b1); a.tipT = t; } }   // how the point of the blade is moving: a body struck goes that way
+  if (a.kick || ph < -0.13 || ph > 0.07) return; if (a.M.chop && a.tv.y > 0 && ph < -0.02) return;   // a chop has not landed while the blade is still going up and over
   for (const T of F.isPlayer ? enemies : [player]) { if (T.dead) continue;
     if (F.isPlayer && T.atk && !a.clashed) { const p2 = atkPhase(T); if (p2 > -0.12 && p2 < 0.05) { bladeSeg(T, _a2, _b2); if (segDist(_a1, _b1, _a2, _b2) < 0.3) { a.clashed = true; clash(F, T); return; } } }
     if (a.done.has(T)) continue; _a2.set(T.pos.x, 0.35 * T.size, T.pos.z); _b2.set(T.pos.x, 1.7 * T.size, T.pos.z); if (segDist(_a1, _b1, _a2, _b2) < T.r + 0.16) { _hitAt.copy(_c1).lerp(_c2, 0.6); if (meets(F, T)) return; strike(F, T, a, _hitAt); bladeSeg(F, _a1, _b1); } }
@@ -417,18 +419,18 @@ const flashes = [], flashTex = (() => { const c = document.createElement('canvas
 for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false })); sp.visible = false; sp.renderOrder = 40; scene.add(sp); flashes.push({ sp, t: 0, s: 1 }); }
 let flashI = 0; function flashAt(pos, size, color = 0xffffff) { const q = flashes[flashI = (flashI + 1) % flashes.length]; q.sp.position.copy(pos); q.sp.material.color.setHex(color); q.sp.material.rotation = Math.random() * 6.28; q.t = 0.13; q.s = size; q.sp.visible = true; }
 function flashStep(dt) { for (const q of flashes) if (q.t > 0) { q.t -= dt; const k = 1 - Math.max(0, q.t) / 0.13; q.sp.scale.setScalar(q.s * (0.35 + 1.1 * k)); q.sp.material.opacity = 1 - k * k; if (q.t <= 0) q.sp.visible = false; } }
-const _hitAt = V(), _kn = V(), _lf = V(), camK = V(); let punch = 0;
+const _hitAt = V(), _kn = V(), _lf = V(), _bh = V(), camK = V(); let punch = 0;
 const REACT = { reactL: { t0: 0.02, len: 0.62 }, reactR: { t0: 0.02, len: 0.7 }, reactG: { t0: 0.02, len: 0.62 } };
 function flinch(T, name, speed, len, off = 0, full = true, wMax = 1) { const r = REACT[name]; playOne(T.R, name, { at: r.t0 + 0.12 + off, pre: 0.12, post: (len ?? r.len) - 0.12, speed, full, wMax }); }
 // how a body takes a blow: the clip follows the side it came from but is not the same one twice running; its pace and depth vary,
 // the body is wrenched round by a blow from the side, bowed by one from above, and has its legs knocked from under it by a low one
 function react(T, a, side, big) {
-  const over = a.M && (a.M.clip === 'c2' || a.M.clip === 'leap'), pool = over ? ['reactG', 'reactG', 'reactR'] : side > 0 ? ['reactL', 'reactL', 'reactG'] : side < 0 ? ['reactR', 'reactR', 'reactG'] : ['reactG', 'reactL', 'reactR'];
+  const over = !!(a.M && a.M.chop) || a.vr < -0.55, pool = over ? ['reactG', 'reactG', 'reactR'] : side > 0 ? ['reactL', 'reactL', 'reactG'] : side < 0 ? ['reactR', 'reactR', 'reactG'] : ['reactG', 'reactL', 'reactR'];
   let name = pool[Math.random() * pool.length | 0]; if (name === T.lastRc) name = pool.find(n => n !== T.lastRc) || name; T.lastRc = name;
   const pw = a.pow || 0, sp = (big ? 1.05 - 0.2 * pw : 1.55) * rnd(0.85, 1.2), len = (big ? 0.9 + 0.35 * pw : REACT[name].len) * rnd(0.85, 1.25); flinch(T, name, sp, len, rnd(0, 0.06), true, big ? Math.min(1, 0.8 + 0.2 * pw + (a.heavy ? 0.2 : 0)) : rnd(0.5, 0.65));   // a light cut jolts the body; only a heavy one doubles it over
   T.twV += (side || (Math.random() < 0.5 ? 1 : -1) * 0.4) * rnd(5, 10) * (big ? 1.6 + 0.8 * pw : 1);
   if (over) { fwdOf(T, _f2); T.leanV.addScaledVector(_f2, rnd(5, 8)); }   // crushed down and forward
-  if (a.low) { _lf.set(Math.cos(T.yaw), 0, -Math.sin(T.yaw)); T.leanV.addScaledVector(_lf, (Math.random() < 0.5 ? 1 : -1) * rnd(6, 9)); }   // the legs go
+  if (a.low && a.lx != null) { const k = rnd(3.5, 5.5); T.leanV.x -= a.lx * k; T.leanV.z -= a.lz * k; }   // the legs are taken the way the blade goes, so the body topples the other way
 }
 
 // a blow lands. `at`: where the blade touched (from the sweep), or nothing when it comes from the arc test
@@ -436,8 +438,10 @@ function strike(A, T, a, at) {
   if (Q.has('dbg')) { bladeSeg(A, _a1, _b1); _a2.set(T.pos.x, 0.35 * T.size, T.pos.z); _b2.set(T.pos.x, 1.7 * T.size, T.pos.z); const bd = segDist(_a1, _b1, _a2, _b2); (game.log = game.log || []).push([A.isPlayer ? 'P' : A.kind, at ? 'sweep' : 'arc', +atkPhase(A).toFixed(2), +bd.toFixed(2), A.atk && A.R.one ? A.R.one.name : '?']); }
   a.done.add(T); if (T.inv > 0) { if (T.isPlayer) dmgNum('DODGED', _mid.copy(T.pos).setY(2), '#bfe6ff', 0.8); return; }
   _d.subVectors(T.pos, A.pos).setY(0).normalize(); fwdOf(T, _f2); const facing = -_d.dot(_f2) > 0.15; if (!at) at = _hitAt.copy(T.pos).addScaledVector(_d, -T.r * 0.7).setY((a.spin ? 1.2 : 1.3) * T.size); else at.y = clamp(at.y, 0.5 * T.size, 1.7 * T.size);
-  _lf.set(Math.cos(A.yaw), 0, -Math.sin(A.yaw)); _kn.copy(_d).addScaledVector(_lf, a.side * 0.75).normalize();   // thrown the way the blade was travelling
-  const side = facing ? a.side : -a.side, rc = side > 0 ? 'reactL' : side < 0 ? 'reactR' : 'reactG';
+  _lf.set(Math.cos(A.yaw), 0, -Math.sin(A.yaw)); let sd = a.side, vr = 0;
+  if (a.tv && !a.kick && a.tv.lengthSq() > 36) { const tv = a.tv, hl = Math.hypot(tv.x, tv.z) || 1e-3, sl = tv.length(); vr = tv.y / sl; const lat = (tv.x * _lf.x + tv.z * _lf.z) / sl; sd = Math.abs(lat) > 0.22 ? Math.sign(lat) : 0; _kn.copy(_d).multiplyScalar(0.62).addScaledVector(_bh.set(tv.x / hl, 0, tv.z / hl), 0.8 * hl / sl); if (_kn.dot(_d) < 0.25) _kn.addScaledVector(_d, 0.25 - _kn.dot(_d)); _kn.normalize(); }
+  else _kn.copy(_d).addScaledVector(_lf, a.side * 0.75).normalize();   // thrown the way the blade was really travelling: measured on the steel, not assumed from the move
+  a.sd = sd; a.vr = vr; a.lx = _lf.x * (sd || (Math.random() < 0.5 ? 1 : -1)); a.lz = _lf.z * Math.sign(a.lx * _lf.x || sd || 1); const side = facing ? sd : -sd, rc = side > 0 ? 'reactL' : side < 0 ? 'reactR' : 'reactG';
   if (a.kick) { const g = T.guard && facing, poise = T.K && T.K.poise; T.guard = false; T.guardT = 0; cut(T); T.dodge = null; T.hp -= a.dmg; T.vel.addScaledVector(_d, poise ? 4.5 : 8.5); T.leanV.addScaledVector(_d, 8); T.kbT = 0.3; T.stag = Math.max(T.stag, g ? 1.0 : 0.6); T.open = Math.max(T.open, g ? 1.6 : 0.9); flinch(T, 'reactG', 1.1, 0.9);
     at.y = 1.05 * T.size; burst(at, 0xb9a686, 10, 4, 0.3, 1.4); flashAt(at, 0.8, 0xffe6b0); sfx('fall', 0.7); sfx('block', 0.5); hitStop = Math.max(hitStop, 0.07); shake = Math.max(shake, 0.3);
     if (T.isPlayer) { hurtFx = 0.5; T.st = Math.max(0, T.st - (g ? 30 : 10)); T.stDelay = 0.8; if (g) toast('GUARD BROKEN', '', '#ff6b5e', 0.9); } else { punch = Math.max(punch, 0.2); dmgNum(g ? 'GUARD BREAK' : 'STAGGER', at, '#ffb347', 0.85); }
@@ -458,18 +462,18 @@ function strike(A, T, a, at) {
     T.guard = false; T.guardT = 0; sfx('break', 0.8); dmgNum('GUARD BREAK', _a2.copy(at).setY(at.y + 0.5), '#ffb347', 0.8); }
   const crit = T.open > 0; let mul = rnd(0.75 + 0.2 * (a.pow || 0), 1.3), weak = false, fatal = false;
   if (A.isPlayer) { const head = at.y > 1.45 * T.size && !(a.M && (a.M.clip === 'c2' || a.M.clip === 'leap')), ch = 0.025 + (head ? 0.035 : 0) + (facing ? 0 : 0.07) + (crit ? 0.06 : 0) + 0.05 * (a.pow || 0); if (Math.random() < ch) { weak = true; if (T.K.boss) mul = 2; else if (T.K.poise) mul = 2.4; else if (T.hp < T.hpMax * 0.7) fatal = true; else mul = 2.2; } else if (head) mul *= 1.2; }   // no two cuts bite alike: one that finds the neck, the back or a gap in the plate can end it at once
-  const pw = a.pow || 0, hgt = at.y / T.size, headHit = hgt > 1.45, legHit = hgt < 0.8 || !!a.low, over = !!(a.M && (a.M.clip === 'c2' || a.M.clip === 'leap'));
+  const pw = a.pow || 0, hgt = at.y / T.size, headHit = hgt > 1.45, legHit = hgt < 0.8 || !!a.low, over = !!(a.M && a.M.chop) || vr < -0.55, rise = over ? 0 : clamp((vr - 0.2) / 0.35, 0, 1);
   const big = a.heavy || crit || weak, dmg = fatal ? Math.max(Math.ceil(T.hp), Math.round(a.dmg * 2)) : Math.round(a.dmg * (crit ? 2 : 1) * mul); T.hp -= dmg; T.open = 0; T.flash = 0.1; const poise = T.K && T.K.poise;
-  T.vel.addScaledVector(_kn, (poise ? 2.4 : 5.2) * a.kb * (over ? 0.55 : 1)); T.leanV.addScaledVector(_kn, (poise ? 4 : 7) * Math.min(2, a.kb));
-  if (!T.isPlayer) { T.fly = Math.max(T.fly || 0, big && !a.soft ? 0.38 + 0.3 * pw : 0.1); const up = over || a.soft ? 0 : (a.M && a.M.up ? a.M.up : a.M && a.M.clip === 'atkB' ? 2.3 : 0) + (big ? 1.5 : 0) + 2.0 * pw; if (up > 0) T.vy = Math.max(T.vy || 0, Math.min(3.3, up) * (poise ? 0.5 : 1)); { const v = Math.hypot(T.vel.x, T.vel.z), cap = poise ? 6 : 10; if (v > cap) T.vel.multiplyScalar(cap / v); } camK.addScaledVector(_kn, (big ? 0.1 : 0.04) + 0.12 * pw); }   // a heavy blow throws the body: it leaves the ground for a moment and skids back; a rising cut lifts it
+  T.vel.addScaledVector(_kn, (poise ? 2.4 : 5.2) * a.kb * (over ? 0.55 : 1)); T.leanV.addScaledVector(_kn, (poise ? 2.6 : 4.4) * Math.min(2, a.kb));
+  if (!T.isPlayer) { T.fly = Math.max(T.fly || 0, big && !a.soft ? 0.38 + 0.3 * pw : 0.1); const up = over || a.soft ? 0 : (a.M && a.M.up ? a.M.up : 2.3 * rise) + (big ? 1.5 : 0) + 2.0 * pw; if (up > 0) T.vy = Math.max(T.vy || 0, Math.min(3.3, up) * (poise ? 0.5 : 1)); { const v = Math.hypot(T.vel.x, T.vel.z), cap = poise ? 6 : 10; if (v > cap) T.vel.multiplyScalar(cap / v); } camK.addScaledVector(_kn, (big ? 0.1 : 0.04) + 0.12 * pw); }   // a heavy blow throws the body: it leaves the ground for a moment and skids back; a rising cut lifts it
   sparks(at, _kn, (big ? 18 : 10) + (headHit ? 6 : 0) + Math.round(8 * pw), big ? 11 : 8, big ? 2.4 : 1.9); burst(at, 0x8a1010, big ? 9 : 5, 4, 0.5, 1.1); flashAt(at, big ? 1.3 : 0.85);   // steel on plate: sparks go the way the blade was going
-  { const R = T.R, k = (big ? 6 : 4.2) * (headHit ? 1.4 : 1) * (poise ? 0.65 : 1) * (1 + 0.35 * pw) * rnd(0.85, 1.15); if (over) R.bendAx.set(-_d.z, 0, _d.x); else if (legHit) R.bendAx.set(-_kn.z, 0, _kn.x); else R.bendAx.set(_kn.z, 0, -_kn.x); R.bend *= 0.3; R.bendV = k; T.shk = big ? 0.2 : 0.12;   /* the chest goes with the blade; cut at the legs or crushed from above it folds forward instead */
-    if (headHit) { sfx('block', 0.4); burst(at, 0xffffff, 6, 6, 0.4, 0.8); } if (legHit && !T.isPlayer && !a.low) { _lf.set(Math.cos(T.yaw), 0, -Math.sin(T.yaw)); T.leanV.addScaledVector(_lf, (Math.random() < 0.5 ? 1 : -1) * rnd(4, 7)); } }
+  { const R = T.R, k = (big ? 7.2 : 5.6) * (headHit ? 1.4 : 1) * (poise ? 0.65 : 1) * (1 + 0.35 * pw) * rnd(0.85, 1.15); if (over) R.bendAx.set(-_d.z, 0, _d.x); else if (legHit) R.bendAx.set(-_kn.z, 0, _kn.x); else R.bendAx.set(_kn.z, 0, -_kn.x); R.bend *= 0.3; R.bendV = k; T.shk = big ? 0.2 : 0.12; if (R.ik) R.ik.buckV += ((over ? 2.6 : legHit ? 2.2 : big ? 1.4 : 0.5) + 1.2 * pw) * (poise ? 0.6 : 1);   // the knees give under it   /* the chest goes with the blade; cut at the legs or crushed from above it folds forward instead */
+    if (headHit) { sfx('block', 0.4); burst(at, 0xffffff, 6, 6, 0.4, 0.8); } if (legHit && !T.isPlayer && !a.low) { const k = rnd(2.5, 4.5); T.leanV.x -= a.lx * k; T.leanV.z -= a.lz * k; } }
   if (T.isPlayer) { hurtFx = 1; shake = Math.max(shake, a.heavy ? 0.7 : 0.5); hitStop = Math.max(hitStop, 0.05); sfx('hurt'); T.stDelay = 0.6; T.stag = Math.max(T.stag, a.heavy ? 0.85 : 0.32); cut(T); T.dodge = null; react(T, a, side, a.heavy);
     T.kbT = a.heavy ? 0.55 : 0.1; if (a.heavy) { T.vel.addScaledVector(_kn, 4.5); T.leanV.addScaledVector(_kn, 5); shake = Math.max(shake, 1.0); hitStop = Math.max(hitStop, 0.09); burst(_mid.copy(T.pos).setY(0.1), 0xb9a686, 14, 3, 0.3, 1.8, 3.5); sfx('fall', 0.8); } { const v = Math.hypot(T.vel.x, T.vel.z); if (v > 12.5) T.vel.multiplyScalar(12.5 / v); } }   // a heavy blow sends the knight skidding back across the sand
   else { sfx('hit', big ? 1.15 : 1, pw > 0.3 ? 1 : big ? 0.6 : 0); if (pw > 0.5) sfx('fall', 0.5); if (a.low) T.stag = Math.max(T.stag, 0.9); dmgNum(fatal ? 'FATAL' : dmg, at, weak ? '#ff7a3a' : crit ? '#ffe14d' : '#fff', weak ? 1.6 : crit ? 1.5 : a.heavy ? 1.25 : 1); if (weak) { flashAt(at, 1.7, 0xffb060); slowT = Math.max(slowT, 0.25); } hitStop = Math.max(hitStop, (big ? 0.11 : 0.065) + 0.07 * pw); shake = Math.max(shake, (big ? 0.4 : 0.2) + 0.35 * pw); punch = Math.max(punch, (big ? 0.35 : 0.18) + 0.25 * pw); if (pw > 0.45) burst(_mid.copy(T.pos).setY(0.1), 0xb9a686, 10, 3, 0.3, 1.6, 3.5);
     T.hitsR = (game.time - (T.lastHit ?? -9) < 1.3 ? T.hitsR : 0) + 1; T.lastHit = game.time; if (T.hitsR >= 3 && !a.heavy) { T.steadyT = game.time + 1.5; T.cd = 0; T.hitsR = 0; }   // cut at three times running, it grits its teeth and answers
-    if ((!poise && !(T.steadyT > game.time)) || big) { cut(T); T.stag = Math.max(T.stag, (big ? 0.75 : 0.42) + 0.5 * pw + (legHit ? 0.18 : 0) + (headHit ? 0.1 : 0)); react(T, a, side, big); if (pw > 0.45 || weak) T.back = Math.max(T.back, 0.9); if (a.M && a.M.trip && !poise) { T.stag = Math.max(T.stag, 1.25); T.open = Math.max(T.open, 1.0); T.R.bendAx.set(-_d.z, 0, _d.x); T.R.bendV = 8; T.leanV.addScaledVector(_d, -7); T.fly = 0.1; T.vel.multiplyScalar(0.4); } } else { T.twV += (side || 0.4) * rnd(3, 6); if (!T.atk && !T.guard && !(T.roar > 0)) flinch(T, rc, rnd(1.7, 2.1), 0.42, 0, false); } }   /* even one that stands its ground is jolted */
+    if ((!poise && !(T.steadyT > game.time)) || big) { cut(T); T.stag = Math.max(T.stag, (big ? 0.75 : 0.42) + 0.5 * pw + (legHit ? 0.18 : 0) + (headHit ? 0.1 : 0)); react(T, a, side, big); if (pw > 0.45 || weak) T.back = Math.max(T.back, 0.9); if (a.M && a.M.trip && !poise) { T.stag = Math.max(T.stag, 1.25); T.open = Math.max(T.open, 1.0); T.R.bendAx.set(-_d.z, 0, _d.x); T.R.bendV = 8; T.leanV.addScaledVector(_d, -7); T.fly = 0.1; T.vel.multiplyScalar(0.4); } } else { T.twV += (side || 0.4) * rnd(3, 6); if (!T.atk && !T.guard && !(T.roar > 0)) flinch(T, rc, rnd(1.7, 2.1), 0.42, 0, false, 0.6); } }   /* even one that stands its ground is jolted */
   if (T.hp <= 0) die(T, A, _kn, a);
 }
 // SHARDS: what an enemy becomes when the last blow lands
@@ -688,7 +692,7 @@ function moveBody(F, dt) {
 }
 function poseBody(F, dt) {
   fwdOf(F, _f1); const f = F.vel.x * _f1.x + F.vel.z * _f1.z, s = F.vel.x * -_f1.z + F.vel.z * _f1.x; F.g.position.copy(F.pos); F.g.rotation.y = F.yaw + (F.aim || 0);
-  if (F.vy || F.y > 0) { F.vy = (F.vy || 0) - 20 * dt; F.y = (F.y || 0) + F.vy * dt; if (F.y <= 0) { if (F.vy < -2.2) { burst(_mid.copy(F.pos).setY(0.06), 0xb9a686, 7, 2.4, 0.2, 1.6, 3.5); sfx('fall', 0.35); } F.y = 0; F.vy = 0; } F.g.position.y = F.y; F.R.air = F.y > 0.03; }
+  if (F.vy || F.y > 0) { F.vy = (F.vy || 0) - 20 * dt; F.y = (F.y || 0) + F.vy * dt; if (F.y <= 0) { if (F.vy < -2.2) { burst(_mid.copy(F.pos).setY(0.06), 0xb9a686, 7, 2.4, 0.2, 1.6, 3.5); sfx('fall', 0.35); } if (F.R.ik) F.R.ik.buckV += clamp(-F.vy * 0.35, 0, 1.6); F.y = 0; F.vy = 0; } F.g.position.y = F.y; F.R.air = F.y > 0.03; }
   if (F.flash > 0) { F.flash -= dt; F.R.mat.emissive.setScalar(F.flash > 0 ? 0.4 : 0); } else if (F.open > 0) F.R.mat.emissive.setRGB(0.035 + 0.02 * Math.sin(game.time * 14), 0.012, 0); else if (F.R.mat.emissive.r > 0) F.R.mat.emissive.setScalar(0);
   if (!F.dodge) { F.leanV.x += (-F.lean.x * 140 - F.leanV.x * 13) * dt; F.leanV.z += (-F.lean.z * 140 - F.leanV.z * 13) * dt; F.lean.x = clamp(F.lean.x + F.leanV.x * dt, -0.5, 0.5); F.lean.z = clamp(F.lean.z + F.leanV.z * dt, -0.5, 0.5); } F.twV += (-F.tw * 110 - F.twV * 11) * dt; F.tw = clamp(F.tw + F.twV * dt, -0.9, 0.9);   // a struck body rocks on its feet and comes back
   if (!F.dead) { const lx = F.lean.x * Math.cos(F.yaw) - F.lean.z * Math.sin(F.yaw), lz = F.lean.x * Math.sin(F.yaw) + F.lean.z * Math.cos(F.yaw); F.R.hold.rotation.set(lz, F.tw, -lx); if (F.shk > 0) { F.shk -= dt; const k = Math.max(0, F.shk) * 0.22; F.R.hold.position.x = rnd(-k, k); F.R.hold.position.z = rnd(-k, k); } else if (F.R.hold.position.x || F.R.hold.position.z) F.R.hold.position.x = F.R.hold.position.z = 0; }
