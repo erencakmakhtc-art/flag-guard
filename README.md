@@ -92,3 +92,10 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **A swing carries the knight the last step** to the enemy he is cutting at (up to ~1.25 m), and his body, not the camera, turns into the blow (up to ~34°). The overhead chop is turned so it lands in front. Measured against a pinned target at 1.2–2.8 m and −60…+60°: every move now connects in every cell (before: the three combo cuts connected in 8–13 of 20 cells out to 2.4 m).
 - **Hold the button**: the swing waits drawn back (`HOLD`, 0.22 s before impact) and gathers weight for up to 0.75 s — up to 2.5× damage, a longer step, more knock-back, guard break past half charge. It costs stamina while held; the right button cancels it. Holding no longer repeats the combo: click for each cut.
 - **Being hit**: the chest and head bend with the blade (`R.bend`, a sprung turn of spine and neck), fold forward under an overhead blow or a cut at the legs, the body shivers on impact, a head hit rings on the helmet, heavier blows stagger longer; armoured enemies that keep their feet still flinch from the waist up.
+
+## Four showpiece moves
+
+- **Fifth cut** (`MOVES[5]`, clip `c3`): after the four-cut run one more click whirls the blade overhead and brings it down across everything in front (2.3× damage, wide arc).
+- **Dash cut** (`MOVES.dash`): a click within 0.6 s of a dodge shoots the knight forward (11 m/s) and cuts on the way through; he stops at the enemy he is aimed at.
+- **Whirl**: hold `F` and the spin goes round again, up to three more turns, each costing stamina and hitting at 0.7×; the clip is re-entered where the blade already is (`pre` 0.32), so the turn is unbroken.
+- **Landing shock**: the leap's landing throws back and hurts (0.35×) every enemy within 2.9 m of the blade.
