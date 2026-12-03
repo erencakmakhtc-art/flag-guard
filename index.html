@@ -136,8 +136,13 @@ function fuseWorld() {
 }
 // a jointed figure: the loose pieces on each bone become one mesh per bone
 function fuseParts(root, held) {
-  const by = new Map(); root.traverse(o => { if (o.children.length || !plain(o) || held.has(o)) return; const metal = o.material.metalness > 0.4, k = o.parent.uuid + '|' + metal + '|' + o.castShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
-  for (const list of by.values()) { if (list.length < 2) continue; const metal = list[0].material.metalness > 0.4, m = new THREE.Mesh(fuseGeo(list, null, true), metal ? vcMat(0.4, 0.7) : vcMat(0.75, 0)); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; list[0].parent.add(m); for (const o of list) o.removeFromParent(); }
+  const by = new Map(), one = new THREE.Matrix4(); root.traverse(o => { if (o.children.length || !plain(o) || held.has(o)) return; const metal = o.material.metalness > 0.4, k = o.parent.uuid + '|' + metal; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
+  for (const list of by.values()) {
+    const metal = list[0].material.metalness > 0.4, P = list[0].parent, vm = metal ? vcMat(0.4, 0.7) : vcMat(0.75, 0);
+    if (P.isMesh && plain(P) && (P.material.metalness > 0.4) === metal) {   // the bone itself is a mesh of the same kind: its pieces go into it
+      P.geometry = fuseGeo([{ geometry: P.geometry, material: P.material, matrix: one, updateMatrix() {} }, ...list], null, true); P.material = vm; for (const o of list) o.removeFromParent(); continue; }
+    if (list.length < 2) continue; const m = new THREE.Mesh(fuseGeo(list, null, true), vm); m.geometry.computeBoundingSphere(); m.castShadow = m.geometry.boundingSphere.radius > 0.14; m.receiveShadow = true; P.add(m); for (const o of list) o.removeFromParent();
+  }
 }
 function mesh(geo, c, shadow = true) { const m = new THREE.Mesh(geo, typeof c === 'number' ? mat(c) : c); m.castShadow = shadow; m.receiveShadow = shadow; return m; }
 
@@ -835,9 +840,9 @@ function spawnMonster(gi, kind = 'scout') {
   { // one mesh for all the teeth, spikes and stripes, one for the glowing eyes, one per foot for claws; the fused shapes are made once per kind
     m.userData.own = 1; const FK = FUSED[kind] || (FUSED[kind] = {}); face.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(face.matrixWorld).invert(), solid = [], glow = [];
     face.traverse(o => { if (!o.isMesh) return; if (plain(o)) solid.push(o); else if (o.material.emissive && o.material.emissive.getHex() && o.material !== m) glow.push(o); });
-    if (solid.length > 1) { const f = new THREE.Mesh(FK.solid || (FK.solid = fuseGeo(solid, inv, true)), vcMat(0.5, 0)); f.castShadow = true; for (const o of solid) o.removeFromParent(); face.add(f); }
+    if (solid.length > 1) { const f = new THREE.Mesh(FK.solid || (FK.solid = fuseGeo(solid, inv, true)), vcMat(0.5, 0)); f.castShadow = !!K.boss; for (const o of solid) o.removeFromParent(); face.add(f); }
     for (const gm of new Set(glow.map(o => o.material))) { const list = glow.filter(o => o.material === gm), key = 'g' + gm.uuid; if (list.length < 2) continue; const f = new THREE.Mesh(FK[key] || (FK[key] = fuseGeo(list, inv, false)), gm); for (const o of list) o.removeFromParent(); face.add(f); }
-    for (const f of feet) { const list = f.children.filter(plain); if (list.length < 2) continue; const c = new THREE.Mesh(FK.foot || (FK.foot = fuseGeo(list, null, true)), vcMat(0.5, 0)); c.castShadow = true; for (const o of list) o.removeFromParent(); f.add(c); }
+    for (const f of feet) { const list = f.children.filter(plain); if (list.length < 2) continue; const c = new THREE.Mesh(FK.foot || (FK.foot = fuseGeo(list, null, true)), vcMat(0.5, 0)); for (const o of list) o.removeFromParent(); f.add(c); }
   }
   if (K.boss) { aura = new THREE.Mesh(bodyGeo, new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.15, depthWrite: false })); aura.position.y = r * 1.25; g.add(aura); }
   const mark = new THREE.Mesh(markGeo, markMat); mark.rotation.x = Math.PI; mark.renderOrder = 20; mark.visible = false; g.add(mark);
