@@ -7,7 +7,8 @@
 - Oyun sonu ekranındaki sayaçlar gerçek oyunda sayıyor (ölçüldü), ama dolu bir oyun sonu ekranının görüntüsü alınmadı.
 
 ## Görsel
-- (Giderildi) Taret kameranın önünü kapatıyordu: artık kamera 4 m'den yakınken taret yarı saydamlaşır. Gerçek oyunda gözle onaylanmadı.
+- (Giderildi) Taret kameranın önünü kapatıyordu: artık kamera 4 m'den yakınken taret yarı saydamlaşır. Gerçek zamanlı koşuda test kamerasıyla doğrulandı (ilk hali yalnız sabit adımlı testte çalışıyordu, düzeltildi); oyuncu yürürken elle denenmedi.
+- Taretin namlu alevi gerçek zamanlı izlemede fazla büyük ve beyaz çıktı, küçültüldü; yeni hali gözle onaylanmadı.
 - Canavarların kolu yok; bayrağı "uzanarak" değil gövde hamlesiyle kapar.
 - Bayrak taşıyan canavarın gözleri renk değiştirmez (yüzler tür başına tek geometri); taşıyıcı turuncu yanıp söner ve üstünde işaret döner.
 - Gölge yumuşatma ayarı etkisiz (PCFSoft), olduğu gibi kaldı.

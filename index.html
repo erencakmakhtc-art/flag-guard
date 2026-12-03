@@ -1322,7 +1322,7 @@ function buildTurret(P) {
 }
 const _tv = V(), _to = V(), _h2 = V(), _r2 = V(), _f2 = V();
 function updateTurret(T, dt, time) {
-  { const d = Math.hypot(camera.position.x - T.P.x, camera.position.y - 1.0, camera.position.z - T.P.z), want = clamp(0.25 + 0.75 * (d - 2) / 2, 0.25, 1); if (Math.abs(want - T.op) > 0.002) { T.op = DEMO_T ? want : damp(T.op, want, 14, dt); const tr = T.op < 0.99; for (const m of T.mats) { m.opacity = T.op; m.transparent = tr; m.depthWrite = !tr; } } }   // see-through when the camera is within 4 m, so it never blocks the view
+  { const d = Math.hypot(camera.position.x - T.P.x, camera.position.y - 1.0, camera.position.z - T.P.z), want = clamp(0.25 + 0.75 * (d - 2) / 2, 0.25, 1); if (Math.abs(want - T.op) > 0.002) { T.op = DEMO_T ? want : damp(T.op, want, 14, dt); const tr = T.op < 0.99; for (const m of T.mats) { m.opacity = T.op; if (m.transparent !== tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; } } } }   // see-through when the camera is within 4 m, so it never blocks the view
   if (T.build < 1) { T.build = Math.min(1, T.build + dt / 1.1); const k = Math.min(1, T.build / 0.36), e = 1 - Math.pow(1 - k, 3), w = clamp((T.build - 0.36) / 0.64, 0, 1); T.g.scale.set(0.5 + 0.5 * e, Math.max(0.01, e * (1 + 0.16 * Math.sin(k * Math.PI))), 0.5 + 0.5 * e);
     T.head.rotation.y = T.yaw + Math.sin(w * Math.PI * 2) * 0.55; T.gun.rotation.x = -0.5 * (1 - w) * (1 - w); T.lamp.material.color.setHex(w > 0.45 ? 0xff2020 : 0x4a0c0c); return; }   // up in 0.4 s, then the eye lights and the head looks left and right
   T.think -= dt; _to.set(T.P.x, 1.34, T.P.z);
@@ -1339,7 +1339,7 @@ function updateTurret(T, dt, time) {
   T.cool -= dt;
   if (fireOk && T.cool <= 0) {
     T.cool = 0.3; T.side = -T.side; _tv.normalize(); _tv.x += rnd(-0.03, 0.03); _tv.y += rnd(-0.02, 0.02); _tv.z += rnd(-0.03, 0.03); _tv.normalize();
-    const hit = rayHit(_to, _tv, 26, 1.35); _h.copy(_to).addScaledVector(_tv, hit.t); T.flash.position.x = T.side * 0.17; T.flash.visible = true; T.flashT = 0.06; T.flash.rotation.z = rnd(0, 6.28); T.flash.scale.setScalar(rnd(0.85, 1.15)); T.gun.position.z = 0.05; T.kick = 0.035;
+    const hit = rayHit(_to, _tv, 26, 1.35); _h.copy(_to).addScaledVector(_tv, hit.t); T.flash.position.x = T.side * 0.17; T.flash.visible = true; T.flashT = 0.06; T.flash.rotation.z = rnd(0, 6.28); T.flash.scale.setScalar(rnd(0.5, 0.7)); T.gun.position.z = 0.05; T.kick = 0.035;
     if (++T.shots % 3 === 0) { const cy = Math.cos(T.yaw), sy = Math.sin(T.yaw); shell(_h2.set(T.P.x + cy * 0.5, 1.3, T.P.z - sy * 0.5), _r2.set(cy, 0, -sy), _f2.set(-sy, 0, -cy)); }
     T.flash.getWorldPosition(_mz); tracer(_mz, _h, true); sfx(2, 0.8, 150, _mz, 7);
     if (hit.M) hurtMonster(hit.M, hit.M.K.heavy ? 2.5 : 5, _h, false); else if (hit.t < 26) burst(_h, 0x8a6b3a, 1, 2);
