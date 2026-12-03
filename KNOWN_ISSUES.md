@@ -1,19 +1,31 @@
-# Bilinen Sorunlar / Sınırlar
+# Bilinen Sorunlar / Sınırlar (3 Aralık 2026)
 
 ## Elle denenmedi
-- Otomasyon fare kilidi (pointer lock) alamadığı için **gerçek fareyle nişan alma**, taret kurmaya yürüme ve tırmanma elle denenmedi. Aynı mekanikler otomatik testlerde (demo=7, 8, 10, 12) geçiyor.
-- Sesler yalnız kodda ve hatasız çalıştığı ölçüsünde doğrulandı; kulakla dinlenmedi.
+- Otomasyon fare kilidi (pointer lock) alamadığı için **gerçek fareyle nişan alma**, taret pedine yürüme ve tırmanma elle denenmedi. Aynı mekanikler otomatik testlerde (demo=7, 8, 10, 12) geçiyor.
+- **Sesleri kimse kulakla dinlemedi.** Seviyeler ölçüldü (tepe -4 dBFS, kırpılma yok, 16 ses sınırı, sızıntı yok) ama tonların hoş olup olmadığı bilinmiyor: adım sesleri, dolum sesleri, boss uğultusu (40 + 60 Hz; küçük hoparlörde duyulmayabilir), bayrak sesleri.
+- Kısa süren animasyonların (bayrak kapma hamlesi, düşerken yay, dikilirken yükselme, taretin namlu alevi) tek tek karesi yakalanmadı; kodda var, hatasız çalışıyor, gözle onaylanmadı.
+- Oyun sonu ekranındaki sayaçlar gerçek oyunda sayıyor (ölçüldü), ama dolu bir oyun sonu ekranının görüntüsü alınmadı.
+
+## Görsel
+- Taret bazen kameranın önünde kadrajın bir kısmını kapatır (kamera ile oyuncu arasında değil, o yüzden kamera kaçınması bunu çözmüyor).
+- Canavarların kolu yok; bayrağı "uzanarak" değil gövde hamlesiyle kapar.
+- Bayrak taşıyan canavarın gözleri renk değiştirmez (yüzler tür başına tek geometri); taşıyıcı turuncu yanıp söner ve üstünde işaret döner.
+- Gölge yumuşatma ayarı etkisiz (PCFSoft), olduğu gibi kaldı.
 
 ## Performans
-- Ölçüm (Chrome, gerçek zamanlı otomatik pilot, 6.-11. dalga): 57-60 FPS, çizim çağrısı ortalama ~205, yoğun anda (27 canavar) tepe ~450. FPS düşmüyor.
-- Bellek 8 dakikada şişmiyor (41 MB başlangıç, GC sonrası 35 MB).
+- 57-60 FPS; çizim çağrısı ortalama ~205, yoğun anda (27 canavar) ~450. FPS düşmüyor.
+- Bellek 8 dakikada şişmiyor (41 MB başlangıç, GC sonrası 35 MB). Ses ve taret eklendikten sonra uzun bellek ölçümü yinelenmedi.
+
+## Denge
+- Taret kurup bekleyen oyuncu 200 sn'de ortalama 4 bayrak kaybeder. Bu, 13. adım sürümünde de aynıydı (8'er koşu: 3,75 ve 4,0); son eklenen görsel/ses işleri dengeyi değiştirmedi.
+- 11. dalgadan sonrası ölçülmedi.
 
 ## Tasarımdan sapmalar
 - Takım arkadaşları ve canavarlar beton platformlara çıkmaz; platformlar oyuncuya özel yüksek mevzi.
 - Brute "tarete 2 kat hasar" yerine: taret mermileri brute'a yarı hasar verir.
 - Takım arkadaşlarının vuruş kutusu yok (dost ateşi yok).
-- Gölge yumuşatma ayarı etkisiz (PCFSoft), olduğu gibi kaldı.
-- Boss'un can çubuğu yok.
+- Çalınan bayrağın yeri pusula yönüyle değil oyuncunun bakışına göre yazılır.
+- Asker adım sesleri sabit aralıkla değil, bacak animasyonundaki her basışta çalar.
 
 ## Kapsam dışı
-- Tek arena, menü yok, kayıt / yüksek skor yok.
+- Tek arena, menü yok (istenmedi), kayıt / yüksek skor yok, dokunmatik kontrol yok, yayınlanmadı.
