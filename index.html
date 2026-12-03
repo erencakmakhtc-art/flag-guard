@@ -204,14 +204,14 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
     if (rock) {
       const m = mesh(rockGeo, rockMat[i % 3]); m.scale.set(s, s * 0.78, s); m.position.set(x, s * 0.4, z); m.rotation.y = R() * 6; scene.add(m);
       for (let k = 0; k < 2; k++) { const m2 = mesh(rockGeo, rockMat[(i + k + 1) % 3]), s2 = 0.28 + R() * 0.25, a2 = R() * 7; m2.scale.set(s2, s2 * 0.7, s2); m2.position.set(x + Math.sin(a2) * (s + 0.25), s2 * 0.35, z + Math.cos(a2) * (s + 0.25)); m2.rotation.y = R() * 6; scene.add(m2); }
-      colliders.push({ x, z, r, h: s * 1.15 });
+      colliders.push({ x, z, r, h: s * 1.12, stand: r * 0.62 });
     } else if (barrel) {
       for (let k = 0; k < 2; k++) { const bx = x + (k ? 0.5 : -0.5), bz = z + (k ? 0.12 : -0.12), b = mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.25, 14), std(k ? 0xc9463d : 0x3f6fb5, 0.55, 0.3)); b.position.set(bx, 0.625, bz); scene.add(b); for (const y of [-0.38, 0.38]) { const band = mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.07, 14), std(0x3a3f47, 0.5, 0.6), false); band.position.y = y; b.add(band); } }
-      colliders.push({ x, z, r, h: 1.25 });
+      colliders.push({ x, z, r, h: 1.25, stand: 0.8 });
     } else {
       const two = R() < 0.4, m = mesh(crateGeo, crateMat); m.position.set(x, 0.75, z); m.rotation.y = R() * 1.5; scene.add(m);
       if (two) { const m2 = mesh(crateGeo, crateMat); m2.scale.setScalar(0.78); m2.position.set(x + 0.1, 2.08, z - 0.05); m2.rotation.y = R() * 1.5; scene.add(m2); }
-      colliders.push({ x, z, r, h: two ? 2.65 : 1.5 });
+      colliders.push({ x, z, r, h: two ? 2.65 : 1.5, stand: two ? 0 : 0.82 });
     }
   }
   colliders.push({ x: 0, z: 0, r: 0.4, h: 9 });   // the big flag pole
@@ -234,10 +234,13 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
   }
 }
 // pushes a walker of radius rad out of every obstacle and keeps it inside the wall
-function pushOut(pos, rad, inside = true) {
-  for (const c of colliders) { const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m) { if (d < 1e-4) { pos.x += m; continue; } pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m; } }
+// obstacles with a flat top can be stood on: a walker whose feet are level with the top is "above" it and is not pushed away
+function pushOut(pos, rad, inside = true, y = 0) {
+  for (const c of colliders) { if (c.stand && y >= c.h - 0.4) continue; const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m) { if (d < 1e-4) { pos.x += m; continue; } pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m; } }
   if (inside) { const d = Math.hypot(pos.x, pos.z); if (d > WALK_R) { pos.x *= WALK_R / d; pos.z *= WALK_R / d; } }
 }
+// what a walker with its feet at height y stands on at (x, z): the ground, the platform, or the top of an obstacle under it
+function floorAt(x, z, y) { let g = groundY(x, z); for (const c of colliders) if (c.stand && c.h > g && y >= c.h - 0.4 && Math.hypot(x - c.x, z - c.z) < c.stand) g = c.h; return g; }
 
 // =====================================================================================================================
 // WEAPONS
@@ -387,7 +390,7 @@ function animateSoldier(u, dt, time) {
     L.hip.set(S.spine.position.x + L.side * 0.115, hipY - 0.05, S.spine.position.z);
     _t.set(L.side * 0.135 + _m.x * along, 0, _m.z * along + L.side * 0.1 * Math.abs(_m.x) * Math.min(1, sp / 2));
     // the ground right under this foot (the platform slope is not flat), measured from the soldier's own height
-    const floor = groundY(u.pos.x + _t.x * cy + _t.z * sy, u.pos.z - _t.x * sy + _t.z * cy) - u.pos.y + ANKLE;
+    const floor = floorAt(u.pos.x + _t.x * cy + _t.z * sy, u.pos.z - _t.x * sy + _t.z * cy, u.pos.y + 0.3) - u.pos.y + ANKLE;
     _t.y = floor + lift;
     if (S.air > 0.001) { _p.set(L.side * 0.15, hipY - 0.62 + (L.side > 0 ? 0.1 : 0), L.side > 0 ? -0.16 : 0.12); _t.lerp(_p, S.air); }
     _t.y = Math.max(_t.y, floor);                                   // a foot is never lower than the ground under it
@@ -419,13 +422,26 @@ function makeUnit(K, x, z, wi) {
 }
 const _w = V();
 function moveUnit(u, wish, dt, jump) {   // wish: wanted ground velocity
+  if (u.mantle) {   // pulling up onto an obstacle: first up to the edge, then forward onto the top
+    const m = u.mantle; m.t += dt / 0.42; const k = Math.min(1, m.t), up = Math.min(1, k / 0.6), fw = clamp((k - 0.45) / 0.55, 0, 1), e = fw * fw * (3 - 2 * fw);
+    u.pos.y = lerp(m.y0, m.c.h, 1 - (1 - up) * (1 - up)); u.pos.x = lerp(m.x0, m.x1, e); u.pos.z = lerp(m.z0, m.z1, e); u.vel.set(0, 0, 0); u.onGround = false;
+    if (k >= 1) { u.mantle = null; u.pos.y = m.c.h; u.onGround = true; u.S.land = 0.5; if (u === player) sfx('land'); }
+    return;
+  }
   _w.set(wish.x - u.vel.x, 0, wish.z - u.vel.z); const need = _w.length(), acc = (u.onGround ? (wish.lengthSq() > 0.01 ? 75 : 60) : 22) * dt;
   if (need > acc && need > 1e-6) _w.multiplyScalar(acc / need); u.vel.x += _w.x; u.vel.z += _w.z;
+  if (jump && wish.lengthSq() > 1 && u.vel.y > -7) {   // jump pressed against an obstacle with a reachable top: climb it instead
+    for (const c of colliders) {
+      if (!c.stand) continue; const up = c.h - u.pos.y; if (up < 0.3 || up > 1.75) continue; const dx = u.pos.x - c.x, dz = u.pos.z - c.z, d = Math.hypot(dx, dz); if (d > c.r + 0.42 + 0.18 || d < 1e-3) continue;
+      if (-(wish.x * dx + wish.z * dz) / d < 1.5) continue;   // has to be pushing toward it
+      u.mantle = { c, t: 0, y0: u.pos.y, x0: u.pos.x, z0: u.pos.z, x1: c.x + dx / d * c.stand * 0.45, z1: c.z + dz / d * c.stand * 0.45 }; if (u === player) sfx('jump'); return;
+    }
+  }
   if (u.onGround && jump) { u.vel.y = JUMP; u.onGround = false; if (u === player) sfx('jump'); }
   if (!u.onGround) u.vel.y -= GRAVITY * dt;
-  u.pos.x += u.vel.x * dt; u.pos.z += u.vel.z * dt; pushOut(u.pos, 0.42);
-  const gy = groundY(u.pos.x, u.pos.z);
-  if (u.onGround) u.pos.y = gy;                                    // walking: stay glued to the ground, up and down the slope
+  u.pos.x += u.vel.x * dt; u.pos.z += u.vel.z * dt; pushOut(u.pos, 0.42, true, u.pos.y);
+  const gy = floorAt(u.pos.x, u.pos.z, u.pos.y);
+  if (u.onGround) { if (u.pos.y - gy > 0.45) { u.onGround = false; u.vel.y = 0; } else u.pos.y = gy; }   // walking: glued to what is under the feet; past an edge: fall
   else { u.pos.y += u.vel.y * dt; if (u.pos.y <= gy) { u.S.land = clamp(-u.vel.y / 12, 0.3, 1); if (u === player) sfx('land'); u.pos.y = gy; u.vel.y = 0; u.onGround = true; } }
 }
 function setWeapon(u, i) { if (i === u.wi || i < 0 || i >= WEAPONS.length) return; u.S.guns[u.wi].visible = false; u.wi = i; u.S.guns[i].visible = true; u.S.swap = 1; if (u === player) { u.reloadT = 0; u.cool = Math.max(u.cool, 0.22); sfx('swap'); } }
@@ -858,7 +874,8 @@ let time = 0, fov = 62, camY = groundY(player.pos.x, player.pos.z), camBack = CA
 function demoInput(t) {
   for (const k in keys) keys[k] = false; fire = false; const p = player;
   if (DEMO === 1) { if (t < 1.6) keys.KeyW = true; else if (t < 3.2) { keys.KeyD = true; } else if (t < 5) { keys.KeyW = keys.ShiftLeft = true; keys.Space = t > 4.2 && t < 4.3; } }
-  if (DEMO === 3) { keys.KeyW = true; }                              // walk straight over the platform
+  if (DEMO === 3) { keys.KeyW = true; }
+  if (DEMO === 10) { const c = colliders.find(c => c.stand && c.h === 1.5); if (t < 0.05) { p.pos.set(c.x, 0, c.z + c.r + 2.5); p.yaw = 0; p.pitch = -0.2; } if (t < 2.2) { keys.KeyW = true; keys.Space = t > 0.2; } else if (t > 3 && t < 4.5) keys.KeyD = true; }                              // walk straight over the platform
   if (DEMO === 6 || DEMO === 7) {                                    // autopilot: shoots carriers first; 7 also runs to dropped flags and brings them home
     if (p.wi !== 2) setWeapon(p, 2); let T = null, bs = 1e9; for (const M of monsters) { const d = M.pos.distanceTo(p.pos) - (M.state === 'carry' ? 100 : 0); if (d < bs && Math.hypot(M.pos.x, M.pos.z) < WALK_R) { bs = d; T = M; } }
     if (T) { const dx = T.pos.x - camPos.x, dy = T.pos.y + T.r - camPos.y, dz = T.pos.z - camPos.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(dy, Math.hypot(dx, dz)); fire = true; }
@@ -941,7 +958,7 @@ if (DEMO && DEMO_T) {   // fixed-step test: advance to the asked moment, keep dr
   startEl.style.display = 'none'; started = true; let minSole = 9, bad = 0, sunk = 0;
   for (let t = 0; t < DEMO_T; t += 1 / 60) {
     step(1 / 60);
-    for (const u of units) { if (!(u.pos.x === u.pos.x && u.vel.x === u.vel.x)) bad++; const cy = Math.cos(u.yaw), sy = Math.sin(u.yaw); for (const L of u.S.legs) { const s = u.pos.y + L.ankle.y - ANKLE - groundY(u.pos.x + L.ankle.x * cy + L.ankle.z * sy, u.pos.z - L.ankle.x * sy + L.ankle.z * cy); minSole = Math.min(minSole, s); if (s < -0.02) sunk++; } }
+    for (const u of units) { if (!(u.pos.x === u.pos.x && u.vel.x === u.vel.x)) bad++; const cy = Math.cos(u.yaw), sy = Math.sin(u.yaw); for (const L of u.S.legs) { const s = u.pos.y + L.ankle.y - ANKLE - floorAt(u.pos.x + L.ankle.x * cy + L.ankle.z * sy, u.pos.z - L.ankle.x * sy + L.ankle.z * cy, u.pos.y + 0.3); minSole = Math.min(minSole, s); if (s < -0.02) sunk++; } }
     for (const M of monsters) if (!(M.pos.x === M.pos.x)) bad++;
   }
   hud(0); renderer.render(scene, camera); (function again() { requestAnimationFrame(again); renderer.render(scene, camera); })();
