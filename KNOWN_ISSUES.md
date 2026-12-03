@@ -22,6 +22,7 @@
 ## Denge
 - Taret kurup bekleyen oyuncu 200 sn'de ortalama 4 bayrak kaybeder. Bu, 13. adım sürümünde de aynıydı (8'er koşu: 3,75 ve 4,0); son eklenen görsel/ses işleri dengeyi değiştirmedi.
 - 11. dalgadan sonrası ölçülmedi.
+- Son bayrak çok zor düşüyor: tek bayrak kalınca aynı anda yalnız bir canavar ona yönelir (bayrak başına tek hırsız kuralı), kalan 20-30 canavar ortada hedefsiz bekler ve üç takım arkadaşı o tek bayrağı korur. 9. dalgada 7 bayrak kayıpla başlayan oyuncusuz koşu 90 sn'de bitmedi; bayrak çalındı, geri alındı, yeniden çalındı. Hata değil ama oyun sonu geç geliyor ve kalabalık boşta duruyor; istersen son bayraklarda birden çok hırsıza izin verilebilir (mekanik değişikliği olduğu için bu gece dokunulmadı).
 
 ## Tasarımdan sapmalar
 - Takım arkadaşları ve canavarlar beton platformlara çıkmaz; platformlar oyuncuya özel yüksek mevzi.

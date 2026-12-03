@@ -29,4 +29,5 @@ Bu gece DeepSeek sohbetinin verdiği görevler sırayla uygulandı; her adım ot
 - Menü yok (istemedin).
 - 4 taret kuruluyken sahne biraz ağır (ortalama 57,7, en düşük 50 FPS); taretsiz oyunda 60 FPS.
 - Taretler tek başına yetmez: taret kurup bekleyen oyuncu 200 sn'de ortalama 4 bayrak kaybediyor.
+- Son bayrak çok zor düşüyor (tek hırsız kuralı + üç koruyucu); kalabalık canavar o sırada boşta bekliyor. Karar senin: böyle mi kalsın, son bayraklarda birden çok hırsız mı olsun?
 - Ayrıntılar: `KNOWN_ISSUES.md`.
