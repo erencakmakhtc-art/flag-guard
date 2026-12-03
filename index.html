@@ -33,10 +33,10 @@
   #weapon { right: 26px; bottom: 22px; text-align: right; }
   #wname { font-size: 20px; opacity: .9; } #ammo { font-size: 46px; line-height: 1; } #ammo small { font-size: 22px; opacity: .8; }
   #reload { font-size: 16px; color: #ffe14d; height: 20px; }
-  #slots { left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 8px; }
-  #slots div { width: 82px; padding: 7px 0 6px; text-align: center; font-size: 12px; background: rgba(20,40,70,.45); border: 2px solid rgba(255,255,255,.35); border-radius: 10px; }
-  #slots div b { display: block; font-size: 17px; }
-  #slots div.on { background: rgba(255,200,40,.9); border-color: #fff; color: #2a2000; text-shadow: none; }
+  #slots { right: 22px; bottom: 128px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+  #slots div { width: 148px; padding: 4px 10px; text-align: right; font-size: 13px; letter-spacing: .5px; background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,.42)); border-right: 3px solid rgba(255,255,255,.25); opacity: .7; white-space: nowrap; }
+  #slots div b { float: left; font-size: 13px; opacity: .7; } #slots div br { display: none; }
+  #slots div.on { background: linear-gradient(90deg, rgba(255,200,40,0), rgba(255,200,40,.5)); border-right-color: #ffc828; opacity: 1; font-size: 15px; }
   #top { left: 50%; top: 12px; transform: translateX(-50%); text-align: center; }
   #wave { font-size: 30px; } #left { font-size: 15px; opacity: .95; }
   #score { right: 26px; top: 14px; font-size: 15px; text-align: right; } #score b { display: block; font-size: 34px; line-height: 1; }
@@ -163,7 +163,7 @@ function mesh(geo, c, shadow = true) { const m = new THREE.Mesh(geo, typeof c ==
 // =====================================================================================================================
 // MAP: round arena, raised platform in the middle, 4 gates, wall, crates and rocks as cover
 // =====================================================================================================================
-const ARENA = 62, WALK_R = 60.4, PLAT_R = 3.4, PLAT_R2 = 5.6, PLAT_H = 0.62, FLAG_RING = 10, PAD_R = 21, CAM_DIST = 6.9;
+const ARENA = 62, WALK_R = 60.4, PLAT_R = 3.4, PLAT_R2 = 5.6, PLAT_H = 0.62, FLAG_RING = 10, PAD_R = 21, CAM_DIST = 5.0;
 // height of the ground at a point: flat, except the platform (flat top with a slope all around, no steps to trip on)
 function groundY(x, z) { const r = Math.hypot(x, z); return r <= PLAT_R ? PLAT_H : r < PLAT_R2 ? PLAT_H * (PLAT_R2 - r) / (PLAT_R2 - PLAT_R) : 0; }
 const mist = [];
@@ -523,8 +523,8 @@ function nameTag(text, color) {
 }
 // K: the look of one soldier (colours, headgear, build). Same skeleton for everyone, so they all move the same way.
 function buildSoldier(K) {
-  K = { ...K }; for (const k of ['uniform', 'pants', 'vest', 'vestDark', 'pack', 'gear', 'gearDark']) { const c = new THREE.Color(K[k]), g = (c.r + c.g + c.b) / 3; K[k] = c.lerp(new THREE.Color(g, g, g), 0.22).multiplyScalar(0.72).getHex(); }   // uniform colours, not toy colours
-  const b = (K.bulk || 1) * 0.9, hairC = K.hair ?? 0x3a2a1c, boot = 0x241b14, dark = 0x1c1e23, glove = 0x202329;
+  K = { ...K }; for (const k of ['uniform', 'pants', 'vest', 'vestDark', 'pack', 'gear', 'gearDark']) { const c = new THREE.Color(K[k]), g = (c.r + c.g + c.b) / 3; K[k] = c.lerp(new THREE.Color(g, g, g), 0.4).multiplyScalar(0.85).getHex(); }   // uniform colours, not toy colours
+  const face = K.mask ? 0x25282f : K.skin, b = (K.bulk || 1) * 0.94, hairC = K.hair ?? 0x3a2a1c, boot = 0x241b14, dark = 0x1c1e23, glove = 0x202329;
   const root = new THREE.Group(); scene.add(root);
   const S = { root, phase: 0, air: 0, land: 0, leanF: 0, leanR: 0, recoil: 0, kickT: 9, swap: 0, hipY: HIP, legs: [], arms: [] };
   const part = (geo, c, x = 0, y = 0, z = 0, parent) => { const m = mesh(geo, c); m.userData.st = 1; m.position.set(x, y, z); if (parent) parent.add(m); return m; };
@@ -552,30 +552,31 @@ function buildSoldier(K) {
   for (const x of [-0.105, 0, 0.105]) part(box(0.085, 0.11, 0.05), K.vestDark, x * b, 0.24, -0.168 * b, spine);                                            // chest pouches
   part(box(0.08, 0.1, 0.07), K.vestDark, -0.19 * b, 0.11, -0.03, spine); part(box(0.08, 0.1, 0.07), K.vestDark, 0.19 * b, 0.11, 0.0, spine);                 // belt pouches
   part(box(0.07, 0.05, 0.012), K.accent, -0.1 * b, 0.42, -0.166 * b, spine);                                                                               // team patch
-  part(cyl(0.06, 0.072, 0.1), K.skin, 0, 0.6, 0, spine);
-  const scarf = part(new THREE.TorusGeometry(0.088, 0.038, 8, 16), K.accent, 0, 0.565, 0, spine); scarf.rotation.x = Math.PI / 2; scarf.scale.set(1.05, 1, 1); part(box(0.07, 0.13, 0.03), K.accent, 0.05, 0.5, -0.12, spine).rotation.z = 0.25;
+  part(cyl(0.06, 0.072, 0.1), face, 0, 0.6, 0, spine);
+  const scarf = part(new THREE.TorusGeometry(0.084, 0.03, 8, 16), K.vestDark, 0, 0.565, 0, spine); scarf.rotation.x = Math.PI / 2;   // collar
   // backpack with a bedroll
   part(box(0.3, 0.34, 0.15), K.pack, 0, 0.33, 0.2 * b, spine); part(box(0.2, 0.12, 0.05), K.vestDark, 0, 0.27, 0.29 * b, spine);
-  const roll = part(cyl(0.065, 0.065, 0.34, 10), K.accent, 0, 0.545, 0.2 * b, spine); roll.rotation.z = Math.PI / 2;
+  const roll = part(cyl(0.065, 0.065, 0.34, 10), K.vestDark, 0, 0.545, 0.2 * b, spine); roll.rotation.z = Math.PI / 2;
   for (const x of [-0.11, 0.11]) part(box(0.035, 0.36, 0.02), 0x4a3320, x * b, 0.36, -0.158 * b, spine);
   part(cyl(0.006, 0.006, 0.42, 5), 0x15171b, 0.12, 0.7, 0.24 * b, spine); part(sph(0.014, 6, 5), K.accent, 0.12, 0.92, 0.24 * b, spine); part(box(0.06, 0.09, 0.04), 0x15171b, 0.12, 0.47, 0.25 * b, spine);   // radio with an antenna                                                    // straps
   // head
-  const head = S.head = new THREE.Group(); head.position.set(0, 0.725, 0); head.scale.setScalar(0.87); spine.add(head);
-  part(sph(0.15, 20, 16), K.skin, 0, 0, 0, head).scale.set(0.95, 1.08, 1); part(sph(0.112, 16, 12), K.skin, 0, -0.085, -0.018, head).scale.set(0.95, 0.72, 0.92);
+  const head = S.head = new THREE.Group(); head.position.set(0, 0.715, 0); head.scale.setScalar(0.78); spine.add(head);
+  part(sph(0.15, 20, 16), face, 0, 0, 0, head).scale.set(0.95, 1.08, 1); part(sph(0.112, 16, 12), face, 0, -0.085, -0.018, head).scale.set(0.95, 0.72, 0.92);
   for (const sx of [-1, 1]) {
-    part(sph(0.032, 8, 6), K.skin, sx * 0.142, -0.01, 0.01, head);
-    part(sph(0.03, 10, 8), 0xffffff, sx * 0.056, 0.012, -0.126, head).castShadow = false; part(sph(0.017, 8, 6), 0x2a1a10, sx * 0.056, 0.012, -0.148, head).castShadow = false;
-    part(box(0.062, 0.016, 0.02), hairC, sx * 0.056, 0.058, -0.138, head).rotation.z = -sx * 0.22;
+    part(sph(0.032, 8, 6), face, sx * 0.142, -0.01, 0.01, head); if (K.mask) continue;
+    part(sph(0.02, 10, 8), 0xe8e4dc, sx * 0.054, 0.014, -0.134, head).castShadow = false; part(sph(0.012, 8, 6), 0x2a1a10, sx * 0.054, 0.014, -0.148, head).castShadow = false;   // small eyes, not cartoon ones
+    part(box(0.066, 0.018, 0.02), hairC, sx * 0.056, 0.05, -0.14, head).rotation.z = -sx * 0.12;
   }
-  part(box(0.034, 0.05, 0.045), K.skin, 0, -0.03, -0.152, head); part(box(0.06, 0.012, 0.01), 0x7a3b30, 0, -0.098, -0.122, head);
-  part(sph(0.135, 14, 10), hairC, 0, -0.005, 0.04, head).scale.set(1, 0.95, 0.9);                                                                          // hair at the back
+  part(box(0.034, 0.05, 0.045), face, 0, -0.03, -0.152, head); if (!K.mask) part(box(0.05, 0.01, 0.01), 0x6a3b30, 0, -0.098, -0.122, head);
+  if (K.mask) { part(box(0.235, 0.075, 0.05), std(0x0c0e12, 0.15, 0.7), 0, 0.016, -0.128, head); part(box(0.2, 0.05, 0.02), std(0x2b4a66, 0.08, 0.9), 0, 0.016, -0.156, head); for (const sx of [-1, 1]) part(box(0.014, 0.04, 0.2), 0x0c0e12, sx * 0.118, 0.016, -0.03, head); }   // balaclava with ballistic goggles
+  part(sph(0.135, 14, 10), K.mask ? face : hairC, 0, -0.005, 0.04, head).scale.set(1, 0.95, 0.9);                                                                          // hair at the back
   if (K.beard) part(sph(0.115, 14, 10), hairC, 0, -0.1, -0.02, head).scale.set(0.98, 0.7, 0.95);
   if (K.glasses) { part(box(0.21, 0.05, 0.03), std(0x101216, 0.2, 0.6), 0, 0.014, -0.142, head); for (const sx of [-1, 1]) part(box(0.012, 0.02, 0.14), 0x101216, sx * 0.105, 0.014, -0.07, head); }
   if (K.head === 'helmet') {
     const h = part(new THREE.SphereGeometry(0.178, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), K.gear, 0, 0.05, 0.01, head); h.scale.set(1, 1.02, 1.08);
     const rim = part(new THREE.TorusGeometry(0.176, 0.016, 6, 22), K.gearDark, 0, 0.02, 0.01, head); rim.rotation.x = Math.PI / 2; rim.scale.set(1, 1.08, 1);
-    part(box(0.2, 0.06, 0.05), 0x20242b, 0, 0.13, -0.145, head).rotation.x = -0.35; part(box(0.16, 0.04, 0.02), std(0x7fd1ff, 0.15, 0.4), 0, 0.124, -0.176, head).rotation.x = -0.35;   // goggles pushed up
-    part(box(0.03, 0.03, 0.05), K.accent, 0, 0.23, 0.0, head); part(box(0.024, 0.012, 0.3), K.accent, 0, 0.226, 0.02, head).rotation.x = 0.05;
+    part(box(0.2, 0.06, 0.05), 0x20242b, 0, 0.13, -0.145, head).rotation.x = -0.35; part(box(0.16, 0.04, 0.02), std(0x1c2a36, 0.15, 0.6), 0, 0.124, -0.176, head).rotation.x = -0.35;   // goggles pushed up
+    part(box(0.05, 0.03, 0.06), 0x15171b, 0, 0.215, -0.1, head);   // mount on the helmet
     for (const sx of [-1, 1]) part(box(0.012, 0.16, 0.03), 0x20242b, sx * 0.15, -0.06, 0.0, head); part(box(0.06, 0.03, 0.03), 0x20242b, 0, -0.15, -0.09, head);   // chin strap
     const vis = part(box(0.24, 0.07, 0.012), new THREE.MeshStandardMaterial({ color: 0x1a2430, roughness: 0.1, metalness: 0.6, transparent: true, opacity: 0.55 }), 0, 0.072, -0.168, head); vis.rotation.x = -0.12; vis.castShadow = false;   // dark visor edge under the rim
   } else if (K.head === 'beret') {
@@ -711,8 +712,8 @@ function puff(at, size = 1) {
   q.m.position.copy(at); q.m.visible = true; q.life = 0.45; q.s = size;
 }
 
-const BASE = { uniform: 0x3b82f0, pants: 0x46598c, pack: 0x8a6642 };
-const player = makeUnit({ ...BASE, skin: 0xf2c29b, vest: 0x2c4a80, vestDark: 0x1f3560, accent: 0xffd23f, head: 'helmet', gear: 0x2a57b8, gearDark: 0x1c3d86 }, 0, 14.5, 0);
+const BASE = { uniform: 0x5f7390, pants: 0x4c5a72, pack: 0x6a6850 };
+const player = makeUnit({ ...BASE, mask: true, skin: 0xf2c29b, vest: 0x3b4a5e, vestDark: 0x293444, accent: 0xffd23f, head: 'helmet', gear: 0x43536a, gearDark: 0x2a3444 }, 0, 14.5, 0);
 { // start where nothing stands near the player or behind them (where the camera will be), facing the base
   const near = (x, z) => { let m = 99; for (const c of colliders) m = Math.min(m, Math.hypot(c.x - x, c.z - z) - c.r); for (const S of solids) m = Math.min(m, rectDist(S, x, z)); return m; };
   let best = -1, ba = 0; for (let a = -Math.PI; a < Math.PI; a += 0.05) { let m = 99; for (let d = 13; d <= 24; d += 1) m = Math.min(m, near(Math.sin(a) * d, Math.cos(a) * d)); m -= Math.abs(a) * 0.02; if (m > best) { best = m; ba = a; } }
@@ -722,7 +723,7 @@ const WALK = 7.2, SPRINT = 11;
 const mates = [
   { ...BASE, name: 'MIRAN', gait: 0.9, skin: 0xd9a377, vest: 0x2e4a34, vestDark: 0x1f3324, accent: 0x3fcf7a, head: 'beret', gear: 0x2f7a48, gearDark: 0x1d4d2d, beard: true, hair: 0x2a1c12 },
   { ...BASE, name: 'KAAN', gait: 1.12, skin: 0xf5cba7, vest: 0x5a3b22, vestDark: 0x3d2715, accent: 0xff9a3d, head: 'cap', gear: 0xff8a2a, gearDark: 0xb85c12, glasses: true, hair: 0xb8863b, bulk: 0.94 },
-  { ...BASE, name: 'YAVUZ', gait: 0.86, skin: 0xb9825b, vest: 0x3b2a55, vestDark: 0x281b3c, accent: 0xb065ff, head: 'mohawk', gear: 0x7a3fd0, gearDark: 0x4d2590, hair: 0x1c1410, bulk: 1.12 },
+  { ...BASE, name: 'YAVUZ', gait: 0.86, skin: 0xb9825b, vest: 0x3b2a55, vestDark: 0x281b3c, accent: 0xb065ff, head: 'helmet', gear: 0x5a4a78, gearDark: 0x3a2f52, hair: 0x1c1410, bulk: 1.12 },
 ].map((K, i) => {
   const a = i * Math.PI * 2 / 3 + Math.PI / 3 + Math.PI / 4, u = makeUnit(K, Math.sin(a) * 12.5, Math.cos(a) * 12.5, 2);
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
@@ -732,7 +733,7 @@ const mates = [
 const units = [player, ...mates];
 // first person (V): guns of their own that hang on the camera, with two gloved hands on them
 let FP = Q.has('fp'); const vm = new THREE.Group(); vm.visible = false; scene.add(camera); camera.add(vm);
-const vmGuns = WEAPONS.map((w, i) => { const g = buildGun(i); g.visible = false; const sleeve = std(0x24477f, 0.8), glove = std(0x202329, 0.7), a = V(), b = V();
+const vmGuns = WEAPONS.map((w, i) => { const g = buildGun(i); g.visible = false; const sleeve = std(0x46556b, 0.8), glove = std(0x202329, 0.7), a = V(), b = V();
   for (const side of [1, -1]) { const h = side > 0 ? g.userData.right : g.userData.left; if (!h || (i === 4 && side < 0)) continue; const hand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), glove); hand.position.copy(h); g.add(hand);
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.062, 1, 10), sleeve); a.copy(h); b.set(h.x + side * 0.16, h.y - 0.3, h.z + 0.42); placeLimb(arm, a, b); arm.scale.y = a.distanceTo(b); g.add(arm); }
   g.traverse(o => { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; }); vm.add(g); return g; });
@@ -956,6 +957,11 @@ function boomsStep(dt) {
     b.a.scale.setScalar(b.size * (0.3 + 1.1 * e)); b.a.material.opacity = 0.85 * (1 - k) * (1 - k); b.b.scale.setScalar(b.size * (0.15 + 1.7 * e)); b.b.material.opacity = 0.4 * (1 - k);
     b.r.scale.setScalar(b.size * (0.5 + 3.6 * e)); b.r.material.opacity = 0.9 * (1 - k); if (k >= 1) b.a.visible = b.b.visible = b.r.visible = false; }
 }
+const holes = new THREE.InstancedMesh(new THREE.CircleGeometry(0.07, 10), new THREE.MeshBasicMaterial({ color: 0x14110d, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 48), _ho = new THREE.Object3D(), _hd = V(); let holeN = 0; holes.count = 0; holes.frustumCulled = false; scene.add(holes);
+function hole(at, from) {   // the last 48 bullet holes stay: flat on the ground, facing the shooter on anything else
+  _ho.position.copy(at); if (at.y < groundY(at.x, at.z) + 0.06) { _ho.rotation.set(-Math.PI / 2, 0, 0); _ho.position.y += 0.015; } else { _ho.lookAt(from); _ho.position.addScaledVector(_hd.subVectors(from, at).normalize(), 0.03); }
+  _ho.scale.setScalar(rnd(0.75, 1.3)); _ho.updateMatrix(); holes.setMatrixAt(holeN % 48, _ho.matrix); holeN++; holes.count = Math.min(48, holeN); holes.instanceMatrix.needsUpdate = true;
+}
 function burst(at, col, n, speed, life = 0, size = 1) {
   for (let i = 0; i < n; i++) {
     let p = parts.find(q => q.life <= 0); if (!p) { if (parts.length > 700) return; p = { m: new THREE.Object3D(), c: new THREE.Color(), v: V(), life: 0, max: 1 }; parts.push(p); }
@@ -1102,7 +1108,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; fire = false; });
 canvas.addEventListener('mousedown', e => { if (!locked) return; if (e.button === 0) { fire = true; fireTap = true; } if (e.button === 2) aiming = true; });
 addEventListener('mouseup', e => { if (e.button === 0) fire = false; if (e.button === 2) aiming = false; });
-addEventListener('mousemove', e => { if (!locked || game.over) return; const k = sens * (1 - 0.45 * ads); player.yaw -= e.movementX * 0.0023 * k; player.pitch = clamp(player.pitch - e.movementY * 0.0021 * k, -0.75, 0.85); });
+addEventListener('mousemove', e => { if (!locked || game.over) return; const k = sens * (1 - 0.45 * ads); swayX += e.movementX; swayY += e.movementY; player.yaw -= e.movementX * 0.0023 * k; player.pitch = clamp(player.pitch - e.movementY * 0.0021 * k, -0.75, 0.85); });
 let sens = 1;
 addEventListener('wheel', e => { if (locked) setWeapon(player, (player.wi + (e.deltaY > 0 ? 1 : WEAPONS.length - 1)) % WEAPONS.length); }, { passive: true });
 function grab() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
@@ -1147,7 +1153,7 @@ let hitMark = 0;
 function shoot() {
   const p = player, w = WEAPONS[p.wi];
   if (p.ammo[p.wi] <= 0) { if (p.reserve[p.wi] > 0) reload(); else if (fireTap) sfx('empty'); return; }
-  p.ammo[p.wi]--; p.cool = w.rate; p.S.recoil = Math.min(1.6, p.S.recoil + w.kick); shake = Math.max(shake, w.kick * 0.06);
+  p.ammo[p.wi]--; fovK = Math.min(2.4, fovK + 0.5 + w.kick * 1.4); p.cool = w.rate; p.S.recoil = Math.min(1.6, p.S.recoil + w.kick); shake = Math.max(shake, w.kick * 0.06);
   const spread = curSpread(w), k = sprayK(); patAt(w, sprayF, sprayOff); sprayF = Math.floor(sprayF) + 1; sinceShot = 0;
   { const ay = p.yaw - sprayOff.x * k, ap = clamp(p.pitch + sprayOff.y * k, -0.9, 1.0); shotDir.set(-Math.sin(ay) * Math.cos(ap), Math.sin(ap), -Math.cos(ay) * Math.cos(ap)); }   // this shot leaves along the pattern, not along the still-catching-up camera
   flashGun(p); sfx(p.wi); muzzleWorld(p, _mz); p.shotN = (p.shotN || 0) + 1; if (p.wi === 1 || p.wi === 3 || p.shotN % 3 === 0) puff(_mz, p.wi === 1 ? 1.5 : p.wi === 3 ? 2.2 : 1);
@@ -1164,7 +1170,7 @@ function shoot() {
     const a = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random()) * (w.pellets > 1 ? spread * 0.18 : spread), px = w.pellets > 1 ? PELLETS[i][0] * w.spread : 0, py = w.pellets > 1 ? PELLETS[i][1] * w.spread : 0;
     _o.copy(shotDir).addScaledVector(_r, px + Math.cos(a) * s).addScaledVector(_u, py + Math.sin(a) * s).normalize();
     const hit = rayHit(camPos, _o, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(_o, hit.t); if (w.pellets === 1) tracer(_mz, _h, false, p.wi); else { _tb.copy(_h).sub(_mz); const L = _tb.length(); if (L > 16) _tb.multiplyScalar(16 / L); tracer(_mz, _tb.add(_mz), false, 5); if (hit.t < w.range) puff(_h, 0.9); }   // shotgun: pellets barely show in the air; you see where they land
-    if (hit.M) { const rel = (_h.y - hit.M.pos.y - hit.M.lift) / hit.M.r, zone = rel > 1.25 ? 2 : rel < 0.42 ? 0 : 1; hurtMonster(hit.M, w.dmg * ZMUL[zone], _h, true, zone); any = true; } else if (hit.t < w.range) burst(_h, 0x8a6b3a, 2, 2.2);
+    if (hit.M) { const rel = (_h.y - hit.M.pos.y - hit.M.lift) / hit.M.r, zone = rel > 1.25 ? 2 : rel < 0.42 ? 0 : 1; hurtMonster(hit.M, w.dmg * ZMUL[zone], _h, true, zone); any = true; } else if (hit.t < w.range) { burst(_h, 0x8a6b3a, 2, 2.2); hole(_h, camPos); if (w.pellets === 1) puff(_h, 0.55); }
     if (hit.t < w.range) burst(_h, 0xffffff, 3, 2.6, 0.15);   // spark where the shot lands
   }
   if (any) hitMark = 0.14;
@@ -1462,7 +1468,7 @@ function hud(dt) {
 // UPDATE
 // =====================================================================================================================
 const fwd = V(), right = V(), wish = V();
-let time = 0, fov = 62, camY = groundY(player.pos.x, player.pos.z), camBack = CAM_DIST;
+let fovK = 0, swayX = 0, swayY = 0, time = 0, fov = 62, camY = groundY(player.pos.x, player.pos.z), camBack = CAM_DIST;
 function demoInput(t) {
   for (const k in keys) keys[k] = false; fire = false; const p = player;
   if (DEMO === 1) { if (t < 1.6) keys.KeyW = true; else if (t < 3.2) { keys.KeyD = true; } else if (t < 5) { keys.KeyW = keys.ShiftLeft = true; keys.Space = t > 4.2 && t < 4.3; } }
@@ -1522,9 +1528,9 @@ function step(dt) {
   { const want = inaccNow(w); bloom = want < bloom ? damp(bloom, want, 11, dt) : damp(bloom, want, 30, dt); if (bloom < 0.0004) bloom = 0; }
   { const ay = p.yaw + recoilY, ap = clamp(p.pitch + recoilP, -0.9, 1.0); aimDir.set(-Math.sin(ay) * Math.cos(ap), Math.sin(ap), -Math.cos(ay) * Math.cos(ap)); }
   camY = damp(camY, p.pos.y, 12, dt); fov = damp(fov, sprint && p.vel.lengthSq() > 60 ? 70 : 62 - 17 * ads, 10, dt);
-  if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  fovK = damp(fovK, 0, 16, dt); if (Math.abs(camera.fov - fov - fovK) > 0.05) { camera.fov = fov + fovK; camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 2.5);
-  const camWant = CAM_DIST * (1 - 0.5 * ads) * (game.over ? 1 + 0.8 * Math.min(1, game.overT / 0.5) : 1); _o.set(p.pos.x, camY + 3.25 - 0.45 * ads - 0.6 * crouch, p.pos.z).addScaledVector(right, 1.4 - 0.3 * ads); _u.copy(aimDir).multiplyScalar(-1);
+  const camWant = CAM_DIST * (1 - 0.5 * ads) * (game.over ? 1 + 0.8 * Math.min(1, game.overT / 0.5) : 1); _o.set(p.pos.x, camY + 3.0 - 0.5 * ads - 0.6 * crouch, p.pos.z).addScaledVector(right, 1.15 - 0.3 * ads); _u.copy(aimDir).multiplyScalar(-1);
   let bt = rayHit(_o, _u, camWant, 0, false).t;   // nothing may stand between the camera and the player: also feel to both sides and below, so cover never fills the picture
   for (let k = 0; k < 3; k++) { _cr.copy(_u).multiplyScalar(camWant); if (k < 2) _cr.addScaledVector(right, k ? 0.75 : -0.75); else _cr.y -= 0.55; const L = _cr.length(); _cr.multiplyScalar(1 / L); const t = rayHit(_o, _cr, L, 0, false).t; if (t < L - 0.01) bt = Math.min(bt, t * camWant / L); }
   camBack = damp(camBack, Math.max(1.5, bt - 0.3), bt < camBack ? 30 : 10, started ? dt : 0.1);
@@ -1535,7 +1541,7 @@ function step(dt) {
   if (fp) { const S = p.S, dip = Math.sin(S.swap * Math.PI), walk = p.onGround ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 6) : 0, kz = S.gunHold.position.z + 0.255;
     for (let i = 0; i < vmGuns.length; i++) { const g = vmGuns[i]; g.visible = i === p.wi; if (g.userData.flashT > 0) { g.userData.flashT -= dt; if (g.userData.flashT <= 0) g.userData.flash.visible = false; } }
     if (p.wi === 4) { vm.position.set(0.3, -0.34, -0.6); vm.rotation.copy(S.gunHold.rotation); }
-    else { vm.position.set(0.25 * (1 - ads) + Math.cos(S.phase) * 0.012 * walk, -0.25 + 0.085 * ads - dip * 0.3 + Math.abs(Math.sin(S.phase)) * 0.012 * walk, -0.62 + kz * 0.7); vm.rotation.set(S.gunHold.rotation.x * 0.6 - dip * 0.6, 0, 0); } }
+    else { vm.position.set(0.25 * (1 - ads) + Math.cos(S.phase) * 0.012 * walk, -0.25 + 0.085 * ads - dip * 0.3 + Math.abs(Math.sin(S.phase)) * 0.012 * walk, -0.62 + kz * 0.7); const k = Math.exp(-11 * dt); swayX *= k; swayY *= k; vm.rotation.set(S.gunHold.rotation.x * 0.6 - dip * 0.6 + clamp(swayY * 0.0012, -0.07, 0.07), clamp(swayX * 0.0012, -0.09, 0.09), clamp(swayX * 0.0008, -0.06, 0.06)); } }
   camera.position.copy(camPos).add(_h.set(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(shake * 0.12));
   { const walk = p.onGround ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 5) : 0; camera.position.y += Math.sin(p.S.phase * 2) * 0.008 * walk; camera.position.addScaledVector(right, p.S.leanR * 0.018); }   /* the camera walks with the player, barely */
   camera.lookAt(_h.copy(camPos).addScaledVector(aimDir, 30));
