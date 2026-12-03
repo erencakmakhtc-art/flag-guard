@@ -254,7 +254,7 @@ const HERO = { tint: 0xf4f1e8, metal: 0.75, rough: 0.3, plumeCol: 0x16307a, plum
 const enemies = [], dying = [];
 function makeFighter(look, size, hp) {
   const R = makeRig('knight', look), g = new THREE.Group(); R.hold.scale.setScalar(size); R.k = size; g.add(R.hold); scene.add(g);
-  const F = { R, g, size, pos: V(), vel: V(), yaw: 0, hp, hpMax: hp, st: 100, r: 0.45 * size, atk: null, guard: false, guardT: 0, stag: 0, inv: 0, open: 0, dead: false, flash: 0, arm: 0, lean: V(), leanV: V() };
+  const F = { R, g, size, pos: V(), vel: V(), yaw: 0, hp, hpMax: hp, st: 100, r: 0.45 * size, atk: null, guard: false, guardT: 0, stag: 0, inv: 0, open: 0, dead: false, flash: 0, arm: 0, lean: V(), leanV: V(), tw: 0, twV: 0, lastRc: '' };
   rigStep(R, 0, 0, 0); return F;
 }
 const fwdOf = (F, o) => o.set(Math.sin(F.yaw), 0, Math.cos(F.yaw));
@@ -298,7 +298,7 @@ function peakHit(F) {
   const a = F.atk; if (!a || F.dead) return; fwdOf(F, _f1); bladeSeg(F, _a1, _b1);
   for (const T of F.isPlayer ? enemies : [player]) { if (T.dead || a.done.has(T)) continue; _d.subVectors(T.pos, F.pos).setY(0); const dl = _d.length() || 1e-3; if (dl - T.r > a.reach) continue; const cs = _d.dot(_f1) / dl;
     _a2.set(T.pos.x, 0.35 * T.size, T.pos.z); _b2.set(T.pos.x, 1.7 * T.size, T.pos.z); const bd = segDist(_a1, _b1, _a2, _b2);
-    if (a.kick ? !(cs > 0.5 && dl < T.r + 1.45) : !(bd < T.r + 0.7 || (!a.spin && cs > 0.7 && dl < T.r + 1.15))) continue;   // the steel has to be near, or the target right under the swing
+    if (a.kick ? !(cs > 0.5 && dl < T.r + 1.2) : !(bd < T.r + 0.45 || (!a.spin && cs > 0.7 && dl < T.r + 1.15))) continue;   // the steel has to be near, or the target right under the swing
     if (meets(F, T)) return; strike(F, T, a); bladeSeg(F, _a1, _b1); }
 }
 // the blade itself is followed through the air while it cuts: what it touches is struck, and an enemy blade in its way is clashed with
@@ -316,7 +316,18 @@ let flashI = 0; function flashAt(pos, size, color = 0xffffff) { const q = flashe
 function flashStep(dt) { for (const q of flashes) if (q.t > 0) { q.t -= dt; const k = 1 - Math.max(0, q.t) / 0.13; q.sp.scale.setScalar(q.s * (0.35 + 1.1 * k)); q.sp.material.opacity = 1 - k * k; if (q.t <= 0) q.sp.visible = false; } }
 const _hitAt = V(), _kn = V(), _lf = V(); let punch = 0;
 const REACT = { reactL: { t0: 0.02, len: 0.62 }, reactR: { t0: 0.02, len: 0.7 }, reactG: { t0: 0.02, len: 0.62 } };
-function flinch(T, name, speed, len) { const r = REACT[name]; playOne(T.R, name, { at: r.t0 + 0.12, pre: 0.12, post: (len ?? r.len) - 0.12, speed, full: true }); }
+function flinch(T, name, speed, len, off = 0) { const r = REACT[name]; playOne(T.R, name, { at: r.t0 + 0.12 + off, pre: 0.12, post: (len ?? r.len) - 0.12, speed, full: true }); }
+// how a body takes a blow: the clip follows the side it came from but is not the same one twice running; its pace and depth vary,
+// the body is wrenched round by a blow from the side, bowed by one from above, and has its legs knocked from under it by a low one
+function react(T, a, side, big) {
+  const over = a.M && (a.M.clip === 'c2' || a.M.clip === 'leap'), pool = over ? ['reactG', 'reactG', 'reactR'] : side > 0 ? ['reactL', 'reactL', 'reactG'] : side < 0 ? ['reactR', 'reactR', 'reactG'] : ['reactG', 'reactL', 'reactR'];
+  let name = pool[Math.random() * pool.length | 0]; if (name === T.lastRc) name = pool.find(n => n !== T.lastRc) || name; T.lastRc = name;
+  const sp = (big ? 1.05 : 1.55) * rnd(0.85, 1.2), len = (big ? 0.9 : REACT[name].len) * rnd(0.85, 1.25); flinch(T, name, sp, len, rnd(0, 0.06));
+  T.twV += (side || (Math.random() < 0.5 ? 1 : -1) * 0.4) * rnd(5, 10) * (big ? 1.6 : 1);
+  if (over) { fwdOf(T, _f2); T.leanV.addScaledVector(_f2, rnd(5, 8)); }   // crushed down and forward
+  if (a.low) { _lf.set(Math.cos(T.yaw), 0, -Math.sin(T.yaw)); T.leanV.addScaledVector(_lf, (Math.random() < 0.5 ? 1 : -1) * rnd(6, 9)); }   // the legs go
+}
+
 // a blow lands. `at`: where the blade touched (from the sweep), or nothing when it comes from the arc test
 function strike(A, T, a, at) {
   if (Q.has('dbg')) { bladeSeg(A, _a1, _b1); _a2.set(T.pos.x, 0.35 * T.size, T.pos.z); _b2.set(T.pos.x, 1.7 * T.size, T.pos.z); const bd = segDist(_a1, _b1, _a2, _b2); (game.log = game.log || []).push([A.isPlayer ? 'P' : 'E', at ? 'sweep' : 'arc', +atkPhase(A).toFixed(2), +bd.toFixed(2), A.atk && A.R.one ? A.R.one.name : '?']); }
@@ -336,25 +347,39 @@ function strike(A, T, a, at) {
       const cost = (A.W.block || 16) * (a.heavy ? 1.4 : 1); T.st -= cost; T.stDelay = 0.8; T.kbT = 0.2; T.vel.addScaledVector(_d, 3.2 * a.kb); T.leanV.addScaledVector(_d, 4 * a.kb); burst(at, 0xffe2a0, 14, 7, 0.3); flashAt(at, 0.9, 0xffe6b0); sfx('block'); shake = Math.max(shake, 0.25); hitStop = Math.max(hitStop, 0.05);
       cut(A); A.stag = Math.max(A.stag, 0.3); A.vel.addScaledVector(_d, -2.2); A.leanV.addScaledVector(_d, -3);   // the blade bounces off the guard
       if (T.st <= 0) { T.st = 0; T.guard = false; T.stag = 0.9; T.hp -= a.dmg * 0.4; hurtFx = 0.6; flinch(T, rc, 1.0, 0.9); sfx('break'); toast('GUARD BROKEN', '', '#ff6b5e', 0.9); if (T.hp <= 0) die(T, A, _kn, a); }
-      else playOne(T.R, 'blockhit', { at: 0.2, pre: 0.15, post: 0.4, speed: 1.5 });
+      else playOne(T.R, 'blockhit', { at: 0.2 + rnd(0, 0.08), pre: 0.15, post: rnd(0.32, 0.5), speed: rnd(1.25, 1.75) }); T.twV += -a.side * rnd(2, 5);
       return; }
-    if (!a.brk) { T.hp -= a.dmg * 0.12; T.vel.addScaledVector(_d, 1.8); T.leanV.addScaledVector(_d, 3); burst(at, 0xffe2a0, 14, 7, 0.3); flashAt(at, 0.9, 0xffe6b0); sfx('block'); hitStop = Math.max(hitStop, 0.06); shake = Math.max(shake, 0.2); dmgNum('BLOCKED', at, '#cfd6e0', 0.75); playOne(T.R, 'blockhit', { at: 0.2, pre: 0.15, post: 0.4, speed: 1.5 });
+    if (!a.brk) { T.hp -= a.dmg * 0.12; T.vel.addScaledVector(_d, 1.8); T.leanV.addScaledVector(_d, 3); burst(at, 0xffe2a0, 14, 7, 0.3); flashAt(at, 0.9, 0xffe6b0); sfx('block'); hitStop = Math.max(hitStop, 0.06); shake = Math.max(shake, 0.2); dmgNum('BLOCKED', at, '#cfd6e0', 0.75); playOne(T.R, 'blockhit', { at: 0.2 + rnd(0, 0.08), pre: 0.15, post: rnd(0.32, 0.5), speed: rnd(1.25, 1.75) }); T.twV += -a.side * rnd(2, 5);
       cut(A); A.stag = Math.max(A.stag, 0.14); A.leanV.addScaledVector(_d, -2.5); A.vel.addScaledVector(_d, -1.5); if (T.hp <= 0) die(T, A, _kn, a); return; }   // steel on steel: the swing is thrown back
     T.guard = false; T.guardT = 0; sfx('break', 0.8); dmgNum('GUARD BREAK', _a2.copy(at).setY(at.y + 0.5), '#ffb347', 0.8); }
   const crit = T.open > 0, big = a.heavy || crit, dmg = Math.round(a.dmg * (crit ? 2 : 1) * rnd(0.92, 1.08)); T.hp -= dmg; T.open = 0; T.flash = 0.1; const poise = T.K && T.K.poise;
   T.vel.addScaledVector(_kn, (poise ? 2.4 : 5.2) * a.kb); T.leanV.addScaledVector(_kn, (poise ? 4 : 7) * Math.min(2, a.kb));
   burst(at, 0xffe9a8, big ? 16 : 9, big ? 9 : 7, 0.3); burst(at, 0x8a1010, big ? 18 : 10, 4.5, 0.5, 1.2); flashAt(at, big ? 1.5 : 1.0);
-  if (T.isPlayer) { hurtFx = 1; shake = Math.max(shake, a.heavy ? 0.7 : 0.5); hitStop = Math.max(hitStop, 0.05); sfx('hurt'); T.stDelay = 0.6; T.stag = Math.max(T.stag, a.heavy ? 0.85 : 0.32); cut(T); T.dodge = null; flinch(T, rc, a.heavy ? 1.0 : 1.7, a.heavy ? 1.0 : null);
+  if (T.isPlayer) { hurtFx = 1; shake = Math.max(shake, a.heavy ? 0.7 : 0.5); hitStop = Math.max(hitStop, 0.05); sfx('hurt'); T.stDelay = 0.6; T.stag = Math.max(T.stag, a.heavy ? 0.85 : 0.32); cut(T); T.dodge = null; react(T, a, side, a.heavy);
     T.kbT = a.heavy ? 0.55 : 0.1; if (a.heavy) { T.vel.addScaledVector(_kn, 4.5); T.leanV.addScaledVector(_kn, 5); shake = Math.max(shake, 1.0); hitStop = Math.max(hitStop, 0.09); burst(_mid.copy(T.pos).setY(0.1), 0xb9a686, 14, 3, 0.3, 1.8, 3.5); sfx('fall', 0.8); } { const v = Math.hypot(T.vel.x, T.vel.z); if (v > 12.5) T.vel.multiplyScalar(12.5 / v); } }   // a heavy blow sends the knight skidding back across the sand
   else { sfx('hit', big ? 1.2 : 1); if (big) sfx('fall', 0.5); if (a.low) T.stag = Math.max(T.stag, 0.9); dmgNum(dmg, at, crit ? '#ffe14d' : '#fff', crit ? 1.5 : a.heavy ? 1.25 : 1); hitStop = Math.max(hitStop, big ? 0.11 : 0.065); shake = Math.max(shake, big ? 0.4 : 0.2); punch = Math.max(punch, big ? 0.35 : 0.18);
     T.hitsR = (game.time - (T.lastHit ?? -9) < 1.3 ? T.hitsR : 0) + 1; T.lastHit = game.time; if (T.hitsR >= 3 && !a.heavy) { T.steadyT = game.time + 1.5; T.cd = 0; T.hitsR = 0; }   // cut at three times running, it grits its teeth and answers
-    if ((!poise && !(T.steadyT > game.time)) || big) { cut(T); T.stag = Math.max(T.stag, big ? 0.75 : 0.42); flinch(T, rc, big ? 1.15 : 1.55, big ? 0.85 : null); } }
+    if ((!poise && !(T.steadyT > game.time)) || big) { cut(T); T.stag = Math.max(T.stag, big ? 0.75 : 0.42); react(T, a, side, big); } else { T.twV += (side || 0.4) * rnd(3, 6); } }   /* even one that stands its ground is jolted */
   if (T.hp <= 0) die(T, A, _kn, a);
 }
+// SHARDS: what an enemy becomes when the last blow lands
+const SHN = 900, shards = [], shGeo = new THREE.TetrahedronGeometry(0.075), shInst = new THREE.InstancedMesh(shGeo, new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }), SHN), _so = new THREE.Object3D(), _sc = new THREE.Color(), _bw = V();
+shInst.frustumCulled = false; shInst.count = 0; shInst.renderOrder = 20; shInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(shInst); for (let i = 0; i < SHN; i++) { shards.push({ p: V(), v: V(), c: new THREE.Color(), life: 0, max: 1, s: 1, r: V(), w: 0, ax: 0, az: 0 }); shInst.setColorAt(i, _sc.set(0)); } let shNext = 0;
+function shatter(F, dir) {
+  const L = F.K.look, body = new THREE.Color(L.tint), acc = new THREE.Color(L.visor ?? 0xffffff), cx = F.pos.x, cz = F.pos.z; body.offsetHSL(0, 0.25, 0.08);
+  F.R.root.traverse(o => { if (!o.isBone) return; o.getWorldPosition(_bw); if (_bw.y < 0.02) return; const n = /Spine|Hips|Head|Arm|UpLeg/.test(o.name) ? 7 : 4;
+    for (let i = 0; i < n; i++) { const q = shards[shNext = (shNext + 1) % SHN]; q.p.copy(_bw).add(_a2.set(rnd(-0.14, 0.14), rnd(-0.14, 0.14), rnd(-0.14, 0.14))); const ox = q.p.x - cx, oz = q.p.z - cz, ol = Math.hypot(ox, oz) || 1;
+      q.v.set(ox / ol * rnd(0.6, 3.2) + dir.x * rnd(1, 4.5), rnd(0.2, 3.2), oz / ol * rnd(0.6, 3.2) + dir.z * rnd(1, 4.5)); q.life = q.max = rnd(0.9, 1.9); q.s = rnd(0.5, 1.5); q.c.copy(Math.random() < 0.5 ? acc : body).multiplyScalar(rnd(0.35, 0.7)); q.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); q.w = rnd(-9, 9); q.ax = cx; q.az = cz; } });
+  _mid.set(cx, 1.1 * F.size, cz); flashAt(_mid, 2.6 * F.size, body.getHex()); flashAt(_mid, 1.4 * F.size, acc.getHex()); sfx('parry', 0.45); sfx('break', 0.5);
+}
+function shardsStep(dt) { let n = 0; for (const q of shards) { if (q.life <= 0) continue; q.life -= dt; const k = Math.max(0, q.life / q.max), age = q.max - q.life;
+    q.v.multiplyScalar(Math.exp(-2.6 * dt)); q.v.y += (age > 0.25 ? 3.2 : -2) * dt; { const ox = q.p.x - q.ax, oz = q.p.z - q.az; q.v.x += -oz * 1.6 * dt; q.v.z += ox * 1.6 * dt; }   // they slow, turn about the place it stood, and drift upward
+    q.p.addScaledVector(q.v, dt); if (q.p.y < 0.04) { q.p.y = 0.04; q.v.y = Math.abs(q.v.y) * 0.4; } _so.position.copy(q.p); _so.rotation.set(q.r.x + age * q.w, q.r.y + age * q.w * 0.7, q.r.z); _so.scale.setScalar(q.s * (k < 0.5 ? k * 2 : 1)); _so.updateMatrix(); shInst.setMatrixAt(n, _so.matrix); shInst.setColorAt(n, _sc.copy(q.c).multiplyScalar(0.35 + 0.65 * k)); n++; }
+  shInst.count = n; shInst.instanceMatrix.needsUpdate = true; if (shInst.instanceColor) shInst.instanceColor.needsUpdate = true; }
 function die(T, A, dir, a) {
   if (T.dead) return; T.dead = true; T.hp = 0; T.atk = null; T.guard = false; T.R.guard = false; const big = a && a.heavy;
   if (dir) { T.vel.addScaledVector(dir, big ? 4.5 : 2); const c = Math.cos(T.yaw), sn = Math.sin(T.yaw); T.fall = { x: dir.x * c - dir.z * sn, z: dir.x * sn + dir.z * c }; } else T.fall = { x: 0, z: -1 };   // it falls the way it was struck
-  flinch(T, T.fall.x > 0.4 ? 'reactL' : T.fall.x < -0.4 ? 'reactR' : 'reactG', 0.9, 1.0); dying.push({ F: T, t: 0, landed: false });
+  flinch(T, T.fall.x > 0.4 ? 'reactL' : T.fall.x < -0.4 ? 'reactR' : 'reactG', 0.9, 1.0); dying.push({ F: T, t: 0, landed: false, dir: dir ? dir.clone() : V(0, 0, 0) });
   if (T.isPlayer) { game.over = true; game.overT = 0; slowT = 0.8; }
   else { game.kills++; T.tok = false; if (T.bar) T.bar.visible = false; if (enemies.every(e => e.dead) && !game.toSpawn.length) slowT = Math.max(slowT, 0.7); }
 }
@@ -407,7 +432,7 @@ function playerStep(p, dt) {
   if (busy) p.atk.one.hurry = !!p.swQ || (fire && !blockHeld); p.cmbT = busy ? 0 : p.cmbT + dt; if (fireTap || (fire && (free || ph > 0) && !blockHeld)) { p.swQ = 1; p.swQT = 0.6; } if (heavyTap) { p.swQ = 2; p.swQT = 0.6; } if (kickTap) { p.swQ = 3; p.swQT = 0.5; } fireTap = heavyTap = kickTap = false; if (p.swQ && (p.swQT -= dt) <= 0) p.swQ = 0;
   if (p.swQ && free && can && !game.over && started) {
     const q = p.swQ, heavy = q === 2; p.swQ = 0; const fast = (keys.ShiftLeft || keys.ShiftRight) && mz > 0 && Math.hypot(p.vel.x, p.vel.z) > 4.8;
-    if (q === 3) { if (spend(p, 8)) { p.cmb = 0; attack(p, 'kick', { speed: 1.35 }); p.vel.addScaledVector(_f1, 2.5); } }
+    if (q === 3) { if (spend(p, 8)) { p.cmb = 0; attack(p, 'kick', { speed: 1.35 }); p.vel.addScaledVector(_f1, 4); } }
     else if (q === 1 && fast && p.leapCd <= 0 && spend(p, p.W.cost * 1.8)) { p.leapCd = 1.5; p.cmb = 0; attack(p, 'leap', { speed: 1.2 }); sfx('dodge'); }   // sprinting: leap in
     else if (q === 1 && mz < 0 && spend(p, p.W.cost * 1.3)) { p.cmb = 0; attack(p, 'low'); }   // stepping back: cut at the legs
     else if (heavy) { if (p.heavyCd <= 0 && spend(p, p.W.cost * 2)) { p.heavyCd = 1.6; p.cmb = 0; attack(p, 'spin', { speed: p.W.speed * 0.95 }); p.vel.addScaledVector(_f1, 2); } }
@@ -434,7 +459,6 @@ const barGeo = new THREE.PlaneGeometry(1, 1), barBg = new THREE.MeshBasicMateria
 function spawnEnemy(kind, gate) {
   const K = KINDS[kind], hp = Math.round(K.hp * (1 + 0.07 * (game.wave - 1))), E = Object.assign(makeFighter(K.look, K.size, hp), { K, kind, W: WEAP[K.arm], cd: rnd(0.4, 1.2), tok: false, tokCd: 0, swings: 0, orbit: Math.random() < 0.5 ? 1 : -1, orbT: rnd(2, 5), back: 0, ring: rnd(4.3, 5.6), speed: K.speed * rnd(0.93, 1.07), seen: -1 });
   const a = GATES[gate] + rnd(-0.06, 0.06); E.pos.set(Math.sin(a) * (ARENA + 0.5), 0, Math.cos(a) * (ARENA + 0.5)); E.yaw = a + Math.PI;
-  const bar = new THREE.Group(), bg = new THREE.Mesh(barGeo, barBg), fg = new THREE.Mesh(barGeo, barFg); bg.scale.set(0.92, 0.1, 1); fg.scale.set(0.88, 0.065, 1); fg.position.z = 0.001; bg.renderOrder = 30; fg.renderOrder = 31; bar.add(bg, fg); bar.position.y = 2.2 * K.size; bar.visible = false; E.g.add(bar); E.bar = bar; E.barFg = fg;
   enemies.push(E); return E;
 }
 function enemyStep(E, dt) {
@@ -451,7 +475,7 @@ function enemyStep(E, dt) {
     const reach = E.W.reach * E.size;
     if (E.tok && E.back <= 0) {
       const hit = reach * 0.82 + p.r; if (d > hit) { const s = d > 7 ? E.speed * 1.5 : E.speed; vx = _d.x * s; vz = _d.z * s; }
-      else if (E.cd <= 0 && game.gap <= 0 && Math.abs(angDiff(want, E.yaw)) < 0.5 && !E.guard) { game.gap = rnd(0.7, 1.0);   /* never two blows in the same breath: each one can be answered */ const heavy = Math.random() < (E.K.poise ? 0.45 : 0.2); attack(E, player.guard && d < 2.4 && Math.random() < 0.5 ? 'kick' : heavy ? (E.K.poise && Math.random() < 0.4 ? 'spin' : 4) : (Math.random() < 0.5 ? 1 : 3), { tell: heavy ? 0.3 : 0.22, speed: E.W.speed }); E.cd = rnd(E.K.cd[0], E.K.cd[1]); if (++E.swings >= (E.K.boss ? 3 : 2) || Math.random() < 0.35) { E.swings = 0; E.tok = false; E.tokCd = rnd(2.0, 3.5); E.back = rnd(0.5, 0.9); } }
+      else if (E.cd <= 0 && game.gap <= 0 && Math.abs(angDiff(want, E.yaw)) < 0.5 && !E.guard) { game.gap = rnd(0.7, 1.0);   /* never two blows in the same breath: each one can be answered */ const heavy = Math.random() < (E.K.poise ? 0.45 : 0.2); attack(E, player.guard && d < 1.9 && Math.random() < 0.5 ? 'kick' : heavy ? (E.K.poise && Math.random() < 0.4 ? 'spin' : 4) : (Math.random() < 0.5 ? 1 : 3), { tell: heavy ? 0.3 : 0.22, speed: E.W.speed }); E.cd = rnd(E.K.cd[0], E.K.cd[1]); if (++E.swings >= (E.K.boss ? 3 : 2) || Math.random() < 0.35) { E.swings = 0; E.tok = false; E.tokCd = rnd(2.0, 3.5); E.back = rnd(0.5, 0.9); } }
     } else {   // circles at a few paces, waiting for its turn
       E.orbT -= dt; if (E.orbT <= 0) { E.orbT = rnd(2, 5); E.orbit = -E.orbit; } const rad = clamp((d - (E.back > 0 ? E.ring + 1 : E.ring)) * 1.2, -1, 1), s = E.speed * 0.6; vx = (_d.x * rad + -_d.z * E.orbit * 0.75) * s; vz = (_d.z * rad + _d.x * E.orbit * 0.75) * s; if (d > 10) { vx = _d.x * E.speed * 1.5; vz = _d.z * E.speed * 1.5; } }
   }
@@ -477,7 +501,7 @@ function wavesStep(dt) {
 }
 function reset() {
   for (const e of enemies) { scene.remove(e.g); freeRig(e.R); } enemies.length = 0; dying.length = 0; const p = player;
-  p.leanV.set(0, 0, 0); Object.assign(p, { hp: p.hpMax, st: 100, dead: false, stag: 0, inv: 0, kbT: 0, leapCd: 0, atk: null, guard: false, dodge: null, cmb: 0, swQ: 0 }); p.pos.set(0, 0, 0); p.vel.set(0, 0, 0); p.R.one = p.R.fade = null; p.R.air = false; p.R.guard = false; p.lean.set(0, 0, 0); p.R.hold.rotation.set(0, 0, 0); p.R.hold.position.y = 0; camYaw = Math.PI; camPitch = -0.12;
+  p.leanV.set(0, 0, 0); p.tw = p.twV = 0; Object.assign(p, { hp: p.hpMax, st: 100, dead: false, stag: 0, inv: 0, kbT: 0, leapCd: 0, atk: null, guard: false, dodge: null, cmb: 0, swQ: 0 }); p.pos.set(0, 0, 0); p.vel.set(0, 0, 0); p.R.one = p.R.fade = null; p.R.air = false; p.R.guard = false; p.lean.set(0, 0, 0); p.R.hold.rotation.set(0, 0, 0); p.R.hold.position.y = 0; camYaw = Math.PI; camPitch = -0.12;
   Object.assign(game, { wave: (+Q.get('wave') || 1) - 1, kills: 0, phase: 'rest', restT: 2.0, toSpawn: [], over: false, overT: 0, parries: 0, clashes: 0 });
 }
 function freeRig(R) { R.mixer.stopAllAction(); R.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); R.mat.dispose(); }
@@ -492,8 +516,8 @@ function moveBody(F, dt) {
 function poseBody(F, dt) {
   fwdOf(F, _f1); const f = F.vel.x * _f1.x + F.vel.z * _f1.z, s = F.vel.x * -_f1.z + F.vel.z * _f1.x; F.g.position.copy(F.pos); F.g.rotation.y = F.yaw;
   if (F.flash > 0) { F.flash -= dt; F.R.mat.emissive.setScalar(F.flash > 0 ? 0.7 : 0); } else if (F.open > 0) F.R.mat.emissive.setRGB(0.35 + 0.25 * Math.sin(game.time * 20), 0.25, 0); else if (F.R.mat.emissive.r > 0) F.R.mat.emissive.setScalar(0);
-  if (!F.dodge) { F.leanV.x += (-F.lean.x * 140 - F.leanV.x * 13) * dt; F.leanV.z += (-F.lean.z * 140 - F.leanV.z * 13) * dt; F.lean.x = clamp(F.lean.x + F.leanV.x * dt, -0.5, 0.5); F.lean.z = clamp(F.lean.z + F.leanV.z * dt, -0.5, 0.5); }   // a struck body rocks on its feet and comes back
-  if (!F.dead) { const lx = F.lean.x * Math.cos(F.yaw) - F.lean.z * Math.sin(F.yaw), lz = F.lean.x * Math.sin(F.yaw) + F.lean.z * Math.cos(F.yaw); F.R.hold.rotation.set(lz, 0, -lx); }
+  if (!F.dodge) { F.leanV.x += (-F.lean.x * 140 - F.leanV.x * 13) * dt; F.leanV.z += (-F.lean.z * 140 - F.leanV.z * 13) * dt; F.lean.x = clamp(F.lean.x + F.leanV.x * dt, -0.5, 0.5); F.lean.z = clamp(F.lean.z + F.leanV.z * dt, -0.5, 0.5); } F.twV += (-F.tw * 110 - F.twV * 11) * dt; F.tw = clamp(F.tw + F.twV * dt, -0.9, 0.9);   // a struck body rocks on its feet and comes back
+  if (!F.dead) { const lx = F.lean.x * Math.cos(F.yaw) - F.lean.z * Math.sin(F.yaw), lz = F.lean.x * Math.sin(F.yaw) + F.lean.z * Math.cos(F.yaw); F.R.hold.rotation.set(lz, F.tw, -lx); }
   rigStep(F.R, dt, s, -f);
 }
 const TS = +Q.get('ts') || 1;   // ?ts=0.2: slow motion, to look at a swing frame by frame
@@ -508,12 +532,15 @@ function frame(now) {
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const A = all[i], B = all[j]; if (A.dead || B.dead) continue; const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, dd = Math.hypot(dx, dz), m = A.r + B.r + 0.15; if (dd < m && dd > 1e-4) { const k = (m - dd) / dd, wa = A.isPlayer ? (p.dodge ? 0 : 0.35) : 0.5; A.pos.x -= dx * k * wa; A.pos.z -= dz * k * wa; B.pos.x += dx * k * (1 - wa); B.pos.z += dz * k * (1 - wa); } }
   for (const F of all) if (!F.dead) poseBody(F, dt);
   sweep(p); for (const e of enemies) if (!e.dead) sweep(e);
-  for (let i = dying.length - 1; i >= 0; i--) { const D = dying[i], F = D.F; D.t += dt; const g = Math.min(1, D.t / 0.62), a = g * g * (1 + (D.t > 0.62 ? 0.05 * Math.sin((D.t - 0.62) * 22) * Math.exp(-(D.t - 0.62) * 9) : 0)), b = clamp((D.t - 2.6) / 0.8, 0, 1); F.R.air = true;
+  for (let i = dying.length - 1; i >= 0; i--) { const D = dying[i], F = D.F; D.t += dt;
+    if (!F.isPlayer) {   // an enemy: struck, it glows in its own colour for a breath, then flies apart
+      F.vel.multiplyScalar(Math.exp(-4 * dt)); F.pos.addScaledVector(F.vel, dt); F.g.position.copy(F.pos); rigStep(F.R, dt, 0, 0); const k = Math.min(1, D.t / 0.26); F.R.hold.rotation.set(F.fall.z * 0.5 * k, 0, -F.fall.x * 0.5 * k); F.R.mat.emissive.set(F.K.look.tint).lerp(_sc.set(F.K.look.visor ?? 0xffffff), 0.6).multiplyScalar(0.25 + 1.1 * k * k);
+      if (D.t >= 0.26) { F.g.updateMatrixWorld(true); shatter(F, D.dir); scene.remove(F.g); freeRig(F.R); enemies.splice(enemies.indexOf(F), 1); dying.splice(i, 1); } continue; } const g = Math.min(1, D.t / 0.62), a = g * g * (1 + (D.t > 0.62 ? 0.05 * Math.sin((D.t - 0.62) * 22) * Math.exp(-(D.t - 0.62) * 9) : 0)), b = clamp((D.t - 2.6) / 0.8, 0, 1); F.R.air = true;
     F.vel.multiplyScalar(Math.exp(-(D.landed ? 9 : 2.5) * dt)); F.pos.addScaledVector(F.vel, dt); { const r = Math.hypot(F.pos.x, F.pos.z), lim = ARENA - 1.2; if (r > lim) { F.pos.x *= lim / r; F.pos.z *= lim / r; } } F.g.position.copy(F.pos); rigStep(F.R, dt, 0, 0);
     F.R.hold.rotation.set(F.fall.z * 1.5 * a, 0, -F.fall.x * 1.5 * a); F.R.hold.position.y = 0.17 * Math.min(1, a) * F.size - b * 0.7; if (F.R.mat.emissive.r > 0) F.R.mat.emissive.setScalar(0);
     if (!D.landed && D.t > 0.6) { D.landed = true; sfx('fall', F.isPlayer ? 1 : 0.8); shake = Math.max(shake, 0.15); _mid.set(F.pos.x, 0.1, F.pos.z).addScaledVector(_kn.set(F.fall.x * Math.cos(F.yaw) + F.fall.z * Math.sin(F.yaw), 0, -F.fall.x * Math.sin(F.yaw) + F.fall.z * Math.cos(F.yaw)), 0.9); burst(_mid, 0xb9a686, 14, 2.6, 0.3, 1.8, 3.5); }   // the body hits the sand
     if (!F.isPlayer && b >= 1) { scene.remove(F.g); freeRig(F.R); enemies.splice(enemies.indexOf(F), 1); dying.splice(i, 1); } }
-  flashStep(raw); punch = Math.max(0, punch - raw * 2.2);
+  shardsStep(dt); flashStep(raw); punch = Math.max(0, punch - raw * 2.2);
   trailStep(dt, p.R.weapons[p.arm], trailOn()); partsStep(dt);
   // camera: over the right shoulder
   aim.set(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch)); _rt.set(-Math.cos(camYaw), 0, Math.sin(camYaw));
@@ -534,7 +561,7 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 reset(); el('startp').textContent = 'CLICK TO PLAY';
-if (Q.has('dbg')) window.__fg = { THREE, renderer, scene, camera, game, player, enemies, WAR, playOne, rigStep, spawnEnemy, attack, atkPhase, set cam(v) { [camYaw, camPitch] = v; }, key: keys, tap: k => { if (k === 'fire') fireTap = true; if (k === 'heavy') heavyTap = true; if (k === 'kick') kickTap = true; if (k === 'dodge') dodgeTap = true; }, block: v => { blockHeld = v; } };
+if (Q.has('dbg')) window.__fg = { THREE, renderer, scene, camera, game, player, enemies, WAR, playOne, rigStep, spawnEnemy, attack, atkPhase, kill: e => die(e, player, fwdOf(player, V()), {}), set cam(v) { [camYaw, camPitch] = v; }, key: keys, tap: k => { if (k === 'fire') fireTap = true; if (k === 'heavy') heavyTap = true; if (k === 'kick') kickTap = true; if (k === 'dodge') dodgeTap = true; }, block: v => { blockHeld = v; } };
 requestAnimationFrame(frame);
 </script>
 </body>

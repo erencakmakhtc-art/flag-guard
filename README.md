@@ -62,3 +62,10 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **Shift + left click** while sprinting: leaping strike (`leap`, impact 1.8 s), a heavy blow that carries the knight forward about 4.5 m.
 - **S + left click**: low sweep (`low`), which goes under a guard and staggers longer.
 - A heavy blow that lands on the player sends the knight skidding back (up to 12.5 m/s, 0.55 s before control returns).
+
+## Reactions and the last blow
+
+- Reactions are not repeated: the clip follows the side of the blow but never plays twice running, its pace, depth and length vary, the body is wrenched round by a side blow (`F.tw` spring), bowed by one from above and thrown sideways by a low one. Blocked blows drive the guard differently each time.
+- No health bars over the enemies.
+- The last blow: an enemy glows in its own colours for a quarter of a second and bursts into shards that slow, swirl and drift upward (`shatter`, `shardsStep`). The player still falls.
+- A blow counts only when the blade is within 0.45 m of the body's surface at the impact (0.7 m before). `__fg.kill(enemy)` triggers a death for testing.
