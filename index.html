@@ -56,7 +56,7 @@ const UP = V(0, 1, 0);
 
 // ---------- renderer, scene, light ----------
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: !!DEMO });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: !!DEMO || Q.has("pdb") });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -373,7 +373,7 @@ function step(dt) {
   wish.set(0, 0, 0).addScaledVector(fwd, f).addScaledVector(right, r); if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(top);
   // snappy start and stop: velocity is pulled to the wished velocity at a fixed rate
   _o.set(wish.x - p.vel.x, 0, wish.z - p.vel.z); const need = _o.length(), acc = (p.onGround ? (wish.lengthSq() > 0 ? 75 : 60) : 22) * dt;
-  if (need > acc) _o.multiplyScalar(acc / need); p.vel.x += _o.x; p.vel.z += _o.z;
+  if (need > acc && need > 1e-6) _o.multiplyScalar(acc / need); p.vel.x += _o.x; p.vel.z += _o.z;
   if (p.onGround && keys.Space) { p.vel.y = JUMP; p.onGround = false; sfx('jump'); }
   if (!p.onGround) p.vel.y -= GRAVITY * dt;
   p.pos.addScaledVector(p.vel, dt);
@@ -433,7 +433,7 @@ function hud() {
 // ---------- loop ----------
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = now;   // the first frame's clock can be earlier than page start: never step backwards
   step(dt); hud(); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 if (DEMO && DEMO_T) {   // fixed-step test: advance to the asked moment, draw once
