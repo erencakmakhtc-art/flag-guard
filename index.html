@@ -38,7 +38,7 @@
 <div id="top" class="hud"><span id="wave">WAVE 1</span><small id="left"></small></div>
 <div id="score" class="hud">KILLS<b id="kills">0</b></div>
 <div id="weap" class="hud"><div id="w0" class="on">1 &nbsp; SWORD</div><div id="w1">2 &nbsp; AXE</div></div>
-<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>L-CLICK</b>swing (x5 combo) &middot; hold for a stronger blow</div><div><b>R-CLICK</b>hold to block &middot; tap in time to parry</div><div><b>F</b>spin attack &middot; hold to keep whirling</div><div><b>SPACE, CLICK</b>dash cut</div><div><b>E</b>kick &middot; breaks a guard</div><div><b>SHIFT+CLICK</b>running strike (3 kinds)</div><div><b>S + L-CLICK</b>low sweep &middot; under a guard</div><div><b>SPACE</b>dodge</div><div><b>SHIFT</b>sprint</div><div><b>1 / 2 / Q</b>sword / axe</div><div><b>M</b>sound</div></div>
+<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>L-CLICK</b>swing (x5 combo) &middot; hold for a stronger blow</div><div><b>R-CLICK</b>hold to block &middot; tap in time to parry</div><div><b>F</b>spin attack &middot; hold to keep whirling</div><div><b>SPACE, CLICK</b>dash cut &middot; sideways: turning cut</div><div><b>E</b>kick &middot; breaks a guard</div><div><b>SHIFT + E</b>flying kick</div><div><b>R-CLICK + E</b>shoulder bash</div><div><b>PARRY, CLICK</b>riposte</div><div><b>SHIFT+CLICK</b>running strike (3 kinds)</div><div><b>S + L-CLICK</b>low sweep &middot; under a guard</div><div><b>SPACE</b>dodge</div><div><b>SHIFT</b>sprint</div><div><b>1 / 2 / Q</b>sword / axe</div><div><b>M</b>sound</div></div>
 
 <div id="toast" class="hud"></div>
 <div id="start" class="ov"><h1>KNIGHT ARENA</h1><p id="startp">LOADING...</p>
@@ -361,10 +361,14 @@ const MOVES = { 1: { c: 1, clip: 'atkH', pre: 0.36, preC: 0.3, side: 1, next: 0.
   dash: { clip: 'c1', pre: 0.3, side: -1, next: 0.2, mul: 1.4, lunge: 11, dash: true },   // out of a dodge: the knight shoots forward and cuts on the way through
   runup: { clip: 'atkB', pre: 0.5, side: 1, heavy: true, next: 0.25, mul: 1.6, lunge: 8.5, up: 2.7, run: true },   // at a run: the blade is dragged along the sand and ripped upward
   slide: { clip: 'low', pre: 0.55, side: -1, low: true, next: 0.25, mul: 1.45, lunge: 8.5, run: true, trip: true },   // at a run: a turning cut that takes the legs away
+  skick: { clip: 'kick', pre: 0.36, side: 0, next: 0.3, kick: true, sparta: true, mul: 0.7, post: 0.5, lunge: 9.5, run: true },   // at a run: both feet leave the ground and a boot goes into the chest; whoever takes it is thrown back into the men behind him
+  bash: { clip: 'blockhit', at: 0.3, pre: 0.16, side: 0, next: 0.2, kick: true, bash: true, mul: 0.3, post: 0.32, lunge: 6.5, dash: true },   // out of a raised guard: a short drive forward with the shoulder that stops a blow being wound up
+  rip: { clip: 'c1', pre: 0.24, side: -1, next: 0.2, mul: 1.8, lunge: 10, dash: true, rip: true },   // the answer to a blow just turned aside
+  roll: { clip: 'spin', pre: 0.3, side: -1, heavy: true, spin: true, next: 0.3, mul: 1.15, roll: true },   // out of a sidestep: the turn of the dodge carried on into a cut all round
   leap: { clip: 'leap', chop: true, pre: 0.95, side: 0, heavy: true, next: 0.3, mul: 1.9, lunge: 7.5, post: 0.6, run: true } };   // a running jump that brings the blade down from above
 function attack(F, kind, o = {}) {
   const W = F.W, M = MOVES[kind], heavy = !!M.heavy, chain = !!(M.c && F.R.one && F.atk && F.R.one === F.atk.one && F.atk.M.c && !F.atk.heavy);
-  const one = playOne(F.R, M.clip, { pre: (o.pre ?? (chain ? M.preC : M.pre)) + (o.tell || 0), post: o.post ?? M.post ?? (heavy ? 0.7 : 0.6), out: 0.42, in: o.in ?? (chain ? 0.16 : 0.1), chain, g: chain ? M.g : undefined, gTo: chain ? M.gTo : undefined, fadeSp: M.fadeSp, speed: o.speed ?? W.speed, warp: true, full: true, onHit: () => peakHit(F) });
+  const one = playOne(F.R, M.clip, { at: M.at, pre: (o.pre ?? (chain ? M.preC : M.pre)) + (o.tell || 0), post: o.post ?? M.post ?? (heavy ? 0.7 : 0.6), out: 0.42, in: o.in ?? (chain ? 0.16 : 0.1), chain, g: chain ? M.g : undefined, gTo: chain ? M.gTo : undefined, fadeSp: M.fadeSp, speed: o.speed ?? W.speed, warp: true, full: true, onHit: () => peakHit(F) });
   F.atk = { one, M, spin: !!M.spin, kick: !!M.kick, low: !!M.low, lunge: M.lunge || 0, heavy, side: M.side, dmg: W.dmg * (M.mul ?? (M.spin ? 1.5 : heavy ? 1.6 : 1)), kb: W.kb * (heavy ? 1.6 : 1), brk: !!W.brk || heavy, reach: W.reach * F.size * (M.spin ? 1.1 : 1), done: new Set(), stamp: game.time }; F.guard = false; return F.atk;
 }
 function cut(F) { const o = F.R.one; if (o) { o.hit = true; o.t1 = Math.min(o.t1, o.t0 + o.t + 0.14); o.out = Math.min(o.out, 0.14); } F.atk = null; }   // a swing that is stopped short
@@ -442,15 +446,16 @@ function strike(A, T, a, at) {
   if (a.tv && !a.kick && a.tv.lengthSq() > 36) { const tv = a.tv, hl = Math.hypot(tv.x, tv.z) || 1e-3, sl = tv.length(); vr = tv.y / sl; const lat = (tv.x * _lf.x + tv.z * _lf.z) / sl; sd = Math.abs(lat) > 0.22 ? Math.sign(lat) : 0; _kn.copy(_d).multiplyScalar(0.62).addScaledVector(_bh.set(tv.x / hl, 0, tv.z / hl), 0.8 * hl / sl); if (_kn.dot(_d) < 0.25) _kn.addScaledVector(_d, 0.25 - _kn.dot(_d)); _kn.normalize(); }
   else _kn.copy(_d).addScaledVector(_lf, a.side * 0.75).normalize();   // thrown the way the blade was really travelling: measured on the steel, not assumed from the move
   a.sd = sd; a.vr = vr; a.lx = _lf.x * (sd || (Math.random() < 0.5 ? 1 : -1)); a.lz = _lf.z * Math.sign(a.lx * _lf.x || sd || 1); const side = facing ? sd : -sd, rc = side > 0 ? 'reactL' : side < 0 ? 'reactR' : 'reactG';
-  if (a.kick) { const g = T.guard && facing, poise = T.K && T.K.poise; T.guard = false; T.guardT = 0; cut(T); T.dodge = null; T.hp -= a.dmg; T.vel.addScaledVector(_d, poise ? 4.5 : 8.5); T.leanV.addScaledVector(_d, 8); T.kbT = 0.3; T.stag = Math.max(T.stag, g ? 1.0 : 0.6); T.open = Math.max(T.open, g ? 1.6 : 0.9); flinch(T, 'reactG', 1.1, 0.9);
+  if (a.kick) { const g = T.guard && facing, poise = T.K && T.K.poise; T.guard = false; T.guardT = 0; cut(T); T.dodge = null; const sp = a.M.sparta, bs = a.M.bash; T.hp -= a.dmg; T.vel.addScaledVector(_d, sp ? (T.K && T.K.boss ? 5 : poise ? 8 : 13) : bs ? (poise ? 3 : 6) : poise ? 4.5 : 8.5); T.leanV.addScaledVector(_d, 8); T.kbT = 0.3; T.stag = Math.max(T.stag, sp ? 1.15 : g ? 1.0 : bs ? 0.7 : 0.6); T.open = Math.max(T.open, g ? 1.6 : bs ? 0.7 : 0.9); flinch(T, 'reactG', sp ? 0.9 : 1.1, sp ? 1.2 : 0.9);
+    if (sp && !T.isPlayer) { T.fly = 0.7; T.vy = Math.max(T.vy || 0, poise ? 1.6 : 3.2); sfx('hit', 1.1, 1); } if (T.R.ik) T.R.ik.buckV += sp ? 2 : 1; T.R.bendAx.set(-_d.z, 0, _d.x); T.R.bendV = sp ? 8 : 5.5;   // the boot folds him over it
     at.y = 1.05 * T.size; burst(at, 0xb9a686, 10, 4, 0.3, 1.4); flashAt(at, 0.8, 0xffe6b0); sfx('fall', 0.7); sfx('block', 0.5); hitStop = Math.max(hitStop, 0.07); shake = Math.max(shake, 0.3);
-    if (T.isPlayer) { hurtFx = 0.5; T.st = Math.max(0, T.st - (g ? 30 : 10)); T.stDelay = 0.8; if (g) toast('GUARD BROKEN', '', '#ff6b5e', 0.9); } else { punch = Math.max(punch, 0.2); dmgNum(g ? 'GUARD BREAK' : 'STAGGER', at, '#ffb347', 0.85); }
+    if (T.isPlayer) { hurtFx = 0.5; T.st = Math.max(0, T.st - (g ? 30 : 10)); T.stDelay = 0.8; if (g) toast('GUARD BROKEN', '', '#ff6b5e', 0.9); } else { punch = Math.max(punch, 0.2); dmgNum(g ? 'GUARD BREAK' : a.M.sparta ? 'KICKED' : 'STAGGER', at, '#ffb347', a.M.sparta ? 1.1 : 0.85); }
     if (T.hp <= 0) die(T, A, _d, a); return; }
   if (T.guard && facing && !a.low) {
     if (T.isPlayer) {
       if (T.guardT < 0.24) {   // raised at the last moment: the blow is turned aside and the attacker stands open
         cut(A); A.stag = 1.5; A.open = 2.1; A.guard = false; A.vel.addScaledVector(_d, -5.5); A.leanV.addScaledVector(_d, -7); flinch(A, 'reactR', 1.0, 1.3);
-        burst(at, 0xffffff, 30, 10, 0.3, 1.4); burst(at, 0xffd86a, 16, 6, 0.3, 1); flashAt(at, 1.6); sfx('parry'); hitStop = Math.max(hitStop, 0.13); slowT = 0.4; shake = Math.max(shake, 0.3); T.st = Math.min(100, T.st + 15); game.parries++; toast('PARRY!', 'STRIKE NOW', '#ffe14d', 0.9); playOne(T.R, 'blockhit', { at: 0.2, pre: 0.15, post: 0.3, speed: 1.8 }); return; }
+        burst(at, 0xffffff, 30, 10, 0.3, 1.4); burst(at, 0xffd86a, 16, 6, 0.3, 1); flashAt(at, 1.6); sfx('parry'); hitStop = Math.max(hitStop, 0.13); slowT = 0.4; shake = Math.max(shake, 0.3); T.st = Math.min(100, T.st + 15); T.ripT = 1.1; game.parries++; toast('PARRY!', 'STRIKE NOW', '#ffe14d', 0.9); playOne(T.R, 'blockhit', { at: 0.2, pre: 0.15, post: 0.3, speed: 1.8 }); return; }
       const cost = (A.W.block || 16) * (a.heavy ? 1.4 : 1); T.st -= cost; T.stDelay = 0.8; T.kbT = 0.2; T.vel.addScaledVector(_d, 3.2 * a.kb); T.leanV.addScaledVector(_d, 4 * a.kb); sparks(at, _mw.copy(_d).multiplyScalar(-1), 14, 8, 1.6, 1.1); flashAt(at, 0.9, 0xffe6b0); sfx('block'); shake = Math.max(shake, 0.25); hitStop = Math.max(hitStop, 0.05);
       cut(A); A.stag = Math.max(A.stag, 0.3); A.vel.addScaledVector(_d, -2.2); A.leanV.addScaledVector(_d, -3);   // the blade bounces off the guard
       if (T.st <= 0) { T.st = 0; T.guard = false; T.stag = 0.9; T.hp -= a.dmg * 0.4; hurtFx = 0.6; flinch(T, rc, 1.0, 0.9); sfx('break'); toast('GUARD BROKEN', '', '#ff6b5e', 0.9); if (T.hp <= 0) die(T, A, _kn, a); }
@@ -549,7 +554,7 @@ function playerStep(p, dt) {
   const busy = !!p.atk, ph = atkPhase(p), free = !busy || ph > p.atk.M.next, can = !p.dead && p.stag <= 0 && !p.dodge;
   if (p.armQ != null && !busy) setArm(p.armQ);
   // block: held with the right button; the first quarter second of it is a parry
-  const wantG = blockHeld && can && !busy && p.st > 0; if (wantG && !p.guard) p.guardT = 0; p.guard = wantG; if (p.guard) p.guardT += dt; p.R.guard = p.guard;
+  const wantG = blockHeld && can && (!busy || p.atk.M.bash) && p.st > 0; if (wantG && !p.guard) p.guardT = 0; p.guard = wantG; if (p.guard) p.guardT += dt; p.R.guard = p.guard;
   // movement
   let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if (p.dead || !started) mx = mz = 0;
   _mv.set(0, 0, 0).addScaledVector(_f1, mz).addScaledVector(_rt, mx); const moving = _mv.lengthSq() > 0; if (moving) _mv.normalize();
@@ -557,7 +562,7 @@ function playerStep(p, dt) {
   const hurt = p.hp < p.hpMax * 0.4 && !p.dead, limp = hurt ? 1 - 0.14 * Math.max(0, Math.sin(game.time * 7.5)) : 1; if (hurt && sprint && moving) p.st = Math.max(0, p.st - 5 * dt);   // badly hurt, the knight runs slower, unevenly, and tires sooner
   const top = p.stag > 0 ? 0 : p.guard ? 1.9 : busy && p.atk.spin && p.whirl ? 3.4 : busy && ph < 0.12 ? 1.6 : sprint ? (hurt ? 5.3 : 6.6) * limp : mz < 0 ? (hurt ? 2.9 : 3.3) : (hurt ? 3.5 : 4.2) * limp;
   // dodge: a quick step that no blade can touch
-  if (dodgeTap && can && p.dodgeCd <= 0 && spend(p, 20)) { if (busy && (ph < -0.05 || ph > 0.1)) cut(p); const d = moving ? _mv.clone() : _f1.clone().multiplyScalar(-1); p.dodge = { t: 0, d }; p.dashT = 0.62; p.inv = 0.32; p.dodgeCd = 0.55; p.guard = false; sfx('dodge'); burst(_mid.copy(p.pos).setY(0.1), 0xb9a686, 8, 2.5, 0.2, 1.6, 3); }
+  if (dodgeTap && can && p.dodgeCd <= 0 && spend(p, 20)) { if (busy && (ph < -0.05 || ph > 0.1)) cut(p); const d = moving ? _mv.clone() : _f1.clone().multiplyScalar(-1); p.dodge = { t: 0, d }; p.dodgeSide = Math.abs(d.x * _rt.x + d.z * _rt.z) > 0.7; p.dashT = 0.62; p.inv = 0.32; p.dodgeCd = 0.55; p.guard = false; sfx('dodge'); burst(_mid.copy(p.pos).setY(0.1), 0xb9a686, 8, 2.5, 0.2, 1.6, 3); }
   dodgeTap = false;
   if (p.dodge) { const D = p.dodge; D.t += dt; const k = 1 - D.t / 0.3; p.vel.copy(D.d).multiplyScalar(12.5 * Math.max(0.25, k)); p.lean.copy(D.d).multiplyScalar(0.4 * Math.sin(Math.min(1, D.t / 0.3) * Math.PI)); if (D.t >= 0.3) { p.dodge = null; p.leanV.set(0, 0, 0); } }
   else { const k = p.kbT > 0 ? 2.5 : 13; p.vel.x = damp(p.vel.x, _mv.x * top, k, dt); p.vel.z = damp(p.vel.z, _mv.z * top, k, dt); if (busy && p.atk.lunge && ph > -0.82 && ph < -0.05) { const a = p.atk, T = (a.M.dash || a.M.run) && a.tgt && !a.tgt.dead ? a.tgt : null, sp = T && T.pos.distanceTo(p.pos) < T.r + 1.15 ? 0 : a.lunge; p.vel.x = _f1.x * sp; p.vel.z = _f1.z * sp; }
@@ -573,13 +578,16 @@ function playerStep(p, dt) {
     else { one.holdAt = null; a.rel = true; one.g = 1.3; const pw = clamp(((a.chg || 0) - 0.1) / 0.65, 0, 1); if (pw > 0) { a.pow = pw; a.dmg *= 1 + 0.6 * pw; a.kb *= 1 + 1.0 * pw; a.reach *= 1 + 0.08 * pw; a.stepLeft += 0.5 * pw; one.speed *= 1 + 0.18 * pw; a.brk = true; } } }
   chargeK = damp(chargeK, busy && p.atk.chg > 0.1 && !p.atk.rel ? clamp(p.atk.chg / 0.75, 0, 1) : 0, busy && !p.atk.rel ? 10 : 5, dt);
   if (busy) p.atk.one.hurry = !!p.swQ; p.cmbT = busy ? 0 : p.cmbT + dt; if (fireTap) { p.swQ = 1; p.swQT = 0.6; } if (heavyTap) { p.swQ = 2; p.swQT = 0.6; } if (kickTap) { p.swQ = 3; p.swQT = 0.5; } fireTap = heavyTap = kickTap = false; if (p.swQ && (p.swQT -= dt) <= 0) p.swQ = 0;
-  p.dashT = Math.max(0, (p.dashT || 0) - dt);
+  p.dashT = Math.max(0, (p.dashT || 0) - dt); p.ripT = Math.max(0, (p.ripT || 0) - dt); p.bashCd = Math.max(0, (p.bashCd || 0) - dt);
   if (game.cheer > 0 && (game.cheer -= dt) <= 0 && !p.dead) { sfx('shout', 1, 1); if (!busy && !p.guard && !p.dodge) playOne(p.R, 'taunt', { at: 0.6, pre: 0.5, post: 1.25, speed: 1.15 }); }   // the ring is his: sword up, and a roar for the stands
   if (busy && p.atk.spin && !p.atk.soft && keys.KeyF && game.time - p.atk.stamp > 0.2) { p.atk.soft = true; p.atk.kb *= 0.4; }   // F kept down: the turn is meant to go on, so it cuts without throwing them out of reach
   if (busy && p.atk.spin && keys.KeyF && ph > WHIRL && can && (p.whirl || 0) < 3 && spend(p, p.W.cost * 1.3)) { p.whirl = (p.whirl || 0) + 1; p.heavyCd = 1.6; const a = attack(p, 'spin', { speed: p.W.speed * 1.1, pre: +(Q.get('wp') ?? 0.32), in: 0.01 }); a.dmg *= 0.7; a.kb *= 0.4; a.whirl = a.soft = true; a.tgt = pickTarget(p, 3.6, 4); a.stepLeft = 1.1; }   // F held: the turn does not stop, it goes round again
   if (p.swQ && free && can && !game.over && started) {
     const q = p.swQ, heavy = q === 2; p.swQ = 0; const fast = (keys.ShiftLeft || keys.ShiftRight) && mz > 0 && Math.hypot(p.vel.x, p.vel.z) > 4.8;
-    if (q === 1 && p.dashT > 0 && spend(p, p.W.cost * 1.5)) { p.dashT = 0; p.cmb = 0; attack(p, 'dash', { speed: p.W.speed * 1.15 }); p.inv = Math.max(p.inv, 0.16); sfx('dodge', 0.8); }
+    if ((q === 1 || q === 2) && p.ripT > 0 && spend(p, p.W.cost)) { p.ripT = 0; p.cmb = 0; attack(p, 'rip', { speed: p.W.speed * 1.3 }); p.inv = Math.max(p.inv, 0.22); sfx('dodge', 0.8); }   // a blow turned aside is answered at once
+    else if (q === 1 && p.dashT > 0 && spend(p, p.W.cost * 1.5)) { p.dashT = 0; p.cmb = 0; if (p.dodgeSide) { attack(p, 'roll', { speed: p.W.speed * 1.15 }); p.vel.addScaledVector(_f1, 3); } else attack(p, 'dash', { speed: p.W.speed * 1.15 }); p.inv = Math.max(p.inv, 0.16); sfx('dodge', 0.8); }
+    else if (q === 3 && blockHeld) { if (p.bashCd <= 0 && spend(p, 14)) { p.bashCd = 0.8; p.cmb = 0; attack(p, 'bash', { speed: 1.5 }); p.guard = true; sfx('swoosh', 0.6); } }
+    else if (q === 3 && fast && p.leapCd <= 0) { if (spend(p, 16)) { p.leapCd = 1.2; p.cmb = 0; attack(p, 'skick', { speed: 1.3 }); p.vy = 3.0; sfx('dodge'); sfx('shout', 0.45, 1.25); } }
     else if (q === 3) { if (spend(p, 8)) { p.cmb = 0; attack(p, 'kick', { speed: 1.35 }); p.vel.addScaledVector(_f1, 4); } }
     else if (q === 1 && fast && p.leapCd <= 0 && spend(p, p.W.cost * 1.8)) { p.leapCd = 1.5; p.cmb = 0; const opts = ['leap', 'runup', 'slide'].filter(k => k !== p.lastRun), k = RUNK || opts[Math.random() * opts.length | 0]; p.lastRun = k; attack(p, k, { speed: k === 'leap' ? 1.2 : p.W.speed * 1.1 }); sfx('dodge'); }   // sprinting: one of three ways in, never the same twice running
     else if (q === 1 && mz < 0 && spend(p, p.W.cost * 1.3)) { p.cmb = 0; attack(p, 'low'); }   // stepping back: cut at the legs
