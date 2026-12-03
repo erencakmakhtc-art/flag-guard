@@ -241,6 +241,7 @@ function playOne(R, name, o = {}) {
   if (R.one) R.fade = { name: R.one.name, w: R.one.w || 0, ct: R.one.t0 + R.one.t, sp: o.chain ? R.one.speed * (o.fadeSp ?? 0.7) : 0, rate: o.chain ? 6 : 9 }; if (R.fade && R.fade.name === name) R.fade = null;
   R.one = { name, t: 0, t0, t1, peak: pk, speed: o.speed ?? 1.3, onHit: o.onHit, hit: !o.onHit, full: !!o.full, warp: !!o.warp, in: o.in ?? 0.1, out: o.out ?? 0.22, g: o.g ?? 0.85, gTo: o.gTo ?? -0.2, hurry: false, w: 0, wMax: o.wMax ?? 1 }; return R.one;
 }
+const TW1 = +(Q.get('tw1') ?? 1), TW2 = +(Q.get('tw2') ?? 1);
 function rigStep(R, dt, lvx, lvz) {
   const v = Math.hypot(lvx, lvz), sp = v / R.k, back = lvz > 0.35 * v && sp > 0.3, mv = clamp(sp / 0.9, 0, 1), rn = clamp((sp - 2.3) / 1.7, 0, 1), w = R.w, dir = back ? -1 : 1;
   const T = { idle: 1 - mv, walk: back ? 0 : mv * (1 - rn), run: back ? 0 : mv * rn, walkb: back ? mv * (1 - rn) : 0, runb: back ? mv * rn : 0 }; for (const n of LOCO) w[n] = damp(w[n], T[n], 10, dt);
@@ -254,9 +255,9 @@ function rigStep(R, dt, lvx, lvz) {
   { // the stride: all four gaits share one phase, so a blend of walk and run is still one pair of legs; the pace follows the ground speed and what it cannot cover the stride length does (legIK)
     let fr = 0, nat = 0, mw = 0; for (const n of GAITS) { const G = GAIT[n], ts = clamp(sp / G.v / G.share, G.lo, G.hi); fr += w[n] * ts / WAR.dur[n]; nat += w[n] * ts * G.v; mw += w[n]; } if (mw < 1e-3) { fr = 0.8 / WAR.dur.walk; nat = GAIT.walk.v; mw = 1; }
     R.lph = (R.lph + fr / mw * dt) % 1; R.nat = nat / mw; R.legW = 1 - ow * stand; R.dirS = dir; for (const n of GAITS) R.A[n + '_lo'].time = R.A[n + '_up'].time = ((R.lph + GAIT[n].off) % 1) * WAR.dur[n]; }
-  R.twist = damp(R.twist, sp > 0.4 ? clamp(-Math.atan2(lvx * dir, -lvz * dir), -0.9, 0.9) : 0, 9, dt); R.root.rotation.y = R.yaw0 + R.twist;   // the legs turn the way they run, the chest keeps facing the enemy
+  R.twist = damp(R.twist, sp > 0.4 ? clamp(TW1 * Math.atan2(lvx * dir, -lvz * dir), -0.9, 0.9) : 0, 9, dt); R.root.rotation.y = R.yaw0 + R.twist;   // the legs turn the way they run, the chest keeps facing the enemy
   R.mixer.update(dt);
-  if (Math.abs(R.twist) > 0.01 && R.spine) { const s = R.spine; s.parent.updateWorldMatrix(true, false); s.parent.getWorldQuaternion(_pq2); _px.setFromAxisAngle(YAX, -R.twist); s.quaternion.premultiply(_pq.copy(_pq2).invert().multiply(_px).multiply(_pq2)); }
+  if (Math.abs(R.twist) > 0.01 && R.spine) { const s = R.spine; s.parent.updateWorldMatrix(true, false); s.parent.getWorldQuaternion(_pq2); _px.setFromAxisAngle(YAX, TW2 * R.twist); s.quaternion.premultiply(_pq.copy(_pq2).invert().multiply(_px).multiply(_pq2)); }
   R.bendV += (-R.bend * 95 - R.bendV * 10) * dt; R.bend = clamp(R.bend + R.bendV * dt, -0.55, 0.55); R.bendL = damp(R.bendL || 0, R.bend, 13, dt);   // the head has its own weight: it is left behind for an instant, then whips after the chest and past it
   if (R.ik) { const I = R.ik; I.buckV += (-I.buck * 110 - I.buckV * 13) * dt; I.buck = clamp(I.buck + I.buckV * dt, 0, 0.24); if (I.buck <= 0 && I.buckV < 0) I.buckV = 0; }
   if (Math.abs(R.bend) + Math.abs(R.bendL) > 0.004) for (const [s, k] of [[R.spine, 0.6 * R.bend], [R.neck, 1.5 * R.bendL - 1.05 * R.bend]]) { if (!s) continue; s.parent.updateWorldMatrix(true, false); s.parent.getWorldQuaternion(_pq2); _px.setFromAxisAngle(R.bendAx, k); s.quaternion.premultiply(_pq.copy(_pq2).invert().multiply(_px).multiply(_pq2)); }   // struck, the chest and the head give way in the direction of the blow while the feet stay under the body
@@ -282,12 +283,13 @@ function solveLeg(lg, T) {
 // Walking and running, the clip's stride is stretched (and turned, when stepping sideways) until a planted foot travels back exactly as fast as the body goes forward.
 function legIK(F, dt) {
   const R = F.R, I = R.ik; if (!I) return; const k = R.k, L = I.legs;
-  if (IKOFF || F.dead || R.air || F.dodge) { if (I.on) { I.on = 0; I.drop = 0; for (const lg of L) { lg.lock = false; lg.st = -1; lg.ox = lg.oz = lg.hop = lg.qw = 0; } } return; }
-  I.on = Math.min(1, I.on + dt * 8);
-  const w = R.w, sp = Math.hypot(F.vel.x, F.vel.z), mvw = (w.walk + w.run + w.walkb + w.runb) * R.legW, loco = mvw * clamp(sp / (0.5 * k), 0, 1), stick = 1 - mvw, vx = sp > 1e-3 ? F.vel.x / sp : 0, vz = sp > 1e-3 ? F.vel.z / sp : 0;
+  const off = IKOFF || F.dead || R.air || !!F.dodge; I.on = off ? Math.max(0, I.on - dt * 12) : Math.min(1, I.on + dt * 8);   // leaving the ground or rolling, the legs are given back to the clip over a few frames, not at once
+  if (I.on <= 0) { if (I.live) { I.live = false; I.drop = 0; I.wx = I.wz = 0; for (const lg of L) { lg.lock = false; lg.st = -1; lg.ox = lg.oz = lg.hop = lg.qw = 0; } } return; } I.live = true;
+  const w = R.w, sp = Math.hypot(F.vel.x, F.vel.z), mvw = (w.walk + w.run + w.walkb + w.runb) * R.legW, loco = off ? 0 : mvw * clamp(sp / (0.5 * k), 0, 1), stick = off || (F.atk && F.atk.spin) ? 0 : 1 - mvw, vx = sp > 1e-3 ? F.vel.x / sp : 0, vz = sp > 1e-3 ? F.vel.z / sp : 0;
   let wx = 0, wz = 0, ux = 0, uz = 0, dropT = 0;
-  if (loco > 0.02) { const yw = F.g.rotation.y + TWS * R.twist, va = Math.max(0.2, R.nat) * k; ux = Math.sin(yw) * R.dirS; uz = Math.cos(yw) * R.dirS; let sx = F.vel.x / va, sz = F.vel.z / va; const sl = Math.hypot(sx, sz); if (sl > 1.7) { sx *= 1.7 / sl; sz *= 1.7 / sl; } wx = (sx - ux) * loco; wz = (sz - uz) * loco; dropT = 0.05 * clamp(Math.min(sl, 1.7) - 1, 0, 0.7) * loco; }
-  F.g.updateMatrixWorld(true); const gy = F.g.position.y, D = I.drop + I.buck;
+  if (loco > 0.02) { const yw = F.g.rotation.y + TWS * R.twist, va = Math.max(0.2, R.nat) * k; ux = Math.sin(yw) * R.dirS; uz = Math.cos(yw) * R.dirS; let sx = F.vel.x / va, sz = F.vel.z / va; const sl = Math.hypot(sx, sz); if (sl > 1.7) { sx *= 1.7 / sl; sz *= 1.7 / sl; } const al = clamp(((vx * ux + vz * uz) - 0.1) / 0.5, 0, 1) * loco; wx = (sx - ux) * al; wz = (sz - uz) * al; dropT = 0.05 * clamp(Math.min(sl, 1.7) - 1, 0, 0.7) * al; }   // while the legs are still turning to a new heading the stride is left as the clip has it
+  wx = I.wx = damp(I.wx || 0, wx, 12, dt); wz = I.wz = damp(I.wz || 0, wz, 12, dt); if (loco <= 0.02) { ux = I.ux || 0; uz = I.uz || 0; } else { I.ux = ux; I.uz = uz; }
+  F.g.updateMatrixWorld(true); const gy = F.g.position.y, D = R.air ? 0 : I.drop + I.buck;
   for (const lg of L) { lg.ft.getWorldPosition(_iT); lg.ax = _iT.x; lg.az = _iT.z; lg.aY = _iT.y; lg.h = (_iT.y - gy) / k + D - lg.ay; if (lg.lock) { lg.ox = lg.lx - lg.ax; lg.oz = lg.lz - lg.az; lg.ft.getWorldQuaternion(_if); lg.ang = lg.q.angleTo(_if); } lg.e = Math.hypot(lg.ox, lg.oz); lg.far = lg.lock && (lg.e > lg.thr * k || lg.ang > 0.65); lg.pr = (lg.ax + lg.ox) * vx + (lg.az + lg.oz) * vz; }
   const skid = sp > 5 * k && (F.fly > 0 || F.kbT > 0);   // thrown back faster than legs can follow: the feet are dragged through the sand
   if (skid && (I.dustT = (I.dustT || 0) - dt) <= 0) { I.dustT = 0.05; const lg = L[Math.random() * 2 | 0]; burst(_iT.set(lg.ax, gy + 0.05, lg.az), 0xb9a686, 2, 1.6, 0.15, 1.3, 2.5); }
@@ -297,15 +299,15 @@ function legIK(F, dt) {
         if (lg.st >= 1) { lg.st = -1; lg.lock = true; lg.lx = dx; lg.lz = dz; lg.ox = dx - lg.ax; lg.oz = dz - lg.az; lg.hop = 0; lg.ft.getWorldQuaternion(lg.q); }
         else { const t = lg.st, e = t * t * (3 - 2 * t); lg.ox = lg.fx + (dx - lg.fx) * e - lg.ax; lg.oz = lg.fz + (dz - lg.fz) * e - lg.az; lg.hop = Math.sin(Math.PI * t) * lg.hgt; } }
       else if (lg.lock) {
-        if (lifted) lg.lock = false;   // the clip lifts this foot itself: let it
+        if (lifted || lg.e > 1.3 * k) lg.lock = false;   // the clip lifts this foot itself: let it (or the body has been put somewhere else altogether)
         else if (lg.far && ((ot.st < 0 && !(ot.far && ot.pr < lg.pr)) || lg.e > 0.42 * k) && !(ot.st >= 0 && ot.st < 0.45)) { lg.st = 0; lg.lock = false; lg.fx = lg.lx; lg.fz = lg.lz; lg.dur = clamp(0.45 * k / (sp + 1.2 * k), 0.085, 0.2); lg.hgt = (0.04 + 0.09 * clamp(lg.e / (0.5 * k), 0, 1)) * k; }
         else if (lg.e > 0.52 * k) { const c = 0.52 * k / lg.e; lg.ox *= c; lg.oz *= c; lg.lx = lg.ax + lg.ox; lg.lz = lg.az + lg.oz; } }
       else { lg.ox = damp(lg.ox, 0, 16, dt); lg.oz = damp(lg.oz, 0, 16, dt); lg.hop = damp(lg.hop, 0, 20, dt); if (!lifted && Math.hypot(lg.ox, lg.oz) < 0.04 * k) { lg.lock = true; lg.lx = lg.ax + lg.ox; lg.lz = lg.az + lg.oz; lg.ft.getWorldQuaternion(lg.q); } } }
     else { lg.lock = false; lg.st = -1; lg.ox = damp(lg.ox, 0, 16, dt); lg.oz = damp(lg.oz, 0, 16, dt); lg.hop = damp(lg.hop, 0, 20, dt); }
-    const along = loco > 0.02 ? (lg.ax - F.pos.x) * ux + (lg.az - F.pos.z) * uz : 0, ox = (lg.ox + wx * along) * I.on, oz = (lg.oz + wz * along) * I.on;
+    const along = Math.abs(wx) + Math.abs(wz) > 1e-3 ? (lg.ax - F.pos.x) * ux + (lg.az - F.pos.z) * uz : 0, ox = (lg.ox + wx * along) * I.on, oz = (lg.oz + wz * along) * I.on;
     lg.qw = lg.lock ? 1 : lg.st >= 0 ? 1 - lg.st : damp(lg.qw, 0, 14, dt); if (Math.abs(ox) + Math.abs(oz) + lg.hop + D < 0.003 && lg.qw < 0.01) continue;
     const over = solveLeg(lg, _iT.set(lg.ax + ox, lg.aY + D * k + lg.hop, lg.az + oz)); if (over > 0) dropT = Math.max(dropT, Math.min(0.13, over * 0.8 / k)); }
-  I.drop = damp(I.drop, dropT, 12, dt);
+  I.drop = damp(I.drop, off ? 0 : dropT, 12, dt);
 }
 const _ft = V(), XAX = V(1, 0, 0);
 // the blade leaves a streak of light in the air while it cuts
