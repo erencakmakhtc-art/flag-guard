@@ -55,3 +55,10 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - A swing that is not followed plays its follow-through at half speed and eases back to the stance over about 0.8 s; walking, blocking or dodging takes over sooner.
 - Swings play at about 1.6x the motion capture through the impact (they used to play at over 2x).
 - `?ts=0.1` runs the game in slow motion for frame-by-frame checks.
+
+## More moves
+
+- **E** kick (`kick`, impact 0.64 s): little damage, shoves the target back, breaks a raised guard and leaves it open to a critical hit. Enemies kick a player who keeps the guard up.
+- **Shift + left click** while sprinting: leaping strike (`leap`, impact 1.8 s), a heavy blow that carries the knight forward about 4.5 m.
+- **S + left click**: low sweep (`low`), which goes under a guard and staggers longer.
+- A heavy blow that lands on the player sends the knight skidding back (up to 12.5 m/s, 0.55 s before control returns).
