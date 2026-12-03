@@ -7,14 +7,15 @@
 - Oyun sonu ekranındaki sayaçlar gerçek oyunda sayıyor (ölçüldü), ama dolu bir oyun sonu ekranının görüntüsü alınmadı.
 
 ## Görsel
-- Taret bazen kameranın önünde kadrajın bir kısmını kapatır (kamera ile oyuncu arasında değil, o yüzden kamera kaçınması bunu çözmüyor).
+- (Giderildi) Taret kameranın önünü kapatıyordu: artık kamera 4 m'den yakınken taret yarı saydamlaşır. Gerçek oyunda gözle onaylanmadı.
 - Canavarların kolu yok; bayrağı "uzanarak" değil gövde hamlesiyle kapar.
 - Bayrak taşıyan canavarın gözleri renk değiştirmez (yüzler tür başına tek geometri); taşıyıcı turuncu yanıp söner ve üstünde işaret döner.
 - Gölge yumuşatma ayarı etkisiz (PCFSoft), olduğu gibi kaldı.
 
 ## Performans
 - 57-60 FPS; çizim çağrısı ortalama ~205, yoğun anda (27 canavar) ~450. FPS düşmüyor.
-- Bellek 8 dakikada şişmiyor (41 MB başlangıç, GC sonrası 35 MB). Ses ve taret eklendikten sonra uzun bellek ölçümü yinelenmedi.
+- Ses + 4 taret sonrası yeniden ölçüldü (276 sn, 3.-7. dalga, ses ölçeri açık): ortalama 57 FPS, bir saniyelik en düşük 49; çizim çağrısı ortalama 290, tepe 414. Önceki ölçüme göre (taretsiz: ortalama 205, en düşük 57 FPS) biraz ağır; fark taretlerden geliyor (her biri ~25 parça). Taretlerin küçük parçaları artık gölge düşürmüyor; bu değişiklikten sonra ölçüm yinelenmedi.
+- Bellek: aynı koşuda 70-99 MB arasında dalgalandı, artış eğilimi yok. Önceki ölçüm 35-41 MB idi; sekme birçok kez yeniden yüklendiği için iki sayı doğrudan karşılaştırılamaz.
 
 ## Denge
 - Taret kurup bekleyen oyuncu 200 sn'de ortalama 4 bayrak kaybeder. Bu, 13. adım sürümünde de aynıydı (8'er koşu: 3,75 ve 4,0); son eklenen görsel/ses işleri dengeyi değiştirmedi.

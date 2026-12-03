@@ -49,14 +49,14 @@ Adrese parametre olarak eklenir, örnek: `http://localhost:8000/?demo=7&t=60`
 | `side=1` | yandan kamera |
 | `look=p\|0\|1\|2` | oyuncu / takım arkadaşı yakın plan |
 | `look=s\|r\|l\|b` | scout / brute / leaper / en büyük canavar yakın plan |
-| `look=t` | ilk taret yakın plan |
+| `look=t` | ilk taret yakın plan; `dist=M` ile kamera uzaklığı |
 | `audio=1` | ses ölçeri (tepe dBFS, çalan ses / 16, uzamsal, atılan); gerçek zamanlı koşuda bir kez tıkla |
 | `nolock=1` | fare kilidi olmadan oyna (otomasyon için) |
 | `dbg=1` | `window.__fg` (renderer, game, monsters) |
 | `pdb=1` | normal açılış, ekran görüntüsü alınabilir |
 
 ## Ölçümler (3 Aralık 2026, Chrome)
-- 57-60 FPS; çizim çağrısı ortalama ~205, yoğun anda ~450.
+- Taretsiz: 57-60 FPS; çizim çağrısı ortalama ~205, yoğun anda ~450. 4 taretle (276 sn, 3.-7. dalga): ortalama 57 FPS, en düşük 49; çizim çağrısı ortalama ~290, tepe ~414.
 - Ses: ana çıkışta tepe -4 dBFS, en çok 16 ses, susturma (M) her şeyi kapatır.
 - Otomatik pilot (`demo=7`): 200 sn'de 5.-6. dalga, kayıpsız; 600 sn'de 11. dalga, 0-2 bayrak kaybı.
 - Taret kurup bekleyen oyuncu (`demo=8`): 200 sn'de 5. dalga, ortalama 4 bayrak kaybı (8 koşu: 0-6).

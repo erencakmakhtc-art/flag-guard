@@ -7,8 +7,9 @@ Bu gece DeepSeek sohbetinin verdiği görevler sırayla uygulandı; her adım ot
 - Animasyon: canavarlar vurulunca itilir, ezilir, yana yatar; kafadan vuruşta baş geri gider; ölürken çöker. Askerlerde adım salınımı ve kişiye özel yürüyüş.
 - HUD: boss can çubuğu, dalga ilerleme çubuğu, bayrak sayacında kayıp / taşınan / tehlike işaretleri, oyun sonu istatistikleri.
 - Ses: karıştırıcı + sıkıştırıcı, 16 ses sınırı, uzamsal adım / taret / takım ateşi, adım sesleri, üç parçalı dolum sesi, boss uğultusu, `?audio=1` ölçer.
-- Taret: yeni görünüm, kurulum animasyonu, namlu alevi, kovan; pedlerde nabız ve ok.
+- Taret: yeni görünüm, kurulum animasyonu, namlu alevi, kovan; pedlerde nabız ve ok. Kameraya 4 m'den yakınken yarı saydam olur.
 - Bayrak: kapma hamlesi, taşırken savrulma ve geriye bakma, yay çizerek düşme, dikilirken yükselme; "FLAG STOLEN" altında yön ve uzaklık.
+- Son rötuş: oyun sonu istatistikleri, yerde 5 sn kalan kovanlar, büyük bayrağın dibinde halka, daha okunur bayrak mesajları.
 - Daha önceki adımlar (sanat yönü, canavar tasarımı, his katmanı, performans) için: `git log`.
 
 ## Nasıl açılır
@@ -26,5 +27,6 @@ Bu gece DeepSeek sohbetinin verdiği görevler sırayla uygulandı; her adım ot
 
 ## Bilerek bırakılanlar
 - Menü yok (istemedin).
+- 4 taret kuruluyken kare hızı biraz düşüyor (ortalama 57, en düşük 49 FPS).
 - Taretler tek başına yetmez: taret kurup bekleyen oyuncu 200 sn'de ortalama 4 bayrak kaybediyor.
 - Ayrıntılar: `KNOWN_ISSUES.md`.
