@@ -27,6 +27,6 @@ Bu gece DeepSeek sohbetinin verdiği görevler sırayla uygulandı; her adım ot
 
 ## Bilerek bırakılanlar
 - Menü yok (istemedin).
-- 4 taret kuruluyken kare hızı biraz düşüyor (ortalama 57, en düşük 49 FPS).
+- 4 taret kuruluyken sahne biraz ağır (ortalama 57,7, en düşük 50 FPS); taretsiz oyunda 60 FPS.
 - Taretler tek başına yetmez: taret kurup bekleyen oyuncu 200 sn'de ortalama 4 bayrak kaybediyor.
 - Ayrıntılar: `KNOWN_ISSUES.md`.

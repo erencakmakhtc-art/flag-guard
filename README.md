@@ -56,7 +56,7 @@ Adrese parametre olarak eklenir, örnek: `http://localhost:8000/?demo=7&t=60`
 | `pdb=1` | normal açılış, ekran görüntüsü alınabilir |
 
 ## Ölçümler (3 Aralık 2026, Chrome)
-- Taretsiz: 57-60 FPS; çizim çağrısı ortalama ~205, yoğun anda ~450. 4 taretle (276 sn, 3.-7. dalga): ortalama 57 FPS, en düşük 49; çizim çağrısı ortalama ~290, tepe ~414.
+- Otomatik pilotla (6.-7. dalga): 59,9 FPS, çizim çağrısı ortalama ~209, tepe ~310. 4 taret kuruluyken (3.-6. dalga): 57,7 FPS (en düşük 50), çizim çağrısı ortalama ~292, tepe ~381. Bellek 21-36 MB, artış yok.
 - Ses: ana çıkışta tepe -4 dBFS, en çok 16 ses, susturma (M) her şeyi kapatır.
 - Otomatik pilot (`demo=7`): 200 sn'de 5.-6. dalga, kayıpsız; 600 sn'de 11. dalga, 0-2 bayrak kaybı.
 - Taret kurup bekleyen oyuncu (`demo=8`): 200 sn'de 5. dalga, ortalama 4 bayrak kaybı (8 koşu: 0-6).

@@ -964,7 +964,7 @@ const tGeo = new THREE.BoxGeometry(0.022, 0.022, 1), tMat = new THREE.MeshBasicM
 // spent shells: a fixed pool of 30, the oldest one is reused
 const shells = [], shellGeo = new THREE.BoxGeometry(0.035, 0.035, 0.09), shellMat = [std(0xf0c040, 0.4, 0.25), std(0xd8402e, 0.5, 0.1)]; let shellN = 0;
 function shell(at, right, fwd, red) {
-  let s; if (shells.length < 40) { s = { m: new THREE.Mesh(shellGeo, shellMat[0]), v: V(), life: 0 }; s.m.castShadow = true; scene.add(s.m); shells.push(s); } else s = shells[shellN++ % 40];
+  let s; if (shells.length < 40) { s = { m: new THREE.Mesh(shellGeo, shellMat[0]), v: V(), life: 0 }; s.m.castShadow = false; scene.add(s.m); shells.push(s); } else s = shells[shellN++ % 40];
   s.m.material = shellMat[red ? 1 : 0]; s.m.scale.setScalar(red ? 1.5 : 1); s.m.position.copy(at); s.m.visible = true; s.life = 5; s.m.rotation.set(rnd(0, 6), rnd(0, 6), 0);
   s.v.copy(right).multiplyScalar(rnd(1.8, 2.8)).addScaledVector(fwd, rnd(-0.6, 0.4)); s.v.y += rnd(2.2, 3.2);
 }
