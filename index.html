@@ -1353,7 +1353,8 @@ function step(dt) {
     if (hit.t < stepLen + 0.3 || R.far > R.w.range) { R.m.position.y = Math.max(R.m.position.y, 0.15); blast(R.m.position, R.w.splash, R.w.dmg); scene.remove(R.m); rockets.splice(i, 1); }
   }
   for (let i = blasts.length - 1; i >= 0; i--) { const B = blasts[i]; B.t += dt / 0.32; B.m.scale.setScalar(0.4 + B.radius * 0.75 * Math.sqrt(B.t)); B.m.material.opacity = Math.max(0, 0.85 * (1 - B.t)); if (B.t >= 1) { scene.remove(B.m); B.m.material.dispose(); blasts.splice(i, 1); } }
-  waveCloths(time); hitMark = Math.max(0, hitMark - dt); ambient(dt); if (mist[0]) { mist[0].offset.x = time * 0.004; mist[1].offset.y = time * 0.006; }
+  waveCloths(time); hitMark = Math.max(0, hitMark - dt); ambient(dt); if (DEMO_T && flashT > 0) flashT -= dt;   // in fixed-step test runs the HUD is drawn once, so the white-out is counted down here
+  if (mist[0]) { mist[0].offset.x = time * 0.004; mist[1].offset.y = time * 0.006; }
 }
 
 // ---------- loop ----------
