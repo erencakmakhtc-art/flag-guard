@@ -701,6 +701,7 @@ const eyeGeo = new THREE.SphereGeometry(1, 12, 10), pupilGeo = new THREE.SphereG
 const boxGeo = new THREE.BoxGeometry(1, 1, 1), bossTorus = new THREE.TorusGeometry(1, 0.03, 6, 30), hornSeg = new THREE.CylinderGeometry(0.72, 1, 1, 8), hornTip = new THREE.ConeGeometry(1, 1, 8);
 const hornGeo = new THREE.ConeGeometry(0.13, 0.42, 8), toothGeo = new THREE.BoxGeometry(0.12, 0.16, 0.06);
 const markMat = new THREE.MeshBasicMaterial({ color: 0xffe14d, depthTest: false, transparent: true });
+const KMAT = {};
 const redEye = new THREE.MeshStandardMaterial({ color: 0x2a0505, emissive: 0xff2010, emissiveIntensity: 1.8 }), ringGeo = new THREE.CylinderGeometry(1.2, 1.2, 0.16, 10);
 // kinds: all built from the same blob, told apart from far away by size and colour
 //   scout  small, light green, fast, weak; zigzags while it runs off with a flag
@@ -708,9 +709,9 @@ const redEye = new THREE.MeshStandardMaterial({ color: 0x2a0505, emissive: 0xff2
 //   leaper purple, long legs, never stops jumping; clears crates, barrels and low rocks in the air
 //   boss   a giant brute every 5th wave; it takes two of the player's hits to knock the flag out of its hands
 const KINDS = {
-  scout:  { r: 0.44, hp: 0.6, sp: 1.5, horn: 0.7, hornLen: 1.7, lift: 0, leg: 1, cols: [0x9be36a, 0x7fe08a, 0xb6f06b], zig: true },
-  brute:  { r: 0.88, hp: 3.0, sp: 0.7, horn: 1.5, hornLen: 1.2, lift: 0, leg: 1, cols: [0x9e1f2a, 0x8a1c1c, 0xb02a2a], heavy: true },
-  leaper: { r: 0.56, hp: 1.0, sp: 1.0, horn: 0.8, hornLen: 1, lift: 0.5, leg: 3.6, cols: [0x9b5cff, 0xb065ff, 0x7d4be0], leap: true },
+  scout:  { r: 0.44, hp: 0.6, sp: 1.5, horn: 0.7, hornLen: 1.7, lift: 0, leg: 1, cols: [0x2d5a2d, 0x2a5230, 0x35602a], stripe: 0x1a3a1a, eye: 0xff2020, bs: [0.88, 0.99, 1.05], zig: true },
+  brute:  { r: 0.88, hp: 3.0, sp: 0.7, horn: 1.5, hornLen: 1.2, lift: 0, leg: 1, cols: [0x4a1010, 0x521212, 0x441010], stripe: 0x6b1a1a, eye: 0xff3a1a, bs: [1.08, 0.945, 0.95], heavy: true },
+  leaper: { r: 0.56, hp: 1.0, sp: 1.0, horn: 0.8, hornLen: 1, lift: 0.5, leg: 3.6, cols: [0x3a2050, 0x40245a, 0x352048], stripe: 0x5a3070, eye: 0xffaa00, bs: [1, 0.8, 1], leap: true },
   boss:   { r: 1.75, hp: 8.0, sp: 0.5, horn: 1.7, hornLen: 1.5, lift: 0, leg: 1, cols: [0x3a0a0a], heavy: true, grip: 2, boss: true },
 };
 // who comes in which wave: [scout, brute, leaper] weights
@@ -729,11 +730,11 @@ function spawnMonster(gi, kind = 'scout') {
   const mouth = new THREE.Mesh(pupilGeo, std(0x3a1020, 0.6)); mouth.scale.set(r * 0.34, r * 0.16, r * 0.1); mouth.position.set(0, -r * 0.06, r * 0.9); face.add(mouth);
   for (const sx of [-1, 1]) { const t = new THREE.Mesh(toothGeo, std(0xffffff, 0.3)); t.scale.setScalar(r); t.position.set(sx * r * 0.11, -r * 0.0, r * 0.97); face.add(t); }
   const feet = [-1, 1].map(sx => { const f = new THREE.Mesh(pupilGeo, std(deep, 0.6)); f.castShadow = true; f.scale.set(r * (K.leap ? 0.2 : 0.3), r * 0.18 * K.leg, r * (K.leap ? 0.3 : 0.42)); f.position.set(sx * r * 0.42, r * 0.16, r * 0.1); g.add(f); return f; });
-  let aura = null; const bs = K.boss ? [0.8, 1.25, 0.85] : [1, 0.9, 1];   // the shape of the body: the boss is a tall dark hulk, not a ball
+  let aura = null; const bs = K.boss ? [0.8, 1.25, 0.85] : K.bs;
+  const A = bs[0] * r, BY = bs[1] * r, C = bs[2] * r, surf = (yr, ang, out = 1) => { const rad = Math.sqrt(Math.max(0, 1 - yr * yr)) * out; return [A * rad * Math.sin(ang), yr * BY, C * rad * Math.cos(ang)]; };
+  const add = (geo, mm, pos, sc, parent = face) => { const o = new THREE.Mesh(geo, mm); o.castShadow = true; o.position.set(pos[0], pos[1], pos[2]); o.scale.set(sc[0], sc[1], sc[2]); parent.add(o); return o; };   // the shape of the body: the boss is a tall dark hulk, not a ball
   if (K.boss) {
     face.clear(); pupils.length = 0; m.roughness = 0.6; body.rotation.x = face.rotation.x = 0.17;   // leaning forward
-    const A = 0.8 * r, BY = 1.25 * r, C = 0.85 * r, surf = (yr, ang, out = 1) => { const rad = Math.sqrt(Math.max(0, 1 - yr * yr)) * out; return [A * rad * Math.sin(ang), yr * BY, C * rad * Math.cos(ang)]; };
-    const add = (geo, mm, pos, sc, parent = face) => { const o = new THREE.Mesh(geo, mm); o.castShadow = true; o.position.set(pos[0], pos[1], pos[2]); o.scale.set(sc[0], sc[1], sc[2]); parent.add(o); return o; };
     const black = std(0x0a0a0a, 0.45, 0.1), bone = std(0xe9dfc6, 0.5), stripe = new THREE.MeshStandardMaterial({ color: 0x6b1a1a, roughness: 0.5, emissive: 0x2a0606 }), slit = new THREE.MeshStandardMaterial({ color: 0x200000, emissive: 0xff3a1a, emissiveIntensity: 3 }), maw = std(0x0c0202, 0.7), jawM = std(0x1c0505, 0.6);
     for (const yr of [-0.5, -0.22, 0.06]) { const rad = Math.sqrt(1 - yr * yr), t = add(bossTorus, stripe, [0, yr * BY, 0], [A * rad * 1.012, C * rad * 1.012, r]); t.rotation.x = Math.PI / 2; t.castShadow = false; }
     for (const sx of [-1, 1]) {
@@ -752,8 +753,45 @@ function spawnMonster(gi, kind = 'scout') {
     for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.15 * r, t = add(hornTip, bone, [x, -0.1 * r, 0.93 * r - Math.abs(x) * 0.3], [0.04 * r, 0.14 * r, 0.04 * r]); t.castShadow = false; }
     for (const f of feet) { f.scale.set(r * 0.36, r * 0.2, r * 0.5); for (const cx of [-0.55, 0, 0.55]) { const c = new THREE.Mesh(hornTip, black); c.scale.set(0.16, 0.5, 0.2); c.position.set(cx, -0.1, 0.95); c.rotation.x = Math.PI / 2; f.add(c); } }   // claws
   }
-  if (kind === 'scout') for (const sx of [-1, 1]) { const st = new THREE.Mesh(hornGeo, std(deep, 0.5)); st.scale.set(r * 0.35, r * 1.5, r * 0.35); st.position.set(sx * r * 0.82, r * 0.5, r * 0.1); st.rotation.z = -sx * 0.9; face.add(st); const b = new THREE.Mesh(pupilGeo, std(0xfff27a, 0.3)); b.scale.setScalar(r * 0.13); b.position.set(sx * r * 1.1, r * 0.72, r * 0.1); face.add(b); }   // feelers
-  if (K.heavy) for (const p of pupils) p.material = redEye;                                                                                                // brutes: glowing red eyes
+  if (!K.boss) {   // the pack speaks the boss's language: dark hides, glowing eyes, teeth and spikes; same sizes as before
+    face.clear(); pupils.length = 0; m.roughness = 0.55; body.rotation.x = face.rotation.x = 0.12; body.scale.set(A, BY, C); body.position.y = face.position.y = BY;
+    const T = KMAT[kind] || (KMAT[kind] = { black: std(0x0a0a0a, 0.45, 0.1), bone: std(0xe9dfc6, 0.5), stripe: new THREE.MeshStandardMaterial({ color: K.stripe, roughness: 0.5 }), eye: new THREE.MeshStandardMaterial({ color: 0x200000, emissive: K.eye, emissiveIntensity: 3 }), jaw: std(0x120406, 0.7) });
+    const band = (yr, th = 2.6) => { const rad = Math.sqrt(1 - yr * yr), t = add(bossTorus, T.stripe, [0, yr * BY, 0], [A * rad * 1.02, C * rad * 1.02, r * th]); t.rotation.x = Math.PI / 2; t.castShadow = false; };
+    if (kind === 'scout') {          // hunter bug
+      band(-0.35); band(0.05);
+      for (const sx of [-1, 1]) {
+        add(pupilGeo, T.eye, surf(0.36, sx * 0.48, 1.0), [0.1 * r, 0.1 * r, 0.07 * r]).castShadow = false;
+        const br = add(boxGeo, T.black, surf(0.5, sx * 0.48, 1.03), [0.3 * r, 0.07 * r, 0.12 * r]); br.rotation.set(-0.3, sx * 0.45, sx * 0.5);
+        const an = add(hornTip, T.black, surf(0.86, sx * 0.5, 1.0), [0.035 * r, 0.95 * r, 0.035 * r]); an.position.y += 0.4 * r; an.position.x += sx * 0.22 * r; an.rotation.set(0.35, 0, -sx * 0.5);   // thin sharp feelers
+        add(hornTip, T.bone, surf(-0.12, sx * 0.24, 1.0), [0.05 * r, 0.24 * r, 0.05 * r]).rotation.x = Math.PI - 0.25;                                              // two fangs
+        for (let k = 0; k < 2; k++) add(hornTip, T.black, surf(-0.38, sx * (1.15 + k * 0.85), 1.0), [0.06 * r, 0.6 * r, 0.06 * r]).rotation.set(0, 0, -sx * 2.1);   // side legs
+      }
+      for (let k = 0; k < 2; k++) add(hornTip, T.black, surf(0.62 - k * 0.45, Math.PI, 0.97), [0.08 * r, 0.42 * r, 0.08 * r]).rotation.x = -0.9 - k * 0.4;          // back spikes
+    } else if (K.heavy) {            // breaker
+      band(-0.5, 1.8); band(-0.2, 1.8); band(0.1, 1.8);
+      for (const sx of [-1, 1]) {
+        const e = add(boxGeo, T.eye, surf(0.42, sx * 0.42, 1.02), [0.3 * r, 0.06 * r, 0.08 * r]); e.rotation.set(-0.25, sx * 0.42, sx * 0.4); e.castShadow = false;
+        const br = add(boxGeo, T.black, surf(0.52, sx * 0.42, 1.05), [0.4 * r, 0.1 * r, 0.15 * r]); br.rotation.set(-0.3, sx * 0.42, sx * 0.48);
+        const h = add(hornGeo, T.black, surf(0.74, sx * 0.62, 0.98), [r * K.horn, r * K.horn * K.hornLen * 1.15, r * K.horn]); h.position.y += 0.18 * r; h.rotation.z = -sx * 0.5;
+        add(hornTip, T.black, surf(0.22, sx * 1.6, 0.97), [0.1 * r, 0.42 * r, 0.1 * r]).rotation.z = -sx * 1.05;                                                     // shoulder spike
+      }
+      add(pupilGeo, T.jaw, [0, -0.2 * r, 0.7 * r], [0.46 * r, 0.14 * r, 0.3 * r]);
+      for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.17 * r, t = add(hornTip, T.bone, [x, -0.07 * r, 0.95 * r - Math.abs(x) * 0.25], [0.055 * r, 0.22 * r, 0.055 * r]); t.rotation.x = 0.45; t.castShadow = false; }   // tusks jutting out
+      for (const f of feet) for (const cx of [-0.55, 0, 0.55]) { const c = new THREE.Mesh(hornTip, T.black); c.scale.set(0.16, 0.45, 0.2); c.position.set(cx, -0.1, 0.95); c.rotation.x = Math.PI / 2; f.add(c); }
+    } else {                         // leaping predator: wide below, narrow above
+      band(-0.3); band(0.15);
+      add(bodyGeo, m, [0, 0.52 * r, 0.05 * r], [0.64 * r, 0.6 * r, 0.64 * r]);
+      for (const sx of [-1, 1]) {
+        const e = add(boxGeo, T.eye, [sx * 0.27 * r, 0.68 * r, 0.6 * r], [0.26 * r, 0.06 * r, 0.08 * r]); e.rotation.set(-0.2, sx * 0.45, sx * 0.5); e.castShadow = false;
+        const br = add(boxGeo, T.black, [sx * 0.27 * r, 0.79 * r, 0.58 * r], [0.34 * r, 0.09 * r, 0.14 * r]); br.rotation.set(-0.3, sx * 0.45, sx * 0.58);
+        add(hornTip, T.bone, [sx * 0.13 * r, 0.22 * r, 0.9 * r], [0.05 * r, 0.24 * r, 0.05 * r]).rotation.x = Math.PI - 0.2;
+        add(hornTip, T.black, [sx * 0.3 * r, 1.12 * r, -0.05 * r], [0.07 * r, 0.4 * r, 0.07 * r]).rotation.set(-0.5, 0, -sx * 0.35);                                   // ears like blades
+      }
+      add(pupilGeo, T.jaw, [0, 0.3 * r, 0.72 * r], [0.3 * r, 0.1 * r, 0.22 * r]);
+      for (const [y, z] of [[0.7, -0.5], [0.3, -0.84], [-0.1, -0.96]]) add(pupilGeo, T.stripe, [0, y * r, z * r], [0.2 * r, 0.2 * r, 0.2 * r]);                          // humps down the back
+      for (const f of feet) for (const cx of [-0.45, 0.45]) { const c = new THREE.Mesh(hornTip, T.black); c.scale.set(0.3, 0.9, 0.1); c.position.set(cx, -0.9, 0.75); c.rotation.x = Math.PI / 2; f.add(c); }
+    }
+  }
   if (K.leap) for (const f of feet) { const ring = new THREE.Mesh(ringGeo, std(light, 0.4)); ring.position.y = 0.35; f.add(ring); const ring2 = new THREE.Mesh(ringGeo, std(light, 0.4)); ring2.position.y = -0.2; f.add(ring2); }   // leg joints
   if (K.boss) { aura = new THREE.Mesh(bodyGeo, new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.15, depthWrite: false })); aura.position.y = r * 1.25; g.add(aura); }
   const mark = new THREE.Mesh(markGeo, markMat); mark.rotation.x = Math.PI; mark.renderOrder = 20; mark.visible = false; g.add(mark);
@@ -1292,7 +1330,7 @@ function step(dt) {
   camPos.copy(_o).addScaledVector(aimDir, -camBack); camPos.y = Math.max(groundY(camPos.x, camPos.z) + 0.3, camPos.y);
   camera.position.copy(camPos).add(_h.set(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(shake * 0.12)); camera.lookAt(_h.copy(camPos).addScaledVector(aimDir, 30));
   if (SIDE) { camera.position.set(p.pos.x + right.x * 4.2, p.pos.y + 1.0, p.pos.z + right.z * 4.2); camera.lookAt(p.pos.x, p.pos.y + 0.9, p.pos.z); }
-  if (LOOK === 'b' || LOOK === 'm') { const M = monsters.reduce((b, m) => !b || (LOOK === 'b' ? m.r > b.r : m.pos.lengthSq() < b.pos.lengthSq()) ? m : b, null); if (M) { const a = M.yaw + 0.5, d = 3 + M.r * 3; camera.position.set(M.pos.x + Math.sin(a) * d, M.pos.y + 1.2 + M.r, M.pos.z + Math.cos(a) * d); camera.lookAt(M.pos.x, M.pos.y + M.r, M.pos.z); } }
+  if ('bmsrl'.includes(LOOK)) { const want = { s: 'scout', r: 'brute', l: 'leaper' }[LOOK], M = monsters.filter(m => !want || m.kind === want).reduce((b, m) => !b || (LOOK === 'b' ? m.r > b.r : m.pos.lengthSq() < b.pos.lengthSq()) ? m : b, null); if (M) { const a = M.yaw + 0.5, d = 3 + M.r * 3; camera.position.set(M.pos.x + Math.sin(a) * d, M.pos.y + 1.2 + M.r, M.pos.z + Math.cos(a) * d); camera.lookAt(M.pos.x, M.pos.y + M.r, M.pos.z); } }
   else if (LOOK) { const u = LOOK === 'p' ? p : mates[+LOOK], a = u.yaw + 0.55; camera.position.set(u.pos.x - Math.sin(a) * 2.6, u.pos.y + 1.35, u.pos.z - Math.cos(a) * 2.6); camera.lookAt(u.pos.x, u.pos.y + 1.05, u.pos.z); }
   if (TOPCAM) { camera.position.set(0, TOPCAM, TOPCAM * 0.75); camera.lookAt(0, 0, 0); }
   sun.position.set(p.pos.x + 24, 40, p.pos.z + 17); sun.target.position.copy(p.pos);
