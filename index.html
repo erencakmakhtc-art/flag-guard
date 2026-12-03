@@ -596,16 +596,17 @@ function animateSoldier(u, dt, time) {
   const S = u.S, yaw = u.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw);
   const lvx = u.vel.x * cy - u.vel.z * sy, lvz = u.vel.x * sy + u.vel.z * cy;   // velocity in the soldier's own space (x right, z back)
   const sp = Math.hypot(lvx, lvz), amp = clamp(sp / 7, 0, 1.5), moving = sp > 0.25, cr = u.crouch || 0;
-  if (moving) { _m.set(lvx / sp, 0, lvz / sp); S.phase += dt * (6.5 + sp * 1.0); }
+  const gait = u.gait || 1;   // each teammate has their own cadence: the same speed in quicker short steps or slower long ones
+  if (moving) { _m.set(lvx / sp, 0, lvz / sp); S.phase += dt * (6.5 + sp * 1.0) * gait; }
   else { _m.set(0, 0, -1); S.phase = damp(S.phase, Math.round(S.phase / Math.PI) * Math.PI, 12, dt); }
   S.air = damp(S.air, u.onGround ? 0 : 1, u.onGround ? 22 : 10, dt); S.land = Math.max(0, S.land - dt * 5);
-  const half = Math.min(0.42, sp * 0.052) * (1 - 0.3 * Math.abs(_m.x)), liftH = (0.07 + 0.15 * Math.min(amp, 1.3)) * Math.min(1, sp / 1.2);
+  const half = Math.min(0.46, sp * 0.052 / gait) * (1 - 0.3 * Math.abs(_m.x)), liftH = (0.07 + 0.15 * Math.min(amp, 1.3)) * Math.min(1, sp / 1.2);
   const bob = moving ? Math.abs(Math.sin(S.phase)) * 0.05 * Math.min(amp, 1.2) : Math.sin(time * 2.2 + S.root.id) * 0.008;
   S.hipY = damp(S.hipY, HIP - 0.075 * Math.min(amp, 1.3) - 0.16 * S.land * S.land + 0.06 * S.air - 0.33 * cr, 20, dt);
   const hipY = S.hipY + bob;
   S.leanF = damp(S.leanF, clamp(-lvz / 10.5, -1, 1), 9, dt); S.leanR = damp(S.leanR, clamp(lvx / 10.5, -1, 1), 9, dt);
   S.spine.position.set(S.leanR * 0.05, hipY, -S.leanF * 0.06);
-  S.spine.rotation.set(-0.2 * S.leanF - 0.05 * S.air - 0.2 * cr, moving ? 0.1 * Math.min(amp, 1.2) * Math.sin(S.phase) : 0, -0.17 * S.leanR);
+  S.spine.rotation.set(-0.2 * S.leanF - 0.05 * S.air - 0.2 * cr, moving ? 0.1 * Math.min(amp, 1.2) * Math.sin(S.phase) : 0, -0.17 * S.leanR + (moving ? 0.05 * Math.min(amp, 1.2) * Math.cos(S.phase) : 0));   // the trunk rolls over the standing leg
   for (const L of S.legs) {
     const ph = S.phase + (L.side > 0 ? Math.PI : 0), s = Math.sin(ph), c = Math.cos(ph), along = -c * half, lift = s > 0 ? s * liftH : 0;
     L.hip.set(S.spine.position.x + L.side * 0.115, hipY - 0.05, S.spine.position.z);
@@ -624,7 +625,9 @@ function animateSoldier(u, dt, time) {
   S.recoil = Math.max(0, S.recoil - dt * 9); S.swap = Math.max(0, S.swap - dt * 5);
   S.aim.rotation.x = u.pitch * 0.85 + S.recoil * 0.07 - Math.sin(S.swap * Math.PI) * 0.7 + 0.2 * cr;
   S.kickT += dt; const kb = u.wi === 3 ? 0.3 : 0.15, ka = KICK_A[u.wi] * (S.kickT < 0.08 ? Math.sin(S.kickT / 0.08 * Math.PI / 2) : Math.max(0, 1 - (S.kickT - 0.08) / kb) ** 2);   // each shot: the gun jumps back and up, then settles
-  S.gunHold.position.set(0.145, -0.06 - Math.sin(S.swap * Math.PI) * 0.12 + ka * 0.45, -0.255 + S.recoil * 0.07 + ka);
+  const still = 1 - Math.min(1, sp / 1.5), sid = S.root.id;   // standing: the gun is never dead still; firing: the shoulder gives
+  S.gunHold.position.set(0.145 + Math.sin(time * 1.7 + sid) * 0.011 * still, -0.06 - Math.sin(S.swap * Math.PI) * 0.12 + ka * 0.45 + Math.sin(time * 2.3 + sid * 2) * 0.008 * still, -0.255 + S.recoil * 0.07 + ka);
+  S.spine.rotation.x -= ka * 0.5; S.spine.rotation.y += ka * 0.45;
   if (u.wi === 4) {   // sword: held up at the ready; a swing turns the whole grip, the hand follows
     let rx = 0.8, ry = 0.3, rz = 0; const sw = u.sw;
     if (sw) { const k = sw.t / sw.dur, e = clamp(k / 0.55, 0, 1), go = e * e * (3 - 2 * e), b = clamp((k - 0.72) / 0.28, 0, 1), back = b * b * (3 - 2 * b); let x, y, z;
@@ -646,7 +649,7 @@ function animateSoldier(u, dt, time) {
 // a walking unit (the player and the teammates share this)
 const JUMP = 8.6, GRAVITY = 25;
 function makeUnit(K, x, z, wi) {
-  const name = K.name, u = { S: buildSoldier(K), pos: V(x, groundY(x, z), z), vel: V(), yaw: Math.atan2(x, z), pitch: 0, onGround: true, wi, carry: null, name };
+  const name = K.name, u = { S: buildSoldier(K), pos: V(x, groundY(x, z), z), vel: V(), yaw: Math.atan2(x, z), pitch: 0, onGround: true, wi, carry: null, name, gait: K.gait || 1 };
   u.S.guns[wi].visible = true; return u;
 }
 const _w = V();
@@ -689,7 +692,7 @@ function flashGun(u) {
 // gun smoke: a few soft puffs that rise and fade
 const puffs = []; let puffN = 0;
 function puff(at, size = 1) {
-  let q = puffs.length < 10 ? null : puffs[puffN++ % 10]; if (!q) { q = { m: new THREE.Mesh(flashCore, new THREE.MeshBasicMaterial({ color: 0xd9d4ca, transparent: true, opacity: 0, depthWrite: false })), life: 0, s: 1 }; scene.add(q.m); puffs.push(q); }
+  let q = puffs.length < 20 ? null : puffs[puffN++ % 20]; if (!q) { q = { m: new THREE.Mesh(flashCore, new THREE.MeshBasicMaterial({ color: 0xd9d4ca, transparent: true, opacity: 0, depthWrite: false })), life: 0, s: 1 }; scene.add(q.m); puffs.push(q); }
   q.m.position.copy(at); q.m.visible = true; q.life = 0.45; q.s = size;
 }
 
@@ -702,9 +705,9 @@ const player = makeUnit({ ...BASE, skin: 0xf2c29b, vest: 0x2c4a80, vestDark: 0x1
 } Object.assign(player, { lastGun: 0, cool: 0, reloadT: 0, ammo: WEAPONS.map(w => w.mag), reserve: WEAPONS.map(w => w.reserve) });
 const WALK = 7.2, SPRINT = 11;
 const mates = [
-  { ...BASE, name: 'MIRAN', skin: 0xd9a377, vest: 0x2e4a34, vestDark: 0x1f3324, accent: 0x3fcf7a, head: 'beret', gear: 0x2f7a48, gearDark: 0x1d4d2d, beard: true, hair: 0x2a1c12 },
-  { ...BASE, name: 'KAAN', skin: 0xf5cba7, vest: 0x5a3b22, vestDark: 0x3d2715, accent: 0xff9a3d, head: 'cap', gear: 0xff8a2a, gearDark: 0xb85c12, glasses: true, hair: 0xb8863b, bulk: 0.94 },
-  { ...BASE, name: 'YAVUZ', skin: 0xb9825b, vest: 0x3b2a55, vestDark: 0x281b3c, accent: 0xb065ff, head: 'mohawk', gear: 0x7a3fd0, gearDark: 0x4d2590, hair: 0x1c1410, bulk: 1.12 },
+  { ...BASE, name: 'MIRAN', gait: 0.9, skin: 0xd9a377, vest: 0x2e4a34, vestDark: 0x1f3324, accent: 0x3fcf7a, head: 'beret', gear: 0x2f7a48, gearDark: 0x1d4d2d, beard: true, hair: 0x2a1c12 },
+  { ...BASE, name: 'KAAN', gait: 1.12, skin: 0xf5cba7, vest: 0x5a3b22, vestDark: 0x3d2715, accent: 0xff9a3d, head: 'cap', gear: 0xff8a2a, gearDark: 0xb85c12, glasses: true, hair: 0xb8863b, bulk: 0.94 },
+  { ...BASE, name: 'YAVUZ', gait: 0.86, skin: 0xb9825b, vest: 0x3b2a55, vestDark: 0x281b3c, accent: 0xb065ff, head: 'mohawk', gear: 0x7a3fd0, gearDark: 0x4d2590, hair: 0x1c1410, bulk: 1.12 },
 ].map((K, i) => {
   const a = i * Math.PI * 2 / 3 + Math.PI / 3 + Math.PI / 4, u = makeUnit(K, Math.sin(a) * 12.5, Math.cos(a) * 12.5, 2);
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
@@ -865,7 +868,7 @@ function spawnMonster(gi, kind = 'scout') {
   if (K.boss) { aura = new THREE.Mesh(bodyGeo, new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.15, depthWrite: false })); aura.position.y = r * 1.25; g.add(aura); }
   const mark = new THREE.Mesh(markGeo, markMat); mark.rotation.x = Math.PI; mark.renderOrder = 20; mark.visible = false; g.add(mark);
   const w = game.wave, off = rnd(-2.2, 2.2), ca = Math.cos(G.a), sa = Math.sin(G.a);
-  const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: (48 + w * 11) * K.hp, speed: Math.min(7.6, 4.6 + w * 0.24) * rnd(0.92, 1.08) * K.sp, kind, K, aura, bs, flash: 0, flashK: 0.85, lift: K.lift * r, navT: 0, nd: V(), jy: 0, jv: 0, zz: 1, zzT: 0, grip: 1, state: 'seek', flag: null, target: null, gate: gi,
+  const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: (48 + w * 11) * K.hp, speed: Math.min(7.6, 4.6 + w * 0.24) * rnd(0.92, 1.08) * K.sp, kind, K, aura, bs, flash: 0, flashK: 0.85, hitT: 0, hitX: 0, hitZ: 0, hitH: 1, tilt: K.boss ? 0.17 : 0.12, give: K.boss ? 0.3 : K.heavy ? 0.45 : K.leap ? 0.85 : 1.15, lift: K.lift * r, navT: 0, nd: V(), jy: 0, jv: 0, zz: 1, zzT: 0, grip: 1, state: 'seek', flag: null, target: null, gate: gi,
     stun: 0, wob: -0.5, wobV: 0, hop: Math.random() * 6, yaw: G.a + Math.PI, orbit: Math.random() < 0.5 ? 1 : -1, dead: false };
   M.hpMax = M.hp; if (K.boss) { bossT = 1.2; flashT = 0.3; slowmo(0.5, 0.35); shake = Math.max(shake, 0.4); sfx('boss'); const u = mates[(Math.random() * 3) | 0]; u.barkAt = 0; bark(u, 2, 'BIG ONE!', 0.9); }
   g.position.copy(M.pos); scene.add(g); monsters.push(M); if (Math.random() < 0.5) sfx('squeak', 0.35); return M;
@@ -873,7 +876,7 @@ function spawnMonster(gi, kind = 'scout') {
 // zone: where the shot landed. 2 head (eyes and horns, x2.5), 1 body, 0 feet (x0.7)
 const ZMUL = [0.7, 1, 2.5], dying = []; let hitStop = 0, stopCd = 0;
 function hurtMonster(M, dmg, at, byPlayer, zone = 1) {
-  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitCls = ' kill'; hitMark = 0.4; } else if (hitMark <= 0.14) { hitCls = M.K.boss ? ' gold' : zone === 2 ? ' head' : ''; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } if (!M.K.heavy) M.stun = Math.max(M.stun, 0.12); M.flash = 0.06; M.flashK = byPlayer ? 0.85 : 0.28; burst(at, 0xc81e2c, 4, 3.4, 0.4);   // the player's own hits flash bright, the team's only faintly burst(at, M.col, 2, 3);
+  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitCls = ' kill'; hitMark = 0.4; } else if (hitMark <= 0.14) { hitCls = M.K.boss ? ' gold' : zone === 2 ? ' head' : ''; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } if (!M.K.heavy) M.stun = Math.max(M.stun, 0.12); M.flash = 0.06; M.flashK = byPlayer ? 0.85 : 0.28; { const dx = M.pos.x - at.x, dz = M.pos.z - at.z, d = Math.hypot(dx, dz) || 1, c = Math.cos(M.yaw), sn = Math.sin(M.yaw), k = byPlayer ? 1 : 0.45; M.hitT = 0.22; M.hitX = (dx * c - dz * sn) / d * k; M.hitZ = (dx * sn + dz * c) / d * k; M.hitH = zone === 2 ? 1.9 : 1; } burst(at, 0xc81e2c, 4, 3.4, 0.4); burst(at, M.col, 2, 3);   // hit: pushed along the blow (in the monster's own space); the player's hits flash bright, the team's faintly
   if (byPlayer && stopCd <= 0 && (M.K.boss || (zone === 2 && M.hp <= 0))) { hitStop = 0.05; stopCd = 0.3; }   // a blink of slow motion on a headshot kill or a hit on the boss
   const carried = M.flag;
   if (carried && ((byPlayer && --M.grip <= 0) || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('FLAG DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
@@ -908,11 +911,13 @@ function updateMonster(M, dt, time) {
   // squishy hop: stretched in the air, squashed on the ground; hit wobble on top
   const sp = Math.hypot(M.vel.x, M.vel.z); M.hop += dt * (5 + sp * 1.7); const hs = Math.sin(M.hop), up = Math.max(0, hs) * Math.min(1, sp / 2), sq = Math.max(0, -hs) * Math.min(1, sp / 2) * 0.22;
   M.wobV += (-M.wob * 90 - M.wobV * 7) * dt; M.wob = clamp(M.wob + M.wobV * dt, -0.7, 0.7); const br = Math.sin(time * 3 + M.hop * 0.1) * 0.03;
-  const wk = M.wob * (M.K.heavy ? 0.3 : 0.6), sk = sq * (M.K.heavy ? 0.5 : 0.8), sx = 1 + sk - up * 0.1 + wk * 0.22 - br, syy = 1 - sk * 1.3 + up * 0.22 - wk * 0.28 + br;   // less jelly: heavy bodies barely give
+  const wk = M.wob * (M.K.heavy ? 0.3 : 0.6), sk = sq * (M.K.heavy ? 0.5 : 0.8), ht = M.hitT > 0 ? (M.hitT -= dt, 1 - Math.max(0, M.hitT) / 0.22) : 1, env = ht < 0.22 ? ht / 0.22 : (1 - ht) / 0.78, hk = env * M.give, sx = 1 + sk - up * 0.1 + wk * 0.22 - br + 0.06 * hk, syy = 1 - sk * 1.3 + up * 0.22 - wk * 0.28 + br - 0.1 * hk;   // less jelly: heavy bodies barely give
   M.body.scale.set(M.r * M.bs[0] * sx, M.r * M.bs[1] * syy, M.r * M.bs[2] * sx); M.body.position.y = M.r * M.bs[1] * syy + up * 0.5 * Math.min(1, M.r / 0.58) + M.lift; M.face.position.y = M.body.position.y; M.face.scale.set(sx, syy, sx);
   for (let i = 0; i < 2; i++) { M.feet[i].position.y = M.r * 0.16 * M.K.leg + Math.max(0, i ? hs : -hs) * 0.18 * Math.min(1, sp / 2) + up * 0.42; M.feet[i].position.z = M.r * 0.1 + (i ? 1 : -1) * Math.cos(M.hop) * 0.14 * Math.min(1, sp / 2); if (M.pupils[i]) { M.pupils[i].position.y = M.r * 0.38 + Math.sin(M.hop * 1.3 + i * 2) * M.r * 0.07; M.pupils[i].position.x = (i ? 1 : -1) * M.r * 0.36 + Math.cos(M.hop * 0.9 + i) * M.r * 0.05; } }
   if (sp > 0.3) M.yaw += angDiff(Math.atan2(M.vel.x, M.vel.z), M.yaw) * Math.min(1, dt * 10);
   M.g.position.copy(M.pos); M.g.rotation.y = M.yaw;
+  { const c = Math.cos(M.yaw), sn = Math.sin(M.yaw), px = M.hitX * hk * 0.09, pz = M.hitZ * hk * 0.09; M.g.position.x += px * c + pz * sn; M.g.position.z += -px * sn + pz * c;   // knocked a hand's width along the blow, squashed, tipped away from it; a headshot throws the head back
+    M.body.rotation.set(M.tilt + M.hitZ * hk * 0.14, 0, -M.hitX * hk * 0.14); M.face.rotation.set(M.tilt + M.hitZ * hk * 0.14 * M.hitH, 0, -M.hitX * hk * 0.14 * M.hitH); }
   const carry = M.state === 'carry'; M.mark.visible = carry;
   if (carry) { M.mat.emissive.setHex(0xff7a00).multiplyScalar(0.35 + 0.3 * Math.sin(time * 12)); M.mark.position.y = M.r * 2 + 2.0 + Math.sin(time * 6) * 0.15; M.mark.rotation.y = time * 3; if (M.flag) M.flag.pos.copy(M.pos); }
   else if (M.mat.emissive.r > 0) M.mat.emissive.setHex(0);
@@ -942,7 +947,7 @@ function shell(at, right, fwd, red) {
 }
 function tracer(a, b, friend, wi = 2) {
   let t = tracers.find(q => q.life <= 0); if (!t) { t = { m: new THREE.Mesh(tGeo, tMat), life: 0 }; scene.add(t.m); tracers.push(t); }
-  t.m.material = friend ? tMat2 : tMat; t.m.position.copy(a).add(b).multiplyScalar(0.5); t.m.lookAt(b); t.m.scale.z = Math.max(0.01, a.distanceTo(b)); t.m.visible = true; t.th = wi === 0 ? 0.7 : wi === 1 ? 1.8 : 1.1; t.life = t.max = wi === 0 ? 0.04 : wi === 1 ? 0.1 : friend ? 0.055 : 0.11;
+  t.m.material = friend ? tMat2 : tMat; t.m.position.copy(a).add(b).multiplyScalar(0.5); t.m.lookAt(b); t.m.scale.z = Math.max(0.01, a.distanceTo(b)); t.m.visible = true; t.th = wi === 0 ? 0.7 : wi === 1 ? 1.9 : wi === 5 ? 0.5 : 1.1; t.life = t.max = wi === 0 ? 0.04 : wi === 1 ? 0.09 : wi === 5 ? 0.03 : friend ? 0.055 : 0.11;
 }
 const rockets = [], blasts = [], _tb = V();
 function dust(pos, n) { burst(_dv.set(pos.x, pos.y + 0.06, pos.z), 0xb9b2a4, n, 1.7, 0.28); }
@@ -1086,11 +1091,11 @@ function shoot() {
     body.rotation.x = Math.PI / 2; tip.rotation.x = -Math.PI / 2; tip.position.z = -0.35; m.add(body, tip); m.position.copy(_mz); scene.add(m);
     const dir = _h.clone().sub(_mz).normalize(); m.lookAt(_mz.clone().add(dir)); rockets.push({ m, dir, far: 0, w }); return;
   }
-  let any = false;
+  let any = false; if (w.pellets > 1) tracer(_mz, _tb.copy(_mz).addScaledVector(shotDir, 20), false, 1);
   for (let i = 0; i < w.pellets; i++) {
     const a = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random()) * (w.pellets > 1 ? spread * 0.18 : spread), px = w.pellets > 1 ? PELLETS[i][0] * w.spread : 0, py = w.pellets > 1 ? PELLETS[i][1] * w.spread : 0;
     _o.copy(shotDir).addScaledVector(_r, px + Math.cos(a) * s).addScaledVector(_u, py + Math.sin(a) * s).normalize();
-    const hit = rayHit(camPos, _o, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(_o, hit.t); if (w.pellets === 1) tracer(_mz, _h, false, p.wi); else { _tb.copy(_h).sub(_mz); const L = _tb.length(); if (L > 16) _tb.multiplyScalar(16 / L); tracer(_mz, _tb.add(_mz), false, 1); }   // shotgun: a short line for every pellet
+    const hit = rayHit(camPos, _o, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(_o, hit.t); if (w.pellets === 1) tracer(_mz, _h, false, p.wi); else { _tb.copy(_h).sub(_mz); const L = _tb.length(); if (L > 16) _tb.multiplyScalar(16 / L); tracer(_mz, _tb.add(_mz), false, 5); if (hit.t < w.range) puff(_h, 0.9); }   // shotgun: pellets barely show in the air; you see where they land
     if (hit.M) { const rel = (_h.y - hit.M.pos.y - hit.M.lift) / hit.M.r, zone = rel > 1.25 ? 2 : rel < 0.42 ? 0 : 1; hurtMonster(hit.M, w.dmg * ZMUL[zone], _h, true, zone); any = true; } else if (hit.t < w.range) burst(_h, 0x8a6b3a, 2, 2.2);
     if (hit.t < w.range) burst(_h, 0xffffff, 3, 2.6, 0.15);   // spark where the shot lands
   }
@@ -1434,7 +1439,9 @@ function step(dt) {
   for (let k = 0; k < 3; k++) { _cr.copy(_u).multiplyScalar(camWant); if (k < 2) _cr.addScaledVector(right, k ? 0.75 : -0.75); else _cr.y -= 0.55; const L = _cr.length(); _cr.multiplyScalar(1 / L); const t = rayHit(_o, _cr, L, 0, false).t; if (t < L - 0.01) bt = Math.min(bt, t * camWant / L); }
   camBack = damp(camBack, Math.max(1.5, bt - 0.3), bt < camBack ? 30 : 10, started ? dt : 0.1);
   camPos.copy(_o).addScaledVector(aimDir, -camBack); camPos.y = Math.max(groundY(camPos.x, camPos.z) + 0.3, camPos.y);
-  camera.position.copy(camPos).add(_h.set(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(shake * 0.12)); camera.lookAt(_h.copy(camPos).addScaledVector(aimDir, 30));
+  camera.position.copy(camPos).add(_h.set(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(shake * 0.12));
+  { const walk = p.onGround ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 5) : 0; camera.position.y += Math.sin(p.S.phase * 2) * 0.008 * walk; camera.position.addScaledVector(right, p.S.leanR * 0.018); }   /* the camera walks with the player, barely */
+  camera.lookAt(_h.copy(camPos).addScaledVector(aimDir, 30));
   if (focusT > 0) { _fq.copy(camera.quaternion); camera.lookAt(focusP); const k = Math.sin((1 - focusT / 0.9) * Math.PI) * 0.75; camera.quaternion.slerpQuaternions(_fq, camera.quaternion.clone(), k); }   // a glance at the falling boss
   if (SIDE) { camera.position.set(p.pos.x + right.x * 4.2, p.pos.y + 1.0, p.pos.z + right.z * 4.2); camera.lookAt(p.pos.x, p.pos.y + 0.9, p.pos.z); }
   if ('bmsrl'.includes(LOOK)) { const want = { s: 'scout', r: 'brute', l: 'leaper' }[LOOK], M = monsters.filter(m => !want || m.kind === want).reduce((b, m) => !b || (LOOK === 'b' ? m.r > b.r : m.pos.lengthSq() < b.pos.lengthSq()) ? m : b, null); if (M) { const a = M.yaw + 0.5, d = 3 + M.r * 3; camera.position.set(M.pos.x + Math.sin(a) * d, M.pos.y + 1.2 + M.r, M.pos.z + Math.cos(a) * d); camera.lookAt(M.pos.x, M.pos.y + M.r, M.pos.z); } }
@@ -1454,7 +1461,7 @@ function step(dt) {
   for (const q of parts) if (q.life > 0) { q.life -= dt; q.v.y -= 16 * dt; q.m.position.addScaledVector(q.v, dt); const gy = groundY(q.m.position.x, q.m.position.z) + 0.06; if (q.m.position.y < gy) { q.m.position.y = gy; q.v.y *= -0.35; q.v.x *= 0.7; q.v.z *= 0.7; } q.m.rotation.x += dt * 9; q.m.rotation.z += dt * 7; q.m.scale.setScalar(Math.max(0.01, q.life / q.max)); }
   { let n = 0; for (const q of parts) if (q.life > 0) { q.m.updateMatrix(); pInst.setMatrixAt(n, q.m.matrix); pInst.setColorAt(n++, q.c); } pInst.count = n; pInst.instanceMatrix.needsUpdate = true; pInst.instanceColor.needsUpdate = true; }
   for (const q of shells) if (q.life > 0) { q.life -= dt; q.v.y -= 15 * dt; q.m.position.addScaledVector(q.v, dt); const gy = groundY(q.m.position.x, q.m.position.z) + 0.02; if (q.m.position.y < gy) { q.m.position.y = gy; q.v.y *= -0.4; q.v.x *= 0.5; q.v.z *= 0.5; } else { q.m.rotation.x += dt * 14; q.m.rotation.y += dt * 9; } if (q.life <= 0) q.m.visible = false; }
-  for (let i = dying.length - 1; i >= 0; i--) { const D = dying[i]; D.t += dt / 0.3; const k = Math.max(0.01, 1 - D.t); D.g.scale.set(k * (1 + 0.5 * D.t), k * k, k * (1 + 0.5 * D.t)); if (D.t >= 1) { scene.remove(D.g); D.mat.dispose(); dying.splice(i, 1); } }
+  for (let i = dying.length - 1; i >= 0; i--) { const D = dying[i]; D.t += dt; const a = Math.min(1, D.t / 0.2), b = clamp((D.t - 0.2) / 0.25, 0, 1), k = Math.max(0.01, 1 - b * b); D.g.scale.set(k * (1 + 0.28 * a), k * (1 - 0.62 * a * (2 - a)), k * (1 + 0.28 * a)); if (b >= 1) { scene.remove(D.g); D.mat.dispose(); dying.splice(i, 1); } }   // dies: sinks flat in 0.2 s, then shrinks away
   for (const t of tracers) if (t.life > 0) { t.life -= dt; const k = Math.max(0, t.life / t.max); t.m.scale.x = t.m.scale.y = t.th * (0.25 + 0.75 * k); if (t.life <= 0) t.m.visible = false; }   // a burst leaves several thinning lines in the air
   for (let i = rockets.length - 1; i >= 0; i--) {
     const R = rockets[i], stepLen = 42 * dt, hit = rayHit(R.m.position, R.dir, stepLen + 0.3, 0); R.m.position.addScaledVector(R.dir, Math.min(stepLen, hit.t)); R.far += stepLen; if (Math.random() < 0.7) burst(R.m.position, 0xdddddd, 1, 0.8); burst(R.m.position, 0xffb347, 1, 1.6, 0.22);
