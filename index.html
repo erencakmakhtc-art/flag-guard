@@ -84,7 +84,7 @@
 <div id="weapon" class="hud"><div id="reload"></div><div id="wname">PISTOL</div><div id="ammo">12</div></div>
 <div id="slots" class="hud"></div>
 <div id="toast" class="hud"></div><div id="note" class="hud"></div><div id="arrows"></div>
-<div id="start" class="ov"><h1>FLAG GUARD</h1><p id="startp">CLICK TO PLAY</p>
+<div id="start" class="ov"><h1>FLAG GUARD</h1><p id="startp">CLICK TO PLAY</p><p id="mapsel" style="font-size:15px;letter-spacing:2px;opacity:.9">MAP: PRESS <b>1</b> FIELD &nbsp;·&nbsp; <b>2</b> DEPOT</p>
   <div class="k">Monsters steal the small flags and run back to their gate.<br>Shoot the carrier, walk over the dropped flag and bring it back.<br>Step on a yellow pad to build a turret.<br>WASD move &nbsp; MOUSE aim / shoot &nbsp; SHIFT sprint &nbsp; SPACE jump &nbsp; C crouch &nbsp; 1-5 weapons &nbsp; R reload &nbsp; E resupply</div></div>
 <div id="over" class="ov"><h1>THE FLAG HAS FALLEN</h1><p id="overp"></p><p id="overs"></p><button id="again">PLAY AGAIN</button></div>
 
@@ -92,12 +92,13 @@
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // ---------- test mode: ?demo=N&t=SECONDS simulates the game for t seconds with fixed steps and draws one frame ----------
 const Q = new URLSearchParams(location.search);
 const DEMO = +Q.get('demo') || 0, DEMO_T = +Q.get('t') || 0, SIDE = +Q.get('side') || 0, TOPCAM = +Q.get('top') || 0, LOOK = Q.get('look');
 
-const KIND_Q = Q.get('kind'), TALL = 1.4;   // kind: test only, every monster is of this kind; TALL: how much taller the soldiers are than their skeleton
+const MAP = +Q.get('map') === 2 ? 2 : 1, KIND_Q = Q.get('kind'), TALL = 1.4;   // kind: test only, every monster is of this kind; TALL: how much taller the soldiers are than their skeleton
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
@@ -196,9 +197,10 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
     vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec3 p; void main(){ float h = clamp(normalize(p).y, 0.0, 1.0); vec3 c = mix(vec3(1.0,0.83,0.60), vec3(0.20,0.36,0.62), pow(h, 0.42)); c = mix(c, vec3(1.0,0.72,0.45), 0.35 * pow(1.0 - h, 6.0)); float d = max(dot(normalize(p), normalize(vec3(0.45,0.78,0.32))), 0.0); gl_FragColor = vec4(c + vec3(1.0,0.9,0.7) * pow(d, 260.0) + vec3(1.0,0.62,0.3) * 0.28 * pow(d, 7.0), 1.0); }' }));
   scene.add(sky);
+  if (MAP === 2) sky.visible = false;
 
   // ground: one painted map for the whole arena (grass patches, worn dirt paths, the trampled ring around the base)
-  {
+  if (MAP === 1) {
     const GS = 2048, [cv, g] = canvasOf(GS, GS), sc = GS / (2 * R2), P = v => (0.5 + v / (2 * R2)) * GS;
     g.fillStyle = '#4c9c38'; g.fillRect(0, 0, GS, GS);
     for (let i = 0; i < 3200; i++) { const k = R(); g.fillStyle = k < 0.4 ? 'rgba(140,210,80,0.10)' : k < 0.8 ? 'rgba(25,100,40,0.10)' : 'rgba(205,205,90,0.07)'; g.beginPath(); g.arc(R() * GS, R() * GS, (0.5 + R() * 3) * sc, 0, 7); g.fill(); }
@@ -216,7 +218,7 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
     const out = new THREE.Mesh(new THREE.RingGeometry(R2, 330, 96), std(0x4f9f3b, 1)); out.rotation.x = -Math.PI / 2; out.position.y = -0.02; scene.add(out);
   }
   // grass tufts and flowers: thousands of tiny instances give the lawn depth up close
-  {
+  if (MAP === 1) {
     const N = 15000, tuft = new THREE.InstancedMesh(new THREE.ConeGeometry(0.045, 0.24, 3), new THREE.MeshStandardMaterial({ roughness: 1 }), N); let n = 0;
     for (let i = 0; i < N * 2 && n < N; i++) { const a = R() * 7, d = Math.sqrt(R()) * (ARENA - 0.5), x = Math.sin(a) * d, z = Math.cos(a) * d; if (onPath(x, z, 0.3)) continue; const s = 0.6 + R() * 0.9; dm.position.set(x, 0.1 * s, z); dm.rotation.set(R() * 0.5 - 0.25, R() * 6, R() * 0.5 - 0.25); dm.scale.set(s, s, s); dm.updateMatrix(); tuft.setMatrixAt(n, dm.matrix); tuft.setColorAt(n, col.setHSL(0.28 + R() * 0.05, 0.5 + R() * 0.15, 0.2 + R() * 0.1)); n++; }
     tuft.count = n; tuft.receiveShadow = true; scene.add(tuft);
@@ -299,6 +301,7 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
     const x = w / 2, z = l / 2, A = [-x, 0, -z], B = [x, 0, -z], C = [x, 0, z], D = [-x, 0, z], E = [-x, h, z], F = [x, h, z], v = [A, B, F, A, F, E, C, D, E, C, E, F, D, A, E, B, C, F], sl = Math.hypot(l, h);
     const uv = [0, 0, 1, 0, 1, sl / 4, 0, 0, 1, sl / 4, 0, sl / 4, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1];
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g; };
+  if (MAP === 1) {
   const PH = 2.5, platGeo = new THREE.BoxGeometry(5, PH, 5), platMat = concrete(1.6, 0.8), trimGeo = new THREE.BoxGeometry(5.16, 0.14, 5.16), coverGeo = new THREE.BoxGeometry(0.4, 1, 4), coverMat = concrete(1.3, 0.33), rampGeo = wedge(2.5, 5, PH), rampMat = new THREE.MeshStandardMaterial({ map: tex(kcv, 0.8, 0.4), roughness: 0.9, side: THREE.DoubleSide });
   const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffc928, roughness: 0.6 }), stripeGeo = new THREE.BoxGeometry(0.12, 0.06, 5.4), postGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 6), railGeo = new THREE.BoxGeometry(0.05, 0.05, 5);
   for (let k = 0; k < 4; k++) {   // raised platforms between each build pad and the road next to it, with a ramp on the outer side
@@ -336,9 +339,10 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
   for (let k = 0; k < 4; k++) { const a = Math.PI * 3 / 8 + k * Math.PI / 2, [x, z] = pol(a, 30);
     for (let i = 0; i < 3; i++) { const b = mesh(drumGeo, i === 1 ? rustDark : rust); b.position.set(x + Math.sin(i * 2.1 + k) * 0.55, 0.6, z + Math.cos(i * 2.1 + k) * 0.55); scene.add(b); for (const y of [-0.36, 0, 0.36]) { const r = mesh(drumRing, darkMetal, false); r.position.y = y; b.add(r); } }
     colliders.push({ x, z, r: 1.08, h: 1.2, stand: 0.85 }); }
+  }
   // warm lanterns at the gates
   for (const G of GATES) { const L = new THREE.PointLight(0xff9a3d, 60, 16, 2); L.position.set(G.x - Math.sin(G.a) * 1.6, 3.3, G.z - Math.cos(G.a) * 1.6); scene.add(L); }
-  for (let i = 0, tries = 0; i < 20 && tries < 2500; tries++) {
+  if (MAP === 1) for (let i = 0, tries = 0; i < 20 && tries < 2500; tries++) {
     const a = R() * Math.PI * 2, d = 15 + R() * (ARENA - 21), x = Math.sin(a) * d, z = Math.cos(a) * d, kind = i % 6, rock = kind >= 4, barrel = kind === 3, s = rock ? 0.95 + R() * 0.9 : 1;
     const r = rock ? s * 0.92 : barrel ? 0.95 : 1.0; if (!free(x, z, r)) continue; i++;
     if (rock) {
@@ -354,9 +358,38 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
       colliders.push({ x, z, r, h: two ? 2.65 : 1.5, stand: two ? 0 : 0.82 });
     }
   }
+  if (MAP === 2) {
+    // ---------- MAP 2, THE DEPOT: a dusk sky, gravel and concrete underfoot, and scanned real-world props (Poly Haven, CC0) as cover ----------
+    const TL = new THREE.TextureLoader(), img = (u, srgb) => { const t = TL.load('assets/map2/' + u); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    { const t = TL.load('assets/map2/sky.jpg'); t.colorSpace = THREE.SRGBColorSpace; const dome = new THREE.Mesh(new THREE.SphereGeometry(380, 40, 20), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false })); const phi = 0.605 * Math.PI * 2; dome.rotation.y = Math.atan2(24, 17) - Math.atan2(-Math.cos(phi), Math.sin(phi)); dome.position.y = -30; scene.add(dome); }
+    scene.fog.color.setHex(0x8f96a3); scene.background.setHex(0x8f96a3); scene.fog.near = 70; scene.fog.far = 230; sun.color.setHex(0xffc79a); sun.intensity = 3.2;
+    { const d = img('ground_diff.jpg', true), n = img('ground_nor.jpg'); d.repeat.set(34, 34); n.repeat.set(34, 34); const gm = new THREE.MeshStandardMaterial({ map: d, normalMap: n, roughness: 0.95, color: 0xfff6ea });
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(R2, 96), gm); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+      const d2 = img('ground_diff.jpg', true); d2.repeat.set(140, 140); const out = new THREE.Mesh(new THREE.RingGeometry(R2, 330, 96), new THREE.MeshStandardMaterial({ map: d2, roughness: 1, color: 0xe6ddd0 })); out.rotation.x = -Math.PI / 2; out.position.y = -0.02; scene.add(out); }
+    const NAMES = ['Barrel_01', 'barrel_03', 'old_military_crate', 'wooden_crate_02', 'covered_car', 'old_tyre', 'concrete_road_barrier_02', 'rock_09', 'utility_box_01'], MODELS = {}, L = new GLTFLoader();
+    await Promise.all(NAMES.map(n => L.loadAsync('assets/map2/' + n + '/' + n + '.gltf').then(g => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene), parts = []; g.scene.traverse(o => { if (o.isMesh) parts.push(o); }); MODELS[n] = { parts, b, list: [] }; }).catch(() => {})));
+    // one placement: the model stands on the ground (or on base), turned by a, scaled by sc; kind 'box' blocks like a wall of its own outline, 'round' like a pillar, null not at all
+    const place = (n, x, z, a, sc, kind = 'box', base = 0, tilt = 0) => { const M = MODELS[n]; if (!M) return; const m = new THREE.Matrix4().compose(V(x, base - M.b.min.y * sc, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, a, 0, 'YXZ')), V(sc, sc, sc)); M.list.push(m);
+      const sx = (M.b.max.x - M.b.min.x) * sc, sy = (M.b.max.y - M.b.min.y) * sc, sz = (M.b.max.z - M.b.min.z) * sc; if (kind === 'box') addSolid(x, z, a, sx / 2, sz / 2, base + sy); else if (kind === 'round') colliders.push({ x, z, r: Math.max(sx, sz) / 2, h: base + sy, stand: Math.max(sx, sz) * 0.4 }); };
+    GATES.forEach((G, k) => { const sd = k % 2 ? 1 : -1;
+      for (const r of [27, 35.5]) for (const lat of [-6.6, 6.6]) { const [x, z] = pol(G.a, r, lat); place('concrete_road_barrier_02', x, z, G.a - Math.PI / 2, 1.9); }          // barriers along both sides of the road, the road itself stays clear
+      { const [x, z] = pol(G.a, 50, sd * 10); place('concrete_road_barrier_02', x, z, G.a + 0.25 * sd, 1.9); const [x2, z2] = pol(G.a, 50.6, sd * 13.4); place('concrete_road_barrier_02', x2, z2, G.a - 0.2 * sd, 1.9); }
+      { const [x, z] = pol(G.a, 42, -sd * 12); place('covered_car', x, z, G.a + 0.5 * sd, 1.6); }                                                                              // a car under a tarp beside each road
+      { const [x, z] = pol(G.a, 58, -sd * 9); place('wooden_crate_02', x, z, G.a + 0.3, 2.6); const [x2, z2] = pol(G.a, 58.4, -sd * 12.2); place('wooden_crate_02', x2, z2, G.a + 1.4, 2.6); }
+      for (const s of [-1, 1]) { const [x, z] = pol(G.a + s * 0.42, 16.5); for (let i = 0; i < 3; i++) place(i === 1 ? 'Barrel_01' : 'barrel_03', x + Math.sin(i * 2.1 + k) * 0.75, z + Math.cos(i * 2.1 + k) * 0.75, i * 1.3, 1.65, null); colliders.push({ x, z, r: 1.35, h: 1.5, stand: 1.0 }); }
+    });
+    PADS.forEach((P, k) => {
+      { const [x, z] = pol(P.a, 31, -3.2); place('old_military_crate', x, z, P.a, 3.0); place('old_military_crate', x, z, P.a + 0.2, 3.0, null, 1.08); const [x2, z2] = pol(P.a, 31, 3.4); place('old_military_crate', x2, z2, P.a + 0.1, 3.0); }   // stacked ammunition crates behind each pad
+      { const [x, z] = pol(P.a, 43, 0); place('utility_box_01', x, z, P.a + Math.PI, 2.0); const [x2, z2] = pol(P.a, 43, 1.6); place('utility_box_01', x2, z2, P.a + Math.PI, 2.0); const [x3, z3] = pol(P.a, 43, -1.6); place('utility_box_01', x3, z3, P.a + Math.PI, 2.0); }
+      { const [x, z] = pol(P.a - 0.33, 27); for (let i = 0; i < 4; i++) place('old_tyre', x, z, i * 0.9, 2.3, null, i * 0.36, Math.PI / 2); colliders.push({ x, z, r: 0.8, h: 1.45, stand: 0.6 }); }                                      // a stack of tyres
+      { const [x, z] = pol(P.a + 0.3, 52); place('rock_09', x, z, k * 1.3, 38); const [x2, z2] = pol(P.a - 0.28, 60); place('rock_09', x2, z2, k * 2.1 + 1, 30); }
+      { const [x, z] = pol(P.a + 0.5, 38); place('covered_car', x, z, P.a + 1.2, 1.6); }
+    });
+    for (const n of NAMES) { const M = MODELS[n]; if (!M || !M.list.length) continue; for (const o of M.parts) { const im = new THREE.InstancedMesh(o.geometry, o.material, M.list.length), mm = new THREE.Matrix4(); M.list.forEach((m, i) => im.setMatrixAt(i, mm.multiplyMatrices(m, o.matrixWorld))); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im); } }
+  }
   colliders.push({ x: 0, z: 0, r: 0.4, h: 9 });   // the big flag pole
   // backdrop: forest behind the wall, bushes, mountains, clouds
-  {
+  if (MAP === 1) {
     const T = 170, flat = () => new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.45, 2.6, 6), std(0x6f4a2a, 1), T);
     const tiers = [[2.7, 3.6, 3.6], [2.1, 3.2, 5.6], [1.4, 2.8, 7.5]].map(([r, h, y]) => ({ y, im: new THREE.InstancedMesh(new THREE.ConeGeometry(r, h, 7), flat(), T) }));
     for (let i = 0; i < T; i++) {
@@ -1101,7 +1134,7 @@ function reload() { const p = player, w = WEAPONS[p.wi]; if (w.melee || p.reload
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true;
   if (e.code.startsWith('Digit')) setWeapon(player, +e.code[5] - 1);
-  if (e.code === 'KeyR') reload(); if (e.code === 'KeyM') { muted = !muted; applyMute(); } if (e.code === 'KeyE') useTap = true; if (e.code === 'KeyV') FP = !FP;
+  if (e.code === 'KeyR') reload(); if (e.code === 'KeyM') { muted = !muted; applyMute(); } if (e.code === 'KeyE') useTap = true; if (!started && (e.code === 'Digit1' || e.code === 'Digit2') && +e.code[5] !== MAP) location.search = e.code === 'Digit2' ? '?map=2' : ''; if (e.code === 'KeyV') FP = !FP;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
