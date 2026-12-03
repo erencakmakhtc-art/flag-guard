@@ -69,3 +69,12 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - No health bars over the enemies.
 - The last blow: an enemy glows in its own colours for a quarter of a second and bursts into shards that slow, swirl and drift upward (`shatter`, `shardsStep`). The player still falls.
 - A blow counts only when the blade is within 0.45 m of the body's surface at the impact (0.7 m before). `__fg.kill(enemy)` triggers a death for testing.
+
+## Enemies: look, moves, and a little light
+
+- **Look.** Enemy visors glow only through an eye slit and a breath slit (shader mask on the visor mesh). Axes are rebuilt: a dark forged cheek flaring into a crescent with a bright ground edge; the brute has its own war axe, the captain a double-headed great axe with ember inlays. Horns are bent cones with a dark root and pale tip. Enemies get bracers and a gorget; the captain has layered, three-spiked pauldrons. Soldiers vary slightly in tint.
+- **Moves.** Each kind picks from a weighted list of runs (`KINDS[kind].seq`): single cuts, two- and three-cut runs that chain like the player's, the heavy chop, the spin. A block or parry breaks a run. Against a raised guard they kick or cut low. From 4–7.5 m they may leap; the leap goes where it was aimed, so a side-step makes it land on sand. Soldiers sometimes spring back from a swing instead of guarding. During a swing an enemy steps in only as far as that cut needs (`MOVES[k].rng`).
+- **Captain.** At half health he roars, speeds up and leaps more. His chop and leap strike the ground: dust, shake, and a shove to anyone beside the blade.
+- **Light.** The player's rarer moves (finisher, spin, leap, low cut) shed small motes from the blade and around the feet; heavy enemy swings leave a faint trail. Motes share the shard pool. Kept sparse on purpose.
+- The recorded leap was scaled down (`jump` in `loadWarriors`) to a short heavy bound.
+- Test: `?dbg=1&nolock=1&solo=1&demo=3`, spawn with `__fg.spawnEnemy(kind, gate)`, set `e.tok = true` and `game.gap = 0` each tick (waves are off in solo); `game.log` rows start with the attacker's kind.
