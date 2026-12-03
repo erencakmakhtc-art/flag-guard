@@ -119,3 +119,33 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **Reactions**: a light cut jolts (head drops 0–3 cm, it used to fold the body 37 cm); only heavy blows double an enemy over.
 - **The ring**: a synthesised throat (`voice`) for the knight's roar when a wave is cleared (with the `taunt` move), a short cry on a run of three kills, enemy war cries; a low murmur from the stands that swells with each kill.
 - Sprinting cancels the tail of a spent light cut.
+
+## Feet that hold the ground, blows that push the way the steel went, four new moves
+
+**Why the knight seemed to slide** (measured, then fixed):
+- In a cut that carries him forward he travelled 1.3–1.5 m while the clip kept both feet planted: the planted foot slid 1.6 m over the sand. Now 0.00–0.10 m.
+- Walking, the feet covered about half the ground the body did (0.8 of 4.2 m/s at the normal pace, 3.2 of 6.6 sprinting). Now 3.4 and 5.2.
+- Stepping sideways, the legs were turned the *wrong* way (away from the direction of travel) and the chest was swung round about 100° with them, an old sign error. The legs now turn into the step and the chest stays on the enemy.
+
+**How**: a small leg solver (`legIK`, two bones and a target) runs after the animation.
+- Standing, striking or staggering, a planted foot is locked to the spot (position and heading) and the body moves over it; left more than about 0.25 m behind, it takes a step (0.09–0.2 s, one foot at a time). The hips sink a little when a leg cannot reach.
+- Walking and running, the clip's stride is stretched and, sideways, turned until a planted foot goes back as fast as the body goes forward. Walk and run now share one phase, so a blend of the two is one pair of legs.
+- A body thrown faster than legs can follow (over 5 m/s) is not made to patter: its feet are dragged through the sand and raise dust.
+- Off for anything in the air, a dodge and the spinning cuts; `?ik=0` turns it off altogether.
+
+**How a body takes a blow** (each measured for soldier, brute and captain, nine blows each):
+- The push, the twist, the choice of reaction and the bend of the chest now come from the *measured* velocity of the blade's point at the moment it lands. Before, they came from a fixed "side" per move, and for three moves (2, 5, low) the body went the opposite way to the steel.
+- The overhead chop no longer counts as landed while the blade is still going up and over.
+- The whole body rocks less as one stiff piece (0.46 m at the head for a light cut, now 0.2–0.3 m); the spine gives more instead, the head is left behind for an instant and whips after the chest, and the knees give (most under a chop or a cut at the legs, and on landing after being thrown).
+- A body crushed from above folds over its own front even when struck from behind.
+- The blade is checked for an instant by what it bites (plate more than mail). Not slow motion: only the swing's own follow-through.
+- Brutes and the boss no longer snap their heads 0.76 m aside for a light cut.
+- The peak fallback (a hit given without the blade touching) is narrower: 39° either side instead of 45°.
+
+**New moves**
+- **Flying kick** (Shift + E at a run): both feet leave the ground; a soldier is thrown 3.2 m and takes the man behind him 1.5 m with him, a brute 2.4 m.
+- **Riposte** (click within 1.1 s of a parry, either button): a fast thrust for 140 on a soldier, 95 on a brute.
+- **Turning cut** (click after a sideways dodge): the turn of the dodge carried on into a cut all round. Forward and back still give the dash cut.
+- **Shoulder bash** (E while blocking): a short drive forward that interrupts a wind-up and staggers; the guard stays up through it and its parry window is not reopened.
+
+**Checked**: hit grid 90 of 90 (six moves, 1.2–2.8 m, ±60°); taps up to 110 ms stay plain cuts; death throw 3.4 / 4.8 m; running strikes 6 of 6, now by the blade itself; disarm, domino and wall as before; bot fights from waves 1, 3 and 5 and the block, parry and clash bots, no errors, no broken legs (no NaN, no knee bent backwards in 15 scripted inputs).
