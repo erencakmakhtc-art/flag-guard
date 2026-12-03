@@ -838,7 +838,7 @@ function updateMonster(M, dt, time) {
   // squishy hop: stretched in the air, squashed on the ground; hit wobble on top
   const sp = Math.hypot(M.vel.x, M.vel.z); M.hop += dt * (5 + sp * 1.7); const hs = Math.sin(M.hop), up = Math.max(0, hs) * Math.min(1, sp / 2), sq = Math.max(0, -hs) * Math.min(1, sp / 2) * 0.22;
   M.wobV += (-M.wob * 90 - M.wobV * 7) * dt; M.wob = clamp(M.wob + M.wobV * dt, -0.7, 0.7); const br = Math.sin(time * 3 + M.hop * 0.1) * 0.03;
-  const sx = 1 + sq - up * 0.1 + M.wob * 0.22 - br, syy = 1 - sq * 1.3 + up * 0.22 - M.wob * 0.28 + br;
+  const wk = M.wob * (M.K.heavy ? 0.3 : 0.6), sk = sq * (M.K.heavy ? 0.5 : 0.8), sx = 1 + sk - up * 0.1 + wk * 0.22 - br, syy = 1 - sk * 1.3 + up * 0.22 - wk * 0.28 + br;   // less jelly: heavy bodies barely give
   M.body.scale.set(M.r * M.bs[0] * sx, M.r * M.bs[1] * syy, M.r * M.bs[2] * sx); M.body.position.y = M.r * M.bs[1] * syy + up * 0.5 * Math.min(1, M.r / 0.58) + M.lift; M.face.position.y = M.body.position.y; M.face.scale.set(sx, syy, sx);
   for (let i = 0; i < 2; i++) { M.feet[i].position.y = M.r * 0.16 * M.K.leg + Math.max(0, i ? hs : -hs) * 0.18 * Math.min(1, sp / 2) + up * 0.42; M.feet[i].position.z = M.r * 0.1 + (i ? 1 : -1) * Math.cos(M.hop) * 0.14 * Math.min(1, sp / 2); if (M.pupils[i]) { M.pupils[i].position.y = M.r * 0.38 + Math.sin(M.hop * 1.3 + i * 2) * M.r * 0.07; M.pupils[i].position.x = (i ? 1 : -1) * M.r * 0.36 + Math.cos(M.hop * 0.9 + i) * M.r * 0.05; } }
   if (sp > 0.3) M.yaw += angDiff(Math.atan2(M.vel.x, M.vel.z), M.yaw) * Math.min(1, dt * 10);
