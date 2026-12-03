@@ -44,7 +44,16 @@
   #fl { display: flex; gap: 5px; }
   #fl i { width: 22px; height: 26px; border-radius: 5px; background: #ffd21f; border: 2px solid rgba(0,0,0,.35); box-sizing: border-box; position: relative; }
   #fl i.stolen { background: #ff4d3d; animation: blink .35s infinite alternate; } #fl i.drop { background: #fff; animation: blink .5s infinite alternate; }
-  #fl i.friend { background: #3f9bff; } #fl i.lost { background: rgba(0,0,0,.45); border-color: rgba(255,255,255,.25); }
+  #fl i.friend { background: #3f9bff; } #fl i.lost { background: #4a1210; border-color: rgba(255,90,70,.5); }
+  #fl i.stolen::before { content: "▲"; position: absolute; left: 0; right: 0; top: 27px; text-align: center; font-style: normal; font-size: 11px; color: #ff6b5e; }
+  #fl.low i:not(.lost):not(.stolen):not(.drop) { animation: lowp .8s infinite alternate; } @keyframes lowp { from { box-shadow: 0 0 0 0 rgba(255,50,30,0); } to { box-shadow: 0 0 9px 3px rgba(255,50,30,.9); background: #ff8a3a; } }
+  #left { font-size: 18px !important; text-shadow: 0 2px 0 rgba(0,0,0,.6), 0 0 6px rgba(0,0,0,.5); } #left.few { color: #ffb35a; }
+  #wbar { width: 200px; height: 6px; margin: 5px auto 0; background: rgba(0,0,0,.45); border-radius: 3px; overflow: hidden; opacity: 0; transition: opacity .3s; } #wbar i { display: block; height: 100%; width: 100%; background: #ffd21f; border-radius: 3px; transform-origin: 0 50%; }
+  #bossbar { left: 50%; top: 84px; width: 400px; margin-left: -200px; opacity: 0; transition: opacity .5s; text-align: center; }
+  #bossbar .o { position: relative; height: 18px; background: rgba(10,0,0,.6); border: 2px solid rgba(0,0,0,.6); border-radius: 5px; overflow: hidden; }
+  #bossbar .f { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(#ff7a3a, #d42a1a); } #bossbar .f.mid { background: linear-gradient(#ffc23a, #e8741a); } #bossbar .f.low { background: linear-gradient(#ff4a3a, #ff1408); animation: blink .3s infinite alternate; }
+  #bossbar .g { position: absolute; top: 0; bottom: 0; width: 10px; margin-left: -8px; background: #fff; opacity: 0; filter: blur(2px); }
+  #bossbar .n { font-size: 12px; letter-spacing: 6px; color: #ff5a40; margin-top: 3px; } #bossbar .pc { position: absolute; left: 100%; top: 0; margin-left: 10px; font-size: 14px; line-height: 20px; white-space: nowrap; }
   #fl i.lost::after { content: "×"; position: absolute; inset: -3px 0 0 0; text-align: center; font-style: normal; font-size: 20px; color: #ff6b5e; text-shadow: none; }
   @keyframes blink { from { opacity: 1; } to { opacity: .35; } }
   #help { left: 22px; bottom: 18px; font-size: 12px; line-height: 1.5; opacity: .85; font-weight: 700; }
@@ -67,7 +76,8 @@
 <div id="hitm" class="hud"><i style="transform:rotate(45deg) translateY(-7px)"></i><i style="transform:rotate(135deg) translateY(-7px)"></i><i style="transform:rotate(225deg) translateY(-7px)"></i><i style="transform:rotate(315deg) translateY(-7px)"></i></div>
 <div id="danger"></div><div id="wflash"></div><div id="glow"></div><div id="flash"></div><div id="streak" class="hud"></div><div id="bosst" class="hud">BOSS</div><div id="rl" class="hud"></div><div id="hs" class="hud">HEADSHOT +25</div><div id="use" class="hud"><b>E</b> RESUPPLY</div><div id="dns"></div>
 <div id="flagbar" class="hud"><div class="t">FLAGS <b id="fhome">8</b> / 8<span id="fcar"></span></div><div id="fl"></div></div>
-<div id="top" class="hud"><div id="wave">GET READY</div><div id="left"></div></div>
+<div id="top" class="hud"><div id="wave">GET READY</div><div id="left"></div><div id="wbar"><i></i></div></div>
+<div id="bossbar" class="hud"><div class="o"><div class="f"></div><div class="g"></div></div><div class="pc"></div><div class="n">BOSS</div></div>
 <div id="score" class="hud">SCORE<b id="sc">0</b></div>
 <div id="help" class="hud"><div><b>WASD</b>move</div><div><b>MOUSE</b>aim + shoot</div><div><b>R-CLICK</b>zoom aim</div><div><b>SHIFT</b>sprint</div><div><b>SPACE</b>jump / climb</div><div><b>C / CTRL</b>crouch</div><div><b>1-5</b>weapons</div><div><b>E</b>resupply at crate</div><div><b>R</b>reload &nbsp; <b style="min-width:0">M</b> sound</div></div>
 <div id="weapon" class="hud"><div id="reload"></div><div id="wname">PISTOL</div><div id="ammo">12</div></div>
@@ -1326,8 +1336,20 @@ function feel(dt) {
   danger = damp(danger, want, want > danger ? 7 : 2.2, dt);
   if (want >= 0.25) { beatT -= dt; if (beatT <= 0) { beatT = dangerHot ? 0.5 : 1.0; sfx('beat', dangerHot ? 0.9 : 0.55); } } else beatT = 0;
 }
+const bbEl = el('bossbar'), bbFill = bbEl.querySelector('.f'), bbG = bbEl.querySelector('.g'), bbTxt = bbEl.querySelector('.pc'), wbEl = el('wbar'), wbFill = wbEl.firstChild; let bbV = -1, bbPc = -1, bbGlint = 0, wbV = 1;
 let hudKey = '';
 function hud(dt) {
+  { // boss health bar and wave progress
+    const B = monsters.find(M => M.K.boss && !M.dead), fight = game.phase === 'fight' && !game.over;
+    if (B) { const want = clamp(B.hp / B.hpMax, 0, 1); if (bbV < 0 || dt === 0) bbV = want; if (want < bbV - 0.0005) bbGlint = 0.1; bbV = damp(bbV, want, 20, dt); bbGlint -= dt;
+      bbFill.style.transform = `scaleX(${bbV})`; bbFill.className = 'f' + (want < 0.3 ? ' low' : want < 0.6 ? ' mid' : ''); bbG.style.left = bbV * 100 + '%'; bbG.style.opacity = bbGlint > 0 ? 0.9 : 0;
+      const pc = Math.ceil(want * 20) * 5; if (pc !== bbPc) { bbPc = pc; bbTxt.textContent = 'HP ' + pc + '%'; } }
+    else if (bbV >= 0) { bbV = -1; bbPc = -1; bbFill.style.transform = 'scaleX(0)'; bbG.style.opacity = 0; }
+    bbEl.style.opacity = B ? 1 : 0;
+    const total = Math.min(80, 5 + game.wave * 4), left = monsters.length + game.toSpawn, wv = clamp(left / total, 0, 1); if (dt === 0 || wbV < wv) wbV = wv; wbV = damp(wbV, wv, 14, dt);
+    wbEl.style.opacity = fight && !B ? 1 : 0; wbFill.style.transform = `scaleX(${wbV})`; wbFill.style.background = wbV - wv > 0.004 ? '#ff5a40' : game.wave >= 7 ? '#ff6a3a' : game.wave >= 4 ? '#ff9d2e' : '#ffd21f';
+    leftEl.className = fight && left < 5 ? 'few' : ''; flEl.className = !game.over && flags.length - game.lost <= 2 ? 'low' : '';
+  }
   { // the feel layer
     const sOn = streak >= 2 && streakT > 0; streakEl.style.opacity = sOn ? Math.min(1, streakT / 0.5) : 0;
     if (sOn) { const txt = '×' + streak + (hsRun >= 2 ? '|' + hsRun : ''); if (streakEl.dataset.k !== txt) { streakEl.dataset.k = txt; streakEl.textContent = '×' + streak; if (hsRun >= 2) { const sm = document.createElement('small'); sm.textContent = 'HEADSHOT ×' + hsRun; streakEl.appendChild(sm); } streakEl.style.color = streak >= 10 ? '#ff5a2a' : streak >= 5 ? '#ff9d2e' : '#ffe14d'; }
