@@ -87,12 +87,12 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDraw
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcdeafd); scene.fog = new THREE.Fog(0xcdeafd, 80, 300);
+scene.background = new THREE.Color(0xcdeafd); scene.fog = new THREE.Fog(0xcdeafd, 70, 280);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.98;
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
 scene.add(new THREE.HemisphereLight(0xdff1ff, 0x6f9a4c, 1.5));
 { const fill = new THREE.DirectionalLight(0xa9c9ff, 0.7); fill.position.set(-20, 18, -16); scene.add(fill); }
-const sun = new THREE.DirectionalLight(0xfff0d2, 3.2); sun.castShadow = true;
+const sun = new THREE.DirectionalLight(0xfff4e0, 3.2); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.near = 1; sun.shadow.camera.far = 110;
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.035;
 scene.add(sun, sun.target);
@@ -110,7 +110,21 @@ function mesh(geo, c, shadow = true) { const m = new THREE.Mesh(geo, typeof c ==
 const ARENA = 62, WALK_R = 60.4, PLAT_R = 3.4, PLAT_R2 = 5.6, PLAT_H = 0.62, FLAG_RING = 10, PAD_R = 21, CAM_DIST = 6.3;
 // height of the ground at a point: flat, except the platform (flat top with a slope all around, no steps to trip on)
 function groundY(x, z) { const r = Math.hypot(x, z); return r <= PLAT_R ? PLAT_H : r < PLAT_R2 ? PLAT_H * (PLAT_R2 - r) / (PLAT_R2 - PLAT_R) : 0; }
-const colliders = [];   // things that block walking and bullets: { x, z, r, h }
+const colliders = [];   // round things that block walking and bullets: { x, z, r, h }
+// built things: rectangles turned by angle a, with a top that is flat (h0 = h1) or a ramp rising from h0 at the near end (local z = -hd) to h1 at the far end.
+// A walker whose feet are at the height of the top (or within a step of it) stands on it; lower than that, it is a wall.
+const solids = [], STEP = 0.45;
+function solidTop(S, lz) { return S.h0 === S.h1 ? S.h0 : S.h0 + (S.h1 - S.h0) * clamp((lz + S.hd) / (2 * S.hd), 0, 1); }
+function rectDist(S, x, z) { const dx = x - S.x, dz = z - S.z, ax = Math.abs(dx * S.c - dz * S.s) - S.hw, az = Math.abs(dx * S.s + dz * S.c) - S.hd; return ax <= 0 && az <= 0 ? Math.max(ax, az) : Math.hypot(Math.max(ax, 0), Math.max(az, 0)); }
+// pushes a circle out of the rectangle; wall = how tall it counts as for this walker (null: use the top next to the walker and let it step up)
+function pushRect(S, pos, rad, y, fullH) {
+  const dx = pos.x - S.x, dz = pos.z - S.z, lx = dx * S.c - dz * S.s, lz = dx * S.s + dz * S.c, ax = Math.abs(lx) - S.hw, az = Math.abs(lz) - S.hd; if (ax >= rad || az >= rad) return;
+  if (y >= (fullH ? S.h - 0.3 : solidTop(S, lz) - STEP)) return;
+  let nx = lx, nz = lz; const sx = lx < 0 ? -1 : 1, sz = lz < 0 ? -1 : 1;
+  if (ax > 0 && az > 0) { const d = Math.hypot(ax, az); if (d >= rad) return; const k = rad / d; nx = sx * (S.hw + ax * k); nz = sz * (S.hd + az * k); }
+  else if (ax > az) nx = sx * (S.hw + rad); else nz = sz * (S.hd + rad);
+  pos.x = S.x + nx * S.c + nz * S.s; pos.z = S.z - nx * S.s + nz * S.c;
+}
 const GATES = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; return { a, x: Math.sin(a) * ARENA, z: Math.cos(a) * ARENA, col: [0xff5d5d, 0xb065ff, 0xff9a3d, 0x35c9a5][i] }; });
 // build pads: empty rectangles between the gates; the player walks onto one and a turret is built there
 const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: Math.sin(a) * PAD_R, z: Math.cos(a) * PAD_R, turret: null }; });
@@ -199,8 +213,70 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
   const crateMat = new THREE.MeshStandardMaterial({ map: tex(ccv), roughness: 0.85 }), crateGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5);
   const rockGeo = new THREE.IcosahedronGeometry(1, 1); { const p = rockGeo.attributes.position, seen = {}; for (let i = 0; i < p.count; i++) { const k = p.getX(i).toFixed(2) + p.getY(i).toFixed(2) + p.getZ(i).toFixed(2), s = seen[k] || (seen[k] = 0.82 + R() * 0.36); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s); } rockGeo.computeVertexNormals(); }
   const rockMat = [0x8d949b, 0x7d858d, 0x9a9d98].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true }));
-  const free = (x, z, r) => !onPath(x, z, r + 0.9) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + r + 2.6);
-  for (let i = 0, tries = 0; i < 44 && tries < 2500; tries++) {
+  const free = (x, z, r) => !onPath(x, z, r + 0.9) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + r + 2.6) && !solids.some(S => rectDist(S, x, z) < r + 2.4);
+  // ---------- built cover: concrete, steel, sandbags. A fixed layout, the same every game, so it can be learned ----------
+  const [kcv, kg] = canvasOf(512, 512);
+  { kg.fillStyle = '#b8b8b8'; kg.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 9000; i++) { kg.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.06)'; kg.fillRect(R() * 512, R() * 512, 1 + R() * 3, 1 + R() * 3); }
+    for (let i = 0; i < 16; i++) { const x = R() * 512, w = 14 + R() * 50, gr = kg.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, 'rgba(60,52,40,0.26)'); gr.addColorStop(0.4 + R() * 0.5, 'rgba(60,52,40,0)'); kg.fillStyle = gr; kg.fillRect(x, 0, w, 512); }   // rain streaks
+    kg.strokeStyle = 'rgba(60,60,60,0.45)'; kg.lineWidth = 3; for (const y of [170, 341]) { kg.beginPath(); kg.moveTo(0, y); kg.lineTo(512, y); kg.stroke(); } for (const x of [1, 256]) { kg.beginPath(); kg.moveTo(x, 0); kg.lineTo(x, 512); kg.stroke(); }
+    kg.fillStyle = 'rgba(45,45,45,0.55)'; for (const x of [64, 192, 320, 448]) for (const y of [85, 255, 426]) { kg.beginPath(); kg.arc(x, y, 5, 0, 7); kg.fill(); }
+    kg.strokeStyle = 'rgba(40,40,40,0.5)'; kg.lineWidth = 1.5; for (let i = 0; i < 5; i++) { let x = R() * 512, y = R() * 400; kg.beginPath(); kg.moveTo(x, y); for (let k = 0; k < 6; k++) { x += R() * 30 - 15; y += 8 + R() * 22; kg.lineTo(x, y); } kg.stroke(); }
+    const gr = kg.createLinearGradient(0, 400, 0, 512); gr.addColorStop(0, 'rgba(84,70,44,0)'); gr.addColorStop(1, 'rgba(84,70,44,0.5)'); kg.fillStyle = gr; kg.fillRect(0, 400, 512, 112); }
+  const concrete = (rx, ry) => new THREE.MeshStandardMaterial({ map: tex(kcv, rx, ry), roughness: 0.9 });
+  const [mcv, mg] = canvasOf(512, 256);
+  { mg.fillStyle = '#c4c4c4'; mg.fillRect(0, 0, 512, 256); for (let x = 0; x < 512; x += 16) { const gr = mg.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, 'rgba(0,0,0,0.28)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(0,0,0,0.28)'); mg.fillStyle = gr; mg.fillRect(x, 0, 16, 256); }
+    mg.fillStyle = 'rgba(0,0,0,0.35)'; mg.fillRect(0, 0, 512, 14); mg.fillRect(0, 242, 512, 14);
+    for (let i = 0; i < 40; i++) { mg.fillStyle = `rgba(${120 + R() * 40 | 0},${60 + R() * 20 | 0},30,${0.12 + R() * 0.2})`; mg.beginPath(); mg.ellipse(R() * 512, 150 + R() * 100, 6 + R() * 22, 4 + R() * 12, 0, 0, 7); mg.fill(); }
+    mg.fillStyle = 'rgba(255,255,255,0.8)'; mg.font = '800 44px Trebuchet MS, sans-serif'; mg.fillText('FG', 40, 80); mg.font = '800 22px Trebuchet MS, sans-serif'; mg.fillText('CARGO 22G1', 40, 110); }
+  const darkMetal = std(0x3a3f45, 0.4, 0.6), plate = new THREE.MeshStandardMaterial({ color: 0x4a5058, roughness: 0.5, metalness: 0.45, side: THREE.DoubleSide }), rust = std(0x8a4a2a, 0.75, 0.25), rustDark = std(0x5e3320, 0.8, 0.3);
+  const addSolid = (x, z, a, hw, hd, h0, h1 = h0) => { const S = { x, z, a, c: Math.cos(a), s: Math.sin(a), hw, hd, h0, h1, h: Math.max(h0, h1) }; solids.push(S); return S; };
+  const put = (geo, m, x, y, z, a) => { const b = mesh(geo, m); b.position.set(x, y, z); b.rotation.y = a; scene.add(b); return b; };
+  const pol = (a, r, lat = 0) => [Math.sin(a) * r + Math.cos(a) * lat, Math.cos(a) * r - Math.sin(a) * lat];   // r metres out along direction a, lat metres to the right of it
+  const wedge = (w, l, h) => {   // a ramp: w wide, l long, rising to h at the far end (+z)
+    const x = w / 2, z = l / 2, A = [-x, 0, -z], B = [x, 0, -z], C = [x, 0, z], D = [-x, 0, z], E = [-x, h, z], F = [x, h, z], v = [A, B, F, A, F, E, C, D, E, C, E, F, D, A, E, B, C, F], sl = Math.hypot(l, h);
+    const uv = [0, 0, 1, 0, 1, sl / 4, 0, 0, 1, sl / 4, 0, sl / 4, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1];
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g; };
+  const PH = 2.5, platGeo = new THREE.BoxGeometry(5, PH, 5), platMat = concrete(1.6, 0.8), trimGeo = new THREE.BoxGeometry(5.16, 0.14, 5.16), coverGeo = new THREE.BoxGeometry(0.4, 1, 4), coverMat = concrete(1.3, 0.33), rampGeo = wedge(2.5, 5, PH), rampMat = new THREE.MeshStandardMaterial({ map: tex(kcv, 0.8, 0.4), roughness: 0.9, side: THREE.DoubleSide });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffc928, roughness: 0.6 }), stripeGeo = new THREE.BoxGeometry(0.12, 0.06, 5.4), postGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 6), railGeo = new THREE.BoxGeometry(0.05, 0.05, 5);
+  for (let k = 0; k < 4; k++) {   // raised platforms between each build pad and the road next to it, with a ramp on the outer side
+    const a = Math.PI / 8 + k * Math.PI / 2, [x, z] = pol(a, 18), [rx, rz] = pol(a, 23), [cx, cz] = pol(a, 18, 2.3);
+    put(platGeo, platMat, x, PH / 2, z, a); put(trimGeo, darkMetal, x, PH - 0.11, z, a); addSolid(x, z, a, 2.5, 2.5, PH);
+    const rm = put(rampGeo, rampMat, rx, 0, rz, a + Math.PI); addSolid(rx, rz, a + Math.PI, 1.25, 2.5, 0, PH);
+    for (const sx of [-1, 1]) { const st = mesh(stripeGeo, stripeMat, false); st.position.set(sx * 1.19, PH / 2 + 0.03, 0); st.rotation.x = -Math.atan2(PH, 5); rm.add(st); }
+    put(coverGeo, coverMat, cx, PH + 0.5, cz, a); addSolid(cx, cz, a, 0.2, 2, PH + 1);
+    const [lx, lz] = pol(a, 18, -2.42); for (let i = 0; i < 4; i++) { const [px, pz] = pol(a, 16 + i * 1.33, -2.42); put(postGeo, darkMetal, px, PH + 0.5, pz, a); } put(railGeo, darkMetal, lx, PH + 1.0, lz, a); put(railGeo, darkMetal, lx, PH + 0.55, lz, a);   // a light rail on the pad side (it does not block)
+    const [bx, bz] = pol(a, 15.6, -3.4), cr = mesh(crateGeo, crateMat); cr.position.set(bx, 0.75, bz); cr.rotation.y = a + 0.2; scene.add(cr); colliders.push({ x: bx, z: bz, r: 1.0, h: 1.5, stand: 0.82 });   // a crate to boost up from the base side
+  }
+  const contGeo = new THREE.BoxGeometry(2.5, 2.5, 6), cRampGeo = wedge(2.5, 4.6, 2.5), doorGeo = new THREE.BoxGeometry(2.3, 2.3, 0.06), barGeo = new THREE.CylinderGeometry(0.03, 0.03, 2.2, 6);
+  const jersey = new THREE.ExtrudeGeometry(new THREE.Shape([[-0.3, 0], [0.3, 0], [0.3, 0.22], [0.13, 0.55], [0.11, 1.2], [-0.11, 1.2], [-0.13, 0.55], [-0.3, 0.22]].map(p => new THREE.Vector2(p[0], p[1]))), { depth: 4, bevelEnabled: false }); jersey.translate(0, 0, -2);
+  const jerseyMat = concrete(0.6, 0.5), jStripe = new THREE.BoxGeometry(0.24, 0.16, 4.02), bagGeo = new THREE.SphereGeometry(0.33, 10, 8), bags = new THREE.InstancedMesh(bagGeo, new THREE.MeshStandardMaterial({ roughness: 1 }), 4 * 33); let bn = 0;
+  GATES.forEach((G, k) => {
+    // a container on the road, 20 m in from the gate, with a steel ramp on the base side: a perch that looks at the gate, and two ways around it
+    const [x, z] = pol(G.a, 42), [rx, rz] = pol(G.a, 36.7), tint = [0x3a3f45, 0x35506b, 0x47503a, 0x6b3a2e][k];
+    put(contGeo, new THREE.MeshStandardMaterial({ map: tex(mcv, 1, 1), color: new THREE.Color(tint).multiplyScalar(1.5), roughness: 0.45, metalness: 0.35 }), x, 1.25, z, G.a); addSolid(x, z, G.a, 1.25, 3, 2.5);
+    const [dx, dz] = pol(G.a, 45.03); put(doorGeo, std(tint, 0.5, 0.4), dx, 1.25, dz, G.a); for (const o of [-0.7, -0.25, 0.25, 0.7]) { const [qx, qz] = pol(G.a, 45.08, o); put(barGeo, darkMetal, qx, 1.25, qz, 0); }
+    put(cRampGeo, plate, rx, 0, rz, G.a); addSolid(rx, rz, G.a, 1.25, 2.3, 0, 2.5);
+    // concrete barriers along both sides of the road: two on each side with a gap to slip through
+    for (const side of [-1, 1]) for (const d of [25, 32]) { const [bx, bz] = pol(G.a, d, side * 5.6), b = put(jersey, jerseyMat, bx, 0, bz, G.a); addSolid(bx, bz, G.a, 0.3, 2, 1.2); if (d === 25) { const st = mesh(jStripe, stripeMat, false); st.position.y = 1.02; b.add(st); } }
+    // sandbags before the gate, covering half of the road
+    const [sx, sz] = pol(G.a, 53, k % 2 ? -2.3 : 2.3); addSolid(sx, sz, G.a, 1.5, 0.42, 1.0);
+    for (let row = 0; row < 3; row++) for (let i = 0; i < (row % 2 ? 5 : 6); i++) for (const dp of row < 2 ? [-0.2, 0.2] : [0]) { const lat = (i - (row % 2 ? 2 : 2.5)) * 0.58, [bx, bz] = pol(G.a, 53 + dp, (k % 2 ? -2.3 : 2.3) + lat); if (bn >= bags.count) break;
+      dm.position.set(bx, 0.17 + row * 0.31, bz); dm.rotation.set(0, G.a + R() * 0.3 - 0.15, 0); dm.scale.set(0.98, 0.55, 0.66); dm.updateMatrix(); bags.setMatrixAt(bn, dm.matrix); bags.setColorAt(bn, col.setHSL(0.1 + R() * 0.02, 0.3, 0.52 + R() * 0.1)); bn++; }
+  });
+  bags.count = bn; bags.castShadow = bags.receiveShadow = true; scene.add(bags);
+  // L-shaped concrete walls behind the build pads: a corner to hold, open toward the base
+  const w6 = new THREE.BoxGeometry(6, 2, 0.5), w4 = new THREE.BoxGeometry(0.5, 2, 4), w6m = concrete(2, 0.66), w4m = concrete(1.33, 0.66), cap6 = new THREE.BoxGeometry(6.12, 0.12, 0.62), cap4 = new THREE.BoxGeometry(0.62, 0.12, 4.06);
+  for (const P of PADS) { const [x, z] = pol(P.a, 38), [x2, z2] = pol(P.a, 35.75, 2.75);
+    put(w6, w6m, x, 1, z, P.a); put(cap6, darkMetal, x, 2.03, z, P.a); addSolid(x, z, P.a, 3, 0.25, 2); put(w4, w4m, x2, 1, z2, P.a); put(cap4, darkMetal, x2, 2.03, z2, P.a); addSolid(x2, z2, P.a, 0.25, 2, 2); }
+  // rusty barrel clusters in the open stretches
+  const drumGeo = new THREE.CylinderGeometry(0.46, 0.46, 1.2, 14), drumRing = new THREE.CylinderGeometry(0.485, 0.485, 0.06, 14);
+  for (let k = 0; k < 4; k++) { const a = Math.PI * 3 / 8 + k * Math.PI / 2, [x, z] = pol(a, 30);
+    for (let i = 0; i < 3; i++) { const b = mesh(drumGeo, i === 1 ? rustDark : rust); b.position.set(x + Math.sin(i * 2.1 + k) * 0.55, 0.6, z + Math.cos(i * 2.1 + k) * 0.55); scene.add(b); for (const y of [-0.36, 0, 0.36]) { const r = mesh(drumRing, darkMetal, false); r.position.y = y; b.add(r); } }
+    colliders.push({ x, z, r: 1.08, h: 1.2, stand: 0.85 }); }
+  // warm lanterns at the gates
+  for (const G of GATES) { const L = new THREE.PointLight(0xff9a3d, 60, 16, 2); L.position.set(G.x - Math.sin(G.a) * 1.6, 3.3, G.z - Math.cos(G.a) * 1.6); scene.add(L); }
+  for (let i = 0, tries = 0; i < 20 && tries < 2500; tries++) {
     const a = R() * Math.PI * 2, d = 15 + R() * (ARENA - 21), x = Math.sin(a) * d, z = Math.cos(a) * d, kind = i % 6, rock = kind >= 4, barrel = kind === 3, s = rock ? 0.95 + R() * 0.9 : 1;
     const r = rock ? s * 0.92 : barrel ? 0.95 : 1.0; if (!free(x, z, r)) continue; i++;
     if (rock) {
@@ -239,10 +315,58 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
 // obstacles with a flat top can be stood on: a walker whose feet are level with the top is "above" it and is not pushed away
 function pushOut(pos, rad, inside = true, y = 0) {
   for (const c of colliders) { if (c.stand && y >= c.h - 0.4) continue; const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m) { if (d < 1e-4) { pos.x += m; continue; } pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m; } }
+  for (const S of solids) pushRect(S, pos, rad, y, false);
   if (inside) { const d = Math.hypot(pos.x, pos.z); if (d > WALK_R) { pos.x *= WALK_R / d; pos.z *= WALK_R / d; } }
 }
 // what a walker with its feet at height y stands on at (x, z): the ground, the platform, or the top of an obstacle under it
-function floorAt(x, z, y) { let g = groundY(x, z); for (const c of colliders) if (c.stand && c.h > g && y >= c.h - 0.4 && Math.hypot(x - c.x, z - c.z) < c.stand) g = c.h; return g; }
+function floorAt(x, z, y) {
+  let g = groundY(x, z); for (const c of colliders) if (c.stand && c.h > g && y >= c.h - 0.4 && Math.hypot(x - c.x, z - c.z) < c.stand) g = c.h;
+  for (const S of solids) { const dx = x - S.x, dz = z - S.z, lx = dx * S.c - dz * S.s; if (Math.abs(lx) > S.hw) continue; const lz = dx * S.s + dz * S.c; if (Math.abs(lz) > S.hd) continue; const t = solidTop(S, lz); if (t > g && y >= t - STEP) g = t; }
+  return g;
+}
+
+// =====================================================================================================================
+// NAVIGATION: a 1 m grid of what is blocked. For a goal, distances are flooded out from it once and kept; a walker heads for the
+// farthest cell down that slope which it can reach in a straight line. Three grids: normal walkers, leapers (low cover does not count), the boss (needs room).
+// =====================================================================================================================
+const NG = 140, NH = NG / 2, navs = {}, navQ = new Int32Array(NG * NG); let navStamp = 0;
+const cellOf = (x, z) => clamp(Math.floor(z + NH), 0, NG - 1) * NG + clamp(Math.floor(x + NH), 0, NG - 1);
+function navGrid(id) {
+  let N = navs[id]; if (N && N.stamp === navStamp) return N;
+  const infl = id === 'b' ? 2.0 : 0.66, low = id === 'l' ? 1.6 : 0, B = new Uint8Array(NG * NG);
+  for (let iz = 0; iz < NG; iz++) for (let ix = 0; ix < NG; ix++) {
+    const x = ix - NH + 0.5, z = iz - NH + 0.5, r = Math.hypot(x, z); let b = 0;
+    if (r > WALK_R - 0.3) { b = 1; if (r < 68) { const a = Math.atan2(x, z); for (const G of GATES) { const d = angDiff(a, G.a); if (Math.cos(d) > 0 && Math.abs(Math.sin(d)) * r < (id === 'b' ? 2.3 : 3.3)) b = 0; } } }
+    if (!b) for (const c of colliders) if (c.h >= low && Math.hypot(x - c.x, z - c.z) < c.r + infl) { b = 1; break; }
+    if (!b) for (const S of solids) if (S.h >= low && rectDist(S, x, z) < infl) { b = 1; break; }
+    B[iz * NG + ix] = b;
+  }
+  return navs[id] = { B, fields: new Map(), stamp: navStamp };
+}
+function navField(N, gi) {
+  let F = N.fields.get(gi); if (F) return F; if (N.fields.size > 120) N.fields.clear();
+  F = new Uint16Array(NG * NG).fill(65535); const B = N.B, q = navQ; let qh = 0, qt = 0; F[gi] = 0; q[qt++] = gi;
+  while (qh < qt) { const c = q[qh++], d = F[c] + 1, cx = c % NG;
+    if (cx > 0 && !B[c - 1] && F[c - 1] > d) { F[c - 1] = d; q[qt++] = c - 1; } if (cx < NG - 1 && !B[c + 1] && F[c + 1] > d) { F[c + 1] = d; q[qt++] = c + 1; }
+    if (c >= NG && !B[c - NG] && F[c - NG] > d) { F[c - NG] = d; q[qt++] = c - NG; } if (c < NG * NG - NG && !B[c + NG] && F[c + NG] > d) { F[c + NG] = d; q[qt++] = c + NG; } }
+  N.fields.set(gi, F); return F;
+}
+function navLOS(B, x0, z0, x1, z1) { const dx = x1 - x0, dz = z1 - z0, n = Math.ceil(Math.hypot(dx, dz) / 0.45); for (let i = 1; i <= n; i++) if (B[cellOf(x0 + dx * i / n, z0 + dz * i / n)]) return false; return true; }
+function nearFree(B, i) { const cx = i % NG, cz = (i / NG) | 0; for (let r = 1; r < 7; r++) for (let z = -r; z <= r; z++) for (let x = -r; x <= r; x++) { if (Math.max(Math.abs(x), Math.abs(z)) !== r) continue; const X = cx + x, Z = cz + z; if (X < 0 || Z < 0 || X >= NG || Z >= NG) continue; if (!B[Z * NG + X]) return Z * NG + X; } return -1; }
+// which way to walk from pos to reach (gx, gz); writes a unit vector into out
+function navDir(id, pos, gx, gz, out) {
+  const N = navGrid(id), B = N.B; out.set(gx - pos.x, 0, gz - pos.z); const dl = out.length(); if (dl < 1e-3) return out.set(0, 0, 0); out.multiplyScalar(1 / dl);
+  const c0 = cellOf(pos.x, pos.z); if (!B[c0] && navLOS(B, pos.x, pos.z, gx, gz)) return out;
+  let gi = cellOf(gx, gz); if (B[gi]) gi = nearFree(B, gi); let c = B[c0] ? nearFree(B, c0) : c0; if (gi < 0 || c < 0) return out;
+  const F = navField(N, gi); if (F[c] === 65535) return out;
+  let tx = (c % NG) - NH + 0.5, tz = ((c / NG) | 0) - NH + 0.5;
+  if (c === c0) for (let i = 0; i < 9; i++) {
+    let nb = -1, best = F[c]; const cx = c % NG, cz = (c / NG) | 0;
+    for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) { if (!x && !z) continue; const X = cx + x, Z = cz + z; if (X < 0 || Z < 0 || X >= NG || Z >= NG) continue; const j = Z * NG + X; if (B[j] || F[j] >= best) continue; if (x && z && (B[cz * NG + X] || B[Z * NG + cx])) continue; best = F[j]; nb = j; }
+    if (nb < 0) break; const x = (nb % NG) - NH + 0.5, z = ((nb / NG) | 0) - NH + 0.5; if (i > 0 && !navLOS(B, pos.x, pos.z, x, z)) break; tx = x; tz = z; c = nb;
+  }
+  out.set(tx - pos.x, 0, tz - pos.z); const l = out.length(); return l > 1e-3 ? out.multiplyScalar(1 / l) : out.set(0, 0, 0);
+}
 
 // =====================================================================================================================
 // WEAPONS
@@ -406,7 +530,7 @@ function animateSoldier(u, dt, time) {
     L.hip.set(S.spine.position.x + L.side * 0.115, hipY - 0.05, S.spine.position.z);
     _t.set(L.side * 0.135 + _m.x * along, 0, _m.z * along + L.side * 0.1 * Math.abs(_m.x) * Math.min(1, sp / 2));
     // the ground right under this foot (the platform slope is not flat), measured from the soldier's own height
-    const floor = floorAt(u.pos.x + _t.x * cy + _t.z * sy, u.pos.z - _t.x * sy + _t.z * cy, u.pos.y + 0.3) - u.pos.y + ANKLE;
+    const floor = floorAt(u.pos.x + _t.x * cy + _t.z * sy, u.pos.z - _t.x * sy + _t.z * cy, u.pos.y + 0.05) - u.pos.y + ANKLE;
     _t.y = floor + lift;
     if (S.air > 0.001) { _p.set(L.side * 0.15, hipY - 0.62 + (L.side > 0 ? 0.1 : 0), L.side > 0 ? -0.16 : 0.12); _t.lerp(_p, S.air); }
     _t.y = Math.max(_t.y, floor);                                   // a foot is never lower than the ground under it
@@ -440,8 +564,8 @@ const _w = V();
 function moveUnit(u, wish, dt, jump) {   // wish: wanted ground velocity
   if (u.mantle) {   // pulling up onto an obstacle: first up to the edge, then forward onto the top
     const m = u.mantle; m.t += dt / 0.42; const k = Math.min(1, m.t), up = Math.min(1, k / 0.6), fw = clamp((k - 0.45) / 0.55, 0, 1), e = fw * fw * (3 - 2 * fw);
-    u.pos.y = lerp(m.y0, m.c.h, 1 - (1 - up) * (1 - up)); u.pos.x = lerp(m.x0, m.x1, e); u.pos.z = lerp(m.z0, m.z1, e); u.vel.set(0, 0, 0); u.onGround = false;
-    if (k >= 1) { u.mantle = null; u.pos.y = m.c.h; u.onGround = true; u.S.land = 0.5; if (u === player) sfx('land'); }
+    u.pos.y = lerp(m.y0, m.h, 1 - (1 - up) * (1 - up)); u.pos.x = lerp(m.x0, m.x1, e); u.pos.z = lerp(m.z0, m.z1, e); u.vel.set(0, 0, 0); u.onGround = false;
+    if (k >= 1) { u.mantle = null; u.pos.y = m.h; u.onGround = true; u.S.land = 0.5; if (u === player) sfx('land'); }
     return;
   }
   _w.set(wish.x - u.vel.x, 0, wish.z - u.vel.z); const need = _w.length(), acc = (u.onGround ? (wish.lengthSq() > 0.01 ? 75 : 60) : 22) * dt;
@@ -450,7 +574,13 @@ function moveUnit(u, wish, dt, jump) {   // wish: wanted ground velocity
     for (const c of colliders) {
       if (!c.stand) continue; const up = c.h - u.pos.y; if (up < 0.3 || up > 1.75) continue; const dx = u.pos.x - c.x, dz = u.pos.z - c.z, d = Math.hypot(dx, dz); if (d > c.r + 0.42 + 0.18 || d < 1e-3) continue;
       if (-(wish.x * dx + wish.z * dz) / d < 1.5) continue;   // has to be pushing toward it
-      u.mantle = { c, t: 0, y0: u.pos.y, x0: u.pos.x, z0: u.pos.z, x1: c.x + dx / d * c.stand * 0.45, z1: c.z + dz / d * c.stand * 0.45 }; if (u === player) sfx('jump'); return;
+      u.mantle = { h: c.h, t: 0, y0: u.pos.y, x0: u.pos.x, z0: u.pos.z, x1: c.x + dx / d * c.stand * 0.45, z1: c.z + dz / d * c.stand * 0.45 }; if (u === player) sfx('jump'); return;
+    }
+    for (const S of solids) {   // the same for walls, containers and the sides of ramps
+      const ox = u.pos.x - S.x, oz = u.pos.z - S.z, lx = ox * S.c - oz * S.s, lz = ox * S.s + oz * S.c, cx = clamp(lx, -S.hw, S.hw), cz = clamp(lz, -S.hd, S.hd), d = Math.hypot(lx - cx, lz - cz); if (d > 0.62 || d < 1e-3) continue;
+      const up = solidTop(S, cz) - u.pos.y; if (up < 0.3 || up > 1.75) continue; const nx = (cx - lx) / d, nz = (cz - lz) / d, wl = (wish.x * S.c - wish.z * S.s) * nx + (wish.x * S.s + wish.z * S.c) * nz; if (wl < 1.5) continue;
+      const ix = clamp(lx, -Math.max(0, S.hw - 0.45), Math.max(0, S.hw - 0.45)), iz = clamp(lz, -Math.max(0, S.hd - 0.45), Math.max(0, S.hd - 0.45));
+      u.mantle = { h: solidTop(S, iz), t: 0, y0: u.pos.y, x0: u.pos.x, z0: u.pos.z, x1: S.x + ix * S.c + iz * S.s, z1: S.z - ix * S.s + iz * S.c }; if (u === player) sfx('jump'); return;
     }
   }
   if (u.onGround && jump) { u.vel.y = JUMP; u.onGround = false; if (u === player) sfx('jump'); }
@@ -557,7 +687,7 @@ function spawnMonster(gi, kind = 'scout') {
   const feet = [-1, 1].map(sx => { const f = new THREE.Mesh(pupilGeo, std(deep, 0.6)); f.castShadow = true; f.scale.set(r * (K.leap ? 0.2 : 0.3), r * 0.18 * K.leg, r * (K.leap ? 0.3 : 0.42)); f.position.set(sx * r * 0.42, r * 0.16, r * 0.1); g.add(f); return f; });
   const mark = new THREE.Mesh(markGeo, markMat); mark.rotation.x = Math.PI; mark.renderOrder = 20; mark.visible = false; g.add(mark);
   const w = game.wave, off = rnd(-2.2, 2.2), ca = Math.cos(G.a), sa = Math.sin(G.a);
-  const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: (48 + w * 11) * K.hp, speed: Math.min(7.6, 4.6 + w * 0.24) * rnd(0.92, 1.08) * K.sp, kind, K, lift: K.lift * r, jy: 0, jv: 0, zz: 1, zzT: 0, grip: 1, state: 'seek', flag: null, target: null, gate: gi,
+  const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: (48 + w * 11) * K.hp, speed: Math.min(7.6, 4.6 + w * 0.24) * rnd(0.92, 1.08) * K.sp, kind, K, lift: K.lift * r, navT: 0, nd: V(), jy: 0, jv: 0, zz: 1, zzT: 0, grip: 1, state: 'seek', flag: null, target: null, gate: gi,
     stun: 0, wob: -0.5, wobV: 0, hop: Math.random() * 6, yaw: G.a + Math.PI, orbit: Math.random() < 0.5 ? 1 : -1, dead: false };
   M.hpMax = M.hp; if (K.boss) { toast('BOSS INCOMING!', '#ff6b5e'); sfx('boss'); const u = mates[(Math.random() * 3) | 0]; u.barkAt = 0; bark(u, 2, 'BIG ONE!', 0.9); }
   g.position.copy(M.pos); scene.add(g); monsters.push(M); if (Math.random() < 0.5) sfx('squeak', 0.35); return M;
@@ -586,21 +716,14 @@ function updateMonster(M, dt, time) {
     if (M.target) { tx = M.target.home.x; tz = M.target.home.z; if (Math.hypot(tx - M.pos.x, tz - M.pos.z) < 0.95) { stealFlag(M.target, M); M.target = null; M.stun = 0.25; } }
     else { const a = Math.atan2(M.pos.x, M.pos.z) + M.orbit * 0.5; tx = Math.sin(a) * (FLAG_RING + 3.5); tz = Math.cos(a) * (FLAG_RING + 3.5); speed *= 0.7; }   // nothing to take: circle the base and wait
   }
-  _g.set(tx - M.pos.x, 0, tz - M.pos.z); const d = _g.length(); if (d > 1e-3) _g.multiplyScalar(1 / d);
+  const d = Math.hypot(tx - M.pos.x, tz - M.pos.z); M.navT -= dt; if (M.navT <= 0) { M.navT = 0.1 + Math.random() * 0.06; navDir(M.K.boss ? 'b' : M.K.leap ? 'l' : 'n', M.pos, tx, tz, M.nd); } _g.copy(M.nd);
   if (M.K.zig && M.state === 'carry' && d > 6) { M.zzT -= dt; if (M.zzT <= 0) { M.zzT = 0.6; M.zz = -M.zz; } const gx = _g.x, gz = _g.z; _g.x = gx + gz * 0.75 * M.zz; _g.z = gz - gx * 0.75 * M.zz; _g.normalize(); }   // scouts run off in a zigzag
-  // steer around cover: if an obstacle is right ahead, slide to its side
-  let ahead = null, an = 1e9;
-  for (const c of colliders) { if (M.K.leap && c.h < 1.6) continue; const ox = c.x - M.pos.x, oz = c.z - M.pos.z, f = ox * _g.x + oz * _g.z; if (f < 0 || f > c.r + 3.5) continue; if (Math.abs(ox * _g.z - oz * _g.x) < c.r + M.r + 0.5 && f < an) { an = f; ahead = c; } }
-  if (ahead) {   // pick a side once and keep it until the obstacle is passed (changing sides every frame is how walkers get stuck)
-    const ox = ahead.x - M.pos.x, oz = ahead.z - M.pos.z, side = ox * _g.z - oz * _g.x, m = ahead.r + M.r + 0.5;
-    if (M.avoidC !== ahead) { M.avoidC = ahead; M.avoidS = Math.abs(side) > 0.15 ? (side >= 0 ? 1 : -1) : M.orbit; }
-    const k = clamp((m - side * M.avoidS) / m, 0, 2) * M.avoidS, gx = _g.x, gz = _g.z; _g.x = gx + gz * k * 1.6; _g.z = gz - gx * k * 1.6; _g.normalize();
-  } else M.avoidC = null;
   const want = M.stun > 0 ? 0 : speed; M.vel.x = damp(M.vel.x, _g.x * want, 7, dt); M.vel.z = damp(M.vel.z, _g.z * want, 7, dt);
   M.pos.x += M.vel.x * dt; M.pos.z += M.vel.z * dt;
   for (const o of monsters) { if (o === M || o.dead) continue; const dx = M.pos.x - o.pos.x, dz = M.pos.z - o.pos.z, dd = Math.hypot(dx, dz), m = M.r + o.r; if (dd < m && dd > 1e-4) { const k = (m - dd) * 0.5 / dd; M.pos.x += dx * k; M.pos.z += dz * k; } }
   if (M.K.leap) { if (M.jy <= 0 && M.stun <= 0) M.jv = 8.7; M.jv -= 22 * dt; M.jy = Math.max(0, M.jy + M.jv * dt); }   // leapers bounce all the time and sail over low cover
   for (const c of colliders) { if (M.jy > c.h - 0.3) continue; const dx = M.pos.x - c.x, dz = M.pos.z - c.z, dd = Math.hypot(dx, dz), m = c.r + M.r; if (dd < m && dd > 1e-4) { M.pos.x = c.x + dx / dd * m; M.pos.z = c.z + dz / dd * m; } }
+  for (const S of solids) pushRect(S, M.pos, M.r, M.jy, true);
   M.pos.y = groundY(M.pos.x, M.pos.z) + M.jy;
   // squishy hop: stretched in the air, squashed on the ground; hit wobble on top
   const sp = Math.hypot(M.vel.x, M.vel.z); M.hop += dt * (5 + sp * 1.7); const hs = Math.sin(M.hop), up = Math.max(0, hs) * Math.min(1, sp / 2), sq = Math.max(0, -hs) * Math.min(1, sp / 2) * 0.22;
@@ -726,6 +849,14 @@ function rayHit(o, d, range, tmin = 0, wantMonsters = true) {
     const rr = c.r * 1.05; _c.set(c.x - o.x, 0, c.z - o.z); const hl2 = d.x * d.x + d.z * d.z; if (hl2 < 1e-6) continue; const b = (_c.x * d.x + _c.z * d.z) / hl2, d2 = _c.x * _c.x + _c.z * _c.z - b * b * hl2; if (d2 > rr * rr) continue;
     const t = b - Math.sqrt((rr * rr - d2) / hl2); if (t > tmin && t < best && o.y + d.y * t < c.h && o.y + d.y * t > -0.1) best = t;
   }
+  for (const S of solids) {
+    const ox = o.x - S.x, oz = o.z - S.z, lox = ox * S.c - oz * S.s, loz = ox * S.s + oz * S.c, ldx = d.x * S.c - d.z * S.s, ldz = d.x * S.s + d.z * S.c; let t0 = tmin, t1 = best, a, b;
+    if (Math.abs(ldx) < 1e-6) { if (Math.abs(lox) > S.hw) continue; } else { a = (-S.hw - lox) / ldx; b = (S.hw - lox) / ldx; if (a > b) { const k = a; a = b; b = k; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) continue; }
+    if (Math.abs(ldz) < 1e-6) { if (Math.abs(loz) > S.hd) continue; } else { a = (-S.hd - loz) / ldz; b = (S.hd - loz) / ldz; if (a > b) { const k = a; a = b; b = k; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) continue; }
+    if (Math.abs(d.y) < 1e-6) { if (o.y > S.h || o.y < -0.2) continue; } else { a = (-0.2 - o.y) / d.y; b = (S.h - o.y) / d.y; if (a > b) { const k = a; a = b; b = k; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) continue; }
+    if (S.h0 === S.h1) { if (t0 > tmin) best = t0; }
+    else for (let t = t0; t <= t1; t += 0.1) if (o.y + d.y * t < solidTop(S, loz + ldz * t)) { if (t > tmin) best = t; break; }
+  }
   if (wantMonsters) for (const M of monsters) {
     if (M.dead) continue; _c.set(M.pos.x, M.pos.y + M.r * 0.95 + M.lift, M.pos.z).sub(o); const b = _c.dot(d); if (b < 0) continue;
     const d2 = _c.lengthSq() - b * b, rr = M.r * M.r * 1.2; if (d2 > rr) continue; const t = b - Math.sqrt(rr - d2); if (t > tmin && t < best) { best = t; hitM = M; }
@@ -765,7 +896,7 @@ function inaccNow(w) { const p = player, mv = clamp(Math.hypot(p.vel.x, p.vel.z)
 // =====================================================================================================================
 // TEAMMATES: guard the base, shoot the nearest monster, go after flag carriers first, bring dropped flags home
 // =====================================================================================================================
-const _e = V(), _wish = V(), _cp = V(); let shooter = null;
+const _e = V(), _wish = V(), _cp = V(), _nd = V(), _eye = V(); let shooter = null;
 // a point on the carrier's way to its gate, some metres ahead of it: standing there blocks the escape
 function cutPoint(M, out) { const G = GATES[M.gate], dx = G.x - M.pos.x, dz = G.z - M.pos.z, d = Math.hypot(dx, dz) || 1, t = d < 5 ? 0 : clamp(d * 0.5, 3, 14); return out.set(M.pos.x + dx / d * t, 0, M.pos.z + dz / d * t); }
 // barks: a short shout and a word over the head; each teammate at most once every 8-15 seconds
@@ -775,7 +906,9 @@ function mateAI(u, dt, time) {
   u.think -= dt;
   if (u.think <= 0 || (u.target && u.target.dead)) {   // pick a target a few times a second: a carrier if there is one, else the nearest monster
     u.think = 0.25; let best = null, bs = 1e9;
-    for (const M of monsters) { if (M.dead) continue; const d = Math.hypot(M.pos.x - u.pos.x, M.pos.z - u.pos.z); if (Math.hypot(M.pos.x, M.pos.z) > WALK_R + 1) continue; const s = d - (M.state === 'carry' ? 60 : 0) - (M === u.target ? 2 : 0); if (s < bs && (M.state === 'carry' || d < 24)) { bs = s; best = M; } }
+    for (const M of monsters) { if (M.dead) continue; const d = Math.hypot(M.pos.x - u.pos.x, M.pos.z - u.pos.z); if (Math.hypot(M.pos.x, M.pos.z) > WALK_R + 1) continue; let s = d - (M.state === 'carry' ? 60 : 0) - (M === u.target ? 2 : 0); if (s >= bs || !(M.state === 'carry' || d < 24)) continue;
+      _eye.set(u.pos.x, u.pos.y + 1.35, u.pos.z); _e.set(M.pos.x - _eye.x, M.pos.y + M.r + M.lift - _eye.y, M.pos.z - _eye.z).normalize(); const seen = rayHit(_eye, _e, 60, 0.6).M === M; if (!seen) s += 15;   // one it cannot see counts as farther away
+      if (s < bs) { bs = s; best = M; u.seen = seen; } }
     u.target = best; u.cut = null;
     if (best && best.state === 'carry' && !u.carry) {   // the teammate nearest to the carrier's escape route goes and stands in it
       cutPoint(best, _cp); const me = Math.hypot(u.pos.x - _cp.x, u.pos.z - _cp.z); let nearest = true;
@@ -789,31 +922,25 @@ function mateAI(u, dt, time) {
   const fetch = flags.find(F => F.state === 'dropped' && F.fetch === u);
   if (u.carry) { goal = u.carry.home; run = 8.6; stopAt = 0.3; if (Math.hypot(goal.x - u.pos.x, goal.z - u.pos.z) < 1.3) plantFlag(u.carry, u); }
   else if (fetch) { goal = fetch.pos; run = 8.8; stopAt = 0.2; }
-  else if (T && T.state === 'carry') { if (u.cut === T) { goal = cutPoint(T, _cp); run = 9.2; stopAt = 0.8; } else if (Math.hypot(T.pos.x - u.pos.x, T.pos.z - u.pos.z) > 9) { goal = T.pos; run = 8.8; stopAt = 8; } }
+  else if (T && T.state === 'carry') { if (u.cut === T) { goal = cutPoint(T, _cp); run = 9.2; stopAt = 0.8; } else if (!u.seen || Math.hypot(T.pos.x - u.pos.x, T.pos.z - u.pos.z) > 9) { goal = T.pos; run = 8.8; stopAt = u.seen ? 8 : 2; } }
   else { const a = time * 0.35 * u.side + u.post.x; _e.set(u.post.x + Math.sin(a) * 1.6, 0, u.post.z + Math.cos(a) * 1.6); goal = _e; stopAt = 0.9; leash = !!T; }   // on guard: drift a little around the post
   _wish.set(0, 0, 0);
   if (goal) { const dx = goal.x - u.pos.x, dz = goal.z - u.pos.z, d = Math.hypot(dx, dz), v = leash ? Math.min(run, Math.max(0, d - 0.5) * 2.2) : run; if (d > stopAt) _wish.set(dx / d * v, 0, dz / d * v); }
-  // steer around cover: slide past on the nearer side and keep that side until the obstacle is behind; stuck for half a second: try the other side
+  // the way around cover comes from the navigation grid; stuck for half a second anyway: slip sideways
   { const ws = _wish.length();
     if (ws > 0.5) {
-      const gx = _wish.x / ws, gz = _wish.z / ws; let ahead = null, an = 1e9;
-      for (const c of colliders) { if (c.stand && u.pos.y >= c.h - 0.4) continue; const ox = c.x - u.pos.x, oz = c.z - u.pos.z, f = ox * gx + oz * gz; if (f < 0 || f > c.r + 3) continue; if (Math.abs(ox * gz - oz * gx) < c.r + 0.8 && f < an) { an = f; ahead = c; } }
-      if (ahead) {
-        const ox = ahead.x - u.pos.x, oz = ahead.z - u.pos.z, side = ox * gz - oz * gx, m = ahead.r + 0.8;
-        if (u.avoidC !== ahead) { u.avoidC = ahead; u.avoidS = Math.abs(side) > 0.15 ? (side >= 0 ? 1 : -1) : u.side; }
-        const k = clamp((m - side * u.avoidS) / m, 0, 2) * u.avoidS; let nx = gx + gz * k * 1.6, nz = gz - gx * k * 1.6; const nl = Math.hypot(nx, nz) || 1; _wish.set(nx / nl * ws, 0, nz / nl * ws);
-      } else u.avoidC = null;
+      navDir('n', u.pos, goal.x, goal.z, _nd); _wish.copy(_nd).multiplyScalar(ws);
       u.stuck = ws > 2 && Math.hypot(u.vel.x, u.vel.z) < 1 ? (u.stuck || 0) + dt : 0;
-      if (u.stuck > 0.5) { u.stuck = 0; u.avoidS = -(u.avoidS || u.side); u.slip = 0.7; u.slipS = u.avoidS; }
-      if (u.slip > 0) { u.slip -= dt; _wish.x += gz * u.slipS * 5; _wish.z -= gx * u.slipS * 5; }
-    } else { u.stuck = 0; u.avoidC = null; }
+      if (u.stuck > 0.5) { u.stuck = 0; u.slip = 0.6; u.slipS = u.slipS ? -u.slipS : u.side; }
+      if (u.slip > 0) { u.slip -= dt; _wish.x += _nd.z * u.slipS * 5; _wish.z -= _nd.x * u.slipS * 5; }
+    } else u.stuck = 0;
   }
   for (const o of units) { if (o === u) continue; const dx = u.pos.x - o.pos.x, dz = u.pos.z - o.pos.z, d = Math.hypot(dx, dz); if (d < 1.3 && d > 1e-3) { _wish.x += dx / d * (1.3 - d) * 8; _wish.z += dz / d * (1.3 - d) * 8; } }
   // aim: at the target if there is one, else where it is walking, else outward from the base
   let wantYaw = u.yaw, wantPitch = 0, canFire = false;
   if (T) {
     _e.set(T.pos.x - u.pos.x, T.pos.y + T.r + T.lift - (u.pos.y + 1.35), T.pos.z - u.pos.z); const dist = _e.length(); wantYaw = Math.atan2(-_e.x, -_e.z); wantPitch = Math.asin(clamp(_e.y / Math.max(0.1, dist), -0.8, 0.8));
-    canFire = dist < 26 && Math.abs(angDiff(wantYaw, u.yaw)) < 0.14;
+    canFire = u.seen && dist < 30 && Math.abs(angDiff(wantYaw, u.yaw)) < 0.14;
   } else if (_wish.lengthSq() > 4) wantYaw = Math.atan2(-_wish.x, -_wish.z); else wantYaw = Math.atan2(u.pos.x, u.pos.z) + Math.PI + Math.PI;
   if (!T && _wish.lengthSq() <= 4) wantYaw = Math.atan2(-u.pos.x, -u.pos.z) + Math.PI;   // idle: face away from the base
   u.yaw += clamp(angDiff(wantYaw, u.yaw), -9 * dt, 9 * dt); u.pitch = damp(u.pitch, wantPitch, 10, dt);
@@ -863,7 +990,7 @@ function buildTurret(P) {
   const lamp = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0x53ff7a })), 0, 0.43, 0.25, gun); add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 5), dark), 0.3, 0.6, 0.35, gun);
   const flash = add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff3a0 })), 0, 0.02, -1.55, gun); flash.scale.z = 2; flash.visible = false;
   const T = P.turret = { P, g, head, gun, lamp, flash, yaw: P.a, pitch: 0, cool: 0.5, think: 0, target: null, build: 0, side: 1, flashT: 0 };
-  head.rotation.y = T.yaw; g.scale.setScalar(0.01); turrets.push(T); colliders.push({ x: P.x, z: P.z, r: 1.0, h: 1.9 }); P.glow.visible = false; P.tag.visible = false;
+  head.rotation.y = T.yaw; g.scale.setScalar(0.01); turrets.push(T); colliders.push({ x: P.x, z: P.z, r: 1.0, h: 1.9 }); navStamp++; P.glow.visible = false; P.tag.visible = false;
   toast('TURRET BUILT', '#ffd23f'); sfx('build'); burst(V(P.x, 0.3, P.z), 0xffd23f, 16, 5);
 }
 const _tv = V(), _to = V();
@@ -965,6 +1092,7 @@ function demoInput(t) {
   for (const k in keys) keys[k] = false; fire = false; const p = player;
   if (DEMO === 1) { if (t < 1.6) keys.KeyW = true; else if (t < 3.2) { keys.KeyD = true; } else if (t < 5) { keys.KeyW = keys.ShiftLeft = true; keys.Space = t > 4.2 && t < 4.3; } }
   if (DEMO === 3) { keys.KeyW = true; }
+  if (DEMO === 12) { const a = Math.PI / 8, tx = Math.sin(a) * 27.5, tz = Math.cos(a) * 27.5; if (t < 0.05) { p.pos.set(tx, 0, tz); p.yaw = a; p.pitch = -0.15; } if (t < 2.4) keys.KeyW = true; }   // run up a platform ramp
   if (DEMO === 11) { keys.KeyC = true; if (t > 1) keys.KeyW = true; if (p.wi !== 2) setWeapon(p, 2); fire = t > 2; }   // crouch, crouch-walk, spray
   if (DEMO === 10) { const c = colliders.find(c => c.stand && c.h === 1.5); if (t < 0.05) { p.pos.set(c.x, 0, c.z + c.r + 2.5); p.yaw = 0; p.pitch = -0.2; } if (t < 2.2) { keys.KeyW = true; keys.Space = t > 0.2; } else if (t > 3 && t < 4.5) keys.KeyD = true; }                              // walk straight over the platform
   if (DEMO === 6 || DEMO === 7) {                                    // autopilot: shoots carriers first; 7 also runs to dropped flags and brings them home
@@ -1051,14 +1179,14 @@ function frame(now) {
   if (!paused) step(started || DEMO ? dt : 0); hud(dt); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 if (DEMO && DEMO_T) {   // fixed-step test: advance to the asked moment, keep drawing that frame, report numbers in the page title
-  startEl.style.display = 'none'; started = true; let minSole = 9, bad = 0, sunk = 0;
+  startEl.style.display = 'none'; started = true; let minSole = 9, bad = 0, sunk = 0, sunkAt = 0;
   for (let t = 0; t < DEMO_T; t += 1 / 60) {
     step(1 / 60);
-    for (const u of units) { if (!(u.pos.x === u.pos.x && u.vel.x === u.vel.x)) bad++; const cy = Math.cos(u.yaw), sy = Math.sin(u.yaw); for (const L of u.S.legs) { const s = u.pos.y + L.ankle.y - ANKLE - floorAt(u.pos.x + L.ankle.x * cy + L.ankle.z * sy, u.pos.z - L.ankle.x * sy + L.ankle.z * cy, u.pos.y + 0.3); minSole = Math.min(minSole, s); if (s < -0.02) sunk++; } }
+    for (const u of units) { if (!(u.pos.x === u.pos.x && u.vel.x === u.vel.x)) bad++; const cy = Math.cos(u.yaw), sy = Math.sin(u.yaw); for (const L of u.S.legs) { const s = u.pos.y + L.ankle.y - ANKLE - floorAt(u.pos.x + L.ankle.x * cy + L.ankle.z * sy, u.pos.z - L.ankle.x * sy + L.ankle.z * cy, u.pos.y + 0.05); minSole = Math.min(minSole, s); if (s < -0.02) { sunk++; sunkAt = sunkAt || t.toFixed(2) + (u.name || 'P'); } } }
     for (const M of monsters) if (!(M.pos.x === M.pos.x)) bad++;
   }
   hud(0); renderer.render(scene, camera); (function again() { requestAnimationFrame(again); renderer.render(scene, camera); })();
-  document.title = 'ready wave=' + game.wave + ' kills=' + game.kills + ' score=' + game.score + ' flags=' + flags.map(F => F.state[0]).join('') + ' lost=' + game.lost + ' over=' + game.over + ' monsters=' + monsters.length + ' spray=' + sprayF.toFixed(1) + ' bloom=' + bloom.toFixed(4) + ' minSole=' + minSole.toFixed(3) + ' sunk=' + sunk + ' nan=' + bad + ' ppos=' + player.pos.toArray().map(v => v.toFixed(1)) + ' M=' + monsters.map(M => M.kind[0] + M.kind[1] + ':' + M.state + ':' + M.pos.x.toFixed(1) + ',' + M.pos.z.toFixed(1) + ':hp' + M.hp.toFixed(0) + ':st' + M.stun.toFixed(1) + (M.target ? ':t' + M.target.i : '')).join(' | ') + ' mates=' + mates.map(u => u.pos.x.toFixed(1) + ',' + u.pos.z.toFixed(1) + (u.target ? 'T' : '-') + (u.carry ? 'C' : '')).join(' ');
+  document.title = 'ready wave=' + game.wave + ' kills=' + game.kills + ' score=' + game.score + ' flags=' + flags.map(F => F.state[0]).join('') + ' lost=' + game.lost + ' over=' + game.over + ' monsters=' + monsters.length + ' spray=' + sprayF.toFixed(1) + ' bloom=' + bloom.toFixed(4) + ' minSole=' + minSole.toFixed(3) + ' sunk=' + sunk + (sunkAt ? '@' + sunkAt : '') + ' nan=' + bad + ' ppos=' + player.pos.toArray().map(v => v.toFixed(1)) + ' M=' + monsters.map(M => M.kind[0] + M.kind[1] + ':' + M.state + ':' + M.pos.x.toFixed(1) + ',' + M.pos.z.toFixed(1) + ':hp' + M.hp.toFixed(0) + ':st' + M.stun.toFixed(1) + (M.target ? ':t' + M.target.i : '')).join(' | ') + ' mates=' + mates.map(u => u.pos.x.toFixed(1) + ',' + u.pos.z.toFixed(1) + (u.target ? 'T' : '-') + (u.carry ? 'C' : '')).join(' ');
 } else { if (DEMO) { startEl.style.display = 'none'; started = true; } requestAnimationFrame(frame); }
 </script>
 </body>
