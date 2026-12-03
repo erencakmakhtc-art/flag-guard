@@ -24,7 +24,7 @@
   #score { right: 26px; top: 18px; font-size: 20px; text-align: right; }
   #help { left: 22px; top: 16px; font-size: 13px; line-height: 1.55; opacity: .92; font-weight: 700; }
   #help b { display: inline-block; min-width: 54px; color: #ffe14d; }
-  #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; background: rgba(20,60,110,.45); color: #fff; cursor: pointer; text-shadow: 0 3px 0 rgba(0,0,0,.4); }
+  #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; background: rgba(10,30,60,.18); color: #fff; cursor: pointer; text-shadow: 0 3px 0 rgba(0,0,0,.4); }
   #start h1 { font-size: 64px; margin: 0 0 6px; letter-spacing: 2px; } #start p { font-size: 22px; margin: 4px; font-weight: 700; }
   #start .k { margin-top: 18px; font-size: 15px; opacity: .9; }
 </style>
@@ -312,8 +312,9 @@ canvas.addEventListener('mousedown', e => { if (e.button === 0 && locked) { fire
 addEventListener('mouseup', e => { if (e.button === 0) fire = false; });
 addEventListener('mousemove', e => { if (!locked) return; player.yaw -= e.movementX * 0.0023; player.pitch = clamp(player.pitch - e.movementY * 0.0021, -0.75, 0.85); });
 addEventListener('wheel', e => { if (locked) setWeapon((player.wi + (e.deltaY > 0 ? 1 : WEAPONS.length - 1)) % WEAPONS.length); }, { passive: true });
-startEl.addEventListener('click', () => { audioOn(); if (AC && AC.state === 'suspended') AC.resume(); canvas.requestPointerLock(); });
-canvas.addEventListener('click', () => { if (!locked) canvas.requestPointerLock(); });
+function grab() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+startEl.addEventListener('click', () => { audioOn(); if (AC && AC.state === 'suspended') AC.resume(); startEl.style.display = 'none'; grab(); });
+canvas.addEventListener('click', () => { if (!locked) grab(); });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; startEl.style.display = locked ? 'none' : 'flex'; if (!locked) fire = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 
