@@ -607,7 +607,8 @@ function animateSoldier(u, dt, time) {
   const lvx = u.vel.x * cy - u.vel.z * sy, lvz = u.vel.x * sy + u.vel.z * cy;   // velocity in the soldier's own space (x right, z back)
   const sp = Math.hypot(lvx, lvz), amp = clamp(sp / 7, 0, 1.5), moving = sp > 0.25, cr = u.crouch || 0;
   const gait = u.gait || 1;   // each teammate has their own cadence: the same speed in quicker short steps or slower long ones
-  if (moving) { _m.set(lvx / sp, 0, lvz / sp); S.phase += dt * (6.5 + sp * 1.0) * gait; }
+  if (moving) { _m.set(lvx / sp, 0, lvz / sp); S.phase += dt * (6.5 + sp * 1.0) * gait;
+    if (AC && u.onGround && cr < 0.5) { const k = Math.floor(S.phase / Math.PI); if (k !== S.stepK) { S.stepK = k; if (u === player) sfx('step', 0.3 + 0.25 * Math.min(1, sp / 7)); else sfx('step', 0.9, 150, u.pos, 7); } } }   // a boot lands twice a stride; crouched walking is silent
   else { _m.set(0, 0, -1); S.phase = damp(S.phase, Math.round(S.phase / Math.PI) * Math.PI, 12, dt); }
   S.air = damp(S.air, u.onGround ? 0 : 1, u.onGround ? 22 : 10, dt); S.land = Math.max(0, S.land - dt * 5);
   const half = Math.min(0.46, sp * 0.052 / gait) * (1 - 0.3 * Math.abs(_m.x)), liftH = (0.07 + 0.15 * Math.min(amp, 1.3)) * Math.min(1, sp / 1.2);
@@ -914,7 +915,8 @@ function updateMonster(M, dt, time) {
   const want = M.stun > 0 ? 0 : speed; M.vel.x = damp(M.vel.x, _g.x * want, 7, dt); M.vel.z = damp(M.vel.z, _g.z * want, 7, dt);
   M.pos.x += M.vel.x * dt; M.pos.z += M.vel.z * dt;
   for (const o of monsters) { if (o === M || o.dead) continue; const dx = M.pos.x - o.pos.x, dz = M.pos.z - o.pos.z, dd = Math.hypot(dx, dz), m = M.r + o.r; if (dd < m && dd > 1e-4) { const k = (m - dd) * 0.5 / dd; M.pos.x += dx * k; M.pos.z += dz * k; } }
-  if (M.K.leap) { if (M.jy <= 0 && M.stun <= 0) M.jv = 8.7; M.jv -= 22 * dt; M.jy = Math.max(0, M.jy + M.jv * dt); }   // leapers bounce all the time and sail over low cover
+  if (AC && !M.K.leap && M.stun <= 0) { M.stepT = (M.stepT === undefined ? Math.random() * 0.5 : M.stepT) - dt; if (M.stepT <= 0) { M.stepT += M.K.boss ? 1.2 : M.K.heavy ? 0.6 : 0.15; const near = M.pos.distanceTo(player.pos) < 15; sfx(M.K.boss ? 'stepB' : M.K.heavy ? 'stepH' : 'stepS', M.K.boss ? 1 : M.K.heavy ? 0.9 : 0.6, 150, M.pos, M.K.boss ? 6 : near ? 6 : 8); } }
+  if (M.K.leap) { if (M.jy <= 0 && M.stun <= 0) { M.jv = 8.7; if (AC) sfx('stepL', 0.8, 150, M.pos, M.pos.distanceTo(player.pos) < 15 ? 6 : 8); } M.jv -= 22 * dt; M.jy = Math.max(0, M.jy + M.jv * dt); }   // leapers bounce all the time and sail over low cover
   for (const c of colliders) { if (M.jy > c.h - 0.3) continue; const dx = M.pos.x - c.x, dz = M.pos.z - c.z, dd = Math.hypot(dx, dz), m = c.r + M.r; if (dd < m && dd > 1e-4) { M.pos.x = c.x + dx / dd * m; M.pos.z = c.z + dz / dd * m; } }
   for (const S of solids) pushRect(S, M.pos, M.r, M.jy, true);
   M.pos.y = groundY(M.pos.x, M.pos.z) + M.jy;
@@ -972,24 +974,53 @@ function blast(at, radius, dmg) {
 // SOUND (synthesized)
 // =====================================================================================================================
 let AC = null, muted = false, noiseBuf = null;
+// mixer: every sound goes mix -> compressor -> master (0.85) -> speakers; at most 16 voices, the least important one gives way
+const AUDIO_DBG = Q.has('audio'), MAXV = 16, voices = [], auLog = [], auPk = [];
+let mixG = null, masterG = null, anaN = null, anaBuf = null, droneG = null, droneOn = false, auDrops = 0, auPeakMax = -99, auActMax = 0, auEl = null;
+const PRI = { boss: 1, boom: 1, lost: 2, alarm: 2, wave: 2, clear: 2, 0: 3, 1: 3, 2: 3, 3: 3, head: 4, hit: 4, clang: 4, bark0: 7, bark1: 7, bark2: 7, flap: 9, bird: 9 };
 let windG = null, windL = null, flapT = 1, birdT = 12;
 function audioOn() {
   if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); const n = AC.sampleRate * 0.5; noiseBuf = AC.createBuffer(1, n, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     // wind: a long loop of soft low noise that swells and fades slowly
     const wn = AC.sampleRate * 4, wb = AC.createBuffer(1, wn, AC.sampleRate), wd = wb.getChannelData(0); let v = 0; for (let i = 0; i < wn; i++) { v = v * 0.985 + (Math.random() * 2 - 1) * 0.12; wd[i] = v; } for (let i = 0; i < 4000; i++) { const k = i / 4000; wd[i] = wd[i] * k + wd[wn - 4000 + i] * (1 - k); }
     const src = AC.createBufferSource(); src.buffer = wb; src.loop = true; src.loopEnd = (wn - 4000) / AC.sampleRate; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; windG = AC.createGain(); windG.gain.value = 0.16;
-    const lfo = AC.createOscillator(); lfo.frequency.value = 0.11; windL = AC.createGain(); windL.gain.value = 0.08; lfo.connect(windL); windL.connect(windG.gain); src.connect(lp); lp.connect(windG); windG.connect(AC.destination); src.start(); lfo.start();
+    const lfo = AC.createOscillator(); lfo.frequency.value = 0.11; windL = AC.createGain(); windL.gain.value = 0.08; lfo.connect(windL); mixG = AC.createGain(); const comp = AC.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 12; comp.knee.value = 6; comp.attack.value = 0.003; comp.release.value = 0.15; masterG = AC.createGain(); masterG.gain.value = 0.85;
+    const pre = AC.createGain(); pre.gain.value = 0.42; mixG.connect(pre); pre.connect(comp); comp.connect(masterG); masterG.connect(AC.destination); anaN = AC.createAnalyser(); anaN.fftSize = 2048; anaBuf = new Float32Array(2048); masterG.connect(anaN);
+    windL.connect(windG.gain); src.connect(lp); lp.connect(windG); windG.connect(mixG); src.start(); lfo.start();
+    droneG = AC.createGain(); droneG.gain.value = 0; droneG.connect(mixG); for (const [f, v] of [[40, 1], [60, 0.55]]) { const o = AC.createOscillator(); o.frequency.value = f; const g = AC.createGain(); g.gain.value = v; o.connect(g); g.connect(droneG); o.start(); }
   } catch (e) { AC = null; }
 }
-function applyMute() { if (windG) { windG.gain.value = muted ? 0 : 0.16; windL.gain.value = muted ? 0 : 0.08; } }
+if (AUDIO_DBG) addEventListener('pointerdown', () => { audioOn(); if (AC && AC.state === 'suspended') AC.resume(); });   // in test runs there is no start click: any click wakes the sound
+function applyMute() { if (windG) { windG.gain.value = muted ? 0 : 0.16; windL.gain.value = muted ? 0 : 0.08; masterG.gain.value = muted ? 0 : 0.85; } }
+function audioFrame(dt) {   // ears at the player's head; the boss hums while it lives; the meter for ?audio=1
+  if (!AC) return; const t = AC.currentTime, L = AC.listener, p = player.pos;
+  if (L.positionX) { L.positionX.value = p.x; L.positionY.value = p.y + 1.6; L.positionZ.value = p.z; L.forwardX.value = aimDir.x; L.forwardY.value = aimDir.y; L.forwardZ.value = aimDir.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
+  else { L.setPosition(p.x, p.y + 1.6, p.z); L.setOrientation(aimDir.x, aimDir.y, aimDir.z, 0, 1, 0); }
+  const B = monsters.find(M => M.K.boss && !M.dead), duck = B && B.hitT > 0.1, want = B && !game.over ? (0.08 + 0.12 * clamp(1 - B.pos.distanceTo(p) / 25, 0, 1)) * (duck ? 0.3 : 1) : 0;
+  droneG.gain.setTargetAtTime(want, t, duck ? 0.04 : 0.33); droneOn = want > 0;
+  if (!AUDIO_DBG) return;
+  if (!auEl) { auEl = document.createElement('pre'); auEl.style.cssText = 'position:fixed;right:22px;top:96px;margin:0;padding:8px 10px;background:rgba(0,0,0,.72);color:#fff;font:12px/1.45 monospace;z-index:9;text-shadow:none;border-radius:4px'; document.body.appendChild(auEl); window.__au = () => ({ peakMax: auPeakMax, activeMax: auActMax, drops: auDrops, active: voices.length, state: AC.state }); }
+  anaN.getFloatTimeDomainData(anaBuf); let pk = 0; for (let i = 0; i < anaBuf.length; i++) { const a = Math.abs(anaBuf[i]); if (a > pk) pk = a; }
+  auPk.push([t, pk]); while (auPk[0][0] < t - 0.1) auPk.shift(); pk = 0; for (const q of auPk) if (q[1] > pk) pk = q[1];
+  const db = pk > 1e-5 ? 20 * Math.log10(pk) : -99, act = voices.reduce((n, v) => n + (v.dead ? 0 : 1), 0) + (droneOn ? 1 : 0), spa = voices.reduce((n, v) => n + (v.pan && !v.dead ? 1 : 0), 0);
+  if (db > auPeakMax) auPeakMax = db; if (act > auActMax) auActMax = act; while (auLog.length && auLog[0][0] < t - 1) auLog.shift();
+  const col = db > -1 ? '#ff5040' : db > -3 ? '#ffd21f' : '#7dff7a', cats = [...new Set(auLog.map(q => q[1]))].slice(-5).join(' ');
+  auEl.innerHTML = `AUDIO DEBUG\nPeak:    <b style="color:${col}">${db.toFixed(1)} dBFS</b>\nPeakMax: ${auPeakMax.toFixed(1)} dBFS\nActive:  <b style="color:${act > MAXV ? '#ff5040' : '#fff'}">${act} / ${MAXV}</b> (max ${auActMax})\nSpatial: ${spa}\nMaster:  ${masterG.gain.value.toFixed(2)}${droneOn ? '  drone' : ''}\nDrops:   ${auDrops}\n${cats || '-'}`;
+}
 function ambient(dt) {   // the big flag flapping (louder near it), a bird now and then
   flapT -= dt; if (flapT <= 0) { flapT = rnd(0.45, 1.3); sfx('flap', clamp(1 - Math.hypot(player.pos.x, player.pos.z) / 34, 0, 1) * 0.3); }
   birdT -= dt; if (birdT <= 0) { birdT = rnd(20, 30); sfx('bird', 0.22, rnd(2800, 3600)); }
 }
-function sfx(kind, vol = 1, f = 150) {
-  if (!AC || muted || vol <= 0.01) return; const t = AC.currentTime, out = AC.createGain(); out.gain.value = vol; out.connect(AC.destination);
-  const noise = (dur, f, q, v, at = 0) => { const s = AC.createBufferSource(); s.buffer = noiseBuf; const b = AC.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const g = AC.createGain(); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); s.connect(b); b.connect(g); g.connect(out); s.start(t + at); s.stop(t + at + dur); };
-  const tone = (f0, f1, dur, v, type = 'sine', at = 0) => { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + dur); const g = AC.createGain(); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + dur); };
+function sfx(kind, vol = 1, f = 150, at = null, pri = PRI[kind] || 5) {
+  if (!AC || muted || vol <= 0.01) return; const t = AC.currentTime;
+  if (at && at.distanceTo(player.pos) > 40) return;   // past 40 m nothing is heard
+  let live = 0, worst = null; for (const q of voices) if (!q.dead) { live++; if (!worst || q.pri > worst.pri || (q.pri === worst.pri && q.t0 < worst.t0)) worst = q; }
+  if (live >= MAXV - (droneOn ? 1 : 0)) { auDrops++; if (worst.pri < pri) return; worst.dead = true; worst.out.gain.setTargetAtTime(0, t, 0.008); }
+  const out = AC.createGain(), V0 = { out, pan: null, pri, t0: t, n: 0, dead: false }; out.gain.value = vol; voices.push(V0); if (AUDIO_DBG) auLog.push([t, typeof kind === 'number' ? (at ? 'fire3d' : 'fire') : kind]);
+  if (at) { const P = V0.pan = AC.createPanner(); P.panningModel = 'equalpower'; P.distanceModel = 'inverse'; P.refDistance = 3; P.rolloffFactor = 1.5; P.maxDistance = 40; if (P.positionX) { P.positionX.value = at.x; P.positionY.value = at.y + 0.5; P.positionZ.value = at.z; } else P.setPosition(at.x, at.y + 0.5, at.z); out.connect(P); P.connect(mixG); } else out.connect(mixG);
+  const done = () => { if (--V0.n > 0) return; out.disconnect(); if (V0.pan) V0.pan.disconnect(); const i = voices.indexOf(V0); if (i >= 0) voices.splice(i, 1); };   // every node is unhooked when its sound ends
+  const noise = (dur, f, q, v, at = 0) => { const s = AC.createBufferSource(); s.buffer = noiseBuf; const b = AC.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const g = AC.createGain(); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); s.connect(b); b.connect(g); g.connect(out); s.start(t + at); s.stop(t + at + dur); V0.n++; s.onended = () => { g.disconnect(); done(); }; };
+  const tone = (f0, f1, dur, v, type = 'sine', at = 0) => { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + dur); const g = AC.createGain(); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + dur); V0.n++; o.onended = () => { g.disconnect(); done(); }; };
   if (kind === 0) { noise(0.06, 2800, 0.9, 0.5); tone(760, 190, 0.045, 0.28, 'square'); tone(190, 60, 0.09, 0.4); }                                  // pistol: short sharp crack
   else if (kind === 1) { noise(0.34, 480, 0.4, 0.95); noise(0.12, 1900, 0.6, 0.4); tone(140, 38, 0.28, 0.75); noise(0.04, 3000, 3, 0.3, 0.3); noise(0.05, 2100, 3, 0.3, 0.42); }   // shotgun: wide low boom, then the pump
   else if (kind === 2) { noise(0.055, 1500, 0.8, 0.42); tone(230, 70, 0.07, 0.5); tone(380, 120, 0.035, 0.18, 'square'); }                            // machine gun: tight thump
@@ -1020,7 +1051,17 @@ function sfx(kind, vol = 1, f = 150) {
   else if (kind === 'hit') { tone(270, 120, 0.055, 0.34); tone(1500, 1100, 0.03, 0.12, 'square'); }
   else if (kind === 'build') { noise(0.25, 900, 0.6, 0.4); tone(180, 520, 0.35, 0.3, 'square'); tone(660, 880, 0.2, 0.25, 'triangle', 0.35); }
   else if (kind === 'reload') { noise(0.05, 3200, 3, 0.25); }
-  else if (kind === 'swap') { noise(0.04, 2200, 2, 0.18); }
+  else if (kind === 'mag' || kind === 'magS') { const d = f;   // reloading, f = how long it takes: magazine out, magazine in, bolt (shotgun: the pump)
+    tone(800, 620, 0.05, 0.22, 'square'); noise(0.04, 2600, 3, 0.2);
+    tone(400, 330, 0.08, 0.3, 'triangle', d * 0.5); tone(600, 480, 0.06, 0.16, 'square', d * 0.5); noise(0.05, 1400, 2, 0.22, d * 0.5);
+    if (kind === 'magS') { noise(0.09, 1100, 1.2, 0.4, d * 0.72); noise(0.1, 1700, 1.4, 0.36, d * 0.72 + 0.2); tone(210, 150, 0.08, 0.2, 'triangle', d * 0.72 + 0.2); }
+    else { tone(300, 500, 0.15, 0.2, 'sawtooth', d * 0.8); noise(0.12, 2400, 2.5, 0.18, d * 0.8); } }
+  else if (kind === 'swap') { noise(0.04, 2200, 2, 0.18); tone(1100, 800, 0.03, 0.12, 'square'); noise(0.05, 700, 0.8, 0.14, 0.06); }
+  else if (kind === 'step') { tone(120, 70, 0.07, 0.5); noise(0.08, 340, 0.7, 0.3); }                 // boot on soft ground
+  else if (kind === 'stepS') { noise(0.03, 2300, 2.5, 0.3); tone(520, 380, 0.025, 0.14, 'triangle'); }   // scout: light ticking
+  else if (kind === 'stepH') { tone(88, 46, 0.14, 0.8); noise(0.1, 210, 0.6, 0.4); }                  // brute: heavy thud
+  else if (kind === 'stepL') { tone(150, 62, 0.11, 0.6); noise(0.09, 300, 0.7, 0.35); }               // leaper touching down
+  else if (kind === 'stepB') { tone(50, 30, 0.34, 1.0); noise(0.26, 110, 0.5, 0.6); }                 // boss: deep and slow
   else if (kind === 'jump') { tone(260, 520, 0.12, 0.12); }
   else if (kind === 'land') { noise(0.1, 260, 0.6, 0.3); }
   else if (kind === 'empty') { tone(900, 700, 0.03, 0.12, 'square'); }
@@ -1033,7 +1074,7 @@ const keys = {}; let useTap = false, fire = false, fireTap = false, locked = fal
 let aiming = false, ads = 0, bloom = 0, recoilP = 0, recoilY = 0, hitCls = '', sprayF = 0, sinceShot = 9, crouch = 0;   // sprayF: how many shots deep the current spray is; crouch: 0 standing .. 1 crouched
 const sprayOff = { x: 0, y: 0 }, sprayK = () => (1 - 0.4 * crouch) * (1 - 0.25 * ads) * (player.onGround ? 1 : 1.3);   // ads: 0 hip .. 1 zoomed in; bloom: how wide the shots scatter right now
 const el = id => document.getElementById(id), startEl = el('start');
-function reload() { const p = player, w = WEAPONS[p.wi]; if (w.melee || p.reloadT > 0 || p.ammo[p.wi] >= w.mag || p.reserve[p.wi] <= 0) return; p.reloadT = w.reload; sfx('reload'); }
+function reload() { const p = player, w = WEAPONS[p.wi]; if (w.melee || p.reloadT > 0 || p.ammo[p.wi] >= w.mag || p.reserve[p.wi] <= 0) return; p.reloadT = w.reload; sfx(p.wi === 1 ? 'magS' : 'mag', 1, w.reload); }
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true;
   if (e.code.startsWith('Digit')) setWeapon(player, +e.code[5] - 1);
@@ -1225,7 +1266,7 @@ function mateAI(u, dt, time) {
     u.burst--; u.cool = u.burst <= 0 ? rnd(0.7, 1.4) : 0.14;
     _o.set(u.pos.x, u.pos.y + 1.35, u.pos.z); _e.normalize(); _e.x += rnd(-0.05, 0.05); _e.y += rnd(-0.03, 0.03); _e.z += rnd(-0.05, 0.05); _e.normalize();
     const hit = rayHit(_o, _e, 45, 0.6); _h.copy(_o).addScaledVector(_e, hit.t); muzzleWorld(u, _mz); tracer(_mz, _h, true); flashGun(u); u.S.recoil = Math.min(1.2, u.S.recoil + 0.4);
-    sfx(2, clamp(1 - _o.distanceTo(player.pos) / 45, 0, 1) * 0.35);
+    sfx(2, 0.9, 150, _o, 7);
     shooter = u; if (hit.M) hurtMonster(hit.M, 7, _h, false); else if (hit.t < 45) burst(_h, 0x8a6b3a, 1, 2); shooter = null;
   }
 }
@@ -1281,7 +1322,7 @@ function updateTurret(T, dt, time) {
   if (fireOk && T.cool <= 0) {
     T.cool = 0.3; T.side = -T.side; _tv.normalize(); _tv.x += rnd(-0.03, 0.03); _tv.y += rnd(-0.02, 0.02); _tv.z += rnd(-0.03, 0.03); _tv.normalize();
     const hit = rayHit(_to, _tv, 26, 1.35); _h.copy(_to).addScaledVector(_tv, hit.t); T.flash.position.x = T.side * 0.17; T.flash.visible = true; T.flashT = 0.05; T.gun.position.z = 0.09;
-    T.flash.getWorldPosition(_mz); tracer(_mz, _h, true); sfx(2, clamp(1 - _to.distanceTo(player.pos) / 50, 0, 1) * 0.3);
+    T.flash.getWorldPosition(_mz); tracer(_mz, _h, true); sfx(2, 0.8, 150, _mz, 7);
     if (hit.M) hurtMonster(hit.M, hit.M.K.heavy ? 2.5 : 5, _h, false); else if (hit.t < 26) burst(_h, 0x8a6b3a, 1, 2);
   }
 }
@@ -1492,7 +1533,7 @@ function step(dt) {
   for (let i = blasts.length - 1; i >= 0; i--) { const B = blasts[i]; B.t += dt / 0.32; B.m.scale.setScalar(0.4 + B.radius * 0.75 * Math.sqrt(B.t)); B.m.material.opacity = Math.max(0, 0.85 * (1 - B.t)); if (B.t >= 1) { scene.remove(B.m); B.m.material.dispose(); blasts.splice(i, 1); } }
   if (muzzleT > 0) { muzzleT -= dt; if (muzzleT <= 0) muzzleLight.intensity = 0; }
   for (const q of puffs) if (q.life > 0) { q.life -= dt; const k = 1 - q.life / 0.45; q.m.scale.setScalar((1.4 + 4.5 * k) * q.s); q.m.position.y += dt * 0.6; q.m.material.opacity = 0.34 * (1 - k); if (q.life <= 0) q.m.visible = false; }
-  waveCloths(time); hitMark = Math.max(0, hitMark - dt); ambient(dt); feel(dt); if (DEMO_T && flashT > 0) flashT -= dt;   // in fixed-step test runs the HUD is drawn once, so the white-out is counted down here
+  waveCloths(time); hitMark = Math.max(0, hitMark - dt); ambient(dt); audioFrame(dt); feel(dt); if (DEMO_T && flashT > 0) flashT -= dt;   // in fixed-step test runs the HUD is drawn once, so the white-out is counted down here
   if (mist[0]) { mist[0].offset.x = time * 0.004; mist[1].offset.y = time * 0.006; }
 }
 
