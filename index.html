@@ -16,6 +16,7 @@
   #hitm i { position: absolute; left: -1.5px; top: -9px; width: 3px; height: 9px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); border-radius: 2px; transform-origin: 1.5px 9px; }
   #hitm.kill i { background: #ff4d3d; height: 12px; top: -12px; transform-origin: 1.5px 12px; }
   #rl { left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; display: none; -webkit-mask: radial-gradient(circle, transparent 21px, #000 22px); mask: radial-gradient(circle, transparent 21px, #000 22px); }
+  #hs { left: 50%; top: 50%; transform: translate(-50%, 34px); font-size: 15px; color: #ffe14d; opacity: 0; letter-spacing: 2px; }
   .dn { position: fixed; left: 0; top: 0; pointer-events: none; font-weight: 800; font-size: 20px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.6), 0 0 4px rgba(0,0,0,.5); display: none; white-space: nowrap; }
   #weapon { right: 26px; bottom: 22px; text-align: right; }
   #wname { font-size: 20px; opacity: .9; } #ammo { font-size: 46px; line-height: 1; } #ammo small { font-size: 22px; opacity: .8; }
@@ -52,7 +53,7 @@
 <canvas id="c"></canvas>
 <div id="cross" class="hud"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i></div>
 <div id="hitm" class="hud"><i style="transform:rotate(45deg) translateY(-7px)"></i><i style="transform:rotate(135deg) translateY(-7px)"></i><i style="transform:rotate(225deg) translateY(-7px)"></i><i style="transform:rotate(315deg) translateY(-7px)"></i></div>
-<div id="rl" class="hud"></div><div id="dns"></div>
+<div id="rl" class="hud"></div><div id="hs" class="hud">HEADSHOT +25</div><div id="dns"></div>
 <div id="flagbar" class="hud"><div class="t">FLAGS <b id="fhome">8</b> / 8<span id="fcar"></span></div><div id="fl"></div></div>
 <div id="top" class="hud"><div id="wave">GET READY</div><div id="left"></div></div>
 <div id="score" class="hud">SCORE<b id="sc">0</b></div>
@@ -543,13 +544,15 @@ function spawnMonster(gi) {
     stun: 0, wob: -0.5, wobV: 0, hop: Math.random() * 6, yaw: G.a + Math.PI, orbit: Math.random() < 0.5 ? 1 : -1, dead: false };
   g.position.copy(M.pos); scene.add(g); monsters.push(M); if (Math.random() < 0.5) sfx('squeak', 0.35); return M;
 }
-function hurtMonster(M, dmg, at, byPlayer) {
-  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, M.hp <= 0 ? '#ff6b5e' : '#fff'); if (M.hp <= 0) { hitMarkKill = true; hitMark = 0.3; } else if (hitMark <= 0.14) { hitMarkKill = false; hitMark = 0.14; } sfx('hit', 0.5); } M.stun = Math.max(M.stun, 0.12); burst(at, M.col, 3, 3);
+// zone: where the shot landed. 2 head (eyes and horns, x2.5), 1 body, 0 feet (x0.7)
+const ZMUL = [0.7, 1, 2.5], dying = [];
+function hurtMonster(M, dmg, at, byPlayer, zone = 1) {
+  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitMarkKill = true; hitMark = 0.3; } else if (hitMark <= 0.14) { hitMarkKill = false; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } M.stun = Math.max(M.stun, 0.12); burst(at, M.col, 3, 3);
   const carried = M.flag;
   if (carried && (byPlayer || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('FLAG DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
   if (M.hp <= 0) {
-    M.dead = true; if (M.target && M.target.claim === M) M.target.claim = null; game.kills++; if (byPlayer) game.score += carried ? 25 : 10;
-    burst(V(M.pos.x, M.pos.y + M.r, M.pos.z), null, 30, 7); sfx('pop'); scene.remove(M.g); M.mat.dispose();
+    M.dead = true; if (M.target && M.target.claim === M) M.target.claim = null; game.kills++; if (byPlayer) game.score += carried ? 25 : 10; if (byPlayer && zone === 2) { game.score += 25; hsT = 0.6; }
+    burst(V(M.pos.x, M.pos.y + M.r, M.pos.z), null, 8, 6); sfx('pop'); M.mark.visible = false; dying.push({ g: M.g, mat: M.mat, t: 0 });   // shrinks away over 0.3 s
   }
 }
 const _g = V();
@@ -595,14 +598,21 @@ function updateMonster(M, dt, time) {
 // EFFECTS: particles, tracers, rockets, blasts
 // =====================================================================================================================
 const pGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12), parts = [], CONFETTI = [0xff4d6d, 0xffd23f, 0x4dd2ff, 0x7dff6b, 0xff8ad8, 0xffffff];
-function burst(at, col, n, speed) {
+function burst(at, col, n, speed, life = 0) {
   for (let i = 0; i < n; i++) {
     let p = parts.find(q => q.life <= 0); if (!p) { if (parts.length > 360) return; p = { m: new THREE.Mesh(pGeo, mat(0xffffff)), v: V(), life: 0, max: 1 }; scene.add(p.m); parts.push(p); }
     p.m.material = mat(col ?? CONFETTI[i % CONFETTI.length]); p.m.position.copy(at); p.m.visible = true;
-    p.v.set(rnd(-1, 1), rnd(0.2, 1.4), rnd(-1, 1)).multiplyScalar(speed * rnd(0.4, 1)); p.life = p.max = rnd(0.45, 0.95); p.m.rotation.set(rnd(0, 6), rnd(0, 6), 0);
+    p.v.set(rnd(-1, 1), rnd(0.2, 1.4), rnd(-1, 1)).multiplyScalar(speed * rnd(0.4, 1)); p.life = p.max = life || rnd(0.45, 0.95); p.m.rotation.set(rnd(0, 6), rnd(0, 6), 0);
   }
 }
-const tGeo = new THREE.BoxGeometry(0.035, 0.035, 1), tMat = new THREE.MeshBasicMaterial({ color: 0xfff1a8 }), tMat2 = new THREE.MeshBasicMaterial({ color: 0xbfe3ff }), tracers = [];
+const tGeo = new THREE.BoxGeometry(0.022, 0.022, 1), tMat = new THREE.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: 0.75 }), tMat2 = new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.6 }), tracers = [];
+// spent shells: a fixed pool of 30, the oldest one is reused
+const shells = [], shellGeo = new THREE.BoxGeometry(0.035, 0.035, 0.09), shellMat = [std(0xf0c040, 0.4, 0.25), std(0xd8402e, 0.5, 0.1)]; let shellN = 0;
+function shell(at, right, fwd, red) {
+  let s; if (shells.length < 30) { s = { m: new THREE.Mesh(shellGeo, shellMat[0]), v: V(), life: 0 }; s.m.castShadow = true; scene.add(s.m); shells.push(s); } else s = shells[shellN++ % 30];
+  s.m.material = shellMat[red ? 1 : 0]; s.m.scale.setScalar(red ? 1.5 : 1); s.m.position.copy(at); s.m.visible = true; s.life = 2; s.m.rotation.set(rnd(0, 6), rnd(0, 6), 0);
+  s.v.copy(right).multiplyScalar(rnd(1.8, 2.8)).addScaledVector(fwd, rnd(-0.6, 0.4)); s.v.y += rnd(2.2, 3.2);
+}
 function tracer(a, b, friend) {
   let t = tracers.find(q => q.life <= 0); if (!t) { t = { m: new THREE.Mesh(tGeo, tMat), life: 0 }; scene.add(t.m); tracers.push(t); }
   t.m.material = friend ? tMat2 : tMat; t.m.position.copy(a).add(b).multiplyScalar(0.5); t.m.lookAt(b); t.m.scale.z = Math.max(0.01, a.distanceTo(b)); t.m.visible = true; t.life = 0.055;
@@ -623,10 +633,11 @@ function sfx(kind, vol = 1) {
   if (!AC || muted || vol <= 0.01) return; const t = AC.currentTime, out = AC.createGain(); out.gain.value = vol; out.connect(AC.destination);
   const noise = (dur, f, q, v, at = 0) => { const s = AC.createBufferSource(); s.buffer = noiseBuf; const b = AC.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const g = AC.createGain(); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); s.connect(b); b.connect(g); g.connect(out); s.start(t + at); s.stop(t + at + dur); };
   const tone = (f0, f1, dur, v, type = 'sine', at = 0) => { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + dur); const g = AC.createGain(); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + dur); };
-  if (kind === 0) { noise(0.09, 1800, 0.8, 0.35); tone(420, 120, 0.08, 0.25, 'square'); }
-  else if (kind === 1) { noise(0.28, 700, 0.5, 0.7); tone(160, 50, 0.2, 0.5); }
-  else if (kind === 2) { noise(0.06, 1300, 0.9, 0.28); tone(300, 110, 0.05, 0.2, 'square'); }
-  else if (kind === 3) { noise(0.5, 500, 0.4, 0.4); tone(240, 70, 0.4, 0.3, 'sawtooth'); }
+  if (kind === 0) { noise(0.06, 2800, 0.9, 0.5); tone(760, 190, 0.045, 0.28, 'square'); tone(190, 60, 0.09, 0.4); }                                  // pistol: short sharp crack
+  else if (kind === 1) { noise(0.34, 480, 0.4, 0.95); noise(0.12, 1900, 0.6, 0.4); tone(140, 38, 0.28, 0.75); noise(0.04, 3000, 3, 0.3, 0.3); noise(0.05, 2100, 3, 0.3, 0.42); }   // shotgun: wide low boom, then the pump
+  else if (kind === 2) { noise(0.055, 1500, 0.8, 0.42); tone(230, 70, 0.07, 0.5); tone(380, 120, 0.035, 0.18, 'square'); }                            // machine gun: tight thump
+  else if (kind === 3) { noise(0.75, 520, 0.35, 0.5); noise(0.5, 1400, 0.5, 0.2); tone(320, 70, 0.55, 0.3, 'sawtooth'); tone(95, 40, 0.3, 0.55); }       // rocket: long whoosh
+  else if (kind === 'head') { tone(2500, 1900, 0.1, 0.32, 'triangle'); tone(3700, 3100, 0.07, 0.16, 'sine', 0.012); }
   else if (kind === 'boom') { noise(0.6, 180, 0.4, 0.9); tone(110, 30, 0.5, 0.7); }
   else if (kind === 'pop') { tone(520, 1200, 0.09, 0.35); noise(0.08, 2600, 1.2, 0.25); }
   else if (kind === 'squeak') { tone(700, 1500, 0.08, 0.2, 'triangle'); tone(1500, 900, 0.1, 0.2, 'triangle', 0.08); }
@@ -636,7 +647,7 @@ function sfx(kind, vol = 1) {
   else if (kind === 'plant') { tone(523, 523, 0.1, 0.3, 'triangle'); tone(659, 659, 0.1, 0.3, 'triangle', 0.1); tone(784, 784, 0.2, 0.3, 'triangle', 0.2); }
   else if (kind === 'lost') { tone(300, 120, 0.5, 0.4, 'sawtooth'); }
   else if (kind === 'wave') { tone(392, 392, 0.14, 0.3, 'sawtooth'); tone(523, 523, 0.3, 0.3, 'sawtooth', 0.15); }
-  else if (kind === 'hit') { tone(1500, 1100, 0.04, 0.2, 'square'); }
+  else if (kind === 'hit') { tone(270, 120, 0.055, 0.34); tone(1500, 1100, 0.03, 0.12, 'square'); }
   else if (kind === 'build') { noise(0.25, 900, 0.6, 0.4); tone(180, 520, 0.35, 0.3, 'square'); tone(660, 880, 0.2, 0.25, 'triangle', 0.35); }
   else if (kind === 'reload') { noise(0.05, 3200, 3, 0.25); }
   else if (kind === 'swap') { noise(0.04, 2200, 2, 0.18); }
@@ -705,6 +716,7 @@ function shoot() {
   { const ay = p.yaw - sprayOff.x * k, ap = clamp(p.pitch + sprayOff.y * k, -0.9, 1.0); shotDir.set(-Math.sin(ay) * Math.cos(ap), Math.sin(ap), -Math.cos(ay) * Math.cos(ap)); }   // this shot leaves along the pattern, not along the still-catching-up camera
   flashGun(p); sfx(p.wi); muzzleWorld(p, _mz);
   _r.crossVectors(shotDir, UP).normalize(); _u.crossVectors(_r, shotDir);
+  if (!w.splash) shell(_c.copy(_mz).addScaledVector(shotDir, -0.42), _r, shotDir, p.wi === 1);
   if (w.splash) {
     const hit = rayHit(camPos, shotDir, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(shotDir, Math.max(hit.t, 8));
     const m = new THREE.Group(), body = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 10), 0xe8e8e8), tip = mesh(new THREE.ConeGeometry(0.07, 0.2, 10), 0xff4d4d);
@@ -715,8 +727,9 @@ function shoot() {
   for (let i = 0; i < w.pellets; i++) {
     const a = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random()) * (w.pellets > 1 ? spread * 0.18 : spread), px = w.pellets > 1 ? PELLETS[i][0] * w.spread : 0, py = w.pellets > 1 ? PELLETS[i][1] * w.spread : 0;
     _o.copy(shotDir).addScaledVector(_r, px + Math.cos(a) * s).addScaledVector(_u, py + Math.sin(a) * s).normalize();
-    const hit = rayHit(camPos, _o, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(_o, hit.t); tracer(_mz, _h);
-    if (hit.M) { hurtMonster(hit.M, w.dmg, _h, true); any = true; } else if (hit.t < w.range) burst(_h, 0x8a6b3a, 2, 2.2);
+    const hit = rayHit(camPos, _o, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(_o, hit.t); if (w.pellets === 1 || i % 2 === 0) tracer(_mz, _h);
+    if (hit.M) { const rel = (_h.y - hit.M.pos.y) / hit.M.r, zone = rel > 1.25 ? 2 : rel < 0.42 ? 0 : 1; hurtMonster(hit.M, w.dmg * ZMUL[zone], _h, true, zone); any = true; } else if (hit.t < w.range) burst(_h, 0x8a6b3a, 2, 2.2);
+    if (hit.t < w.range) burst(_h, 0xffffff, 3, 2.6, 0.15);   // spark where the shot lands
   }
   if (any) hitMark = 0.14;
 }
@@ -847,9 +860,10 @@ slotsEl.innerHTML = WEAPONS.map((w, i) => `<div><b>${i + 1}</b>${w.name}</div>`)
 for (let i = 0; i < 8; i++) arrowsEl.appendChild(document.createElement('i'));
 function toast(text, color) { toastEl.textContent = text; toastEl.style.color = color; toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show'); }
 let noteT = 0; function note(text, secs) { noteEl.textContent = text; noteEl.style.opacity = 1; noteT = secs; }
-const crossEl = el('cross'), hitEl = el('hitm'), rlEl = el('rl'), dnsEl = el('dns'), dns = [];
+const hsEl = el('hs'), crossEl = el('cross'), hitEl = el('hitm'), rlEl = el('rl'), dnsEl = el('dns'), dns = [];
 for (let i = 0; i < 18; i++) { const d = document.createElement('div'); d.className = 'dn'; dnsEl.appendChild(d); dns.push({ d, t: 0, p: V(), vx: 0 }); }
-function dmgNum(text, at, color) { let n = dns.find(q => q.t <= 0) || dns[0]; n.t = 0.75; n.p.copy(at); n.vx = rnd(-30, 30); n.d.textContent = text; n.d.style.color = color; n.d.style.display = 'block'; }
+let hsT = 0;
+function dmgNum(text, at, color, big = 1) { let n = dns.find(q => q.t <= 0) || dns[0]; n.s = big; n.t = 0.75; n.p.copy(at); n.vx = rnd(-30, 30); n.d.textContent = text; n.d.style.color = color; n.d.style.display = 'block'; }
 let hudKey = '';
 function hud(dt) {
   { // crosshair opens and closes with the real scatter of the weapon; hit marker; reload ring; damage numbers
@@ -857,7 +871,8 @@ function hud(dt) {
     c[0].style.transform = `translateY(${-gap - 9}px)`; c[1].style.transform = `translateY(${gap}px)`; c[2].style.transform = `translateX(${-gap - 9}px)`; c[3].style.transform = `translateX(${gap}px)`;
     hitEl.style.opacity = hitMark > 0 ? Math.min(1, hitMark / 0.08) : 0; hitEl.className = 'hud' + (hitMarkKill ? ' kill' : '');
     if (player.reloadT > 0) { const k = 1 - player.reloadT / w.reload; rlEl.style.display = 'block'; rlEl.style.background = `conic-gradient(#ffe14d ${k * 360}deg, rgba(255,255,255,.25) 0)`; } else rlEl.style.display = 'none';
-    for (const n of dns) if (n.t > 0) { n.t -= dt; if (n.t <= 0) { n.d.style.display = 'none'; continue; } _h.copy(n.p).project(camera); if (_h.z > 1) { n.d.style.display = 'none'; continue; } const k = 1 - n.t / 0.75; n.d.style.display = 'block'; n.d.style.opacity = Math.min(1, n.t / 0.25); n.d.style.transform = `translate(${(_h.x * 0.5 + 0.5) * innerWidth + n.vx * k - 8}px, ${(-_h.y * 0.5 + 0.5) * innerHeight - 20 - 46 * k}px) scale(${1.25 - 0.25 * k})`; }
+    for (const n of dns) if (n.t > 0) { n.t -= dt; if (n.t <= 0) { n.d.style.display = 'none'; continue; } _h.copy(n.p).project(camera); if (_h.z > 1) { n.d.style.display = 'none'; continue; } const k = 1 - n.t / 0.75; n.d.style.display = 'block'; n.d.style.opacity = Math.min(1, n.t / 0.25); n.d.style.transform = `translate(${(_h.x * 0.5 + 0.5) * innerWidth + n.vx * k - 8}px, ${(-_h.y * 0.5 + 0.5) * innerHeight - 20 - 46 * k}px) scale(${(1.25 - 0.25 * k) * n.s})`; }
+    if (hsT > 0) { hsT -= dt; hsEl.style.opacity = Math.min(1, hsT / 0.2); } else hsEl.style.opacity = 0;
   }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.style.opacity = 0; }
   const p = player, w = WEAPONS[p.wi], res = p.reserve[p.wi], home = flags.filter(F => F.state === 'home').length, car = flags.filter(F => F.state === 'stolen').length;
@@ -958,6 +973,8 @@ function step(dt) {
   fireTap = false; if (g.userData.tip) g.userData.tip.visible = p.ammo[p.wi] > 0 && p.reloadT <= 0;
 
   for (const q of parts) if (q.life > 0) { q.life -= dt; q.v.y -= 16 * dt; q.m.position.addScaledVector(q.v, dt); const gy = groundY(q.m.position.x, q.m.position.z) + 0.06; if (q.m.position.y < gy) { q.m.position.y = gy; q.v.y *= -0.35; q.v.x *= 0.7; q.v.z *= 0.7; } q.m.rotation.x += dt * 9; q.m.rotation.z += dt * 7; q.m.scale.setScalar(Math.max(0.01, q.life / q.max)); if (q.life <= 0) q.m.visible = false; }
+  for (const q of shells) if (q.life > 0) { q.life -= dt; q.v.y -= 15 * dt; q.m.position.addScaledVector(q.v, dt); const gy = groundY(q.m.position.x, q.m.position.z) + 0.02; if (q.m.position.y < gy) { q.m.position.y = gy; q.v.y *= -0.4; q.v.x *= 0.5; q.v.z *= 0.5; } else { q.m.rotation.x += dt * 14; q.m.rotation.y += dt * 9; } if (q.life <= 0) q.m.visible = false; }
+  for (let i = dying.length - 1; i >= 0; i--) { const D = dying[i]; D.t += dt / 0.3; const k = Math.max(0.01, 1 - D.t); D.g.scale.set(k * (1 + 0.5 * D.t), k * k, k * (1 + 0.5 * D.t)); if (D.t >= 1) { scene.remove(D.g); D.mat.dispose(); dying.splice(i, 1); } }
   for (const t of tracers) if (t.life > 0) { t.life -= dt; if (t.life <= 0) t.m.visible = false; }
   for (let i = rockets.length - 1; i >= 0; i--) {
     const R = rockets[i], stepLen = 42 * dt, hit = rayHit(R.m.position, R.dir, stepLen + 0.3, 0); R.m.position.addScaledVector(R.dir, Math.min(stepLen, hit.t)); R.far += stepLen; if (Math.random() < 0.7) burst(R.m.position, 0xdddddd, 1, 0.8);
