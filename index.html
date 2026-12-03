@@ -56,7 +56,7 @@
 <div id="slots" class="hud"></div>
 <div id="toast" class="hud"></div><div id="note" class="hud"></div><div id="arrows"></div>
 <div id="start" class="ov"><h1>FLAG GUARD</h1><p id="startp">CLICK TO PLAY</p>
-  <div class="k">Monsters steal the small flags and run back to their gate.<br>Shoot the carrier, walk over the dropped flag and bring it back.<br>WASD move &nbsp; MOUSE aim / shoot &nbsp; SHIFT sprint &nbsp; SPACE jump &nbsp; 1-4 weapons &nbsp; R reload</div></div>
+  <div class="k">Monsters steal the small flags and run back to their gate.<br>Shoot the carrier, walk over the dropped flag and bring it back.<br>Step on a yellow pad to build a turret.<br>WASD move &nbsp; MOUSE aim / shoot &nbsp; SHIFT sprint &nbsp; SPACE jump &nbsp; 1-4 weapons &nbsp; R reload</div></div>
 <div id="over" class="ov"><h1>THE FLAG HAS FALLEN</h1><p id="overp"></p><button id="again">PLAY AGAIN</button></div>
 
 <script type="module">
@@ -100,16 +100,18 @@ function mesh(geo, c, shadow = true) { const m = new THREE.Mesh(geo, typeof c ==
 // =====================================================================================================================
 // MAP: round arena, raised platform in the middle, 4 gates, wall, crates and rocks as cover
 // =====================================================================================================================
-const ARENA = 44, WALK_R = 42.4, PLAT_R = 3.0, PLAT_R2 = 5.0, PLAT_H = 0.62, FLAG_RING = 7.2;
+const ARENA = 62, WALK_R = 60.4, PLAT_R = 3.4, PLAT_R2 = 5.6, PLAT_H = 0.62, FLAG_RING = 10, PAD_R = 21, CAM_DIST = 6.3;
 // height of the ground at a point: flat, except the platform (flat top with a slope all around, no steps to trip on)
 function groundY(x, z) { const r = Math.hypot(x, z); return r <= PLAT_R ? PLAT_H : r < PLAT_R2 ? PLAT_H * (PLAT_R2 - r) / (PLAT_R2 - PLAT_R) : 0; }
 const colliders = [];   // things that block walking and bullets: { x, z, r, h }
 const GATES = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; return { a, x: Math.sin(a) * ARENA, z: Math.cos(a) * ARENA, col: [0xff5d5d, 0xb065ff, 0xff9a3d, 0x35c9a5][i] }; });
+// build pads: empty rectangles between the gates; the player walks onto one and a turret is built there
+const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: Math.sin(a) * PAD_R, z: Math.cos(a) * PAD_R, turret: null }; });
 {
   const R = seeded(77), R2 = ARENA + 1, dm = new THREE.Object3D(), col = new THREE.Color();
   const tex = (cv, rx = 1, ry = 1) => { const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
   const canvasOf = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return [cv, cv.getContext('2d')]; };
-  const onPath = (x, z, pad = 0) => { const a = Math.atan2(x, z), d = Math.hypot(x, z); if (d < FLAG_RING + 4.4 + pad) return true; return GATES.some(G => Math.abs(Math.sin(angDiff(a, G.a))) * d < 2.9 + pad && Math.cos(angDiff(a, G.a)) > 0); };
+  const onPath = (x, z, pad = 0) => { const a = Math.atan2(x, z), d = Math.hypot(x, z); if (d < FLAG_RING + 4.4 + pad) return true; if (PADS.some(p => Math.hypot(p.x - x, p.z - z) < 3.2 + pad)) return true; return GATES.some(G => Math.abs(Math.sin(angDiff(a, G.a))) * d < 2.9 + pad && Math.cos(angDiff(a, G.a)) > 0); };
 
   // sky: a gradient dome, the fog fades everything far into the horizon colour
   const sky = new THREE.Mesh(new THREE.SphereGeometry(360, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false,
@@ -126,6 +128,7 @@ const GATES = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; r
     for (const [wd, c] of [[6.2, 'rgba(120,150,70,0.5)'], [5.0, 'rgba(176,146,94,0.75)'], [3.9, 'rgba(196,164,108,1)'], [2.2, 'rgba(208,178,124,0.8)']]) {
       g.strokeStyle = c; g.lineWidth = wd * sc; for (const G of GATES) { g.beginPath(); g.moveTo(P(Math.sin(G.a) * 6), P(Math.cos(G.a) * 6)); g.lineTo(P(Math.sin(G.a) * (R2 + 4)), P(Math.cos(G.a) * (R2 + 4))); g.stroke(); }
       g.fillStyle = c; g.beginPath(); g.arc(GS / 2, GS / 2, (FLAG_RING + 1.2 + wd * 0.5) * sc, 0, 7); g.fill();
+      for (const p of PADS) { g.beginPath(); g.arc(P(p.x), P(p.z), (1.6 + wd * 0.45) * sc, 0, 7); g.fill(); }
     }
     for (let i = 0; i < 60000; i++) { const x = R() * GS, y = R() * GS, k = R(); g.fillStyle = k < 0.5 ? 'rgba(255,255,210,0.09)' : 'rgba(0,40,0,0.11)'; g.fillRect(x, y, 2, 2 + R() * 4); }
     for (let i = 0; i < 2600; i++) { const a = R() * 7, d = R() * R2, x = Math.sin(a) * d, z = Math.cos(a) * d; if (!onPath(x, z, -1.2)) continue; g.fillStyle = R() < 0.5 ? 'rgba(120,96,60,0.5)' : 'rgba(235,215,170,0.5)'; g.beginPath(); g.arc(P(x), P(z), (0.04 + R() * 0.1) * sc, 0, 7); g.fill(); }
@@ -134,10 +137,10 @@ const GATES = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; r
   }
   // grass tufts and flowers: thousands of tiny instances give the lawn depth up close
   {
-    const N = 9000, tuft = new THREE.InstancedMesh(new THREE.ConeGeometry(0.045, 0.24, 3), new THREE.MeshStandardMaterial({ roughness: 1 }), N); let n = 0;
+    const N = 15000, tuft = new THREE.InstancedMesh(new THREE.ConeGeometry(0.045, 0.24, 3), new THREE.MeshStandardMaterial({ roughness: 1 }), N); let n = 0;
     for (let i = 0; i < N * 2 && n < N; i++) { const a = R() * 7, d = Math.sqrt(R()) * (ARENA - 0.5), x = Math.sin(a) * d, z = Math.cos(a) * d; if (onPath(x, z, 0.3)) continue; const s = 0.6 + R() * 0.9; dm.position.set(x, 0.1 * s, z); dm.rotation.set(R() * 0.5 - 0.25, R() * 6, R() * 0.5 - 0.25); dm.scale.set(s, s, s); dm.updateMatrix(); tuft.setMatrixAt(n, dm.matrix); tuft.setColorAt(n, col.setHSL(0.28 + R() * 0.05, 0.5 + R() * 0.15, 0.2 + R() * 0.1)); n++; }
     tuft.count = n; tuft.receiveShadow = true; scene.add(tuft);
-    const F = 420, fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshStandardMaterial({ roughness: 0.7 }), F); n = 0;
+    const F = 700, fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshStandardMaterial({ roughness: 0.7 }), F); n = 0;
     for (let i = 0; i < F * 3 && n < F; i++) { const a = R() * 7, d = Math.sqrt(R()) * (ARENA - 1), x = Math.sin(a) * d, z = Math.cos(a) * d; if (onPath(x, z, 0.6)) continue; dm.position.set(x, 0.14 + R() * 0.08, z); dm.rotation.set(0, 0, 0); dm.scale.set(1, 0.7, 1); dm.updateMatrix(); fl.setMatrixAt(n, dm.matrix); fl.setColorAt(n, col.setHex([0xffffff, 0xffe45c, 0xff8fb8, 0xb9a2ff][(R() * 4) | 0])); n++; }
     fl.count = n; scene.add(fl);
   }
@@ -157,9 +160,9 @@ const GATES = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; r
   }
   // palisade: pointed logs all around, open at the gates
   {
-    const N = 430, logM = new THREE.MeshStandardMaterial({ roughness: 0.9 }), log = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.34, 0.38, 1, 7), logM, N), tip = new THREE.InstancedMesh(new THREE.ConeGeometry(0.34, 0.7, 7), logM, N); let n = 0;
+    const N = 600, logM = new THREE.MeshStandardMaterial({ roughness: 0.9 }), log = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.34, 0.38, 1, 7), logM, N), tip = new THREE.InstancedMesh(new THREE.ConeGeometry(0.34, 0.7, 7), logM, N); let n = 0;
     for (let i = 0; i < N; i++) {
-      const a = i / N * Math.PI * 2; if (GATES.some(G => Math.abs(angDiff(a, G.a)) < 0.108)) continue; const h = 3.0 + R() * 0.9, rr = ARENA + 0.7 + R() * 0.15;
+      const a = i / N * Math.PI * 2; if (GATES.some(G => Math.abs(angDiff(a, G.a)) < 4.8 / ARENA)) continue; const h = 3.0 + R() * 0.9, rr = ARENA + 0.7 + R() * 0.15;
       dm.position.set(Math.sin(a) * rr, h / 2, Math.cos(a) * rr); dm.rotation.set(R() * 0.06 - 0.03, R() * 6, R() * 0.06 - 0.03); dm.scale.set(1, h, 1); dm.updateMatrix(); log.setMatrixAt(n, dm.matrix);
       dm.position.y = h + 0.33; dm.scale.set(1, 1, 1); dm.updateMatrix(); tip.setMatrixAt(n, dm.matrix); col.setHSL(0.075 + R() * 0.02, 0.45, 0.3 + R() * 0.12); log.setColorAt(n, col); tip.setColorAt(n, col.offsetHSL(0, 0, 0.06)); n++;
     }
@@ -190,8 +193,8 @@ const GATES = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; r
   const rockGeo = new THREE.IcosahedronGeometry(1, 1); { const p = rockGeo.attributes.position, seen = {}; for (let i = 0; i < p.count; i++) { const k = p.getX(i).toFixed(2) + p.getY(i).toFixed(2) + p.getZ(i).toFixed(2), s = seen[k] || (seen[k] = 0.82 + R() * 0.36); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s); } rockGeo.computeVertexNormals(); }
   const rockMat = [0x8d949b, 0x7d858d, 0x9a9d98].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true }));
   const free = (x, z, r) => !onPath(x, z, r + 0.9) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + r + 2.6);
-  for (let i = 0, tries = 0; i < 28 && tries < 1200; tries++) {
-    const a = R() * Math.PI * 2, d = 11.5 + R() * 26, x = Math.sin(a) * d, z = Math.cos(a) * d, kind = i % 6, rock = kind >= 4, barrel = kind === 3, s = rock ? 0.95 + R() * 0.9 : 1;
+  for (let i = 0, tries = 0; i < 44 && tries < 2500; tries++) {
+    const a = R() * Math.PI * 2, d = 15 + R() * (ARENA - 21), x = Math.sin(a) * d, z = Math.cos(a) * d, kind = i % 6, rock = kind >= 4, barrel = kind === 3, s = rock ? 0.95 + R() * 0.9 : 1;
     const r = rock ? s * 0.92 : barrel ? 0.95 : 1.0; if (!free(x, z, r)) continue; i++;
     if (rock) {
       const m = mesh(rockGeo, rockMat[i % 3]); m.scale.set(s, s * 0.78, s); m.position.set(x, s * 0.4, z); m.rotation.y = R() * 6; scene.add(m);
@@ -209,15 +212,15 @@ const GATES = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4; r
   colliders.push({ x: 0, z: 0, r: 0.4, h: 9 });   // the big flag pole
   // backdrop: forest behind the wall, bushes, mountains, clouds
   {
-    const T = 130, flat = () => new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.45, 2.6, 6), std(0x6f4a2a, 1), T);
+    const T = 170, flat = () => new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.45, 2.6, 6), std(0x6f4a2a, 1), T);
     const tiers = [[2.7, 3.6, 3.6], [2.1, 3.2, 5.6], [1.4, 2.8, 7.5]].map(([r, h, y]) => ({ y, im: new THREE.InstancedMesh(new THREE.ConeGeometry(r, h, 7), flat(), T) }));
     for (let i = 0; i < T; i++) {
       const a = R() * Math.PI * 2, d = ARENA + 5 + R() * R() * 70, s = 0.8 + R() * 1.0; dm.rotation.set(0, R() * 6, 0); dm.scale.setScalar(s); dm.position.set(Math.sin(a) * d, 1.3 * s, Math.cos(a) * d); dm.updateMatrix(); trunk.setMatrixAt(i, dm.matrix);
       const hue = 0.3 + R() * 0.08, lig = 0.22 + R() * 0.1; tiers.forEach((t, k) => { dm.position.y = t.y * s; dm.updateMatrix(); t.im.setMatrixAt(i, dm.matrix); t.im.setColorAt(i, col.setHSL(hue, 0.5, lig + k * 0.035)); });
     }
     scene.add(trunk, ...tiers.map(t => t.im));
-    const B = 70, bush = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), flat(), B);
-    for (let i = 0; i < B; i++) { const a = R() * 7, d = i < 40 ? ARENA - 1.6 - R() * 1.5 : ARENA + 3 + R() * 20, s = 0.6 + R() * 0.8; dm.position.set(Math.sin(a) * d, s * 0.5, Math.cos(a) * d); if (i < 40 && GATES.some(G => Math.abs(angDiff(a, G.a)) < 0.16)) dm.position.y = -9; dm.rotation.set(0, R() * 6, 0); dm.scale.set(s * 1.3, s, s * 1.3); dm.updateMatrix(); bush.setMatrixAt(i, dm.matrix); bush.setColorAt(i, col.setHSL(0.29 + R() * 0.06, 0.55, 0.26 + R() * 0.1)); }
+    const B = 100, bush = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), flat(), B);
+    for (let i = 0; i < B; i++) { const a = R() * 7, d = i < 60 ? ARENA - 1.6 - R() * 1.5 : ARENA + 3 + R() * 20, s = 0.6 + R() * 0.8; dm.position.set(Math.sin(a) * d, s * 0.5, Math.cos(a) * d); if (i < 60 && GATES.some(G => Math.abs(angDiff(a, G.a)) < 7 / ARENA)) dm.position.y = -9; dm.rotation.set(0, R() * 6, 0); dm.scale.set(s * 1.3, s, s * 1.3); dm.updateMatrix(); bush.setMatrixAt(i, dm.matrix); bush.setColorAt(i, col.setHSL(0.29 + R() * 0.06, 0.55, 0.26 + R() * 0.1)); }
     bush.castShadow = true; scene.add(bush);
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + R() * 0.3, h = 60 + R() * 60, m = new THREE.Mesh(new THREE.ConeGeometry(70 + R() * 40, h, 6), new THREE.MeshStandardMaterial({ color: i % 2 ? 0x7fa3c2 : 0x8eb0cc, roughness: 1, flatShading: true })); m.position.set(Math.sin(a) * 260, h / 2 - 6, Math.cos(a) * 260); m.rotation.y = R() * 6; scene.add(m); }
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3, h = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), std(i % 2 ? 0x57a444 : 0x4c983c, 1)); h.scale.set(45 + R() * 25, 12 + R() * 10, 45); h.position.set(Math.sin(a) * 150, -3, Math.cos(a) * 150); scene.add(h); }
@@ -425,7 +428,7 @@ function muzzleWorld(u, out) { const g = u.S.guns[u.wi]; u.S.root.updateMatrixWo
 function flashGun(u) { const g = u.S.guns[u.wi]; g.userData.flash.visible = true; g.userData.flashT = 0.05; }
 
 const BASE = { uniform: 0x3b82f0, pants: 0x46598c, pack: 0x8a6642 };
-const player = makeUnit({ ...BASE, skin: 0xf2c29b, vest: 0x2c4a80, vestDark: 0x1f3560, accent: 0xffd23f, head: 'helmet', gear: 0x2a57b8, gearDark: 0x1c3d86 }, 0, 11, 0);
+const player = makeUnit({ ...BASE, skin: 0xf2c29b, vest: 0x2c4a80, vestDark: 0x1f3560, accent: 0xffd23f, head: 'helmet', gear: 0x2a57b8, gearDark: 0x1c3d86 }, 0, 14.5, 0);
 player.yaw = 0; Object.assign(player, { cool: 0, reloadT: 0, ammo: WEAPONS.map(w => w.mag), reserve: WEAPONS.map(w => w.reserve) });
 const WALK = 7.2, SPRINT = 11;
 const mates = [
@@ -433,8 +436,8 @@ const mates = [
   { ...BASE, name: 'KAAN', skin: 0xf5cba7, vest: 0x5a3b22, vestDark: 0x3d2715, accent: 0xff9a3d, head: 'cap', gear: 0xff8a2a, gearDark: 0xb85c12, glasses: true, hair: 0xb8863b, bulk: 0.94 },
   { ...BASE, name: 'YAVUZ', skin: 0xb9825b, vest: 0x3b2a55, vestDark: 0x281b3c, accent: 0xb065ff, head: 'mohawk', gear: 0x7a3fd0, gearDark: 0x4d2590, hair: 0x1c1410, bulk: 1.12 },
 ].map((K, i) => {
-  const a = i * Math.PI * 2 / 3 + Math.PI / 3 + Math.PI / 4, u = makeUnit(K, Math.sin(a) * 9.5, Math.cos(a) * 9.5, 2);
-  return Object.assign(u, { post: V(Math.sin(a) * 9.5, 0, Math.cos(a) * 9.5), yaw: a, cool: rnd(0, 1), burst: 0, think: 0, target: null, side: i % 2 ? 1 : -1 });
+  const a = i * Math.PI * 2 / 3 + Math.PI / 3 + Math.PI / 4, u = makeUnit(K, Math.sin(a) * 12.5, Math.cos(a) * 12.5, 2);
+  return Object.assign(u, { post: V(Math.sin(a) * 12.5, 0, Math.cos(a) * 12.5), yaw: a, cool: rnd(0, 1), burst: 0, think: 0, target: null, side: i % 2 ? 1 : -1 });
 });
 const units = [player, ...mates];
 
@@ -501,7 +504,7 @@ function spawnMonster(gi) {
   const feet = [-1, 1].map(sx => { const f = new THREE.Mesh(pupilGeo, std(deep, 0.6)); f.castShadow = true; f.scale.set(r * 0.3, r * 0.18, r * 0.42); f.position.set(sx * r * 0.42, r * 0.16, r * 0.1); g.add(f); return f; });
   const mark = new THREE.Mesh(markGeo, markMat); mark.rotation.x = Math.PI; mark.renderOrder = 20; mark.visible = false; g.add(mark);
   const w = game.wave, off = rnd(-2.2, 2.2), ca = Math.cos(G.a), sa = Math.sin(G.a);
-  const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: 50 + w * 8, speed: Math.min(7.2, 4.5 + w * 0.2) * rnd(0.92, 1.08), state: 'seek', flag: null, target: null, gate: gi,
+  const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: 48 + w * 11, speed: Math.min(7.6, 4.6 + w * 0.24) * rnd(0.92, 1.08), state: 'seek', flag: null, target: null, gate: gi,
     stun: 0, wob: -0.5, wobV: 0, hop: Math.random() * 6, yaw: G.a + Math.PI, orbit: Math.random() < 0.5 ? 1 : -1, dead: false };
   g.position.copy(M.pos); scene.add(g); monsters.push(M); if (Math.random() < 0.5) sfx('squeak', 0.35); return M;
 }
@@ -598,6 +601,7 @@ function sfx(kind, vol = 1) {
   else if (kind === 'plant') { tone(523, 523, 0.1, 0.3, 'triangle'); tone(659, 659, 0.1, 0.3, 'triangle', 0.1); tone(784, 784, 0.2, 0.3, 'triangle', 0.2); }
   else if (kind === 'lost') { tone(300, 120, 0.5, 0.4, 'sawtooth'); }
   else if (kind === 'wave') { tone(392, 392, 0.14, 0.3, 'sawtooth'); tone(523, 523, 0.3, 0.3, 'sawtooth', 0.15); }
+  else if (kind === 'build') { noise(0.25, 900, 0.6, 0.4); tone(180, 520, 0.35, 0.3, 'square'); tone(660, 880, 0.2, 0.25, 'triangle', 0.35); }
   else if (kind === 'reload') { noise(0.05, 3200, 3, 0.25); }
   else if (kind === 'swap') { noise(0.04, 2200, 2, 0.18); }
   else if (kind === 'jump') { tone(260, 520, 0.12, 0.12); }
@@ -717,11 +721,67 @@ function mateAI(u, dt, time) {
 }
 
 // =====================================================================================================================
+// TURRETS: four build pads. Walk onto an empty pad and a turret rises out of the ground and guards that side.
+// =====================================================================================================================
+{
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 384; const g = cv.getContext('2d');
+  g.fillStyle = '#3a4250'; g.fillRect(0, 0, 512, 384); g.save(); g.beginPath(); g.rect(0, 0, 512, 384); g.rect(34, 34, 444, 316); g.clip('evenodd');
+  for (let i = -8; i < 20; i++) { g.fillStyle = i % 2 ? '#ffd23f' : '#23262d'; g.beginPath(); g.moveTo(i * 40, 0); g.lineTo(i * 40 + 40, 0); g.lineTo(i * 40 - 344, 384); g.lineTo(i * 40 - 384, 384); g.fill(); } g.restore();
+  g.strokeStyle = '#59647a'; g.lineWidth = 4; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(34 + i * 74, 34); g.lineTo(34 + i * 74, 350); g.stroke(); }
+  g.fillStyle = '#ffd23f'; g.font = '800 62px Trebuchet MS, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TURRET', 256, 150); g.font = '800 40px Trebuchet MS, sans-serif'; g.fillStyle = '#cfd6e4'; g.fillText('STEP HERE', 256, 232);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  for (const P of PADS) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.7), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); m.rotation.x = -Math.PI / 2; m.rotation.z = P.a + Math.PI; m.position.set(P.x, 0.035, P.z); m.receiveShadow = true; scene.add(m);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.3), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.3, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.rotation.z = P.a; glow.position.set(P.x, 0.025, P.z); scene.add(glow);
+    const tag = nameTag('BUILD TURRET', '#ffd23f'); tag.scale.set(3.2, 0.8, 1); tag.position.set(P.x, 1.9, P.z); scene.add(tag); P.glow = glow; P.tag = tag;
+  }
+}
+const turrets = [];
+function buildTurret(P) {
+  if (P.turret) return; const steel = std(0x4a5463, 0.45, 0.7), dark = std(0x23262d, 0.5, 0.6), blue = std(0x3b82f0, 0.45, 0.25), g = new THREE.Group(); g.position.set(P.x, 0, P.z); scene.add(g);
+  const add = (m, x, y, z, parent = g) => { m.position.set(x, y, z); parent.add(m); return m; };
+  add(mesh(new THREE.CylinderGeometry(0.8, 1.0, 0.45, 10), steel), 0, 0.225, 0); add(mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.1, 10), std(0xffd23f, 0.5, 0.3)), 0, 0.42, 0);
+  for (let k = 0; k < 3; k++) { const a = k * 2.094, leg = add(mesh(new THREE.BoxGeometry(0.3, 0.16, 1.0), dark), Math.sin(a) * 0.95, 0.09, Math.cos(a) * 0.95); leg.rotation.y = a; }
+  add(mesh(new THREE.CylinderGeometry(0.28, 0.38, 0.75, 10), dark), 0, 0.82, 0);
+  const head = new THREE.Group(); head.position.y = 1.32; g.add(head); const gun = new THREE.Group(); head.add(gun);
+  add(mesh(new THREE.BoxGeometry(0.78, 0.5, 0.95), blue), 0, 0, 0.05, gun); add(mesh(new THREE.BoxGeometry(0.86, 0.14, 0.6), steel), 0, 0.3, 0.1, gun);
+  for (const sx of [-1, 1]) { add(mesh(new THREE.BoxGeometry(0.08, 0.6, 0.8), steel), sx * 0.44, -0.02, 0.05, gun); const b = add(mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.05, 10), dark), sx * 0.17, 0.02, -0.9, gun); b.rotation.x = Math.PI / 2; const tip = add(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 10), steel), sx * 0.17, 0.02, -1.38, gun); tip.rotation.x = Math.PI / 2; }
+  const drum = add(mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 12), std(0xffd23f, 0.5, 0.3)), 0, -0.02, 0.62, gun); drum.rotation.z = Math.PI / 2;
+  const lamp = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0x53ff7a })), 0, 0.43, 0.25, gun); add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 5), dark), 0.3, 0.6, 0.35, gun);
+  const flash = add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff3a0 })), 0, 0.02, -1.55, gun); flash.scale.z = 2; flash.visible = false;
+  const T = P.turret = { P, g, head, gun, lamp, flash, yaw: P.a, pitch: 0, cool: 0.5, think: 0, target: null, build: 0, side: 1, flashT: 0 };
+  head.rotation.y = T.yaw; g.scale.setScalar(0.01); turrets.push(T); colliders.push({ x: P.x, z: P.z, r: 1.0, h: 1.9 }); P.glow.visible = false; P.tag.visible = false;
+  toast('TURRET BUILT', '#ffd23f'); sfx('build'); burst(V(P.x, 0.3, P.z), 0xffd23f, 16, 5);
+}
+const _tv = V(), _to = V();
+function updateTurret(T, dt, time) {
+  if (T.build < 1) { T.build = Math.min(1, T.build + dt / 1.1); const k = T.build, e = 1 - Math.pow(1 - k, 3); T.g.scale.set(0.6 + 0.4 * e, Math.max(0.01, e * (1 + 0.18 * Math.sin(k * Math.PI))), 0.6 + 0.4 * e); return; }
+  T.think -= dt; _to.set(T.P.x, 1.34, T.P.z);
+  if (T.think <= 0 || (T.target && T.target.dead)) {   // nearest monster in range that it can actually see; carriers first
+    T.think = 0.2; let best = null, bs = 1e9;
+    for (const M of monsters) { if (M.dead) continue; const d = Math.hypot(M.pos.x - T.P.x, M.pos.z - T.P.z); if (d > 15 || d < 1.6) continue; const s = d - (M.state === 'carry' ? 40 : 0); if (s >= bs) continue;
+      _tv.set(M.pos.x - _to.x, M.pos.y + M.r - _to.y, M.pos.z - _to.z).normalize(); if (rayHit(_to, _tv, 24, 1.35).M !== M) continue; bs = s; best = M; }
+    T.target = best;
+  }
+  const M = T.target; let wantYaw = T.P.a + Math.PI + Math.sin(time * 0.6 + T.P.a) * 0.9, wantPitch = 0, fireOk = false;   // idle: sweep the side it faces (outward)
+  if (M) { _tv.set(M.pos.x - _to.x, M.pos.y + M.r - _to.y, M.pos.z - _to.z); const d = _tv.length(); wantYaw = Math.atan2(-_tv.x, -_tv.z); wantPitch = Math.asin(clamp(_tv.y / d, -0.6, 0.6)); fireOk = Math.abs(angDiff(wantYaw, T.yaw)) < 0.09; }
+  T.yaw += clamp(angDiff(wantYaw, T.yaw), -6 * dt, 6 * dt); T.pitch = damp(T.pitch, wantPitch, 10, dt); T.head.rotation.y = T.yaw; T.gun.rotation.x = T.pitch; T.gun.position.z = damp(T.gun.position.z, 0, 14, dt);
+  T.lamp.material.color.setHex(M ? 0xff5040 : 0x53ff7a); if (T.flashT > 0) { T.flashT -= dt; if (T.flashT <= 0) T.flash.visible = false; }
+  T.cool -= dt;
+  if (fireOk && T.cool <= 0) {
+    T.cool = 0.3; T.side = -T.side; _tv.normalize(); _tv.x += rnd(-0.03, 0.03); _tv.y += rnd(-0.02, 0.02); _tv.z += rnd(-0.03, 0.03); _tv.normalize();
+    const hit = rayHit(_to, _tv, 26, 1.35); _h.copy(_to).addScaledVector(_tv, hit.t); T.flash.position.x = T.side * 0.17; T.flash.visible = true; T.flashT = 0.05; T.gun.position.z = 0.09;
+    T.flash.getWorldPosition(_mz); tracer(_mz, _h, true); sfx(2, clamp(1 - _to.distanceTo(player.pos) / 50, 0, 1) * 0.3);
+    if (hit.M) hurtMonster(hit.M, 5, _h, false); else if (hit.t < 26) burst(_h, 0x8a6b3a, 1, 2);
+  }
+}
+
+// =====================================================================================================================
 // GAME FLOW: waves, score, game over
 // =====================================================================================================================
 const game = { wave: 0, phase: 'break', timer: 5, toSpawn: 0, spawnT: 0, score: 0, kills: 0, lost: 0, over: false, overT: 0 };
 function startWave() {
-  game.wave++; game.phase = 'fight'; game.toSpawn = Math.min(60, 4 + game.wave * 3); game.spawnT = 0.5; toast('WAVE ' + game.wave, '#fff'); sfx('wave');
+  game.wave++; game.phase = 'fight'; game.toSpawn = Math.min(80, 5 + game.wave * 4); game.spawnT = 0.5; toast('WAVE ' + game.wave, '#fff'); sfx('wave');
 }
 function gameOver() {
   if (game.over) return; game.over = true; game.overT = 0; sfx('lost');
@@ -773,7 +833,7 @@ function hud(dt) {
 // UPDATE
 // =====================================================================================================================
 const fwd = V(), right = V(), wish = V();
-let time = 0, fov = 62, camY = groundY(player.pos.x, player.pos.z), camBack = 4.1;
+let time = 0, fov = 62, camY = groundY(player.pos.x, player.pos.z), camBack = CAM_DIST;
 function demoInput(t) {
   for (const k in keys) keys[k] = false; fire = false; const p = player;
   if (DEMO === 1) { if (t < 1.6) keys.KeyW = true; else if (t < 3.2) { keys.KeyD = true; } else if (t < 5) { keys.KeyW = keys.ShiftLeft = true; keys.Space = t > 4.2 && t < 4.3; } }
@@ -806,6 +866,13 @@ function step(dt) {
     } else if (F.state === 'friend') { F.pos.copy(F.holder.pos); if (F.holder === p && Math.hypot(F.home.x - p.pos.x, F.home.z - p.pos.z) < 1.5) plantFlag(F, p); }
     const emptySlot = F.state !== 'home' && F.state !== 'lost'; F.slot.scale.setScalar(emptySlot ? 1.15 + 0.2 * Math.sin(time * 6) : 1);
   }
+  // build pads: stepping on an empty one builds its turret
+  for (const P of PADS) {
+    if (P.turret) continue; const dx = p.pos.x - P.x, dz = p.pos.z - P.z, rad = dx * Math.sin(P.a) + dz * Math.cos(P.a), tan = dx * Math.cos(P.a) - dz * Math.sin(P.a);
+    P.glow.material.opacity = 0.22 + 0.16 * Math.sin(time * 4); P.tag.position.y = 1.9 + Math.sin(time * 2.5) * 0.12;
+    if ((Math.abs(rad) < 1.35 && Math.abs(tan) < 1.8 && p.onGround && started) || (DEMO === 8 && time > 1)) buildTurret(P);
+  }
+  for (const T of turrets) updateTurret(T, dt, time);
   for (let i = monsters.length - 1; i >= 0; i--) { const M = monsters[i]; if (!M.dead) updateMonster(M, dt, time); if (M.dead) monsters.splice(i, 1); }
   updateGame(dt);
 
@@ -814,8 +881,8 @@ function step(dt) {
   camY = damp(camY, p.pos.y, 12, dt); fov = damp(fov, sprint && p.vel.lengthSq() > 60 ? 70 : 62, 6, dt);
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 2.5);
-  _o.set(p.pos.x, camY + 1.92, p.pos.z).addScaledVector(right, 0.72); _u.copy(aimDir).multiplyScalar(-1);
-  const block = rayHit(_o, _u, 4.1, 0, false); camBack = damp(camBack, Math.max(1.2, block.t - 0.3), block.t < camBack ? 30 : 6, dt);
+  _o.set(p.pos.x, camY + 2.3, p.pos.z).addScaledVector(right, 0.95); _u.copy(aimDir).multiplyScalar(-1);
+  const block = rayHit(_o, _u, CAM_DIST, 0, false); camBack = damp(camBack, Math.max(1.2, block.t - 0.3), block.t < camBack ? 30 : 6, dt);
   camPos.copy(_o).addScaledVector(aimDir, -camBack); camPos.y = Math.max(groundY(camPos.x, camPos.z) + 0.3, camPos.y);
   camera.position.copy(camPos).add(_h.set(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(shake * 0.12)); camera.lookAt(_h.copy(camPos).addScaledVector(aimDir, 30));
   if (SIDE) { camera.position.set(p.pos.x + right.x * 4.2, p.pos.y + 1.0, p.pos.z + right.z * 4.2); camera.lookAt(p.pos.x, p.pos.y + 0.9, p.pos.z); }
@@ -847,7 +914,7 @@ function frame(now) {
   if (!paused) step(started || DEMO ? dt : 0); hud(dt); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 if (DEMO && DEMO_T) {   // fixed-step test: advance to the asked moment, keep drawing that frame, report numbers in the page title
-  startEl.style.display = 'none'; let minSole = 9, bad = 0, sunk = 0;
+  startEl.style.display = 'none'; started = true; let minSole = 9, bad = 0, sunk = 0;
   for (let t = 0; t < DEMO_T; t += 1 / 60) {
     step(1 / 60);
     for (const u of units) { if (!(u.pos.x === u.pos.x && u.vel.x === u.vel.x)) bad++; const cy = Math.cos(u.yaw), sy = Math.sin(u.yaw); for (const L of u.S.legs) { const s = u.pos.y + L.ankle.y - ANKLE - groundY(u.pos.x + L.ankle.x * cy + L.ankle.z * sy, u.pos.z - L.ankle.x * sy + L.ankle.z * cy); minSole = Math.min(minSole, s); if (s < -0.02) sunk++; } }
