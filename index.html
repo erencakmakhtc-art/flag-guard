@@ -66,6 +66,7 @@
   .ov { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; background: rgba(10,30,60,.2); color: #fff; cursor: pointer; text-shadow: 0 3px 0 rgba(0,0,0,.4); }
   .ov h1 { font-size: 64px; margin: 0 0 6px; letter-spacing: 2px; } .ov p { font-size: 22px; margin: 4px; font-weight: 700; }
   .ov .k { margin-top: 18px; font-size: 15px; opacity: .95; line-height: 1.7; text-align: center; }
+  #overs { font-size: 16px; line-height: 1.9; color: #c9ced8; letter-spacing: 1px; margin: 6px 0 0; } #overs b { color: #fff; font-size: 19px; }
   #over { display: none; background: rgba(40,10,10,.55); cursor: default; } #over button { margin-top: 22px; font: inherit; font-size: 26px; font-weight: 800; padding: 12px 44px; border-radius: 14px; border: 3px solid #fff; background: #ffc828; color: #2a2000; cursor: pointer; }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
@@ -85,7 +86,7 @@
 <div id="toast" class="hud"></div><div id="note" class="hud"></div><div id="arrows"></div>
 <div id="start" class="ov"><h1>FLAG GUARD</h1><p id="startp">CLICK TO PLAY</p>
   <div class="k">Monsters steal the small flags and run back to their gate.<br>Shoot the carrier, walk over the dropped flag and bring it back.<br>Step on a yellow pad to build a turret.<br>WASD move &nbsp; MOUSE aim / shoot &nbsp; SHIFT sprint &nbsp; SPACE jump &nbsp; C crouch &nbsp; 1-5 weapons &nbsp; R reload &nbsp; E resupply</div></div>
-<div id="over" class="ov"><h1>THE FLAG HAS FALLEN</h1><p id="overp"></p><button id="again">PLAY AGAIN</button></div>
+<div id="over" class="ov"><h1>THE FLAG HAS FALLEN</h1><p id="overp"></p><p id="overs"></p><button id="again">PLAY AGAIN</button></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -738,6 +739,7 @@ function cloth(w, h, color, sx = 12) { const geo = new THREE.PlaneGeometry(w, h,
   const base = mesh(new THREE.CylinderGeometry(0.55, 0.75, 0.35, 16), 0x9aa3ad); base.position.y = 0.17;
   const c1 = cloth(3.6, 2.2, 0x2f7bff, 16); c1.position.set(0.08, 6.9, 0); const c2 = cloth(3.6, 0.5, 0xffd23f, 16); c2.position.set(0.08, 6.9, 0.012); cloths[cloths.length - 1].ph = cloths[cloths.length - 2].ph;
   bigFlag.add(pole, knob, base, c1, c2);
+  const halo = new THREE.Mesh(new THREE.RingGeometry(1.36, 1.56, 48), new THREE.MeshBasicMaterial({ color: 0xffb62e, transparent: true, opacity: 0.7, depthWrite: false })); halo.rotation.x = -Math.PI / 2; halo.position.y = 0.04; bigFlag.add(halo); bigFlag.halo = halo;   // a ring of light at the foot of the pole; red while a flag is being carried off
   const glow = new THREE.PointLight(0xffd27a, 30, 15, 2); glow.position.set(1.2, 5.6, 1.2); bigFlag.add(glow);   // a little gold light so the flag stands out
 }
 const flags = [];
@@ -898,7 +900,7 @@ function hurtMonster(M, dmg, at, byPlayer, zone = 1) {
   const carried = M.flag;
   if (carried && ((byPlayer && --M.grip <= 0) || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('FLAG DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
   if (M.hp <= 0) {
-    M.dead = true; if (M.target && M.target.claim === M) M.target.claim = null; game.kills++; if (byPlayer) game.score += carried ? 25 : 10; if (carried && shooter) bark(shooter, 1, 'GOT IT!', 0.15); if (byPlayer) { if (zone === 2) { game.score += 25; hsText = 'HEADSHOT +25'; hsT = 0.6; } streakKill(zone === 2); }
+    M.dead = true; if (M.target && M.target.claim === M) M.target.claim = null; game.kills++; if (byPlayer) game.score += carried ? 25 : 10; if (carried && shooter) bark(shooter, 1, 'GOT IT!', 0.15); if (byPlayer) { game.mine++; if (zone === 2) { game.heads++; game.score += 25; hsText = 'HEADSHOT +25'; hsT = 0.6; } streakKill(zone === 2); }
     if (!game.toSpawn && game.phase === 'fight' && !monsters.some(o => !o.dead)) { slowmo(0.3, 0.35); hsText = 'LAST KILL'; hsT = 0.9; }
     burst(V(M.pos.x, M.pos.y + M.r, M.pos.z), null, M.K.boss ? 40 : 8, M.K.boss ? 10 : 6); sfx('pop'); if (M.K.boss) { game.score += 500; toast('BOSS DOWN  +500', '#ffe14d'); sfx('boom'); flashT = 0.3; shake = Math.max(shake, 0.8); slowmo(0.6, 0.3); focusT = 0.9; focusP.set(M.pos.x, M.pos.y + M.r, M.pos.z); } M.mark.visible = false; dying.push({ g: M.g, mat: M.mat, t: 0 });   // shrinks away over 0.3 s
   }
@@ -962,8 +964,8 @@ const tGeo = new THREE.BoxGeometry(0.022, 0.022, 1), tMat = new THREE.MeshBasicM
 // spent shells: a fixed pool of 30, the oldest one is reused
 const shells = [], shellGeo = new THREE.BoxGeometry(0.035, 0.035, 0.09), shellMat = [std(0xf0c040, 0.4, 0.25), std(0xd8402e, 0.5, 0.1)]; let shellN = 0;
 function shell(at, right, fwd, red) {
-  let s; if (shells.length < 30) { s = { m: new THREE.Mesh(shellGeo, shellMat[0]), v: V(), life: 0 }; s.m.castShadow = true; scene.add(s.m); shells.push(s); } else s = shells[shellN++ % 30];
-  s.m.material = shellMat[red ? 1 : 0]; s.m.scale.setScalar(red ? 1.5 : 1); s.m.position.copy(at); s.m.visible = true; s.life = 2; s.m.rotation.set(rnd(0, 6), rnd(0, 6), 0);
+  let s; if (shells.length < 40) { s = { m: new THREE.Mesh(shellGeo, shellMat[0]), v: V(), life: 0 }; s.m.castShadow = true; scene.add(s.m); shells.push(s); } else s = shells[shellN++ % 40];
+  s.m.material = shellMat[red ? 1 : 0]; s.m.scale.setScalar(red ? 1.5 : 1); s.m.position.copy(at); s.m.visible = true; s.life = 5; s.m.rotation.set(rnd(0, 6), rnd(0, 6), 0);
   s.v.copy(right).multiplyScalar(rnd(1.8, 2.8)).addScaledVector(fwd, rnd(-0.6, 0.4)); s.v.y += rnd(2.2, 3.2);
 }
 function tracer(a, b, friend, wi = 2) {
@@ -1346,13 +1348,14 @@ function updateTurret(T, dt, time) {
 // GAME FLOW: waves, score, game over
 // =====================================================================================================================
 let flashT = 0;
-const game = { wave: Math.max(0, (+Q.get('wave') || 1) - 1), phase: 'break', timer: 5, toSpawn: 0, spawnT: 0, score: 0, kills: 0, lost: 0, over: false, overT: 0 };
+const game = { wave: Math.max(0, (+Q.get('wave') || 1) - 1), phase: 'break', timer: 5, toSpawn: 0, spawnT: 0, score: 0, kills: 0, lost: 0, over: false, overT: 0, mine: 0, heads: 0, best: 0, t: 0 };
 function startWave() {
   game.wave++; game.phase = 'fight'; game.toSpawn = Math.min(80, 5 + game.wave * 4); game.spawnT = 0.5; game.bossDue = game.wave % 5 === 0; toast('WAVE ' + game.wave, '#fff', 'INCOMING'); whiteT = 0.2; sfx('wave');
 }
 function gameOver() {
-  if (game.over) return; game.over = true; game.overT = 0; sfx('lost'); el('vig').className = 'dead';
-  setTimeout(() => { el('overp').textContent = 'SCORE ' + game.score + '   -   WAVE ' + game.wave; el('over').style.display = 'flex'; if (document.exitPointerLock) document.exitPointerLock(); }, DEMO ? 0 : 2200);
+  if (game.over) return; game.over = true; game.overT = 0; game.t = time; sfx('lost'); el('vig').className = 'dead';
+  setTimeout(() => { el('overp').textContent = 'SCORE ' + game.score + '   -   WAVE ' + game.wave; { const m = Math.floor(game.t / 60), sc = String(Math.floor(game.t % 60)).padStart(2, '0'), hp = game.mine ? Math.round(game.heads / game.mine * 100) : 0;
+    el('overs').innerHTML = `KILLS <b>${game.kills}</b> (YOU ${game.mine})&nbsp; | &nbsp;HEADSHOTS <b>${game.heads}</b> (${hp}%)&nbsp; | &nbsp;BEST STREAK <b>${game.best}</b><br>WAVES SURVIVED <b>${Math.max(0, game.wave - 1)}</b>&nbsp; | &nbsp;TIME <b>${m}:${sc}</b>&nbsp; | &nbsp;TURRETS BUILT <b>${turrets.length}</b>`; } el('over').style.display = 'flex'; if (document.exitPointerLock) document.exitPointerLock(); }, DEMO ? 0 : 2200);
 }
 function updateGame(dt) {
   if (game.over) { game.overT += dt; const k = clamp(game.overT / 1.8, 0, 1); bigFlag.rotation.z = -1.45 * k * k * (3 - 2 * k) - (k >= 1 ? 0 : 0); return; }
@@ -1378,7 +1381,7 @@ let streak = 0, streakT = 0, hsRun = 0, bossT = 0, whiteT = 0, glowT = 0, danger
 const focusP = V(), _fq = new THREE.Quaternion(), streakEl = el('streak'), bossEl = el('bosst'), dangerEl = el('danger'), whiteEl = el('wflash'), glowEl = el('glow'), leftEl = el('left'), fhEl = el('fhome');
 function slowmo(secs, min) { if (DEMO_T) return; slowT = slowD = secs; slowMin = min; }
 function streakKill(head) {   // kills within 2.5 s of each other chain; a headshot counts twice
-  const was = streakT > 0 ? streak : 0; streak = was + (head ? 2 : 1); streakT = 2.5; hsRun = head ? hsRun + 1 : 0;
+  const was = streakT > 0 ? streak : 0; streak = was + (head ? 2 : 1); if (streak > game.best) game.best = streak; streakT = 2.5; hsRun = head ? hsRun + 1 : 0;
   for (const [n, pts, snd] of [[5, 50, 'st5'], [10, 150, 'st10'], [15, 300, 'st15']]) if (was < n && streak >= n) { game.score += pts; sfx(snd, 0.8); if (n === 15) glowT = 0.7; }
   if (streak > 15 && ((was / 5) | 0) < ((streak / 5) | 0)) { game.score += 300; sfx('st15', 0.8); glowT = 0.7; }
 }
@@ -1497,6 +1500,7 @@ function step(dt) {
     if (F.riseT > 0 && F.state === 'home') { F.riseT -= dt; const k = 1 - Math.max(0, F.riseT) / 0.4, e = 1 - (1 - k) * (1 - k); F.g.position.y = F.home.y - 0.9 * (1 - e); F.g.scale.setScalar(1 + 0.3 * Math.sin(k * Math.PI)); F.slot.material.color.setHex(k < 0.75 ? 0xfff1a0 : 0xffffff); if (F.riseT <= 0 && F.state === 'home') { F.g.position.copy(F.home); F.g.scale.setScalar(1); } }
     const emptySlot = F.state !== 'home' && F.state !== 'lost'; F.slot.scale.setScalar(emptySlot ? 1.15 + 0.2 * Math.sin(time * 6) : 1);
   }
+  { const H = bigFlag.halo.material, taken = flags.some(F => F.state === 'stolen'); H.opacity = 0.7 + 0.25 * Math.sin(time * (taken ? 6 : 2.1)); H.color.setHex(taken ? 0xff3a28 : 0xffb62e); }
   // build pads: stepping on an empty one builds its turret
   for (const P of PADS) {
     if (P.turret) continue; const dx = p.pos.x - P.x, dz = p.pos.z - P.z, rad = dx * Math.sin(P.a) + dz * Math.cos(P.a), tan = dx * Math.cos(P.a) - dz * Math.sin(P.a);
