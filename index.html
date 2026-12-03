@@ -16,6 +16,7 @@
   #hitm i { position: absolute; left: -1.5px; top: -9px; width: 3px; height: 9px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); border-radius: 2px; transform-origin: 1.5px 9px; }
   #hitm.kill i { background: #ff4d3d; height: 12px; top: -12px; transform-origin: 1.5px 12px; }
   #rl { left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; display: none; -webkit-mask: radial-gradient(circle, transparent 21px, #000 22px); mask: radial-gradient(circle, transparent 21px, #000 22px); }
+  #flash { position: fixed; inset: 0; background: #ff2a1a; opacity: 0; pointer-events: none; }
   #hs { left: 50%; top: 50%; transform: translate(-50%, 34px); font-size: 15px; color: #ffe14d; opacity: 0; letter-spacing: 2px; }
   .dn { position: fixed; left: 0; top: 0; pointer-events: none; font-weight: 800; font-size: 20px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.6), 0 0 4px rgba(0,0,0,.5); display: none; white-space: nowrap; }
   #weapon { right: 26px; bottom: 22px; text-align: right; }
@@ -53,7 +54,7 @@
 <canvas id="c"></canvas>
 <div id="cross" class="hud"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i></div>
 <div id="hitm" class="hud"><i style="transform:rotate(45deg) translateY(-7px)"></i><i style="transform:rotate(135deg) translateY(-7px)"></i><i style="transform:rotate(225deg) translateY(-7px)"></i><i style="transform:rotate(315deg) translateY(-7px)"></i></div>
-<div id="rl" class="hud"></div><div id="hs" class="hud">HEADSHOT +25</div><div id="dns"></div>
+<div id="flash"></div><div id="rl" class="hud"></div><div id="hs" class="hud">HEADSHOT +25</div><div id="dns"></div>
 <div id="flagbar" class="hud"><div class="t">FLAGS <b id="fhome">8</b> / 8<span id="fcar"></span></div><div id="fl"></div></div>
 <div id="top" class="hud"><div id="wave">GET READY</div><div id="left"></div></div>
 <div id="score" class="hud">SCORE<b id="sc">0</b></div>
@@ -501,7 +502,7 @@ for (let i = 0; i < 8; i++) {
   flags.push(F); putHome(F);
 }
 function putHome(F) { F.state = 'home'; F.holder = null; F.fetch = null; scene.add(F.g); F.g.position.copy(F.home); F.g.rotation.set(0, 0, 0); F.pos.copy(F.home); F.ring.visible = F.beam.visible = false; }
-function stealFlag(F, M) { F.state = 'stolen'; F.holder = M; F.claim = null; M.flag = F; M.state = 'carry'; M.g.add(F.g); F.g.position.set(0, M.r * 1.25, -M.r * 0.55); F.g.rotation.set(-0.35, 0, 0); F.g.scale.setScalar(1 / M.scale); toast('FLAG STOLEN!', '#ff6b5e'); sfx('alarm'); }
+function stealFlag(F, M) { F.state = 'stolen'; F.holder = M; F.claim = null; M.flag = F; M.state = 'carry'; M.grip = M.K.grip || 1; M.g.add(F.g); F.g.position.set(0, M.r * 1.25 + M.lift, -M.r * 0.55); F.g.rotation.set(-0.35, 0, 0); F.g.scale.setScalar(1 / M.scale); toast('FLAG STOLEN!', '#ff6b5e'); sfx('alarm'); }
 function dropFlag(F, x, z) {
   if (F.holder) { if (F.holder.flag === F) F.holder.flag = null; if (F.holder.carry === F) F.holder.carry = null; }
   F.state = 'dropped'; F.holder = null; F.t = 15; F.g.scale.setScalar(1); scene.add(F.g); F.pos.set(x, groundY(x, z), z); F.g.position.copy(F.pos); F.g.rotation.set(0, Math.random() * 6, 0.45);
@@ -525,34 +526,49 @@ const monsters = [], BLOB = [0xff6b9d, 0xb065ff, 0xff8a3d, 0x35c9a5, 0x5fa8ff, 0
 const eyeGeo = new THREE.SphereGeometry(1, 12, 10), pupilGeo = new THREE.SphereGeometry(1, 8, 6), bodyGeo = new THREE.SphereGeometry(1, 22, 16), markGeo = new THREE.ConeGeometry(0.42, 0.8, 4);
 const hornGeo = new THREE.ConeGeometry(0.13, 0.42, 8), toothGeo = new THREE.BoxGeometry(0.12, 0.16, 0.06);
 const markMat = new THREE.MeshBasicMaterial({ color: 0xffe14d, depthTest: false, transparent: true });
-function spawnMonster(gi) {
-  const G = GATES[gi], r = 0.58, col = BLOB[(Math.random() * BLOB.length) | 0], m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.28 }), g = new THREE.Group();
+// kinds: all built from the same blob, told apart from far away by size and colour
+//   scout  small, light green, fast, weak; zigzags while it runs off with a flag
+//   brute  big, dark red, slow, tough; hits do not make it flinch, turret rounds do half damage
+//   leaper purple, long legs, never stops jumping; clears crates, barrels and low rocks in the air
+//   boss   a giant brute every 5th wave; it takes two of the player's hits to knock the flag out of its hands
+const KINDS = {
+  scout:  { r: 0.44, hp: 0.6, sp: 1.5, horn: 0.7, hornLen: 1.7, lift: 0, leg: 1, cols: [0x9be36a, 0x7fe08a, 0xb6f06b], zig: true },
+  brute:  { r: 0.88, hp: 3.0, sp: 0.7, horn: 1.5, hornLen: 1.2, lift: 0, leg: 1, cols: [0x9e1f2a, 0x8a1c1c, 0xb02a2a], heavy: true },
+  leaper: { r: 0.56, hp: 1.0, sp: 1.0, horn: 0.8, hornLen: 1, lift: 0.5, leg: 3.6, cols: [0x9b5cff, 0xb065ff, 0x7d4be0], leap: true },
+  boss:   { r: 1.75, hp: 8.0, sp: 0.5, horn: 1.7, hornLen: 1.5, lift: 0, leg: 1, cols: [0x5c0f1a], heavy: true, grip: 2, boss: true },
+};
+// who comes in which wave: [scout, brute, leaper] weights
+const MIX = w => w <= 2 ? [1, 0, 0] : w <= 4 ? [65, 35, 0] : w <= 6 ? [50, 20, 30] : w <= 9 ? [40, 28, 32] : [30, 32, 38];
+function pickKind(w) { const m = MIX(w); let k = Math.random() * (m[0] + m[1] + m[2]); return k < m[0] ? 'scout' : k < m[0] + m[1] ? 'brute' : 'leaper'; }
+function spawnMonster(gi, kind = 'scout') {
+  const K = KINDS[kind], G = GATES[gi], r = K.r, col = K.cols[(Math.random() * K.cols.length) | 0], m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.28 }), g = new THREE.Group();
   const body = new THREE.Mesh(bodyGeo, m); body.castShadow = true; body.scale.set(r, r * 0.9, r); body.position.y = r * 0.9; g.add(body);
   const face = new THREE.Group(); face.position.y = r * 0.9; g.add(face); const pupils = [], light = new THREE.Color(col).lerp(new THREE.Color(0xffffff), 0.45).getHex(), deep = new THREE.Color(col).multiplyScalar(0.55).getHex();
   for (const sx of [-1, 1]) {
     const e = new THREE.Mesh(eyeGeo, std(0xffffff, 0.2)); e.scale.setScalar(r * 0.3); e.position.set(sx * r * 0.36, r * 0.38, r * 0.72); face.add(e);
     const p = new THREE.Mesh(pupilGeo, std(0x18181e, 0.2)); p.scale.setScalar(r * 0.14); p.position.set(sx * r * 0.36, r * 0.38, r * 0.98); face.add(p); pupils.push(p);
-    const horn = new THREE.Mesh(hornGeo, std(deep, 0.5)); horn.castShadow = true; horn.scale.setScalar(r); horn.position.set(sx * r * 0.45, r * 0.78, r * 0.05); horn.rotation.z = -sx * 0.5; face.add(horn);
+    const horn = new THREE.Mesh(hornGeo, std(deep, 0.5)); horn.castShadow = true; horn.scale.set(r * K.horn, r * K.horn * K.hornLen, r * K.horn); horn.position.set(sx * r * 0.45, r * 0.78, r * 0.05); horn.rotation.z = -sx * 0.5; face.add(horn);
   }
   const belly = new THREE.Mesh(pupilGeo, std(light, 0.4)); belly.scale.set(r * 0.62, r * 0.5, r * 0.3); belly.position.set(0, -r * 0.32, r * 0.72); face.add(belly);
   const mouth = new THREE.Mesh(pupilGeo, std(0x3a1020, 0.6)); mouth.scale.set(r * 0.34, r * 0.16, r * 0.1); mouth.position.set(0, -r * 0.06, r * 0.9); face.add(mouth);
   for (const sx of [-1, 1]) { const t = new THREE.Mesh(toothGeo, std(0xffffff, 0.3)); t.scale.setScalar(r); t.position.set(sx * r * 0.11, -r * 0.0, r * 0.97); face.add(t); }
-  const feet = [-1, 1].map(sx => { const f = new THREE.Mesh(pupilGeo, std(deep, 0.6)); f.castShadow = true; f.scale.set(r * 0.3, r * 0.18, r * 0.42); f.position.set(sx * r * 0.42, r * 0.16, r * 0.1); g.add(f); return f; });
+  const feet = [-1, 1].map(sx => { const f = new THREE.Mesh(pupilGeo, std(deep, 0.6)); f.castShadow = true; f.scale.set(r * (K.leap ? 0.2 : 0.3), r * 0.18 * K.leg, r * (K.leap ? 0.3 : 0.42)); f.position.set(sx * r * 0.42, r * 0.16, r * 0.1); g.add(f); return f; });
   const mark = new THREE.Mesh(markGeo, markMat); mark.rotation.x = Math.PI; mark.renderOrder = 20; mark.visible = false; g.add(mark);
   const w = game.wave, off = rnd(-2.2, 2.2), ca = Math.cos(G.a), sa = Math.sin(G.a);
-  const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: 48 + w * 11, speed: Math.min(7.6, 4.6 + w * 0.24) * rnd(0.92, 1.08), state: 'seek', flag: null, target: null, gate: gi,
+  const M = { g, body, face, pupils, feet, mark, mat: m, col, r, scale: 1, pos: V(G.x + sa * 3 + ca * off, 0, G.z + ca * 3 - sa * off), vel: V(), hp: (48 + w * 11) * K.hp, speed: Math.min(7.6, 4.6 + w * 0.24) * rnd(0.92, 1.08) * K.sp, kind, K, lift: K.lift * r, jy: 0, jv: 0, zz: 1, zzT: 0, grip: 1, state: 'seek', flag: null, target: null, gate: gi,
     stun: 0, wob: -0.5, wobV: 0, hop: Math.random() * 6, yaw: G.a + Math.PI, orbit: Math.random() < 0.5 ? 1 : -1, dead: false };
+  M.hpMax = M.hp; if (K.boss) { toast('BOSS INCOMING!', '#ff6b5e'); sfx('boss'); }
   g.position.copy(M.pos); scene.add(g); monsters.push(M); if (Math.random() < 0.5) sfx('squeak', 0.35); return M;
 }
 // zone: where the shot landed. 2 head (eyes and horns, x2.5), 1 body, 0 feet (x0.7)
 const ZMUL = [0.7, 1, 2.5], dying = [];
 function hurtMonster(M, dmg, at, byPlayer, zone = 1) {
-  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitMarkKill = true; hitMark = 0.3; } else if (hitMark <= 0.14) { hitMarkKill = false; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } M.stun = Math.max(M.stun, 0.12); burst(at, M.col, 3, 3);
+  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitMarkKill = true; hitMark = 0.3; } else if (hitMark <= 0.14) { hitMarkKill = false; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } if (!M.K.heavy) M.stun = Math.max(M.stun, 0.12); burst(at, M.col, 3, 3);
   const carried = M.flag;
-  if (carried && (byPlayer || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('FLAG DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
+  if (carried && ((byPlayer && --M.grip <= 0) || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('FLAG DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
   if (M.hp <= 0) {
     M.dead = true; if (M.target && M.target.claim === M) M.target.claim = null; game.kills++; if (byPlayer) game.score += carried ? 25 : 10; if (byPlayer && zone === 2) { game.score += 25; hsT = 0.6; }
-    burst(V(M.pos.x, M.pos.y + M.r, M.pos.z), null, 8, 6); sfx('pop'); M.mark.visible = false; dying.push({ g: M.g, mat: M.mat, t: 0 });   // shrinks away over 0.3 s
+    burst(V(M.pos.x, M.pos.y + M.r, M.pos.z), null, M.K.boss ? 40 : 8, M.K.boss ? 10 : 6); sfx('pop'); if (M.K.boss) { game.score += 500; toast('BOSS DOWN  +500', '#ffe14d'); sfx('boom'); flashT = 0.3; shake = Math.max(shake, 0.8); } M.mark.visible = false; dying.push({ g: M.g, mat: M.mat, t: 0 });   // shrinks away over 0.3 s
   }
 }
 const _g = V();
@@ -569,9 +585,10 @@ function updateMonster(M, dt, time) {
     else { const a = Math.atan2(M.pos.x, M.pos.z) + M.orbit * 0.5; tx = Math.sin(a) * (FLAG_RING + 3.5); tz = Math.cos(a) * (FLAG_RING + 3.5); speed *= 0.7; }   // nothing to take: circle the base and wait
   }
   _g.set(tx - M.pos.x, 0, tz - M.pos.z); const d = _g.length(); if (d > 1e-3) _g.multiplyScalar(1 / d);
+  if (M.K.zig && M.state === 'carry' && d > 6) { M.zzT -= dt; if (M.zzT <= 0) { M.zzT = 0.6; M.zz = -M.zz; } const gx = _g.x, gz = _g.z; _g.x = gx + gz * 0.75 * M.zz; _g.z = gz - gx * 0.75 * M.zz; _g.normalize(); }   // scouts run off in a zigzag
   // steer around cover: if an obstacle is right ahead, slide to its side
   let ahead = null, an = 1e9;
-  for (const c of colliders) { const ox = c.x - M.pos.x, oz = c.z - M.pos.z, f = ox * _g.x + oz * _g.z; if (f < 0 || f > c.r + 3.5) continue; if (Math.abs(ox * _g.z - oz * _g.x) < c.r + M.r + 0.5 && f < an) { an = f; ahead = c; } }
+  for (const c of colliders) { if (M.K.leap && c.h < 1.6) continue; const ox = c.x - M.pos.x, oz = c.z - M.pos.z, f = ox * _g.x + oz * _g.z; if (f < 0 || f > c.r + 3.5) continue; if (Math.abs(ox * _g.z - oz * _g.x) < c.r + M.r + 0.5 && f < an) { an = f; ahead = c; } }
   if (ahead) {   // pick a side once and keep it until the obstacle is passed (changing sides every frame is how walkers get stuck)
     const ox = ahead.x - M.pos.x, oz = ahead.z - M.pos.z, side = ox * _g.z - oz * _g.x, m = ahead.r + M.r + 0.5;
     if (M.avoidC !== ahead) { M.avoidC = ahead; M.avoidS = Math.abs(side) > 0.15 ? (side >= 0 ? 1 : -1) : M.orbit; }
@@ -580,13 +597,15 @@ function updateMonster(M, dt, time) {
   const want = M.stun > 0 ? 0 : speed; M.vel.x = damp(M.vel.x, _g.x * want, 7, dt); M.vel.z = damp(M.vel.z, _g.z * want, 7, dt);
   M.pos.x += M.vel.x * dt; M.pos.z += M.vel.z * dt;
   for (const o of monsters) { if (o === M || o.dead) continue; const dx = M.pos.x - o.pos.x, dz = M.pos.z - o.pos.z, dd = Math.hypot(dx, dz), m = M.r + o.r; if (dd < m && dd > 1e-4) { const k = (m - dd) * 0.5 / dd; M.pos.x += dx * k; M.pos.z += dz * k; } }
-  pushOut(M.pos, M.r, false); M.pos.y = groundY(M.pos.x, M.pos.z);
+  if (M.K.leap) { if (M.jy <= 0 && M.stun <= 0) M.jv = 8.7; M.jv -= 22 * dt; M.jy = Math.max(0, M.jy + M.jv * dt); }   // leapers bounce all the time and sail over low cover
+  for (const c of colliders) { if (M.jy > c.h - 0.3) continue; const dx = M.pos.x - c.x, dz = M.pos.z - c.z, dd = Math.hypot(dx, dz), m = c.r + M.r; if (dd < m && dd > 1e-4) { M.pos.x = c.x + dx / dd * m; M.pos.z = c.z + dz / dd * m; } }
+  M.pos.y = groundY(M.pos.x, M.pos.z) + M.jy;
   // squishy hop: stretched in the air, squashed on the ground; hit wobble on top
   const sp = Math.hypot(M.vel.x, M.vel.z); M.hop += dt * (5 + sp * 1.7); const hs = Math.sin(M.hop), up = Math.max(0, hs) * Math.min(1, sp / 2), sq = Math.max(0, -hs) * Math.min(1, sp / 2) * 0.22;
   M.wobV += (-M.wob * 90 - M.wobV * 7) * dt; M.wob = clamp(M.wob + M.wobV * dt, -0.7, 0.7); const br = Math.sin(time * 3 + M.hop * 0.1) * 0.03;
   const sx = 1 + sq - up * 0.1 + M.wob * 0.22 - br, syy = 1 - sq * 1.3 + up * 0.22 - M.wob * 0.28 + br;
-  M.body.scale.set(M.r * sx, M.r * 0.9 * syy, M.r * sx); M.body.position.y = M.r * 0.9 * syy + up * 0.5; M.face.position.y = M.body.position.y; M.face.scale.set(sx, syy, sx);
-  for (let i = 0; i < 2; i++) { M.feet[i].position.y = M.r * 0.16 + Math.max(0, i ? hs : -hs) * 0.18 * Math.min(1, sp / 2) + up * 0.42; M.feet[i].position.z = M.r * 0.1 + (i ? 1 : -1) * Math.cos(M.hop) * 0.14 * Math.min(1, sp / 2); M.pupils[i].position.y = M.r * 0.38 + Math.sin(M.hop * 1.3 + i * 2) * M.r * 0.07; M.pupils[i].position.x = (i ? 1 : -1) * M.r * 0.36 + Math.cos(M.hop * 0.9 + i) * M.r * 0.05; }
+  M.body.scale.set(M.r * sx, M.r * 0.9 * syy, M.r * sx); M.body.position.y = M.r * 0.9 * syy + up * 0.5 * Math.min(1, M.r / 0.58) + M.lift; M.face.position.y = M.body.position.y; M.face.scale.set(sx, syy, sx);
+  for (let i = 0; i < 2; i++) { M.feet[i].position.y = M.r * 0.16 * M.K.leg + Math.max(0, i ? hs : -hs) * 0.18 * Math.min(1, sp / 2) + up * 0.42; M.feet[i].position.z = M.r * 0.1 + (i ? 1 : -1) * Math.cos(M.hop) * 0.14 * Math.min(1, sp / 2); M.pupils[i].position.y = M.r * 0.38 + Math.sin(M.hop * 1.3 + i * 2) * M.r * 0.07; M.pupils[i].position.x = (i ? 1 : -1) * M.r * 0.36 + Math.cos(M.hop * 0.9 + i) * M.r * 0.05; }
   if (sp > 0.3) M.yaw += angDiff(Math.atan2(M.vel.x, M.vel.z), M.yaw) * Math.min(1, dt * 10);
   M.g.position.copy(M.pos); M.g.rotation.y = M.yaw;
   const carry = M.state === 'carry'; M.mark.visible = carry;
@@ -637,6 +656,7 @@ function sfx(kind, vol = 1) {
   else if (kind === 1) { noise(0.34, 480, 0.4, 0.95); noise(0.12, 1900, 0.6, 0.4); tone(140, 38, 0.28, 0.75); noise(0.04, 3000, 3, 0.3, 0.3); noise(0.05, 2100, 3, 0.3, 0.42); }   // shotgun: wide low boom, then the pump
   else if (kind === 2) { noise(0.055, 1500, 0.8, 0.42); tone(230, 70, 0.07, 0.5); tone(380, 120, 0.035, 0.18, 'square'); }                            // machine gun: tight thump
   else if (kind === 3) { noise(0.75, 520, 0.35, 0.5); noise(0.5, 1400, 0.5, 0.2); tone(320, 70, 0.55, 0.3, 'sawtooth'); tone(95, 40, 0.3, 0.55); }       // rocket: long whoosh
+  else if (kind === 'boss') { tone(110, 70, 0.6, 0.5, 'sawtooth'); tone(82, 52, 0.7, 0.5, 'sawtooth', 0.25); noise(0.8, 200, 0.5, 0.4); }
   else if (kind === 'head') { tone(2500, 1900, 0.1, 0.32, 'triangle'); tone(3700, 3100, 0.07, 0.16, 'sine', 0.012); }
   else if (kind === 'boom') { noise(0.6, 180, 0.4, 0.9); tone(110, 30, 0.5, 0.7); }
   else if (kind === 'pop') { tone(520, 1200, 0.09, 0.35); noise(0.08, 2600, 1.2, 0.25); }
@@ -702,7 +722,7 @@ function rayHit(o, d, range, tmin = 0, wantMonsters = true) {
     const t = b - Math.sqrt((rr * rr - d2) / hl2); if (t > tmin && t < best && o.y + d.y * t < c.h && o.y + d.y * t > -0.1) best = t;
   }
   if (wantMonsters) for (const M of monsters) {
-    if (M.dead) continue; _c.set(M.pos.x, M.pos.y + M.r * 0.95, M.pos.z).sub(o); const b = _c.dot(d); if (b < 0) continue;
+    if (M.dead) continue; _c.set(M.pos.x, M.pos.y + M.r * 0.95 + M.lift, M.pos.z).sub(o); const b = _c.dot(d); if (b < 0) continue;
     const d2 = _c.lengthSq() - b * b, rr = M.r * M.r * 1.2; if (d2 > rr) continue; const t = b - Math.sqrt(rr - d2); if (t > tmin && t < best) { best = t; hitM = M; }
   }
   return { t: best, M: hitM };
@@ -728,7 +748,7 @@ function shoot() {
     const a = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random()) * (w.pellets > 1 ? spread * 0.18 : spread), px = w.pellets > 1 ? PELLETS[i][0] * w.spread : 0, py = w.pellets > 1 ? PELLETS[i][1] * w.spread : 0;
     _o.copy(shotDir).addScaledVector(_r, px + Math.cos(a) * s).addScaledVector(_u, py + Math.sin(a) * s).normalize();
     const hit = rayHit(camPos, _o, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(_o, hit.t); if (w.pellets === 1 || i % 2 === 0) tracer(_mz, _h);
-    if (hit.M) { const rel = (_h.y - hit.M.pos.y) / hit.M.r, zone = rel > 1.25 ? 2 : rel < 0.42 ? 0 : 1; hurtMonster(hit.M, w.dmg * ZMUL[zone], _h, true, zone); any = true; } else if (hit.t < w.range) burst(_h, 0x8a6b3a, 2, 2.2);
+    if (hit.M) { const rel = (_h.y - hit.M.pos.y - hit.M.lift) / hit.M.r, zone = rel > 1.25 ? 2 : rel < 0.42 ? 0 : 1; hurtMonster(hit.M, w.dmg * ZMUL[zone], _h, true, zone); any = true; } else if (hit.t < w.range) burst(_h, 0x8a6b3a, 2, 2.2);
     if (hit.t < w.range) burst(_h, 0xffffff, 3, 2.6, 0.15);   // spark where the shot lands
   }
   if (any) hitMark = 0.14;
@@ -760,7 +780,7 @@ function mateAI(u, dt, time) {
   // aim: at the target if there is one, else where it is walking, else outward from the base
   let wantYaw = u.yaw, wantPitch = 0, canFire = false;
   if (T) {
-    _e.set(T.pos.x - u.pos.x, T.pos.y + T.r - (u.pos.y + 1.35), T.pos.z - u.pos.z); const dist = _e.length(); wantYaw = Math.atan2(-_e.x, -_e.z); wantPitch = Math.asin(clamp(_e.y / Math.max(0.1, dist), -0.8, 0.8));
+    _e.set(T.pos.x - u.pos.x, T.pos.y + T.r + T.lift - (u.pos.y + 1.35), T.pos.z - u.pos.z); const dist = _e.length(); wantYaw = Math.atan2(-_e.x, -_e.z); wantPitch = Math.asin(clamp(_e.y / Math.max(0.1, dist), -0.8, 0.8));
     canFire = dist < 26 && Math.abs(angDiff(wantYaw, u.yaw)) < 0.14;
   } else if (_wish.lengthSq() > 4) wantYaw = Math.atan2(-_wish.x, -_wish.z); else wantYaw = Math.atan2(u.pos.x, u.pos.z) + Math.PI + Math.PI;
   if (!T && _wish.lengthSq() <= 4) wantYaw = Math.atan2(-u.pos.x, -u.pos.z) + Math.PI;   // idle: face away from the base
@@ -817,11 +837,11 @@ function updateTurret(T, dt, time) {
   if (T.think <= 0 || (T.target && T.target.dead)) {   // nearest monster in range that it can actually see; carriers first
     T.think = 0.2; let best = null, bs = 1e9;
     for (const M of monsters) { if (M.dead) continue; const d = Math.hypot(M.pos.x - T.P.x, M.pos.z - T.P.z); if (d > 15 || d < 1.6) continue; const s = d - (M.state === 'carry' ? 40 : 0); if (s >= bs) continue;
-      _tv.set(M.pos.x - _to.x, M.pos.y + M.r - _to.y, M.pos.z - _to.z).normalize(); if (rayHit(_to, _tv, 24, 1.35).M !== M) continue; bs = s; best = M; }
+      _tv.set(M.pos.x - _to.x, M.pos.y + M.r + M.lift - _to.y, M.pos.z - _to.z).normalize(); if (rayHit(_to, _tv, 24, 1.35).M !== M) continue; bs = s; best = M; }
     T.target = best;
   }
   const M = T.target; let wantYaw = T.P.a + Math.PI + Math.sin(time * 0.6 + T.P.a) * 0.9, wantPitch = 0, fireOk = false;   // idle: sweep the side it faces (outward)
-  if (M) { _tv.set(M.pos.x - _to.x, M.pos.y + M.r - _to.y, M.pos.z - _to.z); const d = _tv.length(); wantYaw = Math.atan2(-_tv.x, -_tv.z); wantPitch = Math.asin(clamp(_tv.y / d, -0.6, 0.6)); fireOk = Math.abs(angDiff(wantYaw, T.yaw)) < 0.09; }
+  if (M) { _tv.set(M.pos.x - _to.x, M.pos.y + M.r + M.lift - _to.y, M.pos.z - _to.z); const d = _tv.length(); wantYaw = Math.atan2(-_tv.x, -_tv.z); wantPitch = Math.asin(clamp(_tv.y / d, -0.6, 0.6)); fireOk = Math.abs(angDiff(wantYaw, T.yaw)) < 0.09; }
   T.yaw += clamp(angDiff(wantYaw, T.yaw), -6 * dt, 6 * dt); T.pitch = damp(T.pitch, wantPitch, 10, dt); T.head.rotation.y = T.yaw; T.gun.rotation.x = T.pitch; T.gun.position.z = damp(T.gun.position.z, 0, 14, dt);
   T.lamp.material.color.setHex(M ? 0xff5040 : 0x53ff7a); if (T.flashT > 0) { T.flashT -= dt; if (T.flashT <= 0) T.flash.visible = false; }
   T.cool -= dt;
@@ -829,16 +849,17 @@ function updateTurret(T, dt, time) {
     T.cool = 0.3; T.side = -T.side; _tv.normalize(); _tv.x += rnd(-0.03, 0.03); _tv.y += rnd(-0.02, 0.02); _tv.z += rnd(-0.03, 0.03); _tv.normalize();
     const hit = rayHit(_to, _tv, 26, 1.35); _h.copy(_to).addScaledVector(_tv, hit.t); T.flash.position.x = T.side * 0.17; T.flash.visible = true; T.flashT = 0.05; T.gun.position.z = 0.09;
     T.flash.getWorldPosition(_mz); tracer(_mz, _h, true); sfx(2, clamp(1 - _to.distanceTo(player.pos) / 50, 0, 1) * 0.3);
-    if (hit.M) hurtMonster(hit.M, 5, _h, false); else if (hit.t < 26) burst(_h, 0x8a6b3a, 1, 2);
+    if (hit.M) hurtMonster(hit.M, hit.M.K.heavy ? 2.5 : 5, _h, false); else if (hit.t < 26) burst(_h, 0x8a6b3a, 1, 2);
   }
 }
 
 // =====================================================================================================================
 // GAME FLOW: waves, score, game over
 // =====================================================================================================================
-const game = { wave: 0, phase: 'break', timer: 5, toSpawn: 0, spawnT: 0, score: 0, kills: 0, lost: 0, over: false, overT: 0 };
+let flashT = 0;
+const game = { wave: Math.max(0, (+Q.get('wave') || 1) - 1), phase: 'break', timer: 5, toSpawn: 0, spawnT: 0, score: 0, kills: 0, lost: 0, over: false, overT: 0 };
 function startWave() {
-  game.wave++; game.phase = 'fight'; game.toSpawn = Math.min(80, 5 + game.wave * 4); game.spawnT = 0.5; toast('WAVE ' + game.wave, '#fff'); sfx('wave');
+  game.wave++; game.phase = 'fight'; game.toSpawn = Math.min(80, 5 + game.wave * 4); game.spawnT = 0.5; game.bossDue = game.wave % 5 === 0; toast('WAVE ' + game.wave, '#fff'); sfx('wave');
 }
 function gameOver() {
   if (game.over) return; game.over = true; game.overT = 0; sfx('lost');
@@ -847,7 +868,7 @@ function gameOver() {
 function updateGame(dt) {
   if (game.over) { game.overT += dt; const k = clamp(game.overT / 1.8, 0, 1); bigFlag.rotation.z = -1.45 * k * k * (3 - 2 * k) - (k >= 1 ? 0 : 0); return; }
   if (game.phase === 'break') { game.timer -= dt; if (game.timer <= 0) startWave(); return; }
-  if (game.toSpawn > 0) { game.spawnT -= dt; if (game.spawnT <= 0) { spawnMonster((Math.random() * 4) | 0); game.toSpawn--; game.spawnT = Math.max(0.3, 1.25 - game.wave * 0.08) * rnd(0.7, 1.3); } }
+  if (game.toSpawn > 0) { game.spawnT -= dt; if (game.spawnT <= 0) { if (game.bossDue && game.toSpawn < Math.min(80, 5 + game.wave * 4) - 3) { game.bossDue = false; spawnMonster((Math.random() * 4) | 0, 'boss'); } else spawnMonster((Math.random() * 4) | 0, pickKind(game.wave)); game.toSpawn--; game.spawnT = Math.max(0.3, 1.25 - game.wave * 0.08) * rnd(0.7, 1.3); } }
   else if (!monsters.length) {   // wave cleared: 10 second break, ammo refilled (ammo boxes come in a later step)
     game.phase = 'break'; game.timer = 10; game.score += 100; toast('WAVE ' + game.wave + ' CLEARED  +100', '#8dff7a');
     WEAPONS.forEach((w, i) => { player.ammo[i] = w.mag; player.reserve[i] = w.reserve; });
@@ -872,6 +893,7 @@ function hud(dt) {
     hitEl.style.opacity = hitMark > 0 ? Math.min(1, hitMark / 0.08) : 0; hitEl.className = 'hud' + (hitMarkKill ? ' kill' : '');
     if (player.reloadT > 0) { const k = 1 - player.reloadT / w.reload; rlEl.style.display = 'block'; rlEl.style.background = `conic-gradient(#ffe14d ${k * 360}deg, rgba(255,255,255,.25) 0)`; } else rlEl.style.display = 'none';
     for (const n of dns) if (n.t > 0) { n.t -= dt; if (n.t <= 0) { n.d.style.display = 'none'; continue; } _h.copy(n.p).project(camera); if (_h.z > 1) { n.d.style.display = 'none'; continue; } const k = 1 - n.t / 0.75; n.d.style.display = 'block'; n.d.style.opacity = Math.min(1, n.t / 0.25); n.d.style.transform = `translate(${(_h.x * 0.5 + 0.5) * innerWidth + n.vx * k - 8}px, ${(-_h.y * 0.5 + 0.5) * innerHeight - 20 - 46 * k}px) scale(${(1.25 - 0.25 * k) * n.s})`; }
+    if (flashT > 0) { flashT -= dt; el('flash').style.opacity = Math.max(0, flashT / 0.3) * 0.45; } else if (flashT > -1) { flashT = -2; el('flash').style.opacity = 0; }
     if (hsT > 0) { hsT -= dt; hsEl.style.opacity = Math.min(1, hsT / 0.2); } else hsEl.style.opacity = 0;
   }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.style.opacity = 0; }
@@ -911,7 +933,7 @@ function demoInput(t) {
   if (DEMO === 10) { const c = colliders.find(c => c.stand && c.h === 1.5); if (t < 0.05) { p.pos.set(c.x, 0, c.z + c.r + 2.5); p.yaw = 0; p.pitch = -0.2; } if (t < 2.2) { keys.KeyW = true; keys.Space = t > 0.2; } else if (t > 3 && t < 4.5) keys.KeyD = true; }                              // walk straight over the platform
   if (DEMO === 6 || DEMO === 7) {                                    // autopilot: shoots carriers first; 7 also runs to dropped flags and brings them home
     if (p.wi !== 2) setWeapon(p, 2); let T = null, bs = 1e9; for (const M of monsters) { const d = M.pos.distanceTo(p.pos) - (M.state === 'carry' ? 100 : 0); if (d < bs && Math.hypot(M.pos.x, M.pos.z) < WALK_R) { bs = d; T = M; } }
-    if (T) { const dx = T.pos.x - camPos.x, dy = T.pos.y + T.r - camPos.y, dz = T.pos.z - camPos.z; patAt(WEAPONS[p.wi], sprayF, sprayOff); const k = Q.has('nocomp') ? 0 : sprayK(); p.yaw = Math.atan2(-dx, -dz) + sprayOff.x * k; p.pitch = Math.atan2(dy, Math.hypot(dx, dz)) - sprayOff.y * k; fire = true; }   // the bot pulls against the pattern like a practised player
+    if (T) { const dx = T.pos.x - camPos.x, dy = T.pos.y + T.r + T.lift - camPos.y, dz = T.pos.z - camPos.z; patAt(WEAPONS[p.wi], sprayF, sprayOff); const k = Q.has('nocomp') ? 0 : sprayK(); p.yaw = Math.atan2(-dx, -dz) + sprayOff.x * k; p.pitch = Math.atan2(dy, Math.hypot(dx, dz)) - sprayOff.y * k; fire = true; }   // the bot pulls against the pattern like a practised player
     if (DEMO === 7) { const F = p.carry || flags.find(f => f.state === 'dropped'); if (F) { const g = p.carry ? F.home : F.pos, dx = g.x - p.pos.x, dz = g.z - p.pos.z, f = -(dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)), r = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw); if (f > 0.3) keys.KeyW = true; if (f < -0.3) keys.KeyS = true; if (r > 0.3) keys.KeyD = true; if (r < -0.3) keys.KeyA = true; } }
   }
 }
@@ -962,7 +984,8 @@ function step(dt) {
   camPos.copy(_o).addScaledVector(aimDir, -camBack); camPos.y = Math.max(groundY(camPos.x, camPos.z) + 0.3, camPos.y);
   camera.position.copy(camPos).add(_h.set(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(shake * 0.12)); camera.lookAt(_h.copy(camPos).addScaledVector(aimDir, 30));
   if (SIDE) { camera.position.set(p.pos.x + right.x * 4.2, p.pos.y + 1.0, p.pos.z + right.z * 4.2); camera.lookAt(p.pos.x, p.pos.y + 0.9, p.pos.z); }
-  if (LOOK) { const u = LOOK === 'p' ? p : mates[+LOOK], a = u.yaw + 0.55; camera.position.set(u.pos.x - Math.sin(a) * 2.6, u.pos.y + 1.35, u.pos.z - Math.cos(a) * 2.6); camera.lookAt(u.pos.x, u.pos.y + 1.05, u.pos.z); }
+  if (LOOK === 'b' || LOOK === 'm') { const M = monsters.reduce((b, m) => !b || (LOOK === 'b' ? m.r > b.r : m.pos.lengthSq() < b.pos.lengthSq()) ? m : b, null); if (M) { const a = M.yaw + 0.5, d = 3 + M.r * 3; camera.position.set(M.pos.x + Math.sin(a) * d, M.pos.y + 1.2 + M.r, M.pos.z + Math.cos(a) * d); camera.lookAt(M.pos.x, M.pos.y + M.r, M.pos.z); } }
+  else if (LOOK) { const u = LOOK === 'p' ? p : mates[+LOOK], a = u.yaw + 0.55; camera.position.set(u.pos.x - Math.sin(a) * 2.6, u.pos.y + 1.35, u.pos.z - Math.cos(a) * 2.6); camera.lookAt(u.pos.x, u.pos.y + 1.05, u.pos.z); }
   if (TOPCAM) { camera.position.set(0, TOPCAM, TOPCAM * 0.75); camera.lookAt(0, 0, 0); }
   sun.position.set(p.pos.x + 24, 40, p.pos.z + 17); sun.target.position.copy(p.pos);
 
@@ -999,7 +1022,7 @@ if (DEMO && DEMO_T) {   // fixed-step test: advance to the asked moment, keep dr
     for (const M of monsters) if (!(M.pos.x === M.pos.x)) bad++;
   }
   hud(0); renderer.render(scene, camera); (function again() { requestAnimationFrame(again); renderer.render(scene, camera); })();
-  document.title = 'ready wave=' + game.wave + ' kills=' + game.kills + ' score=' + game.score + ' flags=' + flags.map(F => F.state[0]).join('') + ' lost=' + game.lost + ' over=' + game.over + ' monsters=' + monsters.length + ' spray=' + sprayF.toFixed(1) + ' bloom=' + bloom.toFixed(4) + ' minSole=' + minSole.toFixed(3) + ' sunk=' + sunk + ' nan=' + bad + ' ppos=' + player.pos.toArray().map(v => v.toFixed(1)) + ' M=' + monsters.map(M => M.state + ':' + M.pos.x.toFixed(1) + ',' + M.pos.z.toFixed(1) + ':hp' + M.hp.toFixed(0) + ':st' + M.stun.toFixed(1) + (M.target ? ':t' + M.target.i : '')).join(' | ') + ' mates=' + mates.map(u => u.pos.x.toFixed(1) + ',' + u.pos.z.toFixed(1) + (u.target ? 'T' : '-') + (u.carry ? 'C' : '')).join(' ');
+  document.title = 'ready wave=' + game.wave + ' kills=' + game.kills + ' score=' + game.score + ' flags=' + flags.map(F => F.state[0]).join('') + ' lost=' + game.lost + ' over=' + game.over + ' monsters=' + monsters.length + ' spray=' + sprayF.toFixed(1) + ' bloom=' + bloom.toFixed(4) + ' minSole=' + minSole.toFixed(3) + ' sunk=' + sunk + ' nan=' + bad + ' ppos=' + player.pos.toArray().map(v => v.toFixed(1)) + ' M=' + monsters.map(M => M.kind[0] + M.kind[1] + ':' + M.state + ':' + M.pos.x.toFixed(1) + ',' + M.pos.z.toFixed(1) + ':hp' + M.hp.toFixed(0) + ':st' + M.stun.toFixed(1) + (M.target ? ':t' + M.target.i : '')).join(' | ') + ' mates=' + mates.map(u => u.pos.x.toFixed(1) + ',' + u.pos.z.toFixed(1) + (u.target ? 'T' : '-') + (u.carry ? 'C' : '')).join(' ');
 } else { if (DEMO) { startEl.style.display = 'none'; started = true; } requestAnimationFrame(frame); }
 </script>
 </body>
