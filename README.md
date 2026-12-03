@@ -61,3 +61,7 @@ Adrese parametre olarak eklenir, örnek: `http://localhost:8000/?demo=7&t=60`
 - Otomatik pilot (`demo=7`): 200 sn'de 5.-6. dalga, kayıpsız; 600 sn'de 11. dalga, 0-2 bayrak kaybı.
 - Taret kurup bekleyen oyuncu (`demo=8`): 200 sn'de 5. dalga, ortalama 4 bayrak kaybı (8 koşu: 0-6).
 - Testler rastlantısaldır; tek koşuya bakıp karar verme, birkaç kez koş.
+
+## Hazır modeller
+
+Canavarlar (ninja, ork, kurbağa, iblis) Quaternius'un "Ultimate Platformer Pack" paketinden; lisansı `assets/License_Monsters.txt` içinde. Modeller yüklenemezse oyun kodla kurulan yedek şekillerle çalışır (`?nopack=1` ile denenebilir).
