@@ -84,7 +84,7 @@
 <div id="weapon" class="hud"><div id="reload"></div><div id="wname">PISTOL</div><div id="ammo">12</div></div>
 <div id="slots" class="hud"></div>
 <div id="toast" class="hud"></div><div id="note" class="hud"></div><div id="arrows"></div>
-<div id="start" class="ov"><h1>TREASURE GUARD</h1><p id="startp">CLICK TO PLAY</p><p id="mapsel" style="font-size:15px;letter-spacing:2px;opacity:.9">MAP: PRESS <b>1</b> FIELD &nbsp;·&nbsp; <b>2</b> DEPOT</p>
+<div id="start" class="ov"><h1>TREASURE GUARD</h1><p id="startp">CLICK TO PLAY</p><p id="mapsel" style="font-size:15px;letter-spacing:2px;opacity:.9">MAP: PRESS <b>2</b> DEPOT &nbsp;·&nbsp; <b>1</b> FIELD</p>
   <div class="k">Hold out for 5 minutes. Lose 80% of the treasure and it is over.<br>Monsters grab the chests and run back to their gate.<br>Shoot the carrier, walk over the dropped chest and bring it back.<br>Step on a yellow pad to build a turret.<br>WASD move &nbsp; MOUSE aim / shoot &nbsp; SHIFT sprint &nbsp; SPACE jump &nbsp; C crouch &nbsp; 1-5 weapons &nbsp; R reload &nbsp; E resupply</div></div>
 <div id="over" class="ov"><h1 id="overh">THE TREASURE IS LOST</h1><p id="overp"></p><p id="overs"></p><button id="again">PLAY AGAIN</button></div>
 
@@ -98,7 +98,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const Q = new URLSearchParams(location.search);
 const DEMO = +Q.get('demo') || 0, DEMO_T = +Q.get('t') || 0, SIDE = +Q.get('side') || 0, TOPCAM = +Q.get('top') || 0, LOOK = Q.get('look');
 
-const MAP = +Q.get('map') === 2 ? 2 : 1, KIND_Q = Q.get('kind'), TALL = 1.4;   // kind: test only, every monster is of this kind; TALL: how much taller the soldiers are than their skeleton
+const MAP = +Q.get('map') === 1 ? 1 : 2, KIND_Q = Q.get('kind'), TALL = 1.4;   // kind: test only, every monster is of this kind; TALL: how much taller the soldiers are than their skeleton
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
@@ -764,6 +764,36 @@ const mates = [
   return Object.assign(u, { post: V(Math.sin(a) * 12.5, 0, Math.cos(a) * 12.5), yaw: a, cool: rnd(0, 1), burst: 0, think: 0, target: null, side: i % 2 ? 1 : -1, say, sayG: cv.getContext('2d'), sayT: 0, voice: [150, 215, 112][i] });
 });
 const units = [player, ...mates];
+// A teammate from a ready-made model (a rigged soldier with a Mixamo skeleton). The model has no life of its own here: every frame its bones are laid over the
+// joints the soldier animation above has already worked out (hips, spine, two-bone IK for arms and legs), so it walks, aims and holds the same gun as everyone else.
+const _pa = V(), _pt = V(), _pm = V(), _pd = V(), _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _hq = new THREE.Quaternion(), _px = new THREE.Quaternion(), XAX = V(1, 0, 0);
+function packMate(u, G) {
+  const S = u.S, o = G.scene, holder = new THREE.Group(), B = n => o.getObjectByName('mixamorig' + n); if (!B('Hips')) return;
+  { const tp = G.animations.find(a => a.name === 'TPose'); if (tp) { const mx = new THREE.AnimationMixer(o); mx.clipAction(tp).play(); mx.update(0); } }
+  o.rotation.y = Math.PI; holder.add(o); holder.updateMatrixWorld(true);
+  const k = 0.905 / B('LeftUpLeg').getWorldPosition(V()).y; o.scale.setScalar(k); holder.updateMatrixWorld(true);
+  const rec = (name, child) => { const b = B(name), r = { b, q: b.getWorldQuaternion(new THREE.Quaternion()), p: b.getWorldPosition(V()) }; if (child) { const c = B(child).getWorldPosition(V()); r.len = c.distanceTo(r.p); r.dir = c.sub(r.p).normalize(); } return r; };
+  const P = u.pk = { holder, hips: rec('Hips'), chest: rec('Spine2'), head: rec('Head'),
+    arms: [['Left', -1], ['Right', 1]].map(([n, side]) => ({ side, up: rec(n + 'Arm', n + 'ForeArm'), lo: rec(n + 'ForeArm', n + 'Hand'), hand: rec(n + 'Hand') })),
+    legs: [['Left', -1], ['Right', 1]].map(([n, side]) => ({ side, up: rec(n + 'UpLeg', n + 'Leg'), lo: rec(n + 'Leg', n + 'Foot'), foot: rec(n + 'Foot') })) };
+  P.ankleY = P.legs[0].foot.p.y;
+  S.root.traverse(m => { if (!m.isMesh) return; for (let q = m; q; q = q.parent) if (q === S.gunHold) return; m.visible = false; });   // the built body goes, its gun stays
+  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); S.root.add(holder);
+}
+function packSetQ(r, q) { r.b.parent.updateWorldMatrix(true, false); r.b.parent.getWorldQuaternion(_pq2); r.b.quaternion.copy(_pq2.invert().multiply(_hq).multiply(q)); }   // q: wanted rotation in the soldier's own space
+function packLimb(P, up, lo, T, pole) {
+  up.b.updateWorldMatrix(true, false); P.holder.worldToLocal(up.b.getWorldPosition(_pa)); ik(_pa, T, up.len, lo.len, pole, _pm);
+  packSetQ(up, _pq.setFromUnitVectors(up.dir, _pd.subVectors(_pm, _pa).normalize()).multiply(up.q)); packSetQ(lo, _pq.setFromUnitVectors(lo.dir, _pd.subVectors(T, _pm).normalize()).multiply(lo.q));
+}
+function drivePack(u) {
+  const P = u.pk, S = u.S; S.root.updateMatrixWorld(true); P.holder.getWorldQuaternion(_hq); const qs = S.spine.quaternion;
+  { const h = P.hips; _pa.copy(h.p).setY(h.p.y - HIP).applyQuaternion(qs).add(S.spine.position); h.b.parent.updateWorldMatrix(true, false); h.b.position.copy(h.b.parent.worldToLocal(P.holder.localToWorld(_pa))); packSetQ(h, _pq.copy(qs).multiply(h.q)); }
+  packSetQ(P.chest, _pq.copy(qs).multiply(_px.setFromAxisAngle(XAX, S.aim.rotation.x * 0.6)).multiply(P.chest.q)); packSetQ(P.head, _pq.copy(qs).multiply(_px.setFromAxisAngle(XAX, S.aim.rotation.x * 0.9)).multiply(P.head.q));
+  S.spine.updateMatrix();
+  for (const A of P.arms) { const a = S.arms[A.side > 0 ? 1 : 0]; _pt.copy(a.wr).applyMatrix4(S.spine.matrix); _pole.set(A.side * 0.7, -1, 0.25); packLimb(P, A.up, A.lo, _pt, _pole); packSetQ(A.hand, _pq.setFromUnitVectors(A.lo.dir, _pd).multiply(A.hand.q)); }
+  for (const Lg of P.legs) { const l = S.legs[Lg.side > 0 ? 1 : 0]; _pt.copy(l.ankle); _pt.y += P.ankleY - ANKLE; _pole.set(Lg.side * 0.12, 0.15, -1); packLimb(P, Lg.up, Lg.lo, _pt, _pole); packSetQ(Lg.foot, _pq.setFromAxisAngle(XAX, l.foot.rotation.x).multiply(Lg.foot.q)); }
+}
+if (!Q.has('nomate')) await Promise.race([new GLTFLoader().loadAsync('assets/Soldier.glb').then(G => packMate(mates[2], G)).catch(() => {}), new Promise(r => setTimeout(r, 8000))]);
 // DRAGON: it hovers over its ring near the base. Walk into the ring and you are on its back: WASD flies, SPACE climbs, C sinks, E gets off. You can shoot from up there.
 const dragon = { o: null, mixer: null, on: false, t: 0, cd: 0, home: V(Math.sin(-Math.PI / 8) * 10.5, 0, Math.cos(-Math.PI / 8) * 10.5), pos: V(), yaw: 0, bank: 0, SEAT: +Q.get('seat') || 3.9, RIDE: 35 };
 dragon.pos.copy(dragon.home);
@@ -1166,7 +1196,7 @@ function reload() { const p = player, w = WEAPONS[p.wi]; if (w.melee || p.reload
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true;
   if (e.code.startsWith('Digit')) setWeapon(player, +e.code[5] - 1);
-  if (e.code === 'KeyR') reload(); if (e.code === 'KeyM') { muted = !muted; applyMute(); } if (e.code === 'KeyE') useTap = true; if (!started && (e.code === 'Digit1' || e.code === 'Digit2') && +e.code[5] !== MAP) location.search = e.code === 'Digit2' ? '?map=2' : ''; if (e.code === 'KeyV') FP = !FP;
+  if (e.code === 'KeyR') reload(); if (e.code === 'KeyM') { muted = !muted; applyMute(); } if (e.code === 'KeyE') useTap = true; if (!started && (e.code === 'Digit1' || e.code === 'Digit2') && +e.code[5] !== MAP) location.search = e.code === 'Digit1' ? '?map=1' : ''; if (e.code === 'KeyV') FP = !FP;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1564,6 +1594,7 @@ function step(dt) {
   dragonStep(dt);
   for (const u of mates) mateAI(u, dt, time);
   for (const u of units) animateSoldier(u, dt, time);
+  for (const u of mates) if (u.pk) drivePack(u);
 
   // flags: pick up, plant, timers, who fetches what
   for (const F of flags) {
@@ -1617,7 +1648,7 @@ function step(dt) {
   if (SIDE) { camera.position.set(p.pos.x + right.x * 4.2, p.pos.y + 1.0, p.pos.z + right.z * 4.2); camera.lookAt(p.pos.x, p.pos.y + 0.9, p.pos.z); }
   if (LOOK === 't') { const T = turrets[0]; if (T) { const a = T.yaw + Math.PI - 0.8, cd = +Q.get('dist') || 3.6; camera.position.set(T.P.x + Math.sin(a) * cd, 2.3, T.P.z + Math.cos(a) * cd); camera.lookAt(T.P.x, 1.15, T.P.z); } }
   else if ('bmsrl'.includes(LOOK)) { const want = { s: 'scout', r: 'brute', l: 'leaper' }[LOOK], M = monsters.filter(m => !want || m.kind === want).reduce((b, m) => !b || (LOOK === 'b' ? m.r > b.r : m.pos.lengthSq() < b.pos.lengthSq()) ? m : b, null); if (M) { const a = M.yaw + 0.5, d = 3 + M.r * 3; camera.position.set(M.pos.x + Math.sin(a) * d, M.pos.y + 1.2 + M.r, M.pos.z + Math.cos(a) * d); camera.lookAt(M.pos.x, M.pos.y + M.r, M.pos.z); } }
-  else if (LOOK) { const u = LOOK === 'p' ? p : mates[+LOOK], a = u.yaw + 0.55; camera.position.set(u.pos.x - Math.sin(a) * 2.6, u.pos.y + 1.35, u.pos.z - Math.cos(a) * 2.6); camera.lookAt(u.pos.x, u.pos.y + 1.05, u.pos.z); }
+  else if (LOOK) { const u = LOOK === 'p' ? p : mates[+LOOK], a = u.yaw + (Q.has('la') ? +Q.get('la') : 0.55), ld = +Q.get('ld') || 2.6 * TALL; camera.position.set(u.pos.x - Math.sin(a) * ld, u.pos.y + 1.35 * TALL, u.pos.z - Math.cos(a) * ld); camera.lookAt(u.pos.x, u.pos.y + 1.05 * TALL, u.pos.z); }
   if (TOPCAM) { camera.position.set(0, TOPCAM, TOPCAM * 0.75); camera.lookAt(0, 0, 0); }
   sun.position.set(p.pos.x + 24, 40, p.pos.z + 17); sun.target.position.copy(p.pos);
 

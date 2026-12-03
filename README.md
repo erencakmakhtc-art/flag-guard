@@ -70,3 +70,10 @@ Canavarlar (ninja, ork, kurbağa, iblis) Quaternius'un "Ultimate Platformer Pack
 
 - `?map=2` (ya da başlangıç ekranında 2 tuşu): DEPO haritası. Modeller, zemin dokusu ve gökyüzü Poly Haven'dan (polyhaven.com), CC0 lisanslı; `assets/map2/` içinde.
 - Ejderha (Quaternius, CC0): üssün yanındaki mavi halkaya girince binilir. WASD uçar, SPACE yükselir, C alçalır, E iner; 35 saniye sonra yorulur.
+
+
+## Hazine modu ve hazır asker
+
+- Ortada hazine var: 10 sandık. 5 dakika dayanırsan kazanırsın; hazinenin %80'i (8 sandık) giderse oyun biter.
+- Varsayılan harita artık DEPOT (2. harita). Eski saha için `?map=1` ya da başlangıç ekranında 1.
+- Takım arkadaşı YAVUZ hazır modelden: `assets/Soldier.glb` (three.js örnek modeli, Mixamo 'Vanguard' karakteri). Kemikleri oyunun kendi yürüyüş/nişan sistemine bağlanır.
