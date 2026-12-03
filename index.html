@@ -97,7 +97,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const Q = new URLSearchParams(location.search);
 const DEMO = +Q.get('demo') || 0, DEMO_T = +Q.get('t') || 0, SIDE = +Q.get('side') || 0, TOPCAM = +Q.get('top') || 0, LOOK = Q.get('look');
 
-const KIND_Q = Q.get('kind'), TALL = 1.2;   // kind: test only, every monster is of this kind; TALL: how much taller the soldiers are than their skeleton
+const KIND_Q = Q.get('kind'), TALL = 1.4;   // kind: test only, every monster is of this kind; TALL: how much taller the soldiers are than their skeleton
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
@@ -112,7 +112,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDraw
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe9d3ad); scene.fog = new THREE.Fog(0xe9d3ad, 60, 220);
+scene.background = new THREE.Color(0xe9d3ad); scene.fog = new THREE.Fog(0xe9d3ad, 80, 270);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 500);
 scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x6a7a45, 0.95));
@@ -163,7 +163,7 @@ function mesh(geo, c, shadow = true) { const m = new THREE.Mesh(geo, typeof c ==
 // =====================================================================================================================
 // MAP: round arena, raised platform in the middle, 4 gates, wall, crates and rocks as cover
 // =====================================================================================================================
-const ARENA = 62, WALK_R = 60.4, PLAT_R = 3.4, PLAT_R2 = 5.6, PLAT_H = 0.62, FLAG_RING = 10, PAD_R = 21, CAM_DIST = 5.0;
+const ARENA = 76, WALK_R = 74.4, PLAT_R = 3.4, PLAT_R2 = 5.6, PLAT_H = 0.62, FLAG_RING = 10, PAD_R = 21, CAM_DIST = 5.0;
 // height of the ground at a point: flat, except the platform (flat top with a slope all around, no steps to trip on)
 function groundY(x, z) { const r = Math.hypot(x, z); return r <= PLAT_R ? PLAT_H : r < PLAT_R2 ? PLAT_H * (PLAT_R2 - r) / (PLAT_R2 - PLAT_R) : 0; }
 const mist = [];
@@ -240,7 +240,7 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
   }
   // palisade: pointed logs all around, open at the gates
   {
-    const N = 600, logM = new THREE.MeshStandardMaterial({ roughness: 0.9 }), log = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.34, 0.38, 1, 7), logM, N), tip = new THREE.InstancedMesh(new THREE.ConeGeometry(0.34, 0.7, 7), logM, N); let n = 0;
+    const N = 740, logM = new THREE.MeshStandardMaterial({ roughness: 0.9 }), log = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.34, 0.38, 1, 7), logM, N), tip = new THREE.InstancedMesh(new THREE.ConeGeometry(0.34, 0.7, 7), logM, N); let n = 0;
     for (let i = 0; i < N; i++) {
       const a = i / N * Math.PI * 2; if (GATES.some(G => Math.abs(angDiff(a, G.a)) < 4.8 / ARENA)) continue; const h = 3.0 + R() * 0.9, rr = ARENA + 0.7 + R() * 0.15;
       dm.position.set(Math.sin(a) * rr, h / 2, Math.cos(a) * rr); dm.rotation.set(R() * 0.06 - 0.03, R() * 6, R() * 0.06 - 0.03); dm.scale.set(1, h, 1); dm.updateMatrix(); log.setMatrixAt(n, dm.matrix);
@@ -315,14 +315,14 @@ const PADS = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return { a, x: M
   const jerseyMat = std(0xa39c91, 0.95), jStripe = new THREE.BoxGeometry(0.24, 0.16, 4.02), bagGeo = new THREE.SphereGeometry(0.33, 10, 8), bags = new THREE.InstancedMesh(bagGeo, new THREE.MeshStandardMaterial({ roughness: 1 }), 220); let bn = 0;
   GATES.forEach((G, k) => {
     // a container on the road, 20 m in from the gate, with a steel ramp on the base side: a perch that looks at the gate, and two ways around it
-    const [x, z] = pol(G.a, 42), [rx, rz] = pol(G.a, 36.7), tint = [0x3a3f45, 0x35506b, 0x47503a, 0x6b3a2e][k];
+    const CL = k % 2 ? 9.5 : -9.5, [x, z] = pol(G.a, 42, CL), [rx, rz] = pol(G.a, 36.7, CL), tint = [0x3a3f45, 0x35506b, 0x47503a, 0x6b3a2e][k];
     put(contGeo, new THREE.MeshStandardMaterial({ map: tex(mcv, 1, 1), color: new THREE.Color(tint).multiplyScalar(2.3), roughness: 0.5, metalness: 0.3 }), x, 1.25, z, G.a); addSolid(x, z, G.a, 1.25, 3, 2.5);
-    const [dx, dz] = pol(G.a, 45.03); put(doorGeo, std(tint, 0.5, 0.4), dx, 1.25, dz, G.a); for (const o of [-0.7, -0.25, 0.25, 0.7]) { const [qx, qz] = pol(G.a, 45.08, o); put(barGeo, darkMetal, qx, 1.25, qz, 0); }
+    const [dx, dz] = pol(G.a, 45.03, CL); put(doorGeo, std(tint, 0.5, 0.4), dx, 1.25, dz, G.a); for (const o of [-0.7, -0.25, 0.25, 0.7]) { const [qx, qz] = pol(G.a, 45.08, CL + o); put(barGeo, darkMetal, qx, 1.25, qz, 0); }
     put(cRampGeo, new THREE.MeshStandardMaterial({ color: new THREE.Color(tint).multiplyScalar(1.25), roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide }), rx, 0, rz, G.a); addSolid(rx, rz, G.a, 1.25, 2.3, 0, 2.5);
     // concrete barriers along both sides of the road: two on each side with a gap to slip through
     for (const side of [-1, 1]) for (const d of [25, 32]) { const [bx, bz] = pol(G.a, d, side * 5.6), b = put(jersey, jerseyMat, bx, 0, bz, G.a); addSolid(bx, bz, G.a, 0.3, 2, 1.2); if (d === 25) { const st = mesh(jStripe, stripeMat, false); st.position.y = 1.02; b.add(st); } }
     // sandbags before the gate, covering half of the road
-    const sl = k % 2 ? -2.4 : 2.4, [sx, sz] = pol(G.a, 53, sl); addSolid(sx, sz, G.a, 2, 0.45, 1.3);   // 4 m long, 1.3 m high, leaning a little toward the gate
+    const sl = k % 2 ? -8.5 : 8.5, [sx, sz] = pol(G.a, 53, sl); addSolid(sx, sz, G.a, 2, 0.45, 1.3);   // 4 m long, 1.3 m high, leaning a little toward the gate
     for (let row = 0; row < 4; row++) for (let i = 0; i < (row % 2 ? 6 : 7); i++) for (const dp of row < 3 ? [-0.21, 0.21] : [0]) { const lat = (i - (row % 2 ? 2.5 : 3)) * 0.6, [bx, bz] = pol(G.a, 53 + dp + row * 0.04, sl + lat); if (bn >= 220) break;
       dm.position.set(bx, 0.17 + row * 0.32, bz); dm.rotation.set(0, G.a + R() * 0.3 - 0.15, 0); dm.scale.set(1.02, 0.56, 0.68); dm.updateMatrix(); bags.setMatrixAt(bn, dm.matrix); bags.setColorAt(bn, col.setHSL(0.095 + R() * 0.02, 0.3, [0.42, 0.5, 0.46, 0.55][row] + R() * 0.06)); bn++; }
   });
@@ -399,14 +399,14 @@ function floorAt(x, z, y) {
 // NAVIGATION: a 1 m grid of what is blocked. For a goal, distances are flooded out from it once and kept; a walker heads for the
 // farthest cell down that slope which it can reach in a straight line. Three grids: normal walkers, leapers (low cover does not count), the boss (needs room).
 // =====================================================================================================================
-const NG = 140, NH = NG / 2, navs = {}, navQ = new Int32Array(NG * NG); let navStamp = 0;
+const NG = 180, NH = NG / 2, navs = {}, navQ = new Int32Array(NG * NG); let navStamp = 0;
 const cellOf = (x, z) => clamp(Math.floor(z + NH), 0, NG - 1) * NG + clamp(Math.floor(x + NH), 0, NG - 1);
 function navGrid(id) {
   let N = navs[id]; if (N && N.stamp === navStamp) return N;
   const infl = id === 'b' ? 2.0 : id === 'h' ? 1.0 : 0.66, low = id === 'l' ? 1.6 : 0, B = new Uint8Array(NG * NG);
   for (let iz = 0; iz < NG; iz++) for (let ix = 0; ix < NG; ix++) {
     const x = ix - NH + 0.5, z = iz - NH + 0.5, r = Math.hypot(x, z); let b = 0;
-    if (r > WALK_R - 0.3) { b = 1; if (r < 68) { const a = Math.atan2(x, z); for (const G of GATES) { const d = angDiff(a, G.a); if (Math.cos(d) > 0 && Math.abs(Math.sin(d)) * r < (id === 'b' ? 2.3 : 3.3)) b = 0; } } }
+    if (r > WALK_R - 0.3) { b = 1; if (r < ARENA + 6) { const a = Math.atan2(x, z); for (const G of GATES) { const d = angDiff(a, G.a); if (Math.cos(d) > 0 && Math.abs(Math.sin(d)) * r < (id === 'b' ? 2.3 : 3.3)) b = 0; } } }
     if (!b) for (const c of colliders) if (c.h >= low && Math.hypot(x - c.x, z - c.z) < c.r + infl) { b = 1; break; }
     if (!b) for (const S of solids) if (S.h >= low && rectDist(S, x, z) < infl) { b = 1; break; }
     B[iz * NG + ix] = b;
@@ -811,7 +811,7 @@ const KINDS = {
 // ready-made models with their own run, idle and death animations; until they have loaded (or if they fail to) the built shapes below stand in
 const PACK = {}, atlas = new THREE.TextureLoader().load('assets/Atlas_Monsters.png'); atlas.colorSpace = THREE.SRGBColorSpace;
 { const sp = document.getElementById('startp'), txt = sp ? sp.textContent : ''; if (sp) sp.textContent = 'LOADING...';
-  const loads = [...new Set([...Object.values(KINDS).map(K => K.pack), Q.get('pk')].filter(Boolean))].map(n => new FBXLoader().loadAsync('assets/' + n + '.fbx').then(o => { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), clip = k => o.animations.find(a => a.name.endsWith('|' + k)); PACK[n] = { o, h: b.max.y - b.min.y, y0: b.min.y, run: clip('Run'), walk: clip('Walk'), idle: clip('Idle'), death: clip('Death') }; }).catch(() => {}));
+  const loads = [...new Set([...Object.values(KINDS).map(K => K.pack), Q.get('pk')].filter(Boolean))].map(n => new FBXLoader().loadAsync('assets/' + n + '.fbx').then(o => { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), clip = k => o.animations.find(a => a.name.endsWith('|' + k)); PACK[n] = { o, h: b.max.y - b.min.y, y0: b.min.y, run: clip('Run'), walk: clip('Walk'), idle: clip('Idle'), death: clip('Death'), hit: clip('HitReact') }; }).catch(() => {}));
   await Promise.race([Promise.all(loads), new Promise(r => setTimeout(r, 8000))]); if (sp) sp.textContent = txt; }
 // built shapes: angular bodies made of boxes, cones and wedges, one fused mesh per moving part, made once per kind
 const MG = { box: new THREE.BoxGeometry(1, 1, 1), c4: new THREE.ConeGeometry(0.5, 1, 4), c6: new THREE.ConeGeometry(0.5, 1, 6), cy: new THREE.CylinderGeometry(0.5, 0.5, 1, 6), tp: new THREE.CylinderGeometry(0.32, 0.5, 1, 6), oc: new THREE.OctahedronGeometry(0.5) }, MSHAPE = {};
@@ -859,9 +859,9 @@ function spawnMonster(gi, kind = 'scout') {
   const K = KINDS[kind], G = GATES[gi], r = K.r, col = K.cols[0], g = new THREE.Group(), P = !Q.has('nopack') && PACK[Q.get('pk') || K.pack];
   let m, rig, mixer = null, acts = null, legs = null, arms = null, torso = null, head = null, S = null;
   if (P) {   // feet on the ground: the model is lifted by its own lowest point
-    m = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.75 }); rig = SkeletonUtils.clone(P.o); const sc = 2.3 * r / P.h; rig.scale.setScalar(sc); rig.position.y = -P.y0 * sc + 0.02;
+    m = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.75 }); rig = SkeletonUtils.clone(P.o); const sc = 2.7 * r / P.h; rig.scale.setScalar(sc); rig.position.y = -P.y0 * sc + 0.02;
     rig.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
-    mixer = new THREE.AnimationMixer(rig); acts = { run: mixer.clipAction(K.boss ? P.walk : P.run), idle: mixer.clipAction(P.idle), death: mixer.clipAction(P.death) }; acts.run.play(); acts.idle.play(); acts.run.setEffectiveWeight(0); mixer.update(Math.random());
+    mixer = new THREE.AnimationMixer(rig); acts = { run: mixer.clipAction(K.boss ? P.walk : P.run), idle: mixer.clipAction(P.idle), death: mixer.clipAction(P.death), hit: mixer.clipAction(P.hit) }; acts.run.play(); acts.idle.play(); acts.hit.play(); acts.run.setEffectiveWeight(0); acts.hit.setEffectiveWeight(0); mixer.update(Math.random());
     const hold = new THREE.Group(); hold.add(rig); g.add(hold); rig = hold;
   } else {
     S = monsterShape(kind); m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.62 }); const tint = rnd(0.82, 1.12); m.color.setRGB(tint, tint, tint);
@@ -882,14 +882,14 @@ function freeMonster(M) { scene.remove(M.g); M.mat.dispose(); if (M.mixer) { M.m
 // zone: where the shot landed. 2 head (eyes and horns, x2.5), 1 body, 0 feet (x0.7)
 const ZMUL = [0.7, 1, 2.5], dying = []; let hitStop = 0, stopCd = 0;
 function hurtMonster(M, dmg, at, byPlayer, zone = 1) {
-  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitCls = ' kill'; hitMark = 0.4; } else if (hitMark <= 0.14) { hitCls = M.K.boss ? ' gold' : zone === 2 ? ' head' : ''; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } if (!M.K.heavy) M.stun = Math.max(M.stun, 0.12); M.flash = 0.06; M.flashK = byPlayer ? 0.85 : 0.28; { const dx = M.pos.x - at.x, dz = M.pos.z - at.z, d = Math.hypot(dx, dz) || 1, c = Math.cos(M.yaw), sn = Math.sin(M.yaw), k = byPlayer ? 1 : 0.45; M.hitT = 0.22; M.hitX = (dx * c - dz * sn) / d * k; M.hitZ = (dx * sn + dz * c) / d * k; M.hitH = zone === 2 ? 1.9 : 1; } burst(at, 0xc81e2c, 4, 3.4, 0.4); burst(at, M.col, 2, 3);   // hit: pushed along the blow (in the monster's own space); the player's hits flash bright, the team's faintly
+  if (M.dead) return; M.hp -= dmg; M.wobV = Math.min(M.wobV + 4, 7); if (byPlayer) { dmgNum(Math.round(dmg), at, zone === 2 ? '#ffe14d' : M.hp <= 0 ? '#ff6b5e' : '#fff', zone === 2 ? 1.4 : 1); if (M.hp <= 0) { hitCls = ' kill'; hitMark = 0.4; } else if (hitMark <= 0.14) { hitCls = M.K.boss ? ' gold' : zone === 2 ? ' head' : ''; hitMark = 0.14; } sfx('hit', 0.5); if (zone === 2) sfx('head', 0.6); } if (!M.K.heavy) M.stun = Math.max(M.stun, 0.12); M.flash = 0.06; M.flashK = byPlayer ? 0.85 : 0.28; { const dx = M.pos.x - at.x, dz = M.pos.z - at.z, d = Math.hypot(dx, dz) || 1, c = Math.cos(M.yaw), sn = Math.sin(M.yaw), k = byPlayer ? 1 : 0.45; { const kb = (M.K.boss ? 0.5 : M.K.heavy ? 2.4 : 6.5) * (byPlayer ? clamp(dmg / 35, 0.45, 2.2) : 0.3); M.vel.x += dx / d * kb; M.vel.z += dz / d * kb; if (M.acts && M.hitT <= 0.1) M.acts.hit.time = 0.04; } M.hitT = 0.35; M.hitX = (dx * c - dz * sn) / d * k; M.hitZ = (dx * sn + dz * c) / d * k; M.hitH = zone === 2 ? 1.9 : 1; } burst(at, 0xc81e2c, 4, 3.4, 0.4); burst(at, M.col, 2, 3);   // hit: pushed along the blow (in the monster's own space); the player's hits flash bright, the team's faintly
   if (byPlayer && stopCd <= 0 && (M.K.boss || (zone === 2 && M.hp <= 0))) { hitStop = 0.05; stopCd = 0.3; }   // a blink of slow motion on a headshot kill or a hit on the boss
   const carried = M.flag;
   if (carried && ((byPlayer && --M.grip <= 0) || M.hp <= 0)) { dropFlag(carried, M.pos.x, M.pos.z); M.state = 'seek'; M.target = null; M.stun = 0.9; if (byPlayer) note('FLAG DROPPED - WALK OVER IT', 3); }   // the player's hit knocks the flag out of its hands; teammates have to pop the carrier
   if (M.hp <= 0) {
     M.dead = true; if (M.target && M.target.claim === M) M.target.claim = null; game.kills++; if (byPlayer) game.score += carried ? 25 : 10; if (carried && shooter) bark(shooter, 1, 'GOT IT!', 0.15); if (byPlayer) { game.mine++; if (zone === 2) { game.heads++; game.score += 25; hsText = 'HEADSHOT +25'; hsT = 0.6; } streakKill(zone === 2); }
     if (!game.toSpawn && game.phase === 'fight' && !monsters.some(o => !o.dead)) { slowmo(0.3, 0.35); hsText = 'LAST KILL'; hsT = 0.9; }
-    { const c = V(M.pos.x, M.pos.y + M.r, M.pos.z); burst(c, null, M.K.boss ? 110 : 26, M.K.boss ? 14 : 8.5, 0, M.K.boss ? 3.2 : 2); burst(c, null, M.K.boss ? 50 : 12, M.K.boss ? 6 : 3.5, 1.3, M.K.boss ? 2.4 : 1.5); boom(c, M.r * (M.K.boss ? 1.5 : 1.25), M.pos.y - M.jy); } sfx('pop'); if (M.K.boss) { game.score += 500; toast('BOSS DOWN  +500', '#ffe14d'); sfx('boom'); flashT = 0.3; shake = Math.max(shake, 0.8); slowmo(0.6, 0.3); focusT = 0.9; focusP.set(M.pos.x, M.pos.y + M.r, M.pos.z); } M.mark.visible = false; if (M.mixer) { M.acts.run.stop(); M.acts.idle.stop(); M.acts.death.setLoop(THREE.LoopOnce); M.acts.death.clampWhenFinished = true; M.acts.death.reset().play(); } dying.push({ M, t: 0 });   // shrinks away over 0.3 s
+    { const c = V(M.pos.x, M.pos.y + M.r, M.pos.z); burst(c, null, M.K.boss ? 110 : 26, M.K.boss ? 14 : 8.5, 0, M.K.boss ? 3.2 : 2); burst(c, null, M.K.boss ? 50 : 12, M.K.boss ? 6 : 3.5, 1.3, M.K.boss ? 2.4 : 1.5); boom(c, M.r * (M.K.boss ? 1.5 : 1.25), M.pos.y - M.jy); } sfx('pop'); if (M.K.boss) { game.score += 500; toast('BOSS DOWN  +500', '#ffe14d'); sfx('boom'); flashT = 0.3; shake = Math.max(shake, 0.8); slowmo(0.6, 0.3); focusT = 0.9; focusP.set(M.pos.x, M.pos.y + M.r, M.pos.z); } M.mark.visible = false; if (M.mixer) { M.acts.run.stop(); M.acts.idle.stop(); M.acts.hit.stop(); M.acts.death.setLoop(THREE.LoopOnce); M.acts.death.clampWhenFinished = true; M.acts.death.reset().play(); } dying.push({ M, t: 0 });   // shrinks away over 0.3 s
   }
 }
 const _g = V();
@@ -917,19 +917,19 @@ function updateMonster(M, dt, time) {
   M.pos.y = groundY(M.pos.x, M.pos.z) + M.jy;
   const sp = Math.hypot(M.vel.x, M.vel.z), mv = Math.min(1, sp / 2);
   M.wobV += (-M.wob * 90 - M.wobV * 7) * dt; M.wob = clamp(M.wob + M.wobV * dt, -0.7, 0.7);
-  const ht = M.hitT > 0 ? (M.hitT -= dt, 1 - Math.max(0, M.hitT) / 0.22) : 1, env = ht < 0.22 ? ht / 0.22 : (1 - ht) / 0.78, hk = env * M.give;
+  const ht = M.hitT > 0 ? (M.hitT -= dt, 1 - Math.max(0, M.hitT) / 0.35) : 1, env = ht < 0.22 ? ht / 0.22 : (1 - ht) / 0.78, hk = env * M.give;
   if (sp > 0.3) M.yaw += angDiff(Math.atan2(M.vel.x, M.vel.z), M.yaw) * Math.min(1, dt * 10);
   M.g.position.copy(M.pos); M.g.rotation.y = M.yaw;
   { const c = Math.cos(M.yaw), sn = Math.sin(M.yaw), px = M.hitX * hk * 0.09, pz = M.hitZ * hk * 0.09; M.g.position.x += px * c + pz * sn; M.g.position.z += -px * sn + pz * c; }   // knocked a hand's width along the blow
   const carry = M.state === 'carry'; M.mark.visible = carry; let lunge = 0, look = 0;
-  if (carry) { M.mat.emissive.setHex(0xff7a00).multiplyScalar(0.35 + 0.3 * Math.sin(time * 12)); M.mark.position.y = M.r * 2.3 + 1.2 + Math.sin(time * 6) * 0.15; M.mark.rotation.y = time * 3; if (M.flag) { const F = M.flag, sp2 = Math.min(1, sp / 4); F.pos.copy(M.pos); F.g.rotation.set(-0.35 - 0.16 * sp2 + Math.sin(time * 15.7 + M.pos.x) * 0.1, 0, Math.sin(time * 7.9 + M.pos.z) * 0.09);
+  if (carry) { M.mat.emissive.setHex(0xff7a00).multiplyScalar(0.35 + 0.3 * Math.sin(time * 12)); M.mark.position.y = M.r * 2.7 + 0.9 + Math.sin(time * 6) * 0.15; M.mark.rotation.y = time * 3; if (M.flag) { const F = M.flag, sp2 = Math.min(1, sp / 4); F.pos.copy(M.pos); F.g.rotation.set(-0.35 - 0.16 * sp2 + Math.sin(time * 15.7 + M.pos.x) * 0.1, 0, Math.sin(time * 7.9 + M.pos.z) * 0.09);
       const lb = (time + M.r * 7) % 1.2; look = lb < 0.4 ? Math.sin(lb / 0.4 * Math.PI) * 1.15 * (M.pos.x * M.pos.z > 0 ? 1 : -1) : 0;   // a glance back over the shoulder
       if (M.grabT > 0) { M.grabT -= dt; const k = 1 - Math.max(0, M.grabT) / 0.3, kk = Math.min(1, k / 0.4); lunge = Math.sin(k * Math.PI); M.g.position.y += 0.08 * Math.sin(kk * Math.PI);
         F.g.position.set(M.gripP.x, M.gripP.y * (0.25 + 0.75 * kk), M.gripP.z + (1 - kk) * M.r * 1.5 / M.scale); } } }
   else if (M.mat.emissive.r > 0) M.mat.emissive.setHex(0);
   if (M.flash > 0) { M.flash -= dt; M.mat.emissive.setRGB(M.flashK, M.flashK, M.flashK); }                       // hit: the whole body flashes white for a blink
-  const tipX = M.hitZ * hk * 0.14 + 0.4 * lunge, tipZ = -M.hitX * hk * 0.14 + M.wob * 0.1;                        // tipped away from the blow
-  if (M.mixer) { M.acts.run.setEffectiveWeight(mv); M.acts.idle.setEffectiveWeight(1 - mv); M.acts.run.timeScale = clamp(sp / (M.K.boss ? 2.6 : 4.4), 0.5, 2.2); M.mixer.update(dt); M.rig.rotation.set(tipX, 0, tipZ); }
+  const tipX = M.hitZ * hk * 0.3 + 0.4 * lunge, tipZ = -M.hitX * hk * 0.3 + M.wob * 0.1;                        // tipped away from the blow
+  if (M.mixer) { const hw = Math.min(1, env * 1.5) * (M.K.boss ? 0.5 : 1); M.acts.hit.setEffectiveWeight(hw); M.acts.run.setEffectiveWeight(mv * (1 - hw)); M.acts.idle.setEffectiveWeight((1 - mv) * (1 - hw)); M.acts.run.timeScale = clamp(sp / (M.K.boss ? 2.6 : 4.4), 0.5, 2.2); M.mixer.update(dt); M.rig.rotation.set(tipX, 0, tipZ); }
   else {
     const S = M.S, air = M.K.leap ? Math.min(1, M.jy / 0.5) : 0; M.hop += dt * Math.min(22, 3 * sp / (S.hipY * M.r)); const hs = Math.sin(M.hop);
     M.rig.rotation.set(tipX, 0, tipZ); M.rig.scale.set(M.r * (1 + 0.05 * hk), M.r * (1 - 0.08 * hk), M.r * (1 + 0.05 * hk));
@@ -1144,8 +1144,8 @@ function rayHit(o, d, range, tmin = 0, wantMonsters = true) {
     else for (let t = t0; t <= t1; t += 0.1) if (o.y + d.y * t < solidTop(S, loz + ldz * t)) { if (t > tmin) best = t; break; }
   }
   if (wantMonsters) for (const M of monsters) {
-    if (M.dead) continue; _c.set(M.pos.x, M.pos.y + M.r * 0.95 + M.lift, M.pos.z).sub(o); const b = _c.dot(d); if (b < 0) continue;
-    const d2 = _c.lengthSq() - b * b, rr = M.r * M.r * 1.2; if (d2 > rr) continue; const t = b - Math.sqrt(rr - d2); if (t > tmin && t < best) { best = t; hitM = M; }
+    if (M.dead) continue; _c.set(M.pos.x, M.pos.y + M.r * 1.2 + M.lift, M.pos.z).sub(o); const b = _c.dot(d); if (b < 0) continue;
+    const d2 = _c.lengthSq() - b * b, rr = M.r * M.r * 1.7; if (d2 > rr) continue; const t = b - Math.sqrt(rr - d2); if (t > tmin && t < best) { best = t; hitM = M; }
   }
   return { t: best, M: hitM };
 }
@@ -1170,7 +1170,7 @@ function shoot() {
     const a = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random()) * (w.pellets > 1 ? spread * 0.18 : spread), px = w.pellets > 1 ? PELLETS[i][0] * w.spread : 0, py = w.pellets > 1 ? PELLETS[i][1] * w.spread : 0;
     _o.copy(shotDir).addScaledVector(_r, px + Math.cos(a) * s).addScaledVector(_u, py + Math.sin(a) * s).normalize();
     const hit = rayHit(camPos, _o, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(_o, hit.t); if (w.pellets === 1) tracer(_mz, _h, false, p.wi); else { _tb.copy(_h).sub(_mz); const L = _tb.length(); if (L > 16) _tb.multiplyScalar(16 / L); tracer(_mz, _tb.add(_mz), false, 5); if (hit.t < w.range) puff(_h, 0.9); }   // shotgun: pellets barely show in the air; you see where they land
-    if (hit.M) { const rel = (_h.y - hit.M.pos.y - hit.M.lift) / hit.M.r, zone = rel > 1.25 ? 2 : rel < 0.42 ? 0 : 1; hurtMonster(hit.M, w.dmg * ZMUL[zone], _h, true, zone); any = true; } else if (hit.t < w.range) { burst(_h, 0x8a6b3a, 2, 2.2); hole(_h, camPos); if (w.pellets === 1) puff(_h, 0.55); }
+    if (hit.M) { const rel = (_h.y - hit.M.pos.y - hit.M.lift) / hit.M.r, zone = rel > 1.8 ? 2 : rel < 0.5 ? 0 : 1; hurtMonster(hit.M, w.dmg * ZMUL[zone], _h, true, zone); any = true; } else if (hit.t < w.range) { burst(_h, 0x8a6b3a, 2, 2.2); hole(_h, camPos); if (w.pellets === 1) puff(_h, 0.55); }
     if (hit.t < w.range) burst(_h, 0xffffff, 3, 2.6, 0.15);   // spark where the shot lands
   }
   if (any) hitMark = 0.14;
@@ -1180,7 +1180,7 @@ function curSpread(w) { return w.pellets > 1 ? w.spread * (1 + bloom * 6) : bloo
 function inaccNow(w) { const p = player, mv = clamp(Math.hypot(p.vel.x, p.vel.z) / WALK, 0, 1.6); return (w.mv * (mv < 0.12 ? 0 : mv * mv) + (p.onGround ? 0 : w.air) + w.sp * Math.min(1, sprayF / 10)) * (1 - 0.4 * crouch) * (1 - 0.4 * ads); }
 
 // ---------- sword: three swings in a row (right to left, back again, then a heavy chop). No aim help: it hits what stands in front, 2.5 m, 60 degree cone ----------
-const zoneOf = (M, y) => { const rel = (y - M.pos.y - M.lift) / M.r; return rel > 1.25 ? 2 : rel < 0.42 ? 0 : 1; };
+const zoneOf = (M, y) => { const rel = (y - M.pos.y - M.lift) / M.r; return rel > 1.8 ? 2 : rel < 0.5 ? 0 : 1; };
 const trailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
 const trailH = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.45, 24, 1, Math.PI / 2 - 1.25, 2.5), trailMat), trailV = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.5, 24, 1, -0.55, 2.3), trailMat);
 trailH.rotation.x = -Math.PI / 2; trailV.rotation.y = Math.PI / 2; trailH.visible = trailV.visible = false; player.S.root.add(trailH, trailV); let trailT = 0;
@@ -1530,7 +1530,7 @@ function step(dt) {
   camY = damp(camY, p.pos.y, 12, dt); fov = damp(fov, sprint && p.vel.lengthSq() > 60 ? 70 : 62 - 17 * ads, 10, dt);
   fovK = damp(fovK, 0, 16, dt); if (Math.abs(camera.fov - fov - fovK) > 0.05) { camera.fov = fov + fovK; camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 2.5);
-  const camWant = CAM_DIST * (1 - 0.5 * ads) * (game.over ? 1 + 0.8 * Math.min(1, game.overT / 0.5) : 1); _o.set(p.pos.x, camY + 3.0 - 0.5 * ads - 0.6 * crouch, p.pos.z).addScaledVector(right, 1.15 - 0.3 * ads); _u.copy(aimDir).multiplyScalar(-1);
+  const camWant = CAM_DIST * (1 - 0.5 * ads) * (game.over ? 1 + 0.8 * Math.min(1, game.overT / 0.5) : 1); _o.set(p.pos.x, camY + 3.4 - 0.5 * ads - 0.7 * crouch, p.pos.z).addScaledVector(right, 1.15 - 0.3 * ads); _u.copy(aimDir).multiplyScalar(-1);
   let bt = rayHit(_o, _u, camWant, 0, false).t;   // nothing may stand between the camera and the player: also feel to both sides and below, so cover never fills the picture
   for (let k = 0; k < 3; k++) { _cr.copy(_u).multiplyScalar(camWant); if (k < 2) _cr.addScaledVector(right, k ? 0.75 : -0.75); else _cr.y -= 0.55; const L = _cr.length(); _cr.multiplyScalar(1 / L); const t = rayHit(_o, _cr, L, 0, false).t; if (t < L - 0.01) bt = Math.min(bt, t * camWant / L); }
   camBack = damp(camBack, Math.max(1.5, bt - 0.3), bt < camBack ? 30 : 10, started ? dt : 0.1);
