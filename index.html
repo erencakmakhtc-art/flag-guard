@@ -35,7 +35,7 @@
   #fl i.lost::after { content: "×"; position: absolute; inset: -3px 0 0 0; text-align: center; font-style: normal; font-size: 20px; color: #ff6b5e; text-shadow: none; }
   @keyframes blink { from { opacity: 1; } to { opacity: .35; } }
   #help { left: 22px; bottom: 18px; font-size: 12px; line-height: 1.5; opacity: .85; font-weight: 700; }
-  #help b { display: inline-block; min-width: 50px; color: #ffe14d; }
+  #help b { display: inline-block; min-width: 66px; color: #ffe14d; }
   #toast { left: 50%; top: 23%; transform: translateX(-50%); font-size: 34px; text-align: center; opacity: 0; white-space: nowrap; }
   #toast.show { animation: toast 2.2s ease-out forwards; }
   @keyframes toast { 0% { opacity: 0; transform: translateX(-50%) scale(.6); } 10% { opacity: 1; transform: translateX(-50%) scale(1.08); } 18% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
@@ -56,12 +56,12 @@
 <div id="flagbar" class="hud"><div class="t">FLAGS <b id="fhome">8</b> / 8<span id="fcar"></span></div><div id="fl"></div></div>
 <div id="top" class="hud"><div id="wave">GET READY</div><div id="left"></div></div>
 <div id="score" class="hud">SCORE<b id="sc">0</b></div>
-<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>MOUSE</b>aim + shoot</div><div><b>R-CLICK</b>zoom aim</div><div><b>SHIFT</b>sprint</div><div><b>SPACE</b>jump</div><div><b>1-4</b>weapons</div><div><b>R</b>reload &nbsp; <b style="min-width:0">M</b> sound</div></div>
+<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>MOUSE</b>aim + shoot</div><div><b>R-CLICK</b>zoom aim</div><div><b>SHIFT</b>sprint</div><div><b>SPACE</b>jump / climb</div><div><b>C / CTRL</b>crouch</div><div><b>1-4</b>weapons</div><div><b>R</b>reload &nbsp; <b style="min-width:0">M</b> sound</div></div>
 <div id="weapon" class="hud"><div id="reload"></div><div id="wname">PISTOL</div><div id="ammo">12</div></div>
 <div id="slots" class="hud"></div>
 <div id="toast" class="hud"></div><div id="note" class="hud"></div><div id="arrows"></div>
 <div id="start" class="ov"><h1>FLAG GUARD</h1><p id="startp">CLICK TO PLAY</p>
-  <div class="k">Monsters steal the small flags and run back to their gate.<br>Shoot the carrier, walk over the dropped flag and bring it back.<br>Step on a yellow pad to build a turret.<br>WASD move &nbsp; MOUSE aim / shoot &nbsp; SHIFT sprint &nbsp; SPACE jump &nbsp; 1-4 weapons &nbsp; R reload</div></div>
+  <div class="k">Monsters steal the small flags and run back to their gate.<br>Shoot the carrier, walk over the dropped flag and bring it back.<br>Step on a yellow pad to build a turret.<br>WASD move &nbsp; MOUSE aim / shoot &nbsp; SHIFT sprint &nbsp; SPACE jump &nbsp; C crouch &nbsp; 1-4 weapons &nbsp; R reload</div></div>
 <div id="over" class="ov"><h1>THE FLAG HAS FALLEN</h1><p id="overp"></p><button id="again">PLAY AGAIN</button></div>
 
 <script type="module">
@@ -245,12 +245,26 @@ function floorAt(x, z, y) { let g = groundY(x, z); for (const c of colliders) if
 // =====================================================================================================================
 // WEAPONS
 // =====================================================================================================================
+// pat: the fixed recoil pattern of the weapon, one entry per shot of a spray: [right, up] in thousandths of a radian, measured from where the
+// player aims. It is the same every time, so it can be learned and pulled against. Past the end it swings back and forth over the part from "loop".
+// mv / air / sp: random scatter added by moving, by being in the air and by a long spray. Standing still, the first shot goes exactly where aimed.
 const WEAPONS = [
-  { name: 'PISTOL',  dmg: 25, rate: 0.19, mag: 12, reserve: Infinity, reload: 0.8, spread: 0.006, pellets: 1, range: 90, kick: 0.5, auto: false },
-  { name: 'SHOTGUN', dmg: 13, rate: 0.72, mag: 6,  reserve: 48,       reload: 1.5, spread: 0.065, pellets: 9, range: 30, kick: 1.6, auto: false },
-  { name: 'MACHINE GUN', dmg: 14, rate: 0.072, mag: 60, reserve: 300, reload: 1.7, spread: 0.02, pellets: 1, range: 90, kick: 0.35, auto: true },
-  { name: 'ROCKET',  dmg: 130, rate: 0.95, mag: 4, reserve: 20,       reload: 2.0, spread: 0, pellets: 0, range: 120, kick: 2.2, auto: false, splash: 5.5 },
+  { name: 'PISTOL',  dmg: 25, rate: 0.19, mag: 12, reserve: Infinity, reload: 0.8, spread: 0.006, pellets: 1, range: 90, kick: 0.5, auto: false, mv: 0.016, air: 0.06, sp: 0.003, rec: 9,
+    pat: [[0, 0], [0, 7], [1, 13], [-1, 18], [1, 22], [0, 25], [-1, 27], [1, 29]], loop: 5 },
+  { name: 'SHOTGUN', dmg: 13, rate: 0.72, mag: 6,  reserve: 48,       reload: 1.5, spread: 0.065, pellets: 9, range: 30, kick: 1.6, auto: false, mv: 0.012, air: 0.03, sp: 0, rec: 3.2,
+    pat: [[0, 0], [3, 42], [-4, 76], [5, 102], [-3, 122], [4, 136]], loop: 3 },
+  { name: 'MACHINE GUN', dmg: 14, rate: 0.072, mag: 60, reserve: 300, reload: 1.7, spread: 0.02, pellets: 1, range: 90, kick: 0.35, auto: true, mv: 0.03, air: 0.09, sp: 0.005, rec: 7,
+    pat: [[0, 0], [1, 7], [-1, 15], [1, 24], [2, 34], [0, 44], [-3, 53], [-5, 61], [-4, 68], [-1, 73], [4, 76], [10, 78], [16, 79], [21, 80], [24, 82], [23, 83], [18, 84], [10, 84], [1, 85], [-8, 85], [-16, 86], [-22, 86], [-26, 87], [-27, 87], [-23, 88], [-16, 88], [-7, 88], [3, 89], [12, 89], [18, 90]], loop: 14 },
+  { name: 'ROCKET',  dmg: 130, rate: 0.95, mag: 4, reserve: 20,       reload: 2.0, spread: 0, pellets: 0, range: 120, kick: 2.2, auto: false, splash: 5.5, mv: 0.01, air: 0.03, sp: 0, rec: 2.4,
+    pat: [[0, 0], [0, 62], [4, 104], [-4, 132]], loop: 2 },
 ];
+// where shot number f of a spray goes (f may be between two shots while the spray is settling back): writes [right, up] in radians into out
+function patAt(w, f, out) {
+  const P = w.pat, n = P.length, L = w.loop, m = n - 1 - L, at = i => { if (i < n) return P[i]; const k = (i - (n - 1)) % (2 * m); return P[k <= m ? n - 1 - k : L + (k - m)]; };
+  const i = Math.floor(f), t = f - i, a = at(i), b = at(i + 1); out.x = lerp(a[0], b[0], t) * 0.001; out.y = lerp(a[1], b[1], t) * 0.001; return out;
+}
+// the shotgun's pellets also leave in a fixed shape: one in the middle, a ring of eight around it
+const PELLETS = [[0, 0], ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4 + 0.2, r = i % 2 ? 1 : 0.6; return [Math.cos(a) * r, Math.sin(a) * r]; })];
 function buildGun(i) {
   const g = new THREE.Group(), dark = std(0x2a2f38, 0.45, 0.6), steel = std(0x6d7885, 0.35, 0.8);
   const add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
@@ -374,17 +388,17 @@ const _m = V(), _pole = V(), _t = V();
 function animateSoldier(u, dt, time) {
   const S = u.S, yaw = u.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw);
   const lvx = u.vel.x * cy - u.vel.z * sy, lvz = u.vel.x * sy + u.vel.z * cy;   // velocity in the soldier's own space (x right, z back)
-  const sp = Math.hypot(lvx, lvz), amp = clamp(sp / 7, 0, 1.5), moving = sp > 0.25;
+  const sp = Math.hypot(lvx, lvz), amp = clamp(sp / 7, 0, 1.5), moving = sp > 0.25, cr = u.crouch || 0;
   if (moving) { _m.set(lvx / sp, 0, lvz / sp); S.phase += dt * (6.5 + sp * 1.0); }
   else { _m.set(0, 0, -1); S.phase = damp(S.phase, Math.round(S.phase / Math.PI) * Math.PI, 12, dt); }
   S.air = damp(S.air, u.onGround ? 0 : 1, u.onGround ? 22 : 10, dt); S.land = Math.max(0, S.land - dt * 5);
   const half = Math.min(0.42, sp * 0.052) * (1 - 0.3 * Math.abs(_m.x)), liftH = (0.07 + 0.15 * Math.min(amp, 1.3)) * Math.min(1, sp / 1.2);
   const bob = moving ? Math.abs(Math.sin(S.phase)) * 0.05 * Math.min(amp, 1.2) : Math.sin(time * 2.2 + S.root.id) * 0.008;
-  S.hipY = damp(S.hipY, 0.905 - 0.075 * Math.min(amp, 1.3) - 0.16 * S.land * S.land + 0.06 * S.air, 20, dt);
+  S.hipY = damp(S.hipY, 0.905 - 0.075 * Math.min(amp, 1.3) - 0.16 * S.land * S.land + 0.06 * S.air - 0.33 * cr, 20, dt);
   const hipY = S.hipY + bob;
   S.leanF = damp(S.leanF, clamp(-lvz / 10.5, -1, 1), 9, dt); S.leanR = damp(S.leanR, clamp(lvx / 10.5, -1, 1), 9, dt);
   S.spine.position.set(S.leanR * 0.05, hipY, -S.leanF * 0.06);
-  S.spine.rotation.set(-0.2 * S.leanF - 0.05 * S.air, moving ? 0.1 * Math.min(amp, 1.2) * Math.sin(S.phase) : 0, -0.17 * S.leanR);
+  S.spine.rotation.set(-0.2 * S.leanF - 0.05 * S.air - 0.2 * cr, moving ? 0.1 * Math.min(amp, 1.2) * Math.sin(S.phase) : 0, -0.17 * S.leanR);
   for (const L of S.legs) {
     const ph = S.phase + (L.side > 0 ? Math.PI : 0), s = Math.sin(ph), c = Math.cos(ph), along = -c * half, lift = s > 0 ? s * liftH : 0;
     L.hip.set(S.spine.position.x + L.side * 0.115, hipY - 0.05, S.spine.position.z);
@@ -401,9 +415,9 @@ function animateSoldier(u, dt, time) {
     L.foot.rotation.set(-Math.min(0.55, h * 3) - (S.air > 0.5 ? 0 : Math.max(0, -c) * Math.min(0.2, h * 2)), 0, 0);
   }
   S.recoil = Math.max(0, S.recoil - dt * 9); S.swap = Math.max(0, S.swap - dt * 5);
-  S.aim.rotation.x = u.pitch * 0.85 + S.recoil * 0.07 - Math.sin(S.swap * Math.PI) * 0.7;
+  S.aim.rotation.x = u.pitch * 0.85 + S.recoil * 0.07 - Math.sin(S.swap * Math.PI) * 0.7 + 0.2 * cr;
   S.gunHold.position.set(0.17, -0.05 - Math.sin(S.swap * Math.PI) * 0.12, -0.3 + S.recoil * 0.07);
-  S.head.rotation.x = u.pitch * 0.45; S.aim.updateMatrix(); S.gunHold.updateMatrix();
+  S.head.rotation.x = u.pitch * 0.45 + 0.2 * cr; S.aim.updateMatrix(); S.gunHold.updateMatrix();
   const gun = S.guns[u.wi];
   for (const A of S.arms) {
     A.wr.copy(A.side > 0 ? gun.userData.right : gun.userData.left).applyMatrix4(S.gunHold.matrix).applyMatrix4(S.aim.matrix);
@@ -444,7 +458,7 @@ function moveUnit(u, wish, dt, jump) {   // wish: wanted ground velocity
   if (u.onGround) { if (u.pos.y - gy > 0.45) { u.onGround = false; u.vel.y = 0; } else u.pos.y = gy; }   // walking: glued to what is under the feet; past an edge: fall
   else { u.pos.y += u.vel.y * dt; if (u.pos.y <= gy) { u.S.land = clamp(-u.vel.y / 12, 0.3, 1); if (u === player) sfx('land'); u.pos.y = gy; u.vel.y = 0; u.onGround = true; } }
 }
-function setWeapon(u, i) { if (i === u.wi || i < 0 || i >= WEAPONS.length) return; u.S.guns[u.wi].visible = false; u.wi = i; u.S.guns[i].visible = true; u.S.swap = 1; if (u === player) { u.reloadT = 0; u.cool = Math.max(u.cool, 0.22); sfx('swap'); } }
+function setWeapon(u, i) { if (i === u.wi || i < 0 || i >= WEAPONS.length) return; u.S.guns[u.wi].visible = false; u.wi = i; u.S.guns[i].visible = true; u.S.swap = 1; if (u === player) { u.reloadT = 0; u.cool = Math.max(u.cool, 0.22); sprayF = 0; sfx('swap'); } }
 function muzzleWorld(u, out) { const g = u.S.guns[u.wi]; u.S.root.updateMatrixWorld(true); return g.localToWorld(out.copy(g.userData.muzzle)); }
 function flashGun(u) { const g = u.S.guns[u.wi]; g.userData.flash.visible = true; g.userData.flashT = 0.05; }
 
@@ -635,7 +649,8 @@ function sfx(kind, vol = 1) {
 // INPUT
 // =====================================================================================================================
 const keys = {}; let fire = false, fireTap = false, locked = false, shake = 0, started = false;
-let aiming = false, ads = 0, bloomFire = 0, bloom = 0, recoilP = 0, recoilY = 0, hitMarkKill = false;   // ads: 0 hip .. 1 zoomed in; bloom: how wide the shots scatter right now
+let aiming = false, ads = 0, bloom = 0, recoilP = 0, recoilY = 0, hitMarkKill = false, sprayF = 0, sinceShot = 9, crouch = 0;   // sprayF: how many shots deep the current spray is; crouch: 0 standing .. 1 crouched
+const sprayOff = { x: 0, y: 0 }, sprayK = () => (1 - 0.4 * crouch) * (1 - 0.25 * ads) * (player.onGround ? 1 : 1.3);   // ads: 0 hip .. 1 zoomed in; bloom: how wide the shots scatter right now
 const el = id => document.getElementById(id), startEl = el('start');
 function reload() { const p = player, w = WEAPONS[p.wi]; if (p.reloadT > 0 || p.ammo[p.wi] >= w.mag || p.reserve[p.wi] <= 0) return; p.reloadT = w.reload; sfx('reload'); }
 addEventListener('keydown', e => {
@@ -664,7 +679,7 @@ el('again').addEventListener('click', () => location.reload());
 // =====================================================================================================================
 // SHOOTING
 // =====================================================================================================================
-const camPos = V(), aimDir = V(), _o = V(), _h = V(), _mz = V(), _r = V(), _u = V(), _c = V();
+const camPos = V(), aimDir = V(), shotDir = V(), _o = V(), _h = V(), _mz = V(), _r = V(), _u = V(), _c = V();
 // nearest thing a ray meets: ground, platform, cover or a monster. tmin skips what is right at the shooter
 function rayHit(o, d, range, tmin = 0, wantMonsters = true) {
   let best = range, hitM = null;
@@ -686,26 +701,28 @@ function shoot() {
   const p = player, w = WEAPONS[p.wi];
   if (p.ammo[p.wi] <= 0) { if (p.reserve[p.wi] > 0) reload(); else if (fireTap) sfx('empty'); return; }
   p.ammo[p.wi]--; p.cool = w.rate; p.S.recoil = Math.min(1.6, p.S.recoil + w.kick); shake = Math.max(shake, w.kick * 0.06);
-  const spread = curSpread(w); bloomFire = Math.min(1.2, bloomFire + (w.pellets > 1 ? 0.7 : w.auto ? 0.16 : 0.4)); recoilP += w.kick * 0.011 * (1 - 0.35 * ads); recoilY += rnd(-1, 1) * w.kick * 0.005;
+  const spread = curSpread(w), k = sprayK(); patAt(w, sprayF, sprayOff); sprayF = Math.floor(sprayF) + 1; sinceShot = 0;
+  { const ay = p.yaw - sprayOff.x * k, ap = clamp(p.pitch + sprayOff.y * k, -0.9, 1.0); shotDir.set(-Math.sin(ay) * Math.cos(ap), Math.sin(ap), -Math.cos(ay) * Math.cos(ap)); }   // this shot leaves along the pattern, not along the still-catching-up camera
   flashGun(p); sfx(p.wi); muzzleWorld(p, _mz);
-  _r.crossVectors(aimDir, UP).normalize(); _u.crossVectors(_r, aimDir);
+  _r.crossVectors(shotDir, UP).normalize(); _u.crossVectors(_r, shotDir);
   if (w.splash) {
-    const hit = rayHit(camPos, aimDir, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(aimDir, Math.max(hit.t, 8));
+    const hit = rayHit(camPos, shotDir, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(shotDir, Math.max(hit.t, 8));
     const m = new THREE.Group(), body = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 10), 0xe8e8e8), tip = mesh(new THREE.ConeGeometry(0.07, 0.2, 10), 0xff4d4d);
     body.rotation.x = Math.PI / 2; tip.rotation.x = -Math.PI / 2; tip.position.z = -0.35; m.add(body, tip); m.position.copy(_mz); scene.add(m);
     const dir = _h.clone().sub(_mz).normalize(); m.lookAt(_mz.clone().add(dir)); rockets.push({ m, dir, far: 0, w }); return;
   }
   let any = false;
   for (let i = 0; i < w.pellets; i++) {
-    const a = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random()) * spread;
-    _o.copy(aimDir).addScaledVector(_r, Math.cos(a) * s).addScaledVector(_u, Math.sin(a) * s).normalize();
+    const a = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random()) * (w.pellets > 1 ? spread * 0.18 : spread), px = w.pellets > 1 ? PELLETS[i][0] * w.spread : 0, py = w.pellets > 1 ? PELLETS[i][1] * w.spread : 0;
+    _o.copy(shotDir).addScaledVector(_r, px + Math.cos(a) * s).addScaledVector(_u, py + Math.sin(a) * s).normalize();
     const hit = rayHit(camPos, _o, w.range, camBack + 0.3); _h.copy(camPos).addScaledVector(_o, hit.t); tracer(_mz, _h);
     if (hit.M) { hurtMonster(hit.M, w.dmg, _h, true); any = true; } else if (hit.t < w.range) burst(_h, 0x8a6b3a, 2, 2.2);
   }
   if (any) hitMark = 0.14;
 }
 // how wide the current weapon scatters right now: tighter when zoomed in and standing still, wider when running, in the air or holding the trigger
-function curSpread(w) { return w.pellets > 1 ? w.spread * (1 - 0.3 * ads) : (w.spread + 0.004) * (0.45 + bloom * 2.2) * (1 - 0.55 * ads); }
+function curSpread(w) { return w.pellets > 1 ? w.spread * (1 + bloom * 6) : bloom; }
+function inaccNow(w) { const p = player, mv = clamp(Math.hypot(p.vel.x, p.vel.z) / WALK, 0, 1.6); return (w.mv * (mv < 0.12 ? 0 : mv * mv) + (p.onGround ? 0 : w.air) + w.sp * Math.min(1, sprayF / 10)) * (1 - 0.4 * crouch) * (1 - 0.4 * ads); }
 
 // =====================================================================================================================
 // TEAMMATES: guard the base, shoot the nearest monster, go after flag carriers first, bring dropped flags home
@@ -875,10 +892,11 @@ function demoInput(t) {
   for (const k in keys) keys[k] = false; fire = false; const p = player;
   if (DEMO === 1) { if (t < 1.6) keys.KeyW = true; else if (t < 3.2) { keys.KeyD = true; } else if (t < 5) { keys.KeyW = keys.ShiftLeft = true; keys.Space = t > 4.2 && t < 4.3; } }
   if (DEMO === 3) { keys.KeyW = true; }
+  if (DEMO === 11) { keys.KeyC = true; if (t > 1) keys.KeyW = true; if (p.wi !== 2) setWeapon(p, 2); fire = t > 2; }   // crouch, crouch-walk, spray
   if (DEMO === 10) { const c = colliders.find(c => c.stand && c.h === 1.5); if (t < 0.05) { p.pos.set(c.x, 0, c.z + c.r + 2.5); p.yaw = 0; p.pitch = -0.2; } if (t < 2.2) { keys.KeyW = true; keys.Space = t > 0.2; } else if (t > 3 && t < 4.5) keys.KeyD = true; }                              // walk straight over the platform
   if (DEMO === 6 || DEMO === 7) {                                    // autopilot: shoots carriers first; 7 also runs to dropped flags and brings them home
     if (p.wi !== 2) setWeapon(p, 2); let T = null, bs = 1e9; for (const M of monsters) { const d = M.pos.distanceTo(p.pos) - (M.state === 'carry' ? 100 : 0); if (d < bs && Math.hypot(M.pos.x, M.pos.z) < WALK_R) { bs = d; T = M; } }
-    if (T) { const dx = T.pos.x - camPos.x, dy = T.pos.y + T.r - camPos.y, dz = T.pos.z - camPos.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(dy, Math.hypot(dx, dz)); fire = true; }
+    if (T) { const dx = T.pos.x - camPos.x, dy = T.pos.y + T.r - camPos.y, dz = T.pos.z - camPos.z; patAt(WEAPONS[p.wi], sprayF, sprayOff); const k = Q.has('nocomp') ? 0 : sprayK(); p.yaw = Math.atan2(-dx, -dz) + sprayOff.x * k; p.pitch = Math.atan2(dy, Math.hypot(dx, dz)) - sprayOff.y * k; fire = true; }   // the bot pulls against the pattern like a practised player
     if (DEMO === 7) { const F = p.carry || flags.find(f => f.state === 'dropped'); if (F) { const g = p.carry ? F.home : F.pos, dx = g.x - p.pos.x, dz = g.z - p.pos.z, f = -(dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)), r = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw); if (f > 0.3) keys.KeyW = true; if (f < -0.3) keys.KeyS = true; if (r > 0.3) keys.KeyD = true; if (r < -0.3) keys.KeyA = true; } }
   }
 }
@@ -887,8 +905,9 @@ function step(dt) {
   const p = player, w = WEAPONS[p.wi];
   fwd.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)); right.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); if (game.over) f = r = 0;
-  const sprint = (keys.ShiftLeft || keys.ShiftRight) && f > 0; ads = damp(ads, aiming && !sprint && !game.over ? 1 : 0, 14, dt);
-  const top = (sprint ? SPRINT : f < 0 ? WALK * 0.8 : WALK) * (1 - 0.42 * ads);
+  const crouching = (keys.ControlLeft || keys.ControlRight || keys.KeyC) && !game.over, sprint = (keys.ShiftLeft || keys.ShiftRight) && f > 0 && !crouching; ads = damp(ads, aiming && !sprint && !game.over ? 1 : 0, 14, dt);
+  crouch = damp(crouch, crouching && p.onGround && !p.mantle ? 1 : 0, 13, dt); p.crouch = crouch;
+  const top = (sprint ? SPRINT : f < 0 ? WALK * 0.8 : WALK) * (1 - 0.42 * ads) * (1 - 0.52 * crouch);
   wish.set(0, 0, 0).addScaledVector(fwd, f).addScaledVector(right, r); if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(top);
   moveUnit(p, wish, dt, keys.Space && !game.over);
   for (const u of mates) mateAI(u, dt, time);
@@ -916,13 +935,14 @@ function step(dt) {
   updateGame(dt);
 
   // camera: over the right shoulder; pulled in if cover is between it and the player
-  recoilP = damp(recoilP, 0, 9, dt); recoilY = damp(recoilY, 0, 9, dt); bloomFire = Math.max(0, bloomFire - dt * 2.6);
-  bloom = damp(bloom, clamp(Math.hypot(p.vel.x, p.vel.z) / SPRINT * 0.55 + (p.onGround ? 0 : 0.6) + bloomFire, 0, 1.6), 16, dt);
+  sinceShot += dt; if (sinceShot > w.rate + 0.11) sprayF = Math.max(0, sprayF - dt * (w.rec + sprayF * 2.2));   // trigger released: the spray settles back to the first shot
+  patAt(w, sprayF, sprayOff); { const k = sprayK(); recoilP = damp(recoilP, sprayOff.y * k, 26, dt); recoilY = damp(recoilY, -sprayOff.x * k, 26, dt); }
+  { const want = inaccNow(w); bloom = want < bloom ? damp(bloom, want, 11, dt) : damp(bloom, want, 30, dt); if (bloom < 0.0004) bloom = 0; }
   { const ay = p.yaw + recoilY, ap = clamp(p.pitch + recoilP, -0.9, 1.0); aimDir.set(-Math.sin(ay) * Math.cos(ap), Math.sin(ap), -Math.cos(ay) * Math.cos(ap)); }
   camY = damp(camY, p.pos.y, 12, dt); fov = damp(fov, sprint && p.vel.lengthSq() > 60 ? 70 : 62 - 17 * ads, 10, dt);
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 2.5);
-  const camWant = CAM_DIST * (1 - 0.5 * ads); _o.set(p.pos.x, camY + 2.3 - 0.35 * ads, p.pos.z).addScaledVector(right, 0.95 - 0.2 * ads); _u.copy(aimDir).multiplyScalar(-1);
+  const camWant = CAM_DIST * (1 - 0.5 * ads); _o.set(p.pos.x, camY + 2.3 - 0.35 * ads - 0.5 * crouch, p.pos.z).addScaledVector(right, 0.95 - 0.2 * ads); _u.copy(aimDir).multiplyScalar(-1);
   const block = rayHit(_o, _u, camWant, 0, false); camBack = damp(camBack, Math.max(1.2, block.t - 0.3), block.t < camBack ? 30 : 12, dt);
   camPos.copy(_o).addScaledVector(aimDir, -camBack); camPos.y = Math.max(groundY(camPos.x, camPos.z) + 0.3, camPos.y);
   camera.position.copy(camPos).add(_h.set(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(shake * 0.12)); camera.lookAt(_h.copy(camPos).addScaledVector(aimDir, 30));
@@ -962,7 +982,7 @@ if (DEMO && DEMO_T) {   // fixed-step test: advance to the asked moment, keep dr
     for (const M of monsters) if (!(M.pos.x === M.pos.x)) bad++;
   }
   hud(0); renderer.render(scene, camera); (function again() { requestAnimationFrame(again); renderer.render(scene, camera); })();
-  document.title = 'ready wave=' + game.wave + ' kills=' + game.kills + ' score=' + game.score + ' flags=' + flags.map(F => F.state[0]).join('') + ' lost=' + game.lost + ' over=' + game.over + ' monsters=' + monsters.length + ' minSole=' + minSole.toFixed(3) + ' sunk=' + sunk + ' nan=' + bad + ' ppos=' + player.pos.toArray().map(v => v.toFixed(1)) + ' M=' + monsters.map(M => M.state + ':' + M.pos.x.toFixed(1) + ',' + M.pos.z.toFixed(1) + ':hp' + M.hp.toFixed(0) + ':st' + M.stun.toFixed(1) + (M.target ? ':t' + M.target.i : '')).join(' | ') + ' mates=' + mates.map(u => u.pos.x.toFixed(1) + ',' + u.pos.z.toFixed(1) + (u.target ? 'T' : '-') + (u.carry ? 'C' : '')).join(' ');
+  document.title = 'ready wave=' + game.wave + ' kills=' + game.kills + ' score=' + game.score + ' flags=' + flags.map(F => F.state[0]).join('') + ' lost=' + game.lost + ' over=' + game.over + ' monsters=' + monsters.length + ' spray=' + sprayF.toFixed(1) + ' bloom=' + bloom.toFixed(4) + ' minSole=' + minSole.toFixed(3) + ' sunk=' + sunk + ' nan=' + bad + ' ppos=' + player.pos.toArray().map(v => v.toFixed(1)) + ' M=' + monsters.map(M => M.state + ':' + M.pos.x.toFixed(1) + ',' + M.pos.z.toFixed(1) + ':hp' + M.hp.toFixed(0) + ':st' + M.stun.toFixed(1) + (M.target ? ':t' + M.target.i : '')).join(' | ') + ' mates=' + mates.map(u => u.pos.x.toFixed(1) + ',' + u.pos.z.toFixed(1) + (u.target ? 'T' : '-') + (u.carry ? 'C' : '')).join(' ');
 } else { if (DEMO) { startEl.style.display = 'none'; started = true; } requestAnimationFrame(frame); }
 </script>
 </body>
