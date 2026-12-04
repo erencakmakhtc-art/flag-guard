@@ -536,7 +536,7 @@ function zap(a, len, life = 0.12, w = 0.011) { const q = arcs[arcNext = (arcNext
 function arcsStep(dt) { let n = 0; for (const q of arcs) { if (q.life <= 0) continue; q.life -= dt; const L = q.a.distanceTo(q.b), j = 0.24 * L; _z0.copy(q.a);   // redrawn crooked every frame: it flickers
     for (let i = 1; i <= ARCS; i++) { _z1.lerpVectors(q.a, q.b, i / ARCS); if (i < ARCS) { _z1.x += rnd(-j, j); _z1.y += rnd(-j, j); _z1.z += rnd(-j, j); } _z2.subVectors(_z1, _z0); const l = _z2.length() || 1e-4; _so.position.addVectors(_z0, _z1).multiplyScalar(0.5); _so.quaternion.setFromUnitVectors(YAX, _z2.multiplyScalar(1 / l)); _so.scale.set(q.w, l, q.w); _so.updateMatrix(); arcI.setMatrixAt(n++, _so.matrix); _z0.copy(_z1); } }
   arcI.count = n; arcI.instanceMatrix.needsUpdate = true; _so.quaternion.identity(); }
-function crackle(pos, k = 1, snd = true) { for (let i = 0; i < 3 + (k > 1 ? 2 : 0); i++) zap(pos, rnd(0.28, 0.62) * k, rnd(0.1, 0.22), 0.016 + 0.01 * k); burst(pos, ELEC, 4 + 4 * k | 0, 3.2 * k, 0.3, 1.7, 9); if (snd) { const d = pos.distanceTo(player.pos); sfx('zap', clamp(1.1 - d * 0.07, 0.15, 1) * (k > 1 ? 1 : 0.6), rnd(0.8, 1.25)); } }
+function crackle() { }   // no current: the pieces simply come away
 const LIMBG = { arm: new THREE.CylinderGeometry(0.05, 0.042, 0.27, 10), leg: new THREE.CylinderGeometry(0.066, 0.05, 0.42, 10), ball: new THREE.SphereGeometry(0.055, 10, 8), hand: new THREE.BoxGeometry(0.075, 0.1, 0.045), foot: new THREE.BoxGeometry(0.1, 0.075, 0.24), head: new THREE.SphereGeometry(0.125, 14, 10), vis: new THREE.BoxGeometry(0.16, 0.022, 0.03), neck: new THREE.CylinderGeometry(0.05, 0.05, 0.07, 10), wire: new THREE.CylinderGeometry(0.0065, 0.0065, 0.09, 5) }, LIMBM = {}, WIREM = [0xb87333, 0xb02020, 0x2a5ad0, 0xd8c020].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
 function limbPiece(shape, F) { const L = F.K.look, key = L.plate ?? 0x3a3c42, pm = LIMBM[key] || (LIMBM[key] = metal(key, 0.4)), dk = LIMBM.dk || (LIMBM.dk = metal(0x18191c, 0.5)), g = new THREE.Group(), add = (geo, m, y, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(0, y, z); o.castShadow = true; g.add(o); return o; };
   if (shape === 'arm') { add(LIMBG.arm, pm, 0.15); add(LIMBG.hand, dk, 0.33); } else if (shape === 'leg') { add(LIMBG.leg, pm, 0.22); add(LIMBG.foot, dk, 0.45, 0.07); } else { add(LIMBG.head, pm, 0.1).scale.set(1, 1.12, 1.08); const v = add(LIMBG.vis, LIMBM['v' + L.visor] || (LIMBM['v' + L.visor] = new THREE.MeshStandardMaterial({ color: 0x1a0600, emissive: L.visor ?? 0xff2a10, emissiveIntensity: 1.2 })), 0.11, 0.115); v.castShadow = false; add(LIMBG.neck, dk, -0.01); }
@@ -546,7 +546,7 @@ const SEV = { armL: ['LeftForeArm', 'arm'], armR: ['RightForeArm', 'arm'], legL:
 function sever(F, which, dir, k = 1) { const R = F.R, C = R.cut || (R.cut = {}); if (C[which]) return false; const [bn, shape] = SEV[which], b = R.root.getObjectByName('mixamorig' + bn); if (!b) return false; C[which] = true;
   F.g.updateMatrixWorld(true); b.getWorldPosition(_sv); const o = limbPiece(shape, F); o.position.copy(_sv); b.getWorldQuaternion(o.quaternion); scene.add(o);
   props.push({ o, v: V(dir.x * rnd(2, 5) * k + rnd(-1.6, 1.6), rnd(3.2, 6), dir.z * rnd(2, 5) * k + rnd(-1.6, 1.6)), w: rnd(6, 13) * (Math.random() < 0.5 ? -1 : 1), E: F, rest: false, gone: false, junk: true, life: 9, zt: 0.1 });
-  b.scale.setScalar(0.001); (R.stumps || (R.stumps = [])).push({ b, t: 0.05 }); crackle(_sv, 1.8); flashAt(_sv, 0.8, ELEC); sfx('break', 0.5, 1.4); return true; }
+  b.scale.setScalar(0.001); (R.stumps || (R.stumps = [])).push({ b, t: 0.05 }); sparks(_sv, dir, 8, 6, 1.6, 0.7); sfx('break', 0.5, 1.4); return true; }
 function shedPad(F, at, dir) { const P = F.R.pads; let best = null, bd = 9; for (const sd in P) { const o = P[sd]; if (!o) continue; o.getWorldPosition(_sv); const d = _sv.distanceTo(at); if (d < bd) { bd = d; best = sd; } } if (!best) return false; const o = P[best]; P[best] = null; scene.attach(o); o.getWorldPosition(_sv);
   props.push({ o, v: V(dir.x * rnd(1.5, 4) + rnd(-2, 2), rnd(3.5, 6), dir.z * rnd(1.5, 4) + rnd(-2, 2)), w: rnd(7, 14), E: F, rest: false, gone: false, junk: true, life: 9 }); crackle(_sv, 1); sfx('block', 0.5, 1.3); return true; }
 function wreck(T, at, big, dir) { const f = T.hp / T.hpMax;   // the more it is hurt the more of it comes away
@@ -682,7 +682,7 @@ function spawnEnemy(kind, gate) {
   const a = GATES[gate] + rnd(-0.06, 0.06); E.pos.set(Math.sin(a) * (ARENA + 0.5), 0, Math.cos(a) * (ARENA + 0.5)); E.yaw = a + Math.PI;
   enemies.push(E); return E;
 }
-function enemyStep(E, dt) { stumpStep(E, dt, false);
+function enemyStep(E, dt) {
   const p = player; E.stag = Math.max(0, E.stag - dt); E.open = Math.max(0, E.open - dt); E.cd -= dt; E.tokCd -= dt; E.back -= dt;
   _d.subVectors(p.pos, E.pos).setY(0); const d = _d.length() || 1e-3; _d.multiplyScalar(1 / d); const want = Math.atan2(_d.x, _d.z), ph = atkPhase(E), busy = !!E.atk;
   if (E.guard && (E.guardT -= dt) <= 0) E.guard = false; if (E.stag > 0 || busy || E.drop) E.guard = false; E.R.guard = E.guard;
@@ -795,7 +795,6 @@ function frame(now) {
       F.R.air = true; F.g.position.copy(F.pos); const th = D.th; F.g.position.y = F.y; rigStep(F.R, dt, 0, 0);
       { const fl = Math.hypot(F.fall.x, F.fall.z) || 1; _dq1.setFromAxisAngle(_dax.set(F.fall.z / fl, 0, -F.fall.x / fl), th * Math.min(1.1, fl)); F.R.hold.quaternion.copy(_dq1).multiply(_dq2.setFromAxisAngle(YAX, D.roll)); }
       for (const l of D.L) { if (l.has && l.b.quaternion.equals(l.last)) l.b.quaternion.copy(l.base); else l.base.copy(l.b.quaternion); l.vx += (-l.x * 62 - l.vx * 5) * dt; l.vz += (-l.z * 62 - l.vz * 5) * dt; l.x = clamp(l.x + l.vx * dt, -1.1, 1.1); l.z = clamp(l.z + l.vz * dt, -1.1, 1.1); l.b.quaternion.multiply(_dq1.setFromEuler(_de.set(l.x, 0, l.z))); l.has = true; }   // the limbs are loose: each swings on after every knock and comes to rest on its own
-      stumpStep(F, dt, true);
       { F.g.updateMatrixWorld(true); const sz = F.size; let pen = 0; for (const [b, r] of D.T) { b.getWorldPosition(_bw); pen = Math.max(pen, r * sz - _bw.y); } if (pen > 0) { F.g.position.y += pen; F.g.updateMatrixWorld(true); }   // the sand is solid: the trunk and the head rest on it
         for (const [rb, eb, r] of D.C) { eb.getWorldPosition(_gb); const ry = r * sz; if (_gb.y >= ry) continue; rb.getWorldPosition(_ga); _gb.sub(_ga); const len = _gb.length(); if (len < 1e-4) continue; const dy = clamp(ry - _ga.y, -len, len * 0.97), h = Math.hypot(_gb.x, _gb.z), h2 = Math.sqrt(len * len - dy * dy); if (h > 1e-4) _gc.set(_gb.x / h * h2, dy, _gb.z / h * h2); else _gc.set(h2, dy, 0); rotW(rb, _dq1.setFromUnitVectors(_gb.multiplyScalar(1 / len), _gc.multiplyScalar(1 / len))); } }   // and every joint that would sink into it is turned back up to lie on top
       for (const l of D.L) l.last.copy(l.b.quaternion);
