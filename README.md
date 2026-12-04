@@ -166,3 +166,4 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **Held stance** (`R.cw` in `rigStep`): while the blow waits, the clip's legs are let go (he stands and can walk on the ordinary gait), the chest is brought round and up (`CP[6..7]`, shoulders 93 deg -> 65 deg), the head set upright, the free hand held out in front (`CP[0..5]`). `?cp=` and `?cpl=` tune it.
 - **Run**: jog 4.2 -> 3.9, sprint 6.6 -> 5.9, back 3.3 -> 3.1 (hurt 3.3 / 4.9 / 2.8); running attacks start at 4.2 m/s.
 
+- **Two more parts come away** (`R.bits`, `shedBit`): the helmet crest (plume or horns) on a blow to the head, a thigh plate on a blow to the legs — on a heavy hit, or any hit once it is under 60% health; a heavy killing blow takes one too. Two 60 s bot fights: crest off 9/12 and 10/14 enemies, thigh plates 1 and 2 (the pilot rarely cuts low).
