@@ -122,6 +122,7 @@ function sfx(kind, vol = 1, w = 0) {
   else if (kind === 'dodge') noise(300, 900, 0.8, 0.16, 0.18 * vol);
   else if (kind === 'swap') { tone('triangle', 900, 1400, 0.08, 0.12 * vol); noise(3000, 6000, 1, 0.08, 0.1 * vol); }
   else if (kind === 'horn') { tone('sawtooth', 98, 98, 0.9, 0.16 * vol); tone('sawtooth', 147, 147, 0.9, 0.1 * vol, 0.05); }
+  else if (kind === 'zap') { tone('square', 2100 * r, 260, 0.07, 0.07 * vol); tone('sawtooth', 120, 90, 0.12, 0.06 * vol); noise(5200, 9000, 1.4, 0.11, 0.2 * vol, 'highpass'); }
   else if (kind === 'break') { tone('square', 300, 80, 0.25, 0.25 * vol); noise(2000, 400, 0.6, 0.2, 0.4 * vol); }
 }
 
@@ -208,7 +209,7 @@ function makeRig(name, o = {}) {
   const visor = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.25, metalness: 0.6, envMap: ENVT, emissive: o.visor ?? 0, emissiveIntensity: 2.6 }); if (o.visor) visor.onBeforeCompile = visorSlit;
   root.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; m.material = /visor/i.test(m.name) ? visor : mat; } }); hold.updateMatrixWorld(true);
   const B = n => root.getObjectByName('mixamorig' + n), W = n => B(n).getWorldPosition(V()), put = (bone, obj, pos, quat) => { obj.position.copy(pos); if (quat) obj.quaternion.copy(quat); hold.add(obj); obj.updateMatrixWorld(true); B(bone).attach(obj); return obj; };
-  const weapons = []; let capeM = null;
+  const weapons = [], pads = {}; let capeM = null;
   { const h = W('RightHand'), d = h.clone().sub(W('RightForeArm')).normalize(), GP = (Q.get('gp') || '0.1,0,65,85,60,40,-1.9,0').split(',').map(Number);
     // no clip moves the fingers: the right hand is closed round the grip once, the left hangs half closed
     const curl = (side, dd, k) => { const n = V().crossVectors(dd, V(0, -1, 0)).normalize(), qw = new THREE.Quaternion(), pq = new THREE.Quaternion(); for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (let i = 1; i <= 3; i++) { const b = B(side + 'Hand' + f + i); if (!b) continue; hold.updateMatrixWorld(true); b.parent.getWorldQuaternion(pq); qw.setFromAxisAngle(n, GP[1 + i] * k * Math.PI / 180); b.quaternion.premultiply(pq.clone().invert().multiply(qw).multiply(pq)); }
@@ -226,7 +227,7 @@ function makeRig(name, o = {}) {
     for (const sx of [1, -1]) { const side = sx > 0 ? 'Left' : 'Right';
       const pg = new THREE.Group(), dome = mk(new THREE.SphereGeometry(0.135, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), pm); dome.scale.set(1.1, 0.85, 1.3); pg.add(dome); const rim = mk(new THREE.TorusGeometry(0.135, hero ? 0.016 : 0.01, 6, 18), trim); rim.rotation.x = Math.PI / 2; rim.scale.set(1.1, 1.3, 1); pg.add(rim); if (o.spikes) for (const k of tier > 1 ? [0, 1, -1] : [0]) { const sp = mk(new THREE.ConeGeometry(0.032, k ? 0.13 : 0.17, 6), pm); sp.position.set(0, k ? 0.115 : 0.16, k * 0.1); sp.rotation.x = k * 0.65; pg.add(sp); }
       if (tier > 1) { const d2 = mk(new THREE.SphereGeometry(0.13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), pm); d2.scale.set(1.0, 0.7, 1.2); d2.position.set(sx * 0.075, -0.055, 0); d2.rotation.z = -sx * 0.45; pg.add(d2); const r2 = mk(new THREE.TorusGeometry(0.13, 0.009, 6, 18), trim); r2.rotation.x = Math.PI / 2; r2.scale.set(1.0, 1.2, 1); d2.add(r2); }
-      pg.rotation.z = -sx * 0.35; put(side + 'Shoulder', pg, W(side + 'Arm').add(V(sx * 0.02, 0.03, 0)), pg.quaternion.clone());
+      pg.rotation.z = -sx * 0.35; pads[side] = pg; put(side + 'Shoulder', pg, W(side + 'Arm').add(V(sx * 0.02, 0.03, 0)), pg.quaternion.clone());
       const tas = mk(new THREE.BoxGeometry(0.17, 0.25, 0.025), pm), tr = mk(new THREE.BoxGeometry(0.172, 0.03, 0.03), trim); tr.position.y = -0.11; tas.add(tr); put(side + 'UpLeg', tas, W(side + 'UpLeg').add(V(sx * 0.03, -0.13, 0.1)));
       const knee = mk(new THREE.SphereGeometry(0.06, 10, 8), pm); knee.scale.set(1, 1.1, 0.7); put(side + 'Leg', knee, W(side + 'Leg').add(V(0, 0, 0.07)));
       if (!hero) { const a = W(side + 'ForeArm'), b = W(side + 'Hand'), dir = b.clone().sub(a).normalize(), br = mk(new THREE.CylinderGeometry(0.05, 0.06, 0.15, 10), pm), cuff = mk(new THREE.CylinderGeometry(0.054, 0.054, 0.022, 10), trim); cuff.position.y = 0.07; br.add(cuff); put(side + 'ForeArm', br, a.lerp(b, 0.55), new THREE.Quaternion().setFromUnitVectors(YAX, dir)); } }
@@ -237,7 +238,7 @@ function makeRig(name, o = {}) {
   const feet = ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot'].map(n => B(n)).filter(Boolean).map(b => ({ b, y: hold.worldToLocal(b.getWorldPosition(V())).y }));
   const ph = Math.random() * 2; for (const n of LOCO) { A[n + '_lo'].time = A[n + '_up'].time = ph % WAR.dur[n]; if (n !== 'idle') A[n + '_lo'].paused = A[n + '_up'].paused = true; }
   const ik = B('LeftUpLeg') && B('LeftLeg') && B('LeftFoot') ? { on: 0, drop: 0, buck: 0, buckV: 0, legs: ['Left', 'Right'].map((sd, i) => ({ up: B(sd + 'UpLeg'), lo: B(sd + 'Leg'), ft: B(sd + 'Foot'), ay: hold.worldToLocal(B(sd + 'Foot').getWorldPosition(V())).y, n: V(1, 0, 0), q: new THREE.Quaternion(), qw: 0, lock: false, st: -1, ox: 0, oz: 0, hop: 0, lx: 0, lz: 0, fx: 0, fz: 0, dur: 0.1, hgt: 0.1, thr: i ? 0.27 : 0.22, e: 0, pr: 0, ax: 0, az: 0 })) } : null;
-  return { hold, root, mat, visor, mixer, A, weapons, cape: capeM, capeT: 0.1, feet, y0: root.position.y, lift: 0, air: false, yaw0: D.yaw, spine: B('Spine'), neck: B('Neck'), bend: 0, bendV: 0, bendAx: V(1, 0, 0), w: { idle: 1, walk: 0, walkb: 0, run: 0, runb: 0 }, twist: 0, one: null, fade: null, k: 1, ik, lph: ph % 1, nat: 1, legW: 1, dirS: 1 };
+  return { hold, root, mat, visor, mixer, A, weapons, pads, cape: capeM, capeT: 0.1, feet, y0: root.position.y, lift: 0, air: false, yaw0: D.yaw, spine: B('Spine'), neck: B('Neck'), bend: 0, bendV: 0, bendAx: V(1, 0, 0), w: { idle: 1, walk: 0, walkb: 0, run: 0, runb: 0 }, twist: 0, one: null, fade: null, k: 1, ik, lph: ph % 1, nat: 1, legW: 1, dirS: 1 };
 }
 // start a one-off move: the part of the clip from `pre` seconds before its fastest moment to `post` after it, at `speed`; onHit fires at that moment
 function playOne(R, name, o = {}) {
@@ -407,7 +408,8 @@ function propsStep(dt) { { let n = 0; for (let i = props.length - 1; i >= 0; i--
   for (let i = props.length - 1; i >= 0; i--) { const d = props[i];
   if (!d.rest) { d.v.y -= 17 * dt; d.o.position.addScaledVector(d.v, dt); d.o.rotateX(d.w * dt); { const r = Math.hypot(d.o.position.x, d.o.position.z), lim = ARENA - 0.6; if (r > lim) { d.o.position.x *= lim / r; d.o.position.z *= lim / r; d.v.x *= -0.3; d.v.z *= -0.3; } } if (d.o.position.y < 0.05 && d.v.y < -3.2 && !d.bn) { d.bn = true; d.o.position.y = 0.05; d.v.y *= -0.38; d.v.x *= 0.55; d.v.z *= 0.55; d.w *= 0.6; sfx('block', 0.4); burst(d.o.position, 0xb9a686, 5, 1.6, 0.2, 1.3, 3); } else if (d.o.position.y < 0.05) { d.o.position.y = 0.05; d.rest = true; d.o.rotation.set(Math.PI / 2, 0, Math.random() * 6.28); sfx('block', 0.35); burst(d.o.position, 0xb9a686, 5, 1.6, 0.2, 1.3, 3); } }
   else if (d.fade != null) { d.fade -= dt; d.o.scale.setScalar(d.s * Math.max(0.001, d.fade / 0.4)); if (d.fade <= 0) d.gone = true; }   // what falls stays where it fell, to be taken up
-  if ((d.E.dead && !d.loose) || d.gone) { scene.remove(d.o); if (d.E.drop === d) d.E.drop = null; props.splice(i, 1); } } }
+  if (d.junk) { if (!d.rest && d.zt != null && (d.zt -= dt) <= 0) { d.zt = rnd(0.1, 0.3); crackle(d.o.position, 0.7, false); } if (d.rest && d.fade == null && (d.life -= dt) <= 0) { d.fade = 0.4; d.s = d.o.scale.x; } }   // a struck-off piece spits as it flies, lies a while, then is gone
+  if ((d.E.dead && !d.loose && !d.junk) || d.gone) { scene.remove(d.o); if (d.E.drop === d) d.E.drop = null; props.splice(i, 1); } } }
 // two blades meet: both swings stop, both fighters are driven apart
 function clash(A, B) {
   bladeSeg(A, _a1, _b1); bladeSeg(B, _a2, _b2); segDist(_a1, _b1, _a2, _b2); _mid.copy(_c1).lerp(_c2, 0.5); if (_mid.distanceTo(A.pos) > 4) _mid.copy(A.pos).lerp(B.pos, 0.5).setY(1.3);
@@ -485,7 +487,7 @@ function strike(A, T, a, at) {
   const crit = T.open > 0; let mul = rnd(0.75 + 0.2 * (a.pow || 0), 1.3), weak = false, fatal = false;
   if (A.isPlayer) { const head = at.y > 1.45 * T.size && !(a.M && (a.M.clip === 'c2' || a.M.clip === 'leap')), ch = 0.025 + (head ? 0.035 : 0) + (facing ? 0 : 0.07) + (crit ? 0.06 : 0) + 0.05 * (a.pow || 0); if (Math.random() < ch) { weak = true; if (T.K.boss) mul = 2; else if (T.K.poise) mul = 2.4; else if (T.hp < T.hpMax * 0.7) fatal = true; else mul = 2.2; } else if (head) mul *= 1.2; }   // no two cuts bite alike: one that finds the neck, the back or a gap in the plate can end it at once
   const pw = a.pow || 0, hgt = at.y / T.size, headHit = hgt > 1.45, legHit = hgt < 0.8 || !!a.low, over = !!(a.M && a.M.chop) || vr < -0.55, rise = over ? 0 : clamp((vr - 0.2) / 0.35, 0, 1);
-  const big = a.heavy || crit || weak, dmg = fatal ? Math.max(Math.ceil(T.hp), Math.round(a.dmg * 2)) : Math.round(a.dmg * (crit ? 2 : 1) * mul); T.hp -= dmg; T.open = 0; T.flash = 0.1; const poise = T.K && T.K.poise;
+  const big = a.heavy || crit || weak, dmg = fatal ? Math.max(Math.ceil(T.hp), Math.round(a.dmg * 2)) : Math.round(a.dmg * (crit ? 2 : 1) * mul); T.hp -= dmg; T.open = 0; T.flash = 0.1; const poise = T.K && T.K.poise; if (!T.isPlayer) { T.hitAt = { leg: legHit, head: headHit, s: side }; if (T.hp > 0) wreck(T, at, big, _kn); }
   T.vel.addScaledVector(_kn, (poise ? 2.4 : 5.2) * a.kb * (over ? 0.55 : 1)); T.leanV.addScaledVector(_kn, (poise ? 2.6 : 4.4) * Math.min(2, a.kb));
   if (!T.isPlayer) { T.fly = Math.max(T.fly || 0, big && !a.soft ? 0.38 + 0.3 * pw : 0.1); const up = over || a.soft ? 0 : (a.M && a.M.up ? a.M.up : 2.3 * rise) + (big ? 1.5 : 0) + 2.0 * pw; if (up > 0) T.vy = Math.max(T.vy || 0, Math.min(3.3, up) * (poise ? 0.5 : 1)); { const v = Math.hypot(T.vel.x, T.vel.z), cap = poise ? 6 : 10; if (v > cap) T.vel.multiplyScalar(cap / v); } camK.addScaledVector(_kn, (big ? 0.1 : 0.04) + 0.12 * pw); }   // a heavy blow throws the body: it leaves the ground for a moment and skids back; a rising cut lifts it
   if (A.atk === a && !a.spin && !a.bit && A.R.one === a.one) { a.bit = true; a.one.drag = poise ? 0.1 : 0.05; a.one.dragK = poise ? 0.3 : 0.55; }   // the blade is checked for an instant by what it bites: plate more than mail
@@ -527,12 +529,37 @@ function slam(F, a) {
   if (!pl && F.K.boss) { ring(_sl, 0xff5a14, 22, 4.5); flashAt(_sl.setY(0.3), 1.6, 0xff8a40); }
   if (!pl && F.K.poise && !a.done.has(player) && !player.dead && player.inv <= 0 && dd < 2.7) { const p = player; _mw.subVectors(p.pos, _sl).setY(0).normalize(); p.vel.addScaledVector(_mw, 6.5); p.leanV.addScaledVector(_mw, 6); p.kbT = Math.max(p.kbT || 0, 0.3); p.stag = Math.max(p.stag, 0.22); }
 }
+// THE MACHINE UNDER THE PLATE: these are built things. Hurt, they shed plates and spit current; a limb struck off leaves a live stump
+const ARCN = 30, ARCS = 5, arcs = [], arcI = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }), ARCN * ARCS); arcI.frustumCulled = false; arcI.count = 0; scene.add(arcI); for (let i = 0; i < ARCN; i++) arcs.push({ life: 0, a: V(), b: V(), w: 0.012 }); let arcNext = 0;
+const _z0 = V(), _z1 = V(), _z2 = V(), _zq = new THREE.Quaternion(), _sv = V(), ELEC = 0x9fd4ff;
+function zap(a, len, life = 0.12, w = 0.011) { const q = arcs[arcNext = (arcNext + 1) % ARCN]; q.a.copy(a); q.b.set(rnd(-1, 1), rnd(-0.5, 1), rnd(-1, 1)).normalize().multiplyScalar(len).add(a); if (q.b.y < 0.03) q.b.y = 0.03; q.life = life; q.w = w; }
+function arcsStep(dt) { let n = 0; for (const q of arcs) { if (q.life <= 0) continue; q.life -= dt; const L = q.a.distanceTo(q.b), j = 0.24 * L; _z0.copy(q.a);   // redrawn crooked every frame: it flickers
+    for (let i = 1; i <= ARCS; i++) { _z1.lerpVectors(q.a, q.b, i / ARCS); if (i < ARCS) { _z1.x += rnd(-j, j); _z1.y += rnd(-j, j); _z1.z += rnd(-j, j); } _z2.subVectors(_z1, _z0); const l = _z2.length() || 1e-4; _so.position.addVectors(_z0, _z1).multiplyScalar(0.5); _so.quaternion.setFromUnitVectors(YAX, _z2.multiplyScalar(1 / l)); _so.scale.set(q.w, l, q.w); _so.updateMatrix(); arcI.setMatrixAt(n++, _so.matrix); _z0.copy(_z1); } }
+  arcI.count = n; arcI.instanceMatrix.needsUpdate = true; _so.quaternion.identity(); }
+function crackle(pos, k = 1, snd = true) { for (let i = 0; i < 3 + (k > 1 ? 2 : 0); i++) zap(pos, rnd(0.28, 0.62) * k, rnd(0.1, 0.22), 0.016 + 0.01 * k); burst(pos, ELEC, 4 + 4 * k | 0, 3.2 * k, 0.3, 1.7, 9); if (snd) { const d = pos.distanceTo(player.pos); sfx('zap', clamp(1.1 - d * 0.07, 0.15, 1) * (k > 1 ? 1 : 0.6), rnd(0.8, 1.25)); } }
+const LIMBG = { arm: new THREE.CylinderGeometry(0.05, 0.042, 0.27, 10), leg: new THREE.CylinderGeometry(0.066, 0.05, 0.42, 10), ball: new THREE.SphereGeometry(0.055, 10, 8), hand: new THREE.BoxGeometry(0.075, 0.1, 0.045), foot: new THREE.BoxGeometry(0.1, 0.075, 0.24), head: new THREE.SphereGeometry(0.125, 14, 10), vis: new THREE.BoxGeometry(0.16, 0.022, 0.03), neck: new THREE.CylinderGeometry(0.05, 0.05, 0.07, 10), wire: new THREE.CylinderGeometry(0.0065, 0.0065, 0.09, 5) }, LIMBM = {}, WIREM = [0xb87333, 0xb02020, 0x2a5ad0, 0xd8c020].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+function limbPiece(shape, F) { const L = F.K.look, key = L.plate ?? 0x3a3c42, pm = LIMBM[key] || (LIMBM[key] = metal(key, 0.4)), dk = LIMBM.dk || (LIMBM.dk = metal(0x18191c, 0.5)), g = new THREE.Group(), add = (geo, m, y, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(0, y, z); o.castShadow = true; g.add(o); return o; };
+  if (shape === 'arm') { add(LIMBG.arm, pm, 0.15); add(LIMBG.hand, dk, 0.33); } else if (shape === 'leg') { add(LIMBG.leg, pm, 0.22); add(LIMBG.foot, dk, 0.45, 0.07); } else { add(LIMBG.head, pm, 0.1).scale.set(1, 1.12, 1.08); const v = add(LIMBG.vis, LIMBM['v' + L.visor] || (LIMBM['v' + L.visor] = new THREE.MeshStandardMaterial({ color: 0x1a0600, emissive: L.visor ?? 0xff2a10, emissiveIntensity: 1.2 })), 0.11, 0.115); v.castShadow = false; add(LIMBG.neck, dk, -0.01); }
+  add(LIMBG.ball, dk, 0); for (let i = 0; i < 4; i++) { const w = add(LIMBG.wire, WIREM[i], -0.05); w.position.x = rnd(-0.03, 0.03); w.position.z = rnd(-0.03, 0.03); w.rotation.set(rnd(-0.7, 0.7), 0, rnd(-0.7, 0.7)); }   // the cut end: a socket and a few torn leads
+  g.scale.setScalar(F.size); return g; }
+const SEV = { armL: ['LeftForeArm', 'arm'], armR: ['RightForeArm', 'arm'], legL: ['LeftLeg', 'leg'], legR: ['RightLeg', 'leg'], head: ['Head', 'head'] };
+function sever(F, which, dir, k = 1) { const R = F.R, C = R.cut || (R.cut = {}); if (C[which]) return false; const [bn, shape] = SEV[which], b = R.root.getObjectByName('mixamorig' + bn); if (!b) return false; C[which] = true;
+  F.g.updateMatrixWorld(true); b.getWorldPosition(_sv); const o = limbPiece(shape, F); o.position.copy(_sv); b.getWorldQuaternion(o.quaternion); scene.add(o);
+  props.push({ o, v: V(dir.x * rnd(2, 5) * k + rnd(-1.6, 1.6), rnd(3.2, 6), dir.z * rnd(2, 5) * k + rnd(-1.6, 1.6)), w: rnd(6, 13) * (Math.random() < 0.5 ? -1 : 1), E: F, rest: false, gone: false, junk: true, life: 9, zt: 0.1 });
+  b.scale.setScalar(0.001); (R.stumps || (R.stumps = [])).push({ b, t: 0.05 }); crackle(_sv, 1.8); flashAt(_sv, 0.8, ELEC); sfx('break', 0.5, 1.4); return true; }
+function shedPad(F, at, dir) { const P = F.R.pads; let best = null, bd = 9; for (const sd in P) { const o = P[sd]; if (!o) continue; o.getWorldPosition(_sv); const d = _sv.distanceTo(at); if (d < bd) { bd = d; best = sd; } } if (!best) return false; const o = P[best]; P[best] = null; scene.attach(o); o.getWorldPosition(_sv);
+  props.push({ o, v: V(dir.x * rnd(1.5, 4) + rnd(-2, 2), rnd(3.5, 6), dir.z * rnd(1.5, 4) + rnd(-2, 2)), w: rnd(7, 14), E: F, rest: false, gone: false, junk: true, life: 9 }); crackle(_sv, 1); sfx('block', 0.5, 1.3); return true; }
+function wreck(T, at, big, dir) { const f = T.hp / T.hpMax;   // the more it is hurt the more of it comes away
+  if (f < 0.75) crackle(at, big ? 1.4 : 0.8, f < 0.5 || big); if (big && f < 0.62 && shedPad(T, at, dir)) return; if (f < 0.34 && (big || f < 0.2)) { if (!sever(T, 'armL', dir)) shedPad(T, at, dir); } }
+function stumpStep(F, dt, dead) { const R = F.R; if (R.stumps) for (const st of R.stumps) { if ((st.t -= dt) > 0) continue; st.t = dead ? rnd(0.08, 0.3) : rnd(0.3, 1.1); st.b.getWorldPosition(_sv); crackle(_sv, dead ? 1.2 : 1, !dead || Math.random() < 0.4); }
+  if (!dead && F.hp < F.hpMax * 0.4) { if ((F.zapT = (F.zapT || 0) - dt) <= 0) { F.zapT = rnd(0.5, 1.6) * (F.hp < F.hpMax * 0.2 ? 0.5 : 1); const b = R.root.getObjectByName('mixamorig' + ['Spine2', 'Neck', 'LeftArm', 'RightArm', 'Spine', 'LeftUpLeg', 'RightUpLeg'][Math.random() * 7 | 0]); if (b) { b.getWorldPosition(_sv); crackle(_sv, 0.8, Math.random() < 0.5); } } } }   // near its end it shorts out on its own
 const _dq1 = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _de = new THREE.Euler(), _dax = V(), _ga = V(), _gb = V(), _gc = V();
 function flop(D, s) { for (const l of D.L) { l.vx += rnd(-1, 1) * s * l.gn; l.vz += rnd(-1, 1) * s * l.gn; } }
 function die(T, A, dir, a) {
   if (T.dead) return; T.dead = true; T.hp = 0; T.atk = null; T.guard = false; T.R.guard = false; const big = a && a.heavy;
   if (dir) { T.vel.addScaledVector(dir, big ? 4.5 : 2); const c = Math.cos(T.yaw), sn = Math.sin(T.yaw); T.fall = { x: dir.x * c - dir.z * sn, z: dir.x * sn + dir.z * c }; } else T.fall = { x: 0, z: -1 };   // it falls the way it was struck
   if (!T.isPlayer) { const poise = T.K.poise; T.vy = Math.max(T.vy || 0, (big ? 4.6 : 3.5) * (poise ? 0.8 : 1)); T.y = Math.max(T.y || 0, 0.02); { const v = Math.hypot(T.vel.x, T.vel.z), lo = poise ? 3.5 : 5.5, hi = poise ? 6 : 8.5; if (v < lo && v > 1e-3) T.vel.multiplyScalar(lo / v); else if (v > hi) T.vel.multiplyScalar(hi / v); } }   // the last blow throws the body: it is in the air before it knows it is dead
+  if (!T.isPlayer && dir) { const h = T.hitAt || {}, sd = Math.random() < 0.5 ? 'L' : 'R', dd = _dax.copy(dir); const done = h.leg ? sever(T, 'leg' + (h.s > 0 ? 'L' : h.s < 0 ? 'R' : sd), dd, 1.2) : h.head ? sever(T, 'head', dd, 1.3) : sever(T, big || Math.random() < 0.6 ? 'armR' : 'armL', dd, 1.2); if (big || !done) { shedPad(T, _sv.copy(T.pos).setY(1.4 * T.size), dd); if (big && h.leg) sever(T, 'armL', dd); } }   // the last blow takes off what it landed on
   if (!T.isPlayer) { if (T.drop) { T.drop.loose = true; T.drop.dur = rnd(0.55, 1); } else dropW(T, dir || _dax.set(0, 0, 0), big ? 1.3 : 1); }
   flinch(T, T.fall.x > 0.4 ? 'reactL' : T.fall.x < -0.4 ? 'reactR' : 'reactG', 0.9, 1.0); dying.push({ F: T, t: 0, landed: false, dir: dir ? dir.clone() : V(0, 0, 0) });
   if (T.isPlayer) { game.over = true; game.overT = 0; slowT = 0.8; }
@@ -655,7 +682,7 @@ function spawnEnemy(kind, gate) {
   const a = GATES[gate] + rnd(-0.06, 0.06); E.pos.set(Math.sin(a) * (ARENA + 0.5), 0, Math.cos(a) * (ARENA + 0.5)); E.yaw = a + Math.PI;
   enemies.push(E); return E;
 }
-function enemyStep(E, dt) {
+function enemyStep(E, dt) { stumpStep(E, dt, false);
   const p = player; E.stag = Math.max(0, E.stag - dt); E.open = Math.max(0, E.open - dt); E.cd -= dt; E.tokCd -= dt; E.back -= dt;
   _d.subVectors(p.pos, E.pos).setY(0); const d = _d.length() || 1e-3; _d.multiplyScalar(1 / d); const want = Math.atan2(_d.x, _d.z), ph = atkPhase(E), busy = !!E.atk;
   if (E.guard && (E.guardT -= dt) <= 0) E.guard = false; if (E.stag > 0 || busy || E.drop) E.guard = false; E.R.guard = E.guard;
@@ -768,6 +795,7 @@ function frame(now) {
       F.R.air = true; F.g.position.copy(F.pos); const th = D.th; F.g.position.y = F.y; rigStep(F.R, dt, 0, 0);
       { const fl = Math.hypot(F.fall.x, F.fall.z) || 1; _dq1.setFromAxisAngle(_dax.set(F.fall.z / fl, 0, -F.fall.x / fl), th * Math.min(1.1, fl)); F.R.hold.quaternion.copy(_dq1).multiply(_dq2.setFromAxisAngle(YAX, D.roll)); }
       for (const l of D.L) { if (l.has && l.b.quaternion.equals(l.last)) l.b.quaternion.copy(l.base); else l.base.copy(l.b.quaternion); l.vx += (-l.x * 62 - l.vx * 5) * dt; l.vz += (-l.z * 62 - l.vz * 5) * dt; l.x = clamp(l.x + l.vx * dt, -1.1, 1.1); l.z = clamp(l.z + l.vz * dt, -1.1, 1.1); l.b.quaternion.multiply(_dq1.setFromEuler(_de.set(l.x, 0, l.z))); l.has = true; }   // the limbs are loose: each swings on after every knock and comes to rest on its own
+      stumpStep(F, dt, true);
       { F.g.updateMatrixWorld(true); const sz = F.size; let pen = 0; for (const [b, r] of D.T) { b.getWorldPosition(_bw); pen = Math.max(pen, r * sz - _bw.y); } if (pen > 0) { F.g.position.y += pen; F.g.updateMatrixWorld(true); }   // the sand is solid: the trunk and the head rest on it
         for (const [rb, eb, r] of D.C) { eb.getWorldPosition(_gb); const ry = r * sz; if (_gb.y >= ry) continue; rb.getWorldPosition(_ga); _gb.sub(_ga); const len = _gb.length(); if (len < 1e-4) continue; const dy = clamp(ry - _ga.y, -len, len * 0.97), h = Math.hypot(_gb.x, _gb.z), h2 = Math.sqrt(len * len - dy * dy); if (h > 1e-4) _gc.set(_gb.x / h * h2, dy, _gb.z / h * h2); else _gc.set(h2, dy, 0); rotW(rb, _dq1.setFromUnitVectors(_gb.multiplyScalar(1 / len), _gc.multiplyScalar(1 / len))); } }   // and every joint that would sink into it is turned back up to lie on top
       for (const l of D.L) l.last.copy(l.b.quaternion);
@@ -777,7 +805,7 @@ function frame(now) {
     F.R.hold.rotation.set(F.fall.z * 1.5 * a, 0, -F.fall.x * 1.5 * a); F.R.hold.position.y = 0.17 * Math.min(1, a) * F.size - b * 0.7; if (F.R.mat.emissive.r > 0) F.R.mat.emissive.setScalar(0);
     if (!D.landed && D.t > 0.6) { D.landed = true; sfx('fall', F.isPlayer ? 1 : 0.8); shake = Math.max(shake, 0.15); _mid.set(F.pos.x, 0.1, F.pos.z).addScaledVector(_kn.set(F.fall.x * Math.cos(F.yaw) + F.fall.z * Math.sin(F.yaw), 0, -F.fall.x * Math.sin(F.yaw) + F.fall.z * Math.cos(F.yaw)), 0.9); burst(_mid, 0xb9a686, 14, 2.6, 0.3, 1.8, 3.5); }   // the body hits the sand
     if (!F.isPlayer && b >= 1) { scene.remove(F.g); freeRig(F.R); enemies.splice(enemies.indexOf(F), 1); dying.splice(i, 1); } }
-  shardsStep(dt); flashStep(raw); punch = Math.max(0, punch - raw * 2.2);
+  shardsStep(dt); arcsStep(dt); flashStep(raw); punch = Math.max(0, punch - raw * 2.2);
   propsStep(dt); pickStep(); trailP(dt, p.R.weapons[p.arm], trailOn() && !p.un, p.W.brk ? TR_AXE : TR_SWORD, 0.17 + 0.2 * (p.atk && p.atk.pow || 0), 0.62 - 0.3 * (p.atk && p.atk.pow || 0)); partsStep(dt);
   { let te = null; for (const e of enemies) if (!e.dead && e.atk && !e.atk.kick && (e.atk.heavy || e.K.boss)) { const ph = atkPhase(e); if (ph > -0.22 && ph < 0.12) te = e; } trailE(dt, te && te.R.weapons[0], !!te, te && te.K.trail, 0.12, 0.5);   // a heavy enemy blow is drawn in the air too, so it reads
   }

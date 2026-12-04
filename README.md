@@ -156,3 +156,4 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - Its weapon leaves the hand, turns in the air and stays on the ground (the last twelve are kept).
 - The knight's weapons wear with every hit, block and clash and break in the end. `R` takes a weapon from the ground (blade → slot 1, axes → slot 2; the one carried is dropped); with a free slot or empty hands, walking over it is enough. Empty hands can only punch and cannot block.
 - No words or numbers over a blow; hard blows redden the corners of the screen. The camera starts higher (pitch −0.34).
+- The enemies are machines: hurt, they crackle with current and shed shoulder plates; below a third of their strength a heavy blow takes the left forearm off and the stump keeps arcing while they fight on. The killing blow takes off what it struck (leg, head or sword arm). Pieces fly, spit sparks, lie a while and fade.
