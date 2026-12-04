@@ -21,6 +21,7 @@
   #chg { left: 50%; top: 50%; width: 64px; height: 4px; margin: 26px 0 0 -32px; background: rgba(0,0,0,.45); border-radius: 2px; opacity: 0; transition: opacity .12s; overflow: hidden; } #chg i { display: block; width: 100%; height: 100%; background: #e8c36a; transform-origin: left; }
   #cross { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,.7); box-shadow: 0 0 0 1.5px rgba(0,0,0,.4); }
   #vig { inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.38) 100%); }
+  #hit { inset: 0; background: radial-gradient(ellipse at center, transparent 58%, rgba(150,16,8,.38) 82%, rgba(170,14,6,.8) 100%); opacity: 0; }
   #hurt { inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(190,10,10,.75) 100%); opacity: 0; }
   .num { position: fixed; pointer-events: none; font-weight: 900; font-size: 22px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.6); transform: translate(-50%, -50%); will-change: transform, opacity; }
   .ov { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(12,10,8,.62); color: #fff; text-align: center; z-index: 5; }
@@ -33,7 +34,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="vig" class="hud"></div><div id="hurt" class="hud"></div>
+<div id="vig" class="hud"></div><div id="hit" class="hud"></div><div id="hurt" class="hud"></div>
 <div id="bars" class="hud"><div id="hp" class="bar"><i></i></div><div id="st" class="bar"><i></i></div></div>
 <div id="top" class="hud"><span id="wave">WAVE 1</span><small id="left"></small></div>
 <div id="score" class="hud">KILLS<b id="kills">0</b></div>
@@ -132,7 +133,8 @@ function sparks(pos, dir, n, speed, size = 1.9, spread = 0.6) { for (let i = 0; 
 const HOT = new THREE.Color(0xff7a1e);
 function partsStep(dt) { let n = 0; for (const q of parts) { if (q.life <= 0) continue; q.life -= dt; q.v.y -= q.g * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < 0.03) { q.p.y = 0.03; q.v.y *= -0.3; q.v.x *= 0.6; q.v.z *= 0.6; } _po.position.copy(q.p); _po.lookAt(_pv.copy(q.p).add(q.v)); { const k = Math.max(0.05, q.life / q.max); if (q.hot) { _po.scale.set(k * q.s, k * q.s, q.s * (0.5 + 0.11 * q.v.length())); _pc.copy(q.c).lerp(HOT, 1 - k).multiplyScalar(0.35 + 0.65 * k); } else { _po.scale.setScalar(k * q.s); _pc.copy(q.c); } } _po.updateMatrix(); pInst.setMatrixAt(n, _po.matrix); pInst.setColorAt(n++, _pc); } pInst.count = n; pInst.instanceMatrix.needsUpdate = true; if (pInst.instanceColor) pInst.instanceColor.needsUpdate = true; }
 const _pv = V(), nums = [];
-function dmgNum(text, pos, color = '#fff', size = 1) { const d = document.createElement('div'); d.className = 'num'; d.textContent = text; d.style.color = color; d.style.fontSize = 22 * size + 'px'; document.body.appendChild(d); nums.push({ d, p: pos.clone(), t: 0 }); }
+function dmgNum() { }   // no words or numbers over a blow: the body and the edge of the screen say it
+function dmgNumOld(text, pos, color = '#fff', size = 1) { const d = document.createElement('div'); d.className = 'num'; d.textContent = text; d.style.color = color; d.style.fontSize = 22 * size + 'px'; document.body.appendChild(d); nums.push({ d, p: pos.clone(), t: 0 }); }
 function numsStep(dt) { for (let i = nums.length - 1; i >= 0; i--) { const q = nums[i]; q.t += dt; q.p.y += dt * 1.1; _pv.copy(q.p).project(camera); if (q.t > 0.8 || _pv.z > 1) { q.d.remove(); nums.splice(i, 1); continue; } q.d.style.left = (_pv.x * 0.5 + 0.5) * innerWidth + 'px'; q.d.style.top = (-_pv.y * 0.5 + 0.5) * innerHeight + 'px'; q.d.style.opacity = Math.min(1, (0.8 - q.t) * 4); } }
 let toastT = 0; function toast(big, small = '', color = '#fff', dur = 1.3) { const t = el('toast'); t.innerHTML = big + (small ? '<small>' + small + '</small>' : ''); t.style.color = color; toastT = dur; }
 
@@ -352,7 +354,7 @@ function makeFighter(look, size, hp) {
 const fwdOf = (F, o) => o.set(Math.sin(F.yaw), 0, Math.cos(F.yaw));
 const player = Object.assign(makeFighter(HERO, 1, 100), { isPlayer: true, W: WEAP.sword, cmb: 0, cmbT: 9, swQ: 0, swQT: 0, heavyCd: 0, dodgeCd: 0, dodge: null, stDelay: 0, armQ: null });
 const game = { gap: 0, wave: 0, kills: 0, phase: 'rest', restT: 2.5, toSpawn: [], spawnT: 0, over: false, overT: 0, time: 0, parries: 0, clashes: 0 };
-let shake = 0, hitStop = 0, slowT = 0, hurtFx = 0, started = false, locked = false;
+let shake = 0, hitStop = 0, slowT = 0, hurtFx = 0, hitFx = 0, started = false, locked = false;
 
 // start a swing. Each cut ends where the next begins, so a run of blows is one unbroken figure:
 // 1 a level cut right to left, 2 the return cut left to right, 3 a rising cut, 4 the heavy chop that ends the run; 'spin' reaches all around.
@@ -400,7 +402,7 @@ function clash(A, B) {
   bladeSeg(A, _a1, _b1); bladeSeg(B, _a2, _b2); segDist(_a1, _b1, _a2, _b2); _mid.copy(_c1).lerp(_c2, 0.5); if (_mid.distanceTo(A.pos) > 4) _mid.copy(A.pos).lerp(B.pos, 0.5).setY(1.3);
   sparks(_mid, _mw.set(0, 0.6, 0), 30, 10, 1.9, 1.6); flashAt(_mid, 1.5); sfx('clang', 1.1); shake = Math.max(shake, 0.4); hitStop = Math.max(hitStop, 0.09);
   _d.subVectors(B.pos, A.pos).setY(0).normalize(); for (const [F, s] of [[A, -1], [B, 1]]) { cut(F); F.vel.addScaledVector(_d, s * (F.K && F.K.poise ? 2.5 : 4.5)); F.leanV.addScaledVector(_d, s * 5); F.stag = Math.max(F.stag, F.isPlayer ? 0.18 : 0.4); }
-  game.clashes++; if (A.isPlayer || B.isPlayer) { toast('CLASH', '', '#ffe9a8', 0.5); player.st = Math.max(0, player.st - 5); const E = A.isPlayer ? B : A; if (Math.random() < DISARM * (E.K.poise ? 0.5 : 1)) disarm(E); }
+  game.clashes++; if (A.isPlayer || B.isPlayer) {  player.st = Math.max(0, player.st - 5); const E = A.isPlayer ? B : A; if (Math.random() < DISARM * (E.K.poise ? 0.5 : 1)) disarm(E); }
 }
 // the player was swinging into this blow: steel meets steel instead of flesh
 function meets(F, T) { if (F.isPlayer || !T.atk || T.atk.clashed) return false; const ph = atkPhase(T); fwdOf(T, _f2); _d.subVectors(T.pos, F.pos).setY(0).normalize(); if (ph > -0.3 && ph < 0.03 && -_d.dot(_f2) > 0.3) { T.atk.clashed = true; clash(T, F); return true; } return false; }
@@ -453,16 +455,16 @@ function strike(A, T, a, at) {
   if (a.kick) { const g = T.guard && facing, poise = T.K && T.K.poise; T.guard = false; T.guardT = 0; cut(T); T.dodge = null; const sp = a.M.sparta, bs = a.M.bash; T.hp -= a.dmg; T.vel.addScaledVector(_d, sp ? (T.K && T.K.boss ? 5 : poise ? 8 : 13) : bs ? (poise ? 3 : 6) : poise ? 4.5 : 8.5); T.leanV.addScaledVector(_d, 8); T.kbT = 0.3; T.stag = Math.max(T.stag, sp ? 1.15 : g ? 1.0 : bs ? 0.7 : 0.6); T.open = Math.max(T.open, g ? 1.6 : bs ? 0.7 : 0.9); flinch(T, 'reactG', sp ? 0.9 : 1.1, sp ? 1.2 : 0.9);
     if (sp && !T.isPlayer) { T.fly = 0.7; T.vy = Math.max(T.vy || 0, poise ? 1.6 : 3.2); sfx('hit', 1.1, 1); } if (T.R.ik) T.R.ik.buckV += sp ? 2 : 1; T.R.bendAx.set(-_d.z, 0, _d.x); T.R.bendV = sp ? 8 : 5.5;   // the boot folds him over it
     at.y = 1.05 * T.size; burst(at, 0xb9a686, 10, 4, 0.3, 1.4); flashAt(at, 0.8, 0xffe6b0); sfx('fall', 0.7); sfx('block', 0.5); hitStop = Math.max(hitStop, 0.07); shake = Math.max(shake, 0.3);
-    if (T.isPlayer) { hurtFx = 0.5; T.st = Math.max(0, T.st - (g ? 30 : 10)); T.stDelay = 0.8; if (g) toast('GUARD BROKEN', '', '#ff6b5e', 0.9); } else { punch = Math.max(punch, 0.2); dmgNum(g ? 'GUARD BREAK' : a.M.sparta ? 'KICKED' : 'STAGGER', at, '#ffb347', a.M.sparta ? 1.1 : 0.85); }
+    if (T.isPlayer) { hurtFx = 0.5; T.st = Math.max(0, T.st - (g ? 30 : 10)); T.stDelay = 0.8; } else { if (a.M.sparta && A.isPlayer) hitFx = Math.max(hitFx, 0.4); punch = Math.max(punch, 0.2); dmgNum(g ? 'GUARD BREAK' : a.M.sparta ? 'KICKED' : 'STAGGER', at, '#ffb347', a.M.sparta ? 1.1 : 0.85); }
     if (T.hp <= 0) die(T, A, _d, a); return; }
   if (T.guard && facing && !a.low) {
     if (T.isPlayer) {
       if (T.guardT < 0.24) {   // raised at the last moment: the blow is turned aside and the attacker stands open
         cut(A); A.stag = 1.5; A.open = 2.1; A.guard = false; A.vel.addScaledVector(_d, -5.5); A.leanV.addScaledVector(_d, -7); flinch(A, 'reactR', 1.0, 1.3);
-        burst(at, 0xffffff, 30, 10, 0.3, 1.4); burst(at, 0xffd86a, 16, 6, 0.3, 1); flashAt(at, 1.6); sfx('parry'); hitStop = Math.max(hitStop, 0.13); slowT = 0.4; shake = Math.max(shake, 0.3); T.st = Math.min(100, T.st + 15); T.ripT = 1.1; game.parries++; toast('PARRY!', 'STRIKE NOW', '#ffe14d', 0.9); playOne(T.R, 'blockhit', { at: 0.2, pre: 0.15, post: 0.3, speed: 1.8 }); return; }
+        burst(at, 0xffffff, 30, 10, 0.3, 1.4); burst(at, 0xffd86a, 16, 6, 0.3, 1); flashAt(at, 1.6); sfx('parry'); hitStop = Math.max(hitStop, 0.13); slowT = 0.4; shake = Math.max(shake, 0.3); T.st = Math.min(100, T.st + 15); T.ripT = 1.1; game.parries++;  playOne(T.R, 'blockhit', { at: 0.2, pre: 0.15, post: 0.3, speed: 1.8 }); return; }
       const cost = (A.W.block || 16) * (a.heavy ? 1.4 : 1); T.st -= cost; T.stDelay = 0.8; T.kbT = 0.2; T.vel.addScaledVector(_d, 3.2 * a.kb); T.leanV.addScaledVector(_d, 4 * a.kb); sparks(at, _mw.copy(_d).multiplyScalar(-1), 14, 8, 1.6, 1.1); flashAt(at, 0.9, 0xffe6b0); sfx('block'); shake = Math.max(shake, 0.25); hitStop = Math.max(hitStop, 0.05);
       cut(A); A.stag = Math.max(A.stag, 0.3); A.vel.addScaledVector(_d, -2.2); A.leanV.addScaledVector(_d, -3);   // the blade bounces off the guard
-      if (T.st <= 0) { T.st = 0; T.guard = false; T.stag = 0.9; T.hp -= a.dmg * 0.4; hurtFx = 0.6; flinch(T, rc, 1.0, 0.9); sfx('break'); toast('GUARD BROKEN', '', '#ff6b5e', 0.9); if (T.hp <= 0) die(T, A, _kn, a); }
+      if (T.st <= 0) { T.st = 0; T.guard = false; T.stag = 0.9; T.hp -= a.dmg * 0.4; hurtFx = 0.6; flinch(T, rc, 1.0, 0.9); sfx('break');  if (T.hp <= 0) die(T, A, _kn, a); }
       else playOne(T.R, 'blockhit', { at: 0.2 + rnd(0, 0.08), pre: 0.15, post: rnd(0.32, 0.5), speed: rnd(1.25, 1.75) }); T.twV += -a.side * rnd(2, 5);
       return; }
     if (!a.brk) { T.hp -= a.dmg * 0.12; T.vel.addScaledVector(_d, 1.8); T.leanV.addScaledVector(_d, 3); sparks(at, _mw.copy(_d).multiplyScalar(-1), 14, 8, 1.6, 1.1); flashAt(at, 0.9, 0xffe6b0); sfx('block'); hitStop = Math.max(hitStop, 0.06); shake = Math.max(shake, 0.2); dmgNum('BLOCKED', at, '#cfd6e0', 0.75); playOne(T.R, 'blockhit', { at: 0.2 + rnd(0, 0.08), pre: 0.15, post: rnd(0.32, 0.5), speed: rnd(1.25, 1.75) }); T.twV += -a.side * rnd(2, 5);
@@ -481,7 +483,7 @@ function strike(A, T, a, at) {
     if (headHit) { sfx('block', 0.4); burst(at, 0xffffff, 6, 6, 0.4, 0.8); } if (legHit && !T.isPlayer && !a.low) { const k = rnd(2.5, 4.5); T.leanV.x -= a.lx * k; T.leanV.z -= a.lz * k; } }
   if (T.isPlayer) { hurtFx = 1; shake = Math.max(shake, a.heavy ? 0.7 : 0.5); hitStop = Math.max(hitStop, 0.05); sfx('hurt'); T.stDelay = 0.6; T.stag = Math.max(T.stag, a.heavy ? 0.85 : 0.32); cut(T); T.dodge = null; react(T, a, side, a.heavy);
     T.kbT = a.heavy ? 0.55 : 0.1; if (a.heavy) { T.vel.addScaledVector(_kn, 4.5); T.leanV.addScaledVector(_kn, 5); shake = Math.max(shake, 1.0); hitStop = Math.max(hitStop, 0.09); burst(_mid.copy(T.pos).setY(0.1), 0xb9a686, 14, 3, 0.3, 1.8, 3.5); sfx('fall', 0.8); } { const v = Math.hypot(T.vel.x, T.vel.z); if (v > 12.5) T.vel.multiplyScalar(12.5 / v); } }   // a heavy blow sends the knight skidding back across the sand
-  else { sfx('hit', big ? 1.15 : 1, pw > 0.3 ? 1 : big ? 0.6 : 0); if (pw > 0.5) sfx('fall', 0.5); if (a.low) T.stag = Math.max(T.stag, 0.9); dmgNum(fatal ? 'FATAL' : dmg, at, weak ? '#ff7a3a' : crit ? '#ffe14d' : '#fff', weak ? 1.6 : crit ? 1.5 : a.heavy ? 1.25 : 1); if (weak) { flashAt(at, 1.7, 0xffb060); slowT = Math.max(slowT, 0.25); } hitStop = Math.max(hitStop, (big ? 0.11 : 0.065) + 0.07 * pw); shake = Math.max(shake, (big ? 0.4 : 0.2) + 0.35 * pw); punch = Math.max(punch, (big ? 0.35 : 0.18) + 0.25 * pw); if (pw > 0.45) burst(_mid.copy(T.pos).setY(0.1), 0xb9a686, 10, 3, 0.3, 1.6, 3.5);
+  else { if (A.isPlayer && (big || weak || fatal || pw > 0.3)) hitFx = Math.max(hitFx, 0.4 + 0.3 * pw + (fatal || weak ? 0.25 : 0)); sfx('hit', big ? 1.15 : 1, pw > 0.3 ? 1 : big ? 0.6 : 0); if (pw > 0.5) sfx('fall', 0.5); if (a.low) T.stag = Math.max(T.stag, 0.9); dmgNum(fatal ? 'FATAL' : dmg, at, weak ? '#ff7a3a' : crit ? '#ffe14d' : '#fff', weak ? 1.6 : crit ? 1.5 : a.heavy ? 1.25 : 1); if (weak) { flashAt(at, 1.7, 0xffb060); slowT = Math.max(slowT, 0.25); } hitStop = Math.max(hitStop, (big ? 0.11 : 0.065) + 0.07 * pw); shake = Math.max(shake, (big ? 0.4 : 0.2) + 0.35 * pw); punch = Math.max(punch, (big ? 0.35 : 0.18) + 0.25 * pw); if (pw > 0.45) burst(_mid.copy(T.pos).setY(0.1), 0xb9a686, 10, 3, 0.3, 1.6, 3.5);
     T.hitsR = (game.time - (T.lastHit ?? -9) < 1.3 ? T.hitsR : 0) + 1; T.lastHit = game.time; if (T.hitsR >= 3 && !a.heavy) { T.steadyT = game.time + 1.5; T.cd = 0; T.hitsR = 0; }   // cut at three times running, it grits its teeth and answers
     if ((!poise && !(T.steadyT > game.time)) || big) { cut(T); T.stag = Math.max(T.stag, (big ? 0.75 : 0.42) + 0.5 * pw + (legHit ? 0.18 : 0) + (headHit ? 0.1 : 0)); react(T, a, side, big); if (pw > 0.45 || weak) T.back = Math.max(T.back, 0.9); if (a.M && a.M.trip && !poise) { T.stag = Math.max(T.stag, 1.25); T.open = Math.max(T.open, 1.0); T.R.bendAx.set(-_d.z, 0, _d.x); T.R.bendV = 8; T.leanV.addScaledVector(_d, -7); T.fly = 0.1; T.vel.multiplyScalar(0.4); } } else { T.twV += (side || 0.4) * rnd(3, 6); if (!T.atk && !T.guard && !(T.roar > 0)) flinch(T, rc, rnd(1.7, 2.1), 0.42, 0, false, 0.6); } }   /* even one that stands its ground is jolted */
   if (T.hp <= 0) die(T, A, _kn, a);
@@ -514,6 +516,8 @@ function slam(F, a) {
   if (!pl && F.K.boss) { ring(_sl, 0xff5a14, 22, 4.5); flashAt(_sl.setY(0.3), 1.6, 0xff8a40); }
   if (!pl && F.K.poise && !a.done.has(player) && !player.dead && player.inv <= 0 && dd < 2.7) { const p = player; _mw.subVectors(p.pos, _sl).setY(0).normalize(); p.vel.addScaledVector(_mw, 6.5); p.leanV.addScaledVector(_mw, 6); p.kbT = Math.max(p.kbT || 0, 0.3); p.stag = Math.max(p.stag, 0.22); }
 }
+const _dq1 = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _de = new THREE.Euler(), _dax = V();
+function flop(D, s) { for (const l of D.L) { l.vx += rnd(-1, 1) * s * l.gn; l.vz += rnd(-1, 1) * s * l.gn; } }
 function die(T, A, dir, a) {
   if (T.dead) return; T.dead = true; T.hp = 0; T.atk = null; T.guard = false; T.R.guard = false; const big = a && a.heavy;
   if (dir) { T.vel.addScaledVector(dir, big ? 4.5 : 2); const c = Math.cos(T.yaw), sn = Math.sin(T.yaw); T.fall = { x: dir.x * c - dir.z * sn, z: dir.x * sn + dir.z * c }; } else T.fall = { x: 0, z: -1 };   // it falls the way it was struck
@@ -705,7 +709,7 @@ function moveBody(F, dt) {
 }
 function poseBody(F, dt) {
   fwdOf(F, _f1); const f = F.vel.x * _f1.x + F.vel.z * _f1.z, s = F.vel.x * -_f1.z + F.vel.z * _f1.x; F.g.position.copy(F.pos); F.g.rotation.y = F.yaw + (F.aim || 0);
-  if (F.vy || F.y > 0) { F.vy = (F.vy || 0) - 20 * dt; F.y = (F.y || 0) + F.vy * dt; if (F.y <= 0) { if (F.vy < -2.2) { burst(_mid.copy(F.pos).setY(0.06), 0xb9a686, 7, 2.4, 0.2, 1.6, 3.5); sfx('fall', 0.35); } if (F.R.ik) F.R.ik.buckV += clamp(-F.vy * 0.35, 0, 1.6); F.y = 0; F.vy = 0; } F.g.position.y = F.y; F.R.air = F.y > 0.03; }
+  if (F.vy || F.y > 0) { F.vy = (F.vy || 0) - 20 * dt; F.y = (F.y || 0) + F.vy * dt; if (F.y <= 0) { if (F.vy < -2.2) { burst(_mid.copy(F.pos).setY(0.06), 0xb9a686, 7, 2.4, 0.2, 1.6, 3.5); sfx('fall', 0.35); } if (F.R.ik) F.R.ik.buckV += clamp(-F.vy * 0.35, 0, 1.6); if (!F.isPlayer && F.vy < -2.2 && !F.dead) { const v = Math.hypot(F.vel.x, F.vel.z) || 1, kk = F.K.poise ? 0.5 : 1; F.R.bendAx.set(F.vel.z / v, 0, -F.vel.x / v); F.R.bendV -= 4.5 * kk; F.leanV.x -= F.vel.x / v * 5 * kk; F.leanV.z -= F.vel.z / v * 5 * kk; F.twV += rnd(-5, 5) * kk; F.stag = Math.max(F.stag, 0.3 + 0.25 * kk); } F.y = 0; F.vy = 0; } F.g.position.y = F.y; F.R.air = F.y > 0.03; }
   if (F.flash > 0) { F.flash -= dt; F.R.mat.emissive.setScalar(F.flash > 0 ? 0.4 : 0); } else if (F.open > 0) F.R.mat.emissive.setRGB(0.035 + 0.02 * Math.sin(game.time * 14), 0.012, 0); else if (F.R.mat.emissive.r > 0) F.R.mat.emissive.setScalar(0);
   if (!F.dodge) { F.leanV.x += (-F.lean.x * 140 - F.leanV.x * 13) * dt; F.leanV.z += (-F.lean.z * 140 - F.leanV.z * 13) * dt; F.lean.x = clamp(F.lean.x + F.leanV.x * dt, -0.5, 0.5); F.lean.z = clamp(F.lean.z + F.leanV.z * dt, -0.5, 0.5); } F.twV += (-F.tw * 110 - F.twV * 11) * dt; F.tw = clamp(F.tw + F.twV * dt, -0.9, 0.9);   // a struck body rocks on its feet and comes back
   if (!F.dead) { const lx = F.lean.x * Math.cos(F.yaw) - F.lean.z * Math.sin(F.yaw), lz = F.lean.x * Math.sin(F.yaw) + F.lean.z * Math.cos(F.yaw); F.R.hold.rotation.set(lz, F.tw, -lx); if (F.shk > 0) { F.shk -= dt; const k = Math.max(0, F.shk) * 0.22; F.R.hold.position.x = rnd(-k, k); F.R.hold.position.z = rnd(-k, k); } else if (F.R.hold.position.x || F.R.hold.position.z) F.R.hold.position.x = F.R.hold.position.z = 0; }
@@ -725,11 +729,21 @@ function frame(now) {
   sweep(p); for (const e of enemies) if (!e.dead) sweep(e);
   for (let i = dying.length - 1; i >= 0; i--) { const D = dying[i], F = D.F; D.t += dt;
     if (!F.isPlayer) {   // an enemy: thrown by the blow, it turns over in the air, hits the sand, skids, and only then breaks apart
-      const air = F.y > 0; if (air) { F.vy -= 20 * dt; F.y += F.vy * dt; } F.vel.multiplyScalar(Math.exp(-(air ? 0.5 : 6.5) * dt)); F.pos.addScaledVector(F.vel, dt); { const r = Math.hypot(F.pos.x, F.pos.z), lim = ARENA - 1.0; if (r > lim) { F.pos.x *= lim / r; F.pos.z *= lim / r; F.vel.multiplyScalar(0.3); } }
-      if (air && F.y <= 0) { _mid.copy(F.pos).setY(0.06); if (!D.b && F.vy < -2.5) { D.b = true; F.y = 0.001; F.vy = -F.vy * 0.26; burst(_mid, 0xb9a686, 12, 3, 0.25, 1.8, 3.5); sfx('fall', 0.8); } else { F.y = 0; F.vy = 0; D.landed = true; D.landT = D.t; burst(_mid, 0xb9a686, 7, 2.2, 0.2, 1.6, 3.5); sfx('fall', 0.45); } }
-      F.R.air = true; F.g.position.copy(F.pos); const th = Math.min(1.42, D.t * 4.4), lie = th / 1.42; F.g.position.y = F.y + 0.16 * F.size * lie; rigStep(F.R, dt, 0, 0); F.R.hold.rotation.set(F.fall.z * th, 0, -F.fall.x * th);
-      const k = D.landed ? Math.min(1, (D.t - D.landT) / 0.24) : 0; if (k > 0) F.R.mat.emissive.set(F.K.look.tint).lerp(_sc.set(F.K.look.visor ?? 0xffffff), 0.6).multiplyScalar(0.1 + 0.6 * k * k);
-      if (k >= 1 || D.t > 1.8) { F.g.updateMatrixWorld(true); shatter(F, D.dir); scene.remove(F.g); freeRig(F.R); enemies.splice(enemies.indexOf(F), 1); dying.splice(i, 1); } continue; } const g = Math.min(1, D.t / 0.62), a = g * g * (1 + (D.t > 0.62 ? 0.05 * Math.sin((D.t - 0.62) * 22) * Math.exp(-(D.t - 0.62) * 9) : 0)), b = clamp((D.t - 2.6) / 0.8, 0, 1); F.R.air = true;
+      if (!D.L) { D.L = [['LeftArm', 1], ['RightArm', 1], ['LeftForeArm', 1.4], ['RightForeArm', 1.4], ['LeftUpLeg', 0.45], ['RightUpLeg', 0.45], ['LeftLeg', 1], ['RightLeg', 1], ['Head', 0.6], ['Spine1', 0.3]].map(([n, gn]) => ({ b: F.R.root.getObjectByName('mixamorig' + n), gn, x: 0, z: 0, vx: 0, vz: 0, base: new THREE.Quaternion(), last: new THREE.Quaternion(), has: false })).filter(l => l.b); D.th = 0; D.thV = 4.4; D.roll = 0; D.rollV = 0; D.yawV = 0; D.n = 0; flop(D, 3); }
+      const air = F.y > 0; if (air) { F.vy -= 20 * dt; F.y += F.vy * dt; } const sp0 = Math.hypot(F.vel.x, F.vel.z); F.vel.multiplyScalar(Math.exp(-(air ? 0.5 : 3.4) * dt)); F.pos.addScaledVector(F.vel, dt); { const r = Math.hypot(F.pos.x, F.pos.z), lim = ARENA - 1.0; if (r > lim) { F.pos.x *= lim / r; F.pos.z *= lim / r; if (sp0 > 2) { flop(D, 0.6 * sp0); D.rollV = -D.rollV * 0.5; } F.vel.multiplyScalar(0.3); } }
+      if (air && F.y <= 0) { _mid.copy(F.pos).setY(0.06); const hit = -F.vy, hard = clamp((hit + 0.35 * sp0) / 6, 0.15, 1.3); D.n++; flop(D, 7 * hard); D.thV -= 3.2 * hard; F.R.bendAx.set(F.fall.z, 0, -F.fall.x); F.R.bendV += (D.n & 1 ? -6 : 4) * hard; F.vel.multiplyScalar(0.78);   // every time it meets the sand the trunk jolts, the limbs are flung and it loses way
+        if (D.n === 1) { D.rollV = (Math.random() < 0.5 ? -1 : 1) * clamp(1.5 + 0.75 * sp0, 2, 8.5); D.yawV = rnd(-2.6, 2.6) * Math.min(1, sp0 / 5); }
+        if (hit > 1.7 && D.n < 4) { F.y = 0.001; F.vy = hit * (D.n === 1 ? 0.42 : 0.33); burst(_mid, 0xb9a686, 12, 3, 0.25, 1.8, 3.5); sfx('fall', 0.8 / D.n); } else { F.y = 0; F.vy = 0; burst(_mid, 0xb9a686, 7, 2.2, 0.2, 1.6, 3.5); sfx('fall', 0.4); } }
+      const sp = Math.hypot(F.vel.x, F.vel.z), grd = F.y <= 0 && D.n > 0;
+      if (grd) { D.rollV *= Math.exp(-2.3 * dt); D.yawV *= Math.exp(-3 * dt); if (sp > 1.5 && Math.random() < dt * 22) burst(_mid.copy(F.pos).setY(0.06), 0xb9a686, 1, 1.3, 0.2, 1.5, 3); if (Math.abs(D.rollV) < 2.4) { const tg = Math.round(D.roll / Math.PI) * Math.PI; D.rollV += ((tg - D.roll) * 46 - D.rollV * 5) * dt; }   // the roll dies and it rocks to rest on its back or its face
+        if (!D.landed && sp < 0.7 && Math.abs(D.rollV) < 1.6) { D.landed = true; D.landT = D.t; } }
+      if (D.landed && !D.tw && D.t - D.landT > 0.22) { D.tw = true; flop(D, 2.2); D.thV -= 0.9; F.R.bendV += 2.2; }   // a last slackening before it goes
+      D.thV += ((1.42 - D.th) * (grd ? 60 : 0) - D.thV * (grd ? 7 : 0)) * dt; D.th = Math.min(1.5, D.th + D.thV * dt); if (!grd && D.th >= 1.42) { D.th = 1.42; D.thV = 0; } D.roll += D.rollV * dt; F.g.rotation.y += D.yawV * dt;
+      F.R.air = true; F.g.position.copy(F.pos); const th = D.th, lie = clamp(th / 1.42, 0, 1); F.g.position.y = F.y + (0.16 + 0.07 * Math.abs(Math.sin(D.roll))) * F.size * lie; rigStep(F.R, dt, 0, 0);
+      { const fl = Math.hypot(F.fall.x, F.fall.z) || 1; _dq1.setFromAxisAngle(_dax.set(F.fall.z / fl, 0, -F.fall.x / fl), th * Math.min(1.1, fl)); F.R.hold.quaternion.copy(_dq1).multiply(_dq2.setFromAxisAngle(YAX, D.roll)); }
+      for (const l of D.L) { if (l.has && l.b.quaternion.equals(l.last)) l.b.quaternion.copy(l.base); else l.base.copy(l.b.quaternion); l.vx += (-l.x * 62 - l.vx * 5) * dt; l.vz += (-l.z * 62 - l.vz * 5) * dt; l.x = clamp(l.x + l.vx * dt, -1.1, 1.1); l.z = clamp(l.z + l.vz * dt, -1.1, 1.1); l.b.quaternion.multiply(_dq1.setFromEuler(_de.set(l.x, 0, l.z))); l.last.copy(l.b.quaternion); l.has = true; }   // the limbs are loose: each swings on after every knock and comes to rest on its own
+      const k = D.landed ? clamp((D.t - D.landT - 0.3) / 0.3, 0, 1) : 0; if (k > 0) F.R.mat.emissive.set(F.K.look.tint).lerp(_sc.set(F.K.look.visor ?? 0xffffff), 0.6).multiplyScalar(0.1 + 0.6 * k * k);
+      if (k >= 1 || D.t > 3.4) { F.g.updateMatrixWorld(true); shatter(F, D.dir); scene.remove(F.g); freeRig(F.R); enemies.splice(enemies.indexOf(F), 1); dying.splice(i, 1); } continue; } const g = Math.min(1, D.t / 0.62), a = g * g * (1 + (D.t > 0.62 ? 0.05 * Math.sin((D.t - 0.62) * 22) * Math.exp(-(D.t - 0.62) * 9) : 0)), b = clamp((D.t - 2.6) / 0.8, 0, 1); F.R.air = true;
     F.vel.multiplyScalar(Math.exp(-(D.landed ? 9 : 2.5) * dt)); F.pos.addScaledVector(F.vel, dt); { const r = Math.hypot(F.pos.x, F.pos.z), lim = ARENA - 1.2; if (r > lim) { F.pos.x *= lim / r; F.pos.z *= lim / r; } } F.g.position.copy(F.pos); rigStep(F.R, dt, 0, 0);
     F.R.hold.rotation.set(F.fall.z * 1.5 * a, 0, -F.fall.x * 1.5 * a); F.R.hold.position.y = 0.17 * Math.min(1, a) * F.size - b * 0.7; if (F.R.mat.emissive.r > 0) F.R.mat.emissive.setScalar(0);
     if (!D.landed && D.t > 0.6) { D.landed = true; sfx('fall', F.isPlayer ? 1 : 0.8); shake = Math.max(shake, 0.15); _mid.set(F.pos.x, 0.1, F.pos.z).addScaledVector(_kn.set(F.fall.x * Math.cos(F.yaw) + F.fall.z * Math.sin(F.yaw), 0, -F.fall.x * Math.sin(F.yaw) + F.fall.z * Math.cos(F.yaw)), 0.9); burst(_mid, 0xb9a686, 14, 2.6, 0.3, 1.8, 3.5); }   // the body hits the sand
@@ -750,6 +764,7 @@ function frame(now) {
   // HUD
   el('hp').firstChild.style.transform = `scaleX(${clamp(p.hp / p.hpMax, 0, 1)})`; el('st').firstChild.style.transform = `scaleX(${clamp(p.st / 100, 0, 1)})`;
   el('wave').textContent = 'WAVE ' + Math.max(1, game.wave); { const left = enemies.filter(e => !e.dead).length + game.toSpawn.length; el('left').textContent = game.phase === 'rest' ? (game.wave ? 'NEXT WAVE IN ' + Math.ceil(game.restT) : 'GET READY') : 'ENEMIES LEFT ' + left; } el('kills').textContent = game.kills;
+  hitFx = Math.max(0, hitFx - raw * 2.4); el('hit').style.opacity = Math.min(0.6, hitFx);
   hurtFx = Math.max(0, hurtFx - raw * 1.8); el('hurt').style.opacity = Math.max(hurtFx * 0.8, p.hp < 30 && !p.dead ? 0.25 + 0.1 * Math.sin(now * 0.006) : 0);
   if (toastT > 0) { toastT -= raw; el('toast').style.opacity = clamp(toastT * 3, 0, 1); }
   numsStep(raw); excite = Math.max(0, excite - raw * 0.22); if (standsG && AC) standsG.gain.setTargetAtTime(started && !muted ? 0.018 + 0.075 * excite + 0.006 * Math.sin(now * 0.0013) : 0, AC.currentTime, 0.25);
