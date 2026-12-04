@@ -176,3 +176,10 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **Weight** (`rock`): before both heavy cuts the knight rocks back, and into the cut 0.15 s before impact.
 - Checked: spam-click runs (waves 1, 3): `c2` 8-9 and `c3` 6 hits by blade contact, nothing counted with the blade over 0.83 m away; two pilot fights without errors.
 
+## 5 Dec: recorded sounds (ElevenLabs)
+
+- 65 short recordings in `assets/sfx/*.m4a` (0.8 MB, mono AAC), made by `tools/snd/gen.py` (`credits`, `gen`, `proc`; the key is read from `~/.elevenlabs_key`, never stored in the repo; raw takes are not committed). Each kind has 2-5 takes; one is picked at random, never the same twice running, with a small pitch change.
+- Kinds: `swoosh`, `heavy`, `hit` (light) / `hitbig` (heavy), `block`, `clang`, `parry`, `break`, `shatter` (a robot bursting apart), `fall`, `die` (power-down), `hurt`, `shout` (war cry), `cry` (attack shout), `roar` (an enraged boss), `dodge`, `swap`, `pick`, `step`, `charge`, `horn`, `crowd`, `stands` (the ambience, each pass faded into the next).
+- `sfx(kind)` plays the recording when it has loaded; before that, or if a file cannot be fetched (`?nosnd=1` forces it), the old synthesis is used. New triggers: footsteps on every foot plant (`R.stN` from the stride phase, enemies fade with distance, silent past 13 m), `die` at death, `charge` when a held blow is wound up, `cry` on the 5th blow of a run, `pick` on taking a weapon. A compressor on the output keeps many blows at once from clipping.
+- Checked: all 65 files decode in Chrome; none came out empty (peak, RMS and length measured for each); pilot fights without errors, with and without the recordings. **Not checked: how they sound** - nobody has listened to them yet; levels are set by measurement only.
+
