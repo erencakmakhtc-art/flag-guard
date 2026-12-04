@@ -158,3 +158,11 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - No words or numbers over a blow; hard blows redden the corners of the screen. The camera starts higher (pitch −0.34).
 - Hurt enemies shed shoulder plates; below a third of their strength a heavy blow takes the left forearm off and they fight on without it. The killing blow takes off what it struck (leg, head or sword arm). Pieces fly, lie a while and fade. No electrical effects (tried, rejected).
 - Hits follow the steel: the blade is tested between frames as well, the player's fallback "arc" hit is gone (the blade must be within 0.4 m of the body at the peak, and then it only grazes), a cut that merely brushes past is a graze (about half damage, light reaction, quieter). Move 5 (`c3`) was timed 0.055 s late and turned 0.5 rad off; fixed with `pk` and `yawOff`.
+
+## 4 Dec (evening): the knight's own death, the held blow on C, a slower run
+
+- **The knight dies like the others**: `die()` and the dying loop no longer branch on `isPlayer`. He is thrown (measured 2.95 m light, 3.45 m heavy), his weapon flies from his hand (`dropW`), he rolls and comes to rest on the sand (no bone centre lower than 2 cm under it, measured over 8 falls), then breaks into shards and is hidden. The end screen waits 0.9 s after that (`game.goneT`). `reset()` restores the loose limbs (`p.D.L` bases), visibility and height. `playerStep` no longer damps the velocity of a dead knight (it was stopping the throw at 0.36 m).
+- **Held blow on C**: the mouse button only cuts. `C` down starts the overhead chop and holds it (`chgTap`, `p.chQ`), letting go strikes (measured: click 24, C tapped 37, C held full 79; 185 ms from release to hit). `__fg.hold()` and the test pilot use C.
+- **Held stance** (`R.cw` in `rigStep`): while the blow waits, the clip's legs are let go (he stands and can walk on the ordinary gait), the chest is brought round and up (`CP[6..7]`, shoulders 93 deg -> 65 deg), the head set upright, the free hand held out in front (`CP[0..5]`). `?cp=` and `?cpl=` tune it.
+- **Run**: jog 4.2 -> 3.9, sprint 6.6 -> 5.9, back 3.3 -> 3.1 (hurt 3.3 / 4.9 / 2.8); running attacks start at 4.2 m/s.
+
