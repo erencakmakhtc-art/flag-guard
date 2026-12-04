@@ -149,3 +149,10 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **Shoulder bash** (E while blocking): a short drive forward that interrupts a wind-up and staggers; the guard stays up through it and its parry window is not reopened.
 
 **Checked**: hit grid 90 of 90 (six moves, 1.2–2.8 m, ±60°); taps up to 110 ms stay plain cuts; death throw 3.4 / 4.8 m; running strikes 6 of 6, now by the blade itself; disarm, domino and wall as before; bot fights from waves 1, 3 and 5 and the block, parry and clash bots, no errors, no broken legs (no NaN, no knee bent backwards in 15 scripted inputs).
+
+## The fall, the dropped steel, weapons that wear
+
+- A killed enemy bounces, rolls and skids with loose limbs; joints and trunk are kept on top of the sand and it comes to rest flat.
+- Its weapon leaves the hand, turns in the air and stays on the ground (the last twelve are kept).
+- The knight's weapons wear with every hit, block and clash and break in the end. `R` takes a weapon from the ground (blade → slot 1, axes → slot 2; the one carried is dropped); with a free slot or empty hands, walking over it is enough. Empty hands can only punch and cannot block.
+- No words or numbers over a blow; hard blows redden the corners of the screen. The camera starts higher (pitch −0.34).
