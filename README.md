@@ -167,3 +167,12 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **Run**: jog 4.2 -> 3.9, sprint 6.6 -> 5.9, back 3.3 -> 3.1 (hurt 3.3 / 4.9 / 2.8); running attacks start at 4.2 m/s.
 
 - **Two more parts come away** (`R.bits`, `shedBit`): the helmet crest (plume or horns) on a blow to the head, a thigh plate on a blow to the legs — on a heavy hit, or any hit once it is under 60% health; a heavy killing blow takes one too. Two 60 s bot fights: crest off 9/12 and 10/14 enemies, thigh plates 1 and 2 (the pilot rarely cuts low).
+
+## The bull (P)
+
+- **What it is**: `P` turns the knight into an armoured bull for 10 s (`BULL_T`), then 15 s before it can be used again (`BULL_CD`; `?bt=`, `?bcd=` for tests). `makeBull()` builds it from primitives in the knight's own plate, trim and plume colours: breastplate and loins in overlapping lames, the pauldrons as the hump, the helm drawn out into a muzzle with horns, four legs, belt, mane and tail.
+- **The change** (`bullPose`, 0.45 s each way): every part starts at the bone it came from on the man (`src`: Spine2, Hips, LeftArm/RightArm, Head, forearms, lower legs), small and upright, and travels to its place on the beast; the knight's rig is hidden meanwhile and shown again at the end.
+- **Running** (`bullStep`): WASD relative to the camera, top speed 10.5 m/s (0.7-0.9 s to reach 10), heavy turning (velocity damped at 4.2), the body faces the way it runs, the head drops as it charges. Procedural gallop (`G.legs`, phase by distance). It cannot strike, block, dodge or pick up, and cannot be hurt.
+- **Ramming** (`ram`): anything within 1 m + its radius of a point 0.7 m ahead, above 3.5 m/s, once per 0.7 s per enemy: 28 + 3.2 x speed damage (about 55-60 at full speed; x0.6 on the captain), thrown forward and to the side it was struck on, off the ground (`fly`), parts shed (`wreck`). Measured: soldier thrown about 10 m, brute 5.5 m. A kill goes through `die()` like any heavy blow.
+- **Tests**: duration 10.44 s (10 + the change back), cooldown 15 s, P ignored during cooldown, other inputs ignored as a bull, wall: stops with the nose 0.75 m inside it, restart as a bull restores the knight. Three 70 s pilot fights with `?demo=1&bull=1` (waves 1, 3, 6): no errors, no NaN, no frame over 50 ms, 18/41/33 rams, 8/12/10 kills as a bull, no health lost as a bull.
+

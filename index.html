@@ -22,6 +22,7 @@
   #cross { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,.7); box-shadow: 0 0 0 1.5px rgba(0,0,0,.4); }
   #vig { inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.38) 100%); }
   #weap i { display: block; height: 3px; margin-top: 4px; background: rgba(255,255,255,.2); } #weap i b { display: block; height: 100%; width: 100%; margin-left: auto; background: #e9e3d2; } #weap div.low i b { background: #ff5a3a; } #weap div.none { opacity: .25; }
+  #bull { left: 50%; bottom: 26px; transform: translateX(-50%); font-size: 12px; letter-spacing: 3px; color: #e8c36a; text-shadow: 0 2px 0 rgba(0,0,0,.6); text-align: center; } #bull i { display: block; width: 92px; height: 3px; margin: 5px auto 0; background: rgba(0,0,0,.45); border-radius: 2px; overflow: hidden; } #bull b { display: block; height: 100%; width: 100%; background: #e8c36a; } #bull.cd { color: rgba(255,255,255,.4); } #bull.cd b { background: rgba(255,255,255,.45); } #bull.on b { background: #fff; }
   #pick { left: 50%; bottom: 84px; transform: translateX(-50%); font-size: 13px; letter-spacing: 2px; opacity: 0; transition: opacity .15s; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
   #hit { inset: 0; background: radial-gradient(ellipse at center, transparent 58%, rgba(150,16,8,.38) 82%, rgba(170,14,6,.8) 100%); opacity: 0; }
   #hurt { inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(190,10,10,.75) 100%); opacity: 0; }
@@ -40,12 +41,12 @@
 <div id="bars" class="hud"><div id="hp" class="bar"><i></i></div><div id="st" class="bar"><i></i></div></div>
 <div id="top" class="hud"><span id="wave">WAVE 1</span><small id="left"></small></div>
 <div id="score" class="hud">KILLS<b id="kills">0</b></div>
-<div id="weap" class="hud"><div id="w0" class="on">1 &nbsp; <span>SWORD</span><i><b></b></i></div><div id="w1">2 &nbsp; <span>AXE</span><i><b></b></i></div></div><div id="pick" class="hud"></div>
-<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>L-CLICK</b>swing (x5 combo)</div><div><b>C</b>hold to wind up a heavy blow &middot; let go to strike</div><div><b>R-CLICK</b>hold to block &middot; tap in time to parry</div><div><b>F</b>spin attack &middot; hold to keep whirling</div><div><b>SPACE, CLICK</b>dash cut &middot; sideways: turning cut</div><div><b>E</b>kick &middot; breaks a guard</div><div><b>SHIFT + E</b>flying kick</div><div><b>R</b>take a weapon from the ground &middot; weapons wear out and break</div><div><b>R-CLICK + E</b>shoulder bash</div><div><b>PARRY, CLICK</b>riposte</div><div><b>SHIFT+CLICK</b>running strike (3 kinds)</div><div><b>S + L-CLICK</b>low sweep &middot; under a guard</div><div><b>SPACE</b>dodge</div><div><b>SHIFT</b>sprint</div><div><b>1 / 2 / Q</b>sword / axe</div><div><b>M</b>sound</div></div>
+<div id="weap" class="hud"><div id="w0" class="on">1 &nbsp; <span>SWORD</span><i><b></b></i></div><div id="w1">2 &nbsp; <span>AXE</span><i><b></b></i></div></div><div id="pick" class="hud"></div><div id="bull" class="hud ">P &nbsp; BULL<i><b></b></i></div>
+<div id="help" class="hud"><div><b>WASD</b>move</div><div><b>L-CLICK</b>swing (x5 combo)</div><div><b>C</b>hold to wind up a heavy blow &middot; let go to strike</div><div><b>R-CLICK</b>hold to block &middot; tap in time to parry</div><div><b>F</b>spin attack &middot; hold to keep whirling</div><div><b>SPACE, CLICK</b>dash cut &middot; sideways: turning cut</div><div><b>E</b>kick &middot; breaks a guard</div><div><b>SHIFT + E</b>flying kick</div><div><b>P</b>become a bull for 10 s &middot; run them down</div><div><b>R</b>take a weapon from the ground &middot; weapons wear out and break</div><div><b>R-CLICK + E</b>shoulder bash</div><div><b>PARRY, CLICK</b>riposte</div><div><b>SHIFT+CLICK</b>running strike (3 kinds)</div><div><b>S + L-CLICK</b>low sweep &middot; under a guard</div><div><b>SPACE</b>dodge</div><div><b>SHIFT</b>sprint</div><div><b>1 / 2 / Q</b>sword / axe</div><div><b>M</b>sound</div></div>
 
 <div id="toast" class="hud"></div>
 <div id="start" class="ov"><h1>KNIGHT ARENA</h1><p id="startp">LOADING...</p>
-  <div class="k">Sword and axe. Nothing else. Survive the waves.<br><b>L-CLICK</b> swing, <b>hold</b> it for a heavier blow &nbsp;·&nbsp; <b>R-CLICK</b> block, raise it just before the blow to <b>parry</b><br><b>F</b> spin attack &nbsp;·&nbsp; <b>SPACE</b> dodge &nbsp;·&nbsp; <b>1 / 2</b> sword / axe<br>The sword is fast. The axe is slow, hits hard and breaks a raised guard.<br>Swing into an enemy's swing and the blades clash.</div></div>
+  <div class="k">Sword and axe. Nothing else. Survive the waves.<br><b>L-CLICK</b> swing &nbsp;·&nbsp; <b>C</b> hold for a heavier blow &nbsp;·&nbsp; <b>R-CLICK</b> block, raise it just before the blow to <b>parry</b><br><b>F</b> spin attack &nbsp;·&nbsp; <b>SPACE</b> dodge &nbsp;·&nbsp; <b>1 / 2</b> sword / axe &nbsp;·&nbsp; <b>P</b> turn into a bull<br>The sword is fast. The axe is slow, hits hard and breaks a raised guard.<br>Swing into an enemy's swing and the blades clash.</div></div>
 <div id="over" class="ov"><h1>YOU FELL</h1><p id="overp"></p><button id="again">FIGHT AGAIN</button></div>
 <script type="module">
 import * as THREE from 'three';
@@ -584,7 +585,7 @@ function die(T, A, dir, a) {
 // INPUT
 // =====================================================================================================================
 const keys = {}; let fire = false, chgTap = false, fireTap = false, heavyTap = false, kickTap = false, dodgeTap = false, blockHeld = false, camYaw = Math.PI, camPitch = -0.34;
-addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyF') heavyTap = true; if (e.code === 'KeyE') kickTap = true; if (e.code === 'KeyC') chgTap = true; if (e.code === 'Space') { dodgeTap = true; e.preventDefault(); } if (e.code === 'Digit1') setArm(0); if (e.code === 'Digit2') setArm(1); if (e.code === 'KeyQ') setArm(1 - player.slot); if (e.code === 'KeyR') pickTap = true; if (e.code === 'KeyM') { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.55; } });
+addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyF') heavyTap = true; if (e.code === 'KeyE') kickTap = true; if (e.code === 'KeyC') chgTap = true; if (e.code === 'KeyP') bullTap = true; if (e.code === 'Space') { dodgeTap = true; e.preventDefault(); } if (e.code === 'Digit1') setArm(0); if (e.code === 'Digit2') setArm(1); if (e.code === 'KeyQ') setArm(1 - player.slot); if (e.code === 'KeyR') pickTap = true; if (e.code === 'KeyM') { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.55; } });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; fire = blockHeld = false; });
 document.addEventListener('mousedown', e => { if (!locked) return; if (e.button === 0) { fire = true; if (blockHeld) heavyTap = true; else fireTap = true; } if (e.button === 2) blockHeld = true; if (e.button === 1) { heavyTap = true; e.preventDefault(); } });
@@ -610,12 +611,71 @@ function take(d, man) { const p = player, k = d.o.userData.kind, K = PW[k], old 
   if (old) { const w = p.R.weapons[PW[old.k].i], vis = w.visible; w.visible = true; w.updateWorldMatrix(true, false); const c = w.clone(); w.matrixWorld.decompose(c.position, c.quaternion, c.scale); w.visible = vis; scene.add(c); props.push({ o: c, v: V(rnd(-1.6, 1.6), 2.6, rnd(-1.6, 1.6)), w: rnd(5, 9), E: p, rest: false, gone: false, loose: true, dur: old.d / PW[old.k].max }); }   // the one he carried is let fall where he stands
   p.slots[K.slot] = { k, d: Math.max(2, Math.round(K.max * (d.dur ?? 1))) }; if (man || p.un) p.slot = K.slot; p.armQ = null; d.gone = true; equip(); sfx('swap', 1.2); }
 let pickTap = false, pickShown = '';
-function pickStep() { const p = player, ok = started && !p.dead && !game.over, d = ok ? nearProp(DEMO && p.un ? 6 : 1.8) : null; let hint = '';
+function pickStep() { const p = player, ok = started && !p.dead && !game.over && !p.bull, d = ok ? nearProp(DEMO && p.un ? 6 : 1.8) : null; let hint = '';
   if (d) { const K = PW[d.o.userData.kind], auto = (p.un || !p.slots[K.slot]) && (DEMO || d.dd < 1.2); if (!p.atk && (pickTap || auto)) take(d, pickTap); else hint = 'R &nbsp; TAKE ' + K.name; }
   pickTap = false; if (hint !== pickShown) { pickShown = hint; const e = el('pick'); e.innerHTML = hint; e.style.opacity = hint ? 1 : 0; } }
 
 // =====================================================================================================================
 // THE PLAYER
+// =====================================================================================================================
+// P: the knight folds down onto all fours and is a bull for ten seconds, built out of his own plate: the breastplate is its chest, the pauldrons its hump, the helm its head, the arms and legs its four legs, the belt its girth, the plume its mane and tail
+let bullTap = false; const BULL_T = +(Q.get('bt') ?? 10), BULL_CD = +(Q.get('bcd') ?? 15), BULL_V = 10.5, BULL_M = 0.45;
+function makeBull() {
+  const pm = metal(0xe9edf2, 0.28), tr = metal(0xe6b440, 0.35), dk = metal(0x18191c, 0.55), bl = new THREE.MeshStandardMaterial({ color: 0x16307a, roughness: 0.7 }), eye = new THREE.MeshStandardMaterial({ color: 0x0a1020, emissive: 0x5a9cff, emissiveIntensity: 1.6 }), g = new THREE.Group(), b = new THREE.Group(), parts = [], legs = []; g.add(b);
+  const mk = (par, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
+  const part = (src, x, y, z, sx = 0, ss = 0.8) => { const o = new THREE.Group(); o.position.set(x, y, z); b.add(o); parts.push({ o, P: o.position.clone(), Q: o.quaternion.clone(), src, sq: new THREE.Quaternion().setFromAxisAngle(XAX, sx), ss }); return o; };
+  const sph = new THREE.SphereGeometry(1, 20, 14), hemi = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), WX = 0.8;
+  // the trunk is laid in lames like the plate it came from: each band overlaps the one behind it. Coordinates are the beast's own (z forward), turned into the part's
+  const lame = (par, z0, z1, r0, r1, cy, m = pm) => { const o = mk(par, new THREE.CylinderGeometry(r0, r1, z0 - z1, 24, 1, true), m, 0, cy - par.position.y, (z0 + z1) / 2 - par.position.z); o.rotation.x = 1.5708; o.scale.set(WX, 1, 1); return o; };
+  const cap = (par, z, r, cy, dir, bul, m = pm) => { const o = mk(par, hemi, m, 0, cy - par.position.y, z - par.position.z); o.rotation.x = dir * 1.5708; o.scale.set(WX * r, bul, r); return o; };
+  const band = (par, z, r, cy, t = 0.03) => { const o = mk(par, new THREE.TorusGeometry(r, t, 6, 28), tr, 0, cy - par.position.y, z - par.position.z); o.scale.set(WX, 1, 1); return o; };
+  { const c = part('Spine2', 0, 1.15, 0.38, -1.571, 0.5);   // the breastplate and the withers
+    cap(c, 0.64, 0.5, 1.15, 1, 0.28); lame(c, 0.66, 0.4, 0.53, 0.59, 1.17); lame(c, 0.42, 0.14, 0.575, 0.555, 1.18); mk(c, sph, dk).scale.set(WX * 0.52, 0.52, 0.3); band(c, 0.65, 0.53, 1.16, 0.034);
+    for (const [z, y] of [[0.14, 0.615], [-0.12, 0.6]]) { const o = mk(c, new THREE.BoxGeometry(0.11, 0.05, 0.22), pm, 0, y, z); mk(o, new THREE.BoxGeometry(0.114, 0.054, 0.03), tr, 0, 0, -0.1); }
+    const nk = mk(c, new THREE.CylinderGeometry(0.2, 0.33, 0.5, 14), dk, 0, 0.1, 0.5); nk.rotation.x = 1.42; nk.scale.set(0.95, 1, 1.1);   // the neck: short and as thick as the chest it carries the head from
+    for (const [z, r] of [[0.42, 0.34], [0.58, 0.29]]) { const o = mk(c, new THREE.CylinderGeometry(r - 0.03, r, 0.2, 14, 1, true, 1.5708, 3.1416), pm, 0, 0.115 + (0.5 - z) * 0.15, z); o.rotation.x = 1.42; o.scale.set(0.95, 1, 1.1); }
+    const mane = mk(c, new THREE.CapsuleGeometry(0.075, 0.46, 4, 10), bl, 0, 0.47, 0.3); mane.rotation.x = 2.0; mane.scale.set(0.42, 1, 1.5); }
+  { const h = part('Hips', 0, 1.1, -0.5, -1.571, 0.5);   // the loins and the rump, girt with the belt
+    lame(h, 0.16, -0.14, 0.52, 0.47, 1.17); lame(h, -0.12, -0.42, 0.45, 0.455, 1.16); lame(h, -0.4, -0.7, 0.435, 0.45, 1.14); cap(h, -0.69, 0.445, 1.14, -1, 0.3); mk(h, sph, dk, 0, 0.05, 0.2).scale.set(WX * 0.42, 0.42, 0.42); band(h, 0.15, 0.53, 1.17, 0.036);
+    for (const [z, y] of [[0.5, 0.565], [0.22, 0.525], [-0.06, 0.5]]) { const o = mk(h, new THREE.BoxGeometry(0.11, 0.05, 0.22), pm, 0, y, z); mk(o, new THREE.BoxGeometry(0.114, 0.054, 0.03), tr, 0, 0, -0.1); }
+    const t = new THREE.Group(); t.position.set(0, 0.36, -0.42); h.add(t); mk(t, new THREE.SphereGeometry(0.05, 8, 6), tr); const tc = mk(t, new THREE.CylinderGeometry(0.02, 0.028, 0.6, 6), dk, 0, -0.3, 0); const tuft = mk(t, sph, bl, 0, -0.68, 0); tuft.scale.set(0.05, 0.14, 0.05); g.userData.tail = t; }
+  for (const sx of [1, -1]) { const p = part(sx > 0 ? 'LeftArm' : 'RightArm', sx * 0.28, 1.64, 0.3, 0, 0.7), dome = new THREE.SphereGeometry(0.2, 16, 9, 0, Math.PI * 2, 0, Math.PI / 2); const d = mk(p, dome, pm); d.scale.set(1.1, 0.95, 1.6); d.rotation.z = -sx * 0.62; const r = mk(d, new THREE.TorusGeometry(0.2, 0.018, 6, 20), tr); r.rotation.x = 1.5708; }   // the pauldrons ride the shoulders as the hump
+  { const h = part('Head', 0, 1.2, 1.04, 0, 0.62), sk = new THREE.CylinderGeometry(0.125, 0.21, 0.54, 4, 1); sk.rotateY(Math.PI / 4); const s0 = mk(h, sk, pm, 0, -0.01, 0.22); s0.rotation.x = 1.5708; s0.scale.set(1.25, 1, 0.92);   // the helm drawn out into a muzzle: broad between the horns, narrow at the nose
+    mk(h, sph, pm, 0, 0.07, 0.0).scale.set(0.235, 0.17, 0.2); const jaw = mk(h, new THREE.BoxGeometry(0.2, 0.07, 0.36), dk, 0, -0.16, 0.24); jaw.rotation.x = 0.16; const mz = new THREE.CylinderGeometry(0.138, 0.158, 0.09, 4, 1, true); mz.rotateY(Math.PI / 4); const m0 = mk(h, mz, tr, 0, -0.01, 0.43); m0.rotation.x = 1.5708; m0.scale.set(1.25, 1, 0.92);
+    mk(h, new THREE.BoxGeometry(0.31, 0.225, 0.03), pm, 0, -0.01, 0.478); for (const sx of [1, -1]) mk(h, new THREE.BoxGeometry(0.06, 0.035, 0.02), dk, sx * 0.065, -0.04, 0.495); const ring0 = mk(h, new THREE.TorusGeometry(0.045, 0.011, 6, 14), tr, 0, -0.115, 0.5); ring0.rotation.x = 0.3;
+    for (const sx of [1, -1]) { const e = mk(h, new THREE.BoxGeometry(0.02, 0.028, 0.09), eye, sx * 0.196, 0.035, 0.16); e.rotation.y = sx * 0.2; e.castShadow = false; const ear = mk(h, sph, pm, sx * 0.25, 0.03, -0.06); ear.scale.set(0.1, 0.028, 0.055); ear.rotation.z = sx * 0.5;
+      const cv = new THREE.CatmullRomCurve3([V(sx * 0.13, 0.11, -0.02), V(sx * 0.36, 0.17, 0.0), V(sx * 0.48, 0.3, 0.13), V(sx * 0.45, 0.45, 0.32)]), n = 14, geo = new THREE.TubeGeometry(cv, n, 0.058, 8, false), q = geo.attributes.position, c = V(), v = V(); for (let i = 0; i <= n; i++) { cv.getPointAt(i / n, c); for (let j = 0; j <= 8; j++) { const ix = i * 9 + j; v.fromBufferAttribute(q, ix).sub(c).multiplyScalar(1 - 0.92 * Math.pow(i / n, 1.3)).add(c); q.setXYZ(ix, v.x, v.y, v.z); } } geo.computeVertexNormals(); mk(h, geo, tr); mk(h, new THREE.SphereGeometry(0.075, 10, 8), pm, sx * 0.15, 0.11, -0.02); }
+    g.userData.head = h; }
+  for (const [src, x, z, front] of [['LeftForeArm', 0.27, 0.5, 1], ['RightForeArm', -0.27, 0.5, 1], ['LeftLeg', 0.26, -0.62, 0], ['RightLeg', -0.26, -0.62, 0]]) { const o = part(src, x, front ? 0.89 : 0.87, z, 0, 0.72), up = new THREE.Group(), lo = new THREE.Group(), sd = x > 0 ? 1 : -1; o.add(up); lo.position.y = -0.42; up.add(lo);
+    mk(up, new THREE.CapsuleGeometry(front ? 0.105 : 0.125, 0.3, 4, 12), pm, 0, -0.2, 0); mk(up, sph, pm, sd * 0.07, front ? 0.0 : 0.04, front ? 0 : -0.02).scale.set(0.11, front ? 0.25 : 0.3, front ? 0.19 : 0.27); mk(up, new THREE.SphereGeometry(0.085, 12, 8), tr, 0, -0.42, 0.01);   // shoulder and haunch plate, the knee
+    if (!front) { const t = mk(up, new THREE.BoxGeometry(0.03, 0.26, 0.2), pm, sd * 0.14, -0.14, 0.02); mk(t, new THREE.BoxGeometry(0.034, 0.035, 0.204), tr, 0, -0.11, 0); }   // the thigh plates stay on the thighs
+    mk(lo, new THREE.CylinderGeometry(0.08, 0.062, 0.34, 10), dk, 0, -0.18, 0); const sh = mk(lo, new THREE.CylinderGeometry(0.096, 0.078, 0.24, 10, 1, true, -1.5708, 3.1416), pm, 0, -0.17, 0.005); sh.material = pm; mk(lo, new THREE.TorusGeometry(0.06, 0.018, 6, 12), tr, 0, -0.335, 0).rotation.x = 1.5708; mk(lo, new THREE.CylinderGeometry(0.068, 0.092, 0.12, 12), dk, 0, -0.4, 0.012);
+    legs.push({ up, lo, off: (front ? 0 : 0.5) + (x > 0 ? 0 : 0.12), front, r0: front ? 0.03 : -0.24, r1: front ? 0 : 0.5 }); }
+  g.visible = false; return { g, b, parts, legs, head: g.userData.head, tail: g.userData.tail };
+}
+function bullStart(p) { if (p.atk) cut(p); p.guard = p.R.guard = false; p.dodge = null; p.swQ = 0; if (!p.bullG) { p.bullG = makeBull(); p.g.add(p.bullG.g); } p.bull = { t: 0, m: 0, out: false, hd: p.yaw, ph: 0, sp: 0, hb: 0, cd: new Map() };
+  _mid.copy(p.pos).setY(1.0); flashAt(_mid, 2.4, 0xffffff); sparks(_mid, _mw.set(0, 1, 0), 26, 8, 1.8, 1.4); ring(_mid, 0xb9a686, 26, 5.5); sfx('break', 0.7, 0.7); sfx('shout', 1, 0.5); }
+function bullEnd(p) { p.bull = null; p.bullCd = BULL_CD; p.bullG.g.visible = false; p.R.hold.visible = true; p.inv = Math.max(p.inv, 0.5); p.vel.multiplyScalar(0.3); }
+function ram(p, e, dx, dz, sp) { const poise = e.K.poise, boss = e.K.boss, k = boss ? 0.55 : poise ? 0.8 : 1, side = dx * (e.pos.z - p.pos.z) - dz * (e.pos.x - p.pos.x) > 0 ? 1 : -1, v = sp * 0.9 + 3;   // whoever is in the way is thrown up and aside
+  _kn.set(dx, 0, dz); cut(e); e.plan = null; e.guard = false; e.vel.set((dx * v - dz * side * 3.5) * k, 0, (dz * v + dx * side * 3.5) * k); e.vy = Math.max(e.vy || 0, 7.4 * k); e.y = Math.max(e.y || 0, 0.02); e.fly = 1.1;
+  e.hp -= Math.round((28 + 3.2 * sp) * (boss ? 0.6 : 1)); e.flash = 0.1; e.hitAt = { leg: false, head: false, s: side }; const at = _hitAt.copy(e.pos).setY(1.1 * e.size);
+  sparks(at, _kn, 16, 9, 1.8, 0.9); burst(at, 0xb9a686, 12, 4, 0.3, 1.8, 4); sfx('hit', 1.1); sfx('fall', 0.7); hitStop = Math.max(hitStop, 0.035); hitFx = Math.max(hitFx, 0.45); p.vel.multiplyScalar(boss ? 0.6 : 0.93); game.rams = (game.rams || 0) + 1;
+  if (e.hp <= 0) die(e, p, _kn, { heavy: true }); else { e.stag = Math.max(e.stag, 1.1); e.R.bendAx.set(dz, 0, -dx); e.R.bendV = 8; e.leanV.addScaledVector(_kn, 7); e.twV += side * 6; flinch(e, side > 0 ? 'reactL' : 'reactR', 1.0, 0.9); wreck(e, at, true, _kn); } }
+function bullStep(p, dt) { const B = p.bull; B.t += dt; if (B.t >= BULL_T || p.dead) B.out = true; B.m = clamp(B.m + (B.out ? -1 : 1) * dt / BULL_M, 0, 1); if (B.out && B.m <= 0) { bullEnd(p); return; }
+  p.guard = p.R.guard = false; p.inv = Math.max(p.inv, 0.25); p.stag = 0; p.kbT = 0; p.swQ = 0; p.st = Math.min(100, p.st + 30 * dt);
+  const mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); _mv.set(0, 0, 0).addScaledVector(_f1, mz).addScaledVector(_rt, mx); const moving = _mv.lengthSq() > 0 && started; if (moving) _mv.normalize(); else _mv.set(0, 0, 0);
+  const top = BULL_V * (B.out ? B.m : Math.min(1, B.m * 1.5)); p.vel.x = damp(p.vel.x, _mv.x * top, moving ? 4.2 : 6, dt); p.vel.z = damp(p.vel.z, _mv.z * top, moving ? 4.2 : 6, dt);   // heavy: it gathers speed and does not turn on the spot
+  const sp = B.sp = Math.hypot(p.vel.x, p.vel.z); if (sp > 0.6) B.hd += angDiff(Math.atan2(p.vel.x, p.vel.z), B.hd) * Math.min(1, dt * 12); B.ph += sp * dt / 3.2;
+  { const hb = Math.floor(B.ph * 2); if (hb !== B.hb) { B.hb = hb; if (sp > 3) { burst(_mid.copy(p.pos).setY(0.06), 0xb9a686, 6, 2.4, 0.2, 1.7, 3.5); sfx('fall', 0.16 + 0.012 * sp); } } }
+  if (sp > 3.5 && B.m > 0.8) { const dx = p.vel.x / sp, dz = p.vel.z / sp; for (const e of enemies) { if (e.dead) continue; if (Math.hypot(e.pos.x - p.pos.x - dx * 0.7, e.pos.z - p.pos.z - dz * 0.7) > 1.0 + e.r || (B.cd.get(e) || 0) > game.time) continue; B.cd.set(e, game.time + 0.7); ram(p, e, dx, dz, sp); } } }
+function bullPose(p, dt) { const B = p.bull, G = p.bullG; if (!B || !G) return; const m = B.m, e = m * m * (3 - 2 * m), k = clamp(B.sp / 5, 0, 1) * e, a = B.ph * 6.2832; G.g.visible = true; p.R.hold.visible = false;
+  G.g.rotation.y = angDiff(B.hd, p.g.rotation.y) * e; G.b.position.y = 0.06 * Math.sin(2 * a) * k; G.b.rotation.x = 0.05 * Math.sin(2 * a + 1.2) * k;
+  for (const l of G.legs) { const th = a + l.off * 6.2832; l.up.rotation.x = (-0.8 * Math.sin(th) * k + l.r0) * e; l.lo.rotation.x = ((l.front ? 1.2 : 0.75) * Math.max(0, Math.cos(th)) * k + l.r1) * e; }   // the gallop: the forelegs reach together, the hind legs drive half a stride later
+  G.tail.rotation.set(0.25 + 0.5 * k + 0.1 * Math.sin(a * 2), 0, 0.3 * Math.sin(a + 0.6) * (0.3 + k));
+  const hx = 0.42 + 0.33 * clamp((B.sp - 5) / 4, 0, 1) + 0.05 * Math.sin(2 * a) * k;   // at a charge the head goes down and the horns lead
+  if (e < 1) p.g.updateMatrixWorld(true); for (const q of G.parts) { const o = q.o; if (q === G.parts[4]) _cq3.setFromAxisAngle(XAX, hx); const Qb = q === G.parts[4] ? _cq3 : q.Q;
+    if (e >= 1) { o.position.copy(q.P); o.quaternion.copy(Qb); o.scale.setScalar(1); continue; } const bn = q.b || (q.b = p.R.root.getObjectByName('mixamorig' + q.src)); bn.getWorldPosition(_cv); G.b.worldToLocal(_cv); o.position.lerpVectors(_cv, q.P, e); o.position.y += 0.22 * Math.sin(e * Math.PI); o.quaternion.copy(q.sq).slerp(Qb, e); o.scale.setScalar(q.ss + (1 - q.ss) * e); } }   // the change: every plate leaves the place it had on the man and goes to the place it has on the beast
+function bullHud(p) { const h = el('bull'), B = p.bull, cd = p.bullCd || 0, f = B ? 1 - B.t / BULL_T : 1 - cd / BULL_CD, st = B ? 'on' : cd > 0 ? 'cd' : ''; if (h.className !== 'hud ' + st) h.className = 'hud ' + st; h.firstElementChild.firstElementChild.style.width = (clamp(f, 0, 1) * 100).toFixed(0) + '%'; }
 // =====================================================================================================================
 const _mv = V(), _rt = V();
 function spend(p, n) { if (p.st < n * 0.6) { el('st').classList.add('low'); setTimeout(() => el('st').classList.remove('low'), 250); return false; } p.st = Math.max(0, p.st - n); p.stDelay = 0.7; return true; }
@@ -624,7 +684,10 @@ function pickTarget(p, R, arc = 0.95) { let best = null, bs = 1e9; for (const e 
 function playerStep(p, dt) {
   if (DEMO) botStep(p, dt);
   p.stag = Math.max(0, p.stag - dt); p.inv = Math.max(0, p.inv - dt); p.heavyCd = Math.max(0, p.heavyCd - dt); p.leapCd = Math.max(0, (p.leapCd || 0) - dt); p.kbT = Math.max(0, (p.kbT || 0) - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt);
-  if (!p.dead) p.yaw = camYaw; fwdOf(p, _f1); _rt.set(-_f1.z, 0, _f1.x);
+  if (!p.dead) p.yaw = camYaw; fwdOf(p, _f1); _rt.set(-_f1.z, 0, _f1.x); p.bullCd = Math.max(0, (p.bullCd || 0) - dt);
+  if (DEMO && Q.has('bull') && !p.bull && !(p.bullCd > 0) && enemies.some(e => !e.dead && e.inside && e.pos.distanceTo(p.pos) < 7)) bullTap = true; if (DEMO && p.bull) keys.KeyW = true;
+  if (bullTap && !p.bull && !(p.bullCd > 0) && !p.dead && !game.over && started) bullStart(p); bullTap = false;
+  if (p.bull) { bullStep(p, dt); fireTap = heavyTap = kickTap = dodgeTap = chgTap = pickTap = false; if (p.bull) return; }
   if (p.atk && blockHeld && atkPhase(p) > 0.1 && p.stag <= 0 && !p.dodge && !p.dead) cut(p);   // once the blow is spent, raising the guard cuts the follow-through short
   if (p.atk && !p.atk.M.heavy && atkPhase(p) > 0.24 && (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.ArrowUp) && !p.swQ && !fireTap) cut(p);   // the blow is spent: breaking into a run does not wait for the arm to come all the way down
   const busy = !!p.atk, ph = atkPhase(p), free = !busy || ph > p.atk.M.next, can = !p.dead && p.stag <= 0 && !p.dodge;
@@ -757,7 +820,7 @@ function wavesStep(dt) {
   while (n < maxTok) { let best = null, bd = 1e9; for (const e of enemies) { if (e.dead || e.tok || e.tokCd > 0) continue; const d = e.pos.distanceToSquared(player.pos); if (d < bd) { bd = d; best = e; } } if (!best) break; best.tok = true; best.swings = 0; n++; }
 }
 function reset() {
-  for (const e of enemies) { scene.remove(e.g); freeRig(e.R); } enemies.length = 0; dying.length = 0; { const p = player; if (p.D) { for (const l of p.D.L) if (l.has) l.b.quaternion.copy(l.base); p.D = null; } p.g.visible = true; p.y = p.vy = 0; p.g.position.y = 0; p.R.mat.emissive.setScalar(0); p.R.bendV = 0; } for (const d of props) scene.remove(d.o); props.length = 0; const p = player;
+  for (const e of enemies) { scene.remove(e.g); freeRig(e.R); } enemies.length = 0; dying.length = 0; { const p = player; if (p.D) { for (const l of p.D.L) if (l.has) l.b.quaternion.copy(l.base); p.D = null; } if (p.bull) bullEnd(p); p.bullCd = 0; p.g.visible = true; p.y = p.vy = 0; p.g.position.y = 0; p.R.mat.emissive.setScalar(0); p.R.bendV = 0; } for (const d of props) scene.remove(d.o); props.length = 0; const p = player;
   p.leanV.set(0, 0, 0); p.tw = p.twV = 0; Object.assign(p, { hp: p.hpMax, st: 100, dead: false, stag: 0, inv: 0, kbT: 0, leapCd: 0, atk: null, guard: false, dodge: null, cmb: 0, swQ: 0 }); p.pos.set(0, 0, 0); p.vel.set(0, 0, 0); p.R.one = p.R.fade = null; p.R.air = false; p.R.guard = false; p.lean.set(0, 0, 0); p.R.hold.rotation.set(0, 0, 0); p.R.hold.position.y = 0; camYaw = Math.PI; camPitch = -0.34; p.slots = [{ k: 'sword', d: PW.sword.max }, { k: 'axe', d: PW.axe.max }]; p.slot = 0; equip();
   Object.assign(game, { wave: (+Q.get('wave') || 1) - 1, kills: 0, phase: 'rest', restT: 2.0, toSpawn: [], over: false, overT: 0, parries: 0, clashes: 0 });
 }
@@ -767,7 +830,7 @@ function freeRig(R) { R.mixer.stopAllAction(); R.root.traverse(o => { if (o.isSk
 // THE FRAME
 // =====================================================================================================================
 function moveBody(F, dt) {
-  F.pos.x += F.vel.x * dt; F.pos.z += F.vel.z * dt; const r = Math.hypot(F.pos.x, F.pos.z), lim = ARENA - 0.6 - F.r;
+  F.pos.x += F.vel.x * dt; F.pos.z += F.vel.z * dt; const r = Math.hypot(F.pos.x, F.pos.z), lim = ARENA - 0.6 - F.r - (F.bull ? 1.25 * F.bull.m : 0);
   if (r > lim && (F.isPlayer || F.inside)) { F.pos.x *= lim / r; F.pos.z *= lim / r;
     if (!F.isPlayer && F.fly > 0) { const vn = (F.vel.x * F.pos.x + F.vel.z * F.pos.z) / lim; if (vn > 4.5) {   // thrown against the wall
       _mw.set(F.pos.x / lim, 0, F.pos.z / lim); F.vel.addScaledVector(_mw, -1.3 * vn); F.fly = 0; F.stag = Math.max(F.stag, 0.95); F.hp -= 8; F.R.bendAx.set(-_mw.z, 0, _mw.x); F.R.bendV = 5; F.shk = 0.2; F.leanV.addScaledVector(_mw, -6); cut(F); flinch(F, 'reactG', 1.1, 0.9);
@@ -791,8 +854,8 @@ function frame(now) {
   const p = player; playerStep(p, dt); for (const e of enemies) if (!e.dead) enemyStep(e, dt); wavesStep(dt);
   // bodies do not pass through each other
   const all = [p, ...enemies]; for (const F of all) if (!F.dead) moveBody(F, dt);
-  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const A = all[i], B = all[j]; if (A.dead || B.dead) continue; const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, dd = Math.hypot(dx, dz), m = A.r + B.r + 0.15; if (dd < m && dd > 1e-4) { if (!A.isPlayer && !B.isPlayer) { if (A.fly > 0) bump(A, B); else if (B.fly > 0) bump(B, A); if (A.dead || B.dead) continue; } const k = (m - dd) / dd, wa = A.isPlayer ? (p.dodge ? 0 : 0.35) : 0.5; A.pos.x -= dx * k * wa; A.pos.z -= dz * k * wa; B.pos.x += dx * k * (1 - wa); B.pos.z += dz * k * (1 - wa); } }
-  for (const F of all) if (!F.dead) poseBody(F, dt);
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const A = all[i], B = all[j]; if (A.dead || B.dead) continue; const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, dd = Math.hypot(dx, dz), m = A.r + B.r + 0.15; if (dd < m && dd > 1e-4) { if (!A.isPlayer && !B.isPlayer) { if (A.fly > 0) bump(A, B); else if (B.fly > 0) bump(B, A); if (A.dead || B.dead) continue; } const k = (m - dd) / dd, wa = A.isPlayer ? (p.dodge || p.bull ? 0 : 0.35) : 0.5; A.pos.x -= dx * k * wa; A.pos.z -= dz * k * wa; B.pos.x += dx * k * (1 - wa); B.pos.z += dz * k * (1 - wa); } }
+  for (const F of all) if (!F.dead) poseBody(F, dt); bullPose(p, dt); bullHud(p);
   sweep(p); for (const e of enemies) if (!e.dead) sweep(e);
   for (let i = dying.length - 1; i >= 0; i--) { const D = dying[i], F = D.F; D.t += dt;
     {   // enemy or knight alike: thrown by the blow, it turns over in the air, hits the sand, skids, and only then breaks apart
@@ -838,7 +901,7 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 reset(); el('startp').textContent = 'CLICK TO PLAY';
-if (Q.has('dbg')) window.__fg = { THREE, renderer, scene, camera, game, player, enemies, WAR, playOne, rigStep, spawnEnemy, attack, atkPhase, die, kill: e => die(e, player, fwdOf(player, V()), {}), set cam(v) { [camYaw, camPitch] = v; }, key: keys, tap: k => { if (k === 'fire') fireTap = true; if (k === 'heavy') heavyTap = true; if (k === 'kick') kickTap = true; if (k === 'dodge') dodgeTap = true; }, block: v => { blockHeld = v; }, hold: v => { keys.KeyC = v; if (v) chgTap = true; } };
+if (Q.has('dbg')) window.__fg = { THREE, renderer, scene, camera, game, player, enemies, WAR, playOne, rigStep, spawnEnemy, attack, atkPhase, die, bull: () => { bullTap = true; }, kill: e => die(e, player, fwdOf(player, V()), {}), set cam(v) { [camYaw, camPitch] = v; }, key: keys, tap: k => { if (k === 'fire') fireTap = true; if (k === 'heavy') heavyTap = true; if (k === 'kick') kickTap = true; if (k === 'dodge') dodgeTap = true; }, block: v => { blockHeld = v; }, hold: v => { keys.KeyC = v; if (v) chgTap = true; } };
 requestAnimationFrame(frame);
 </script>
 </body>
