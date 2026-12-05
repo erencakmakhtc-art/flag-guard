@@ -148,13 +148,16 @@ def spartan(x, target=95, most=-4.0, robo=0.10, grit=1.7, maxlen=None):
     y = sat(lp(y, 9000), grit)
     if maxlen and len(y) > SR * maxlen: y = y[:int(SR * maxlen)]; k = int(SR * 0.1); y[-k:] *= np.linspace(1, 0, k) ** 2
     return y, f, semis
+def tts(name):
+    """A take of the speech model (tts.py), mono at 44.1 kHz."""
+    p = os.path.join(HERE, 'tts', name + '.mp3'); w = p[:-4] + '.tmp.wav'; subprocess.run(['afconvert', '-f', 'WAVE', '-d', 'LEI16@44100', '-c', '1', p, w], check=True); a, _ = sf.read(w); os.remove(w); return a.astype(np.float64)
 def men(picks, send=-17, echo=0.0, ir='ring', under=None, tail=None, **kw):
     """picks: (source, take[, head seconds]): with a head, only the start of a long cry is used, as a short bark."""
     out = []
     for j, pk in enumerate(picks):
-        x = T(pk[0], pk[1], floor=0.02)
+        x = cut(tts(pk[0]), floor=0.03) if pk[1] is None else T(pk[0], pk[1], floor=0.02)
         if len(pk) > 2: x = x[:int(SR * pk[2])].copy(); k = int(SR * 0.16); x[-k:] *= np.linspace(1, 0, k) ** 1.5
-        y, f, st = spartan(x, **kw); print('   %s_%d  %3.0f Hz -> %3.0f Hz (%.1f st)' % (pk[0], pk[1], f, f * 2 ** (st / 12), st)); parts = [(norm(y), 1, 0.0)]
+        y, f, st = spartan(x, **kw); print('   %s  %3.0f Hz -> %3.0f Hz (%.1f st)' % (pk[0] if pk[1] is None else '%s_%d' % (pk[0], pk[1]), f, f * 2 ** (st / 12), st)); parts = [(norm(y), 1, 0.0)]
         if under: u = under[j % len(under)]; parts = [(norm(y), 1, u[2]), (norm(u[0]), u[1], 0)]
         if tail: parts.append((norm(tail[j % len(tail)][0]), tail[j % len(tail)][1], tail[j % len(tail)][2]))
         out.append(master(space(norm(mix(*parts)), send, ir, echo=echo, width=0.05), 1.4, air=0.5))
@@ -224,6 +227,16 @@ def crowd():
         a = load('crowd', i); a = a[:int(SR * 4.6)]; f = int(SR * 1.2); a[-f:] *= np.linspace(1, 0, f) ** 2; a[:int(SR * 0.03)] *= np.linspace(0, 1, int(SR * 0.03)); a = hp(a, 120); d = int(SR * 0.019)
         st = np.stack([a, np.concatenate([np.zeros(d), a[:-d]])], 1); st[:, 1] = 0.75 * st[:, 1] + 0.45 * lp(a, 2500); out.append(master(st, 1.2, air=0.5))
     return out
+def people(n, picks, length, fade=1.0):
+    """A take of the stands, made wide."""
+    out = []
+    for i in picks:
+        a = cut(load(n, i), pre=0.01, floor=0.0, tail=0)[:int(SR * length)].copy(); f = int(SR * fade); a[-f:] *= np.linspace(1, 0, f) ** 2; a[:int(SR * 0.02)] *= np.linspace(0, 1, int(SR * 0.02)); a = hp(a, 120); d = int(SR * 0.019)
+        st = np.stack([a, np.concatenate([np.zeros(d), a[:-d]])], 1); st[:, 1] = 0.75 * st[:, 1] + 0.45 * lp(a, 2500); out.append(master(st, 1.2, air=0.5))
+    return out
+def layers(specs, send=-17, ir='ring', drive=1.7, width=0.1, low=35):
+    """Each spec: a list of (signal, gain, offset) parts -> one mastered sound."""
+    return [master(space(norm(mix(*[(norm(p[0]), p[1], p[2]) for p in parts])), send, ir, width=width), drive, low=low) for parts in specs]
 def stands():
     a = hp(load('stands', 0), 120); d = int(SR * 0.023); st = np.stack([a, np.roll(a, d)], 1); return [norm(st, 0.5)]   # made to loop: left whole
 
@@ -259,25 +272,33 @@ R = {
  'swap':    lambda: steel('swap', (3, 1), pa=0.2, send=-18, maxlen=0.7, drive=1.3, lowcut=200, width=0.2),
  'pick':    lambda: steel('pick3', (3, 2, 1), pa=0.3, send=-19, ir='short', maxlen=0.6, drive=1.4, lowcut=100),
  'charge':  lambda: steel('charge', (0, 2), pa=0, send=-20, ir='short', maxlen=1.8, drive=1.2, lowcut=150, width=0.2),
+ # axes: thick and dull where the sword rings. the captain's great axe is the same, played lower by the game.
+ 'axsw':    lambda: steel('axsw', (3, 2, 0, 4), pa=0, send=-22, ir='short', maxlen=0.5, width=0.15, drive=1.3, lowcut=50),
+ 'axhit':   lambda: layers([[(rate(T('axhit', a, maxlen=0.5), r), 1, 0), (lp(rate(T('hit3', h, maxlen=0.4), 0.8), 4500), 0.55, 0), (sub(120, 48, 0.18), 0.7, 0)] for a, h, r in ((1, 0, 1), (6, 2, 1), (5, 5, 1), (1, 7, 0.92), (6, 4, 0.94))], send=-18, drive=2.0),
+ 'axbig':   lambda: layers([[(T('axbig', a, maxlen=1.1), 1, 0), (lp(rate(T('hitbig3', h, maxlen=0.6), 0.78), 4000), 0.6, 0), (sub(95, 36, 0.34), 0.85, 0)] for a, h in ((0, 2), (2, 4), (5, 1), (4, 3))], send=-16, drive=2.1, low=28),
+ 'axblock': lambda: layers([[(lp(rate(T('axblock', a, maxlen=0.5), 0.82), 6000), 1, 0), (sub(170, 70, 0.1), 0.55, 0)] for a in (0, 3, 5, 4)], send=-18, drive=1.8),
  'step':    steps,
  'round':   round_start,
  'crowd':   crowd,
  'stands':  stands,
  'music':   music,
- # ours: a Spartan, deep and firm (near 105 Hz). theirs: larger and lower (near 80 Hz), rougher. the machine is only a trace (robo).
- # only takes measured low are used: most generated shouts come out at 300 Hz and more, which no honest lowering makes deep.
- 'cryP':    lambda: men((('dcry', 1), ('vcryE', 4), ('dshout', 3, 0.5), ('vcryE', 2), ('dshout', 7, 0.45)), target=105, most=-3.5, robo=0.10, maxlen=0.75),
- 'cryE':    lambda: men((('dshout', 2, 0.5), ('dshout', 5, 0.55), ('dshout', 1, 0.5), ('dshout', 6, 0.5)), target=80, most=-6, robo=0.14, grit=2.3, maxlen=0.9),
- 'shoutP':  lambda: men((('dshout', 0), ('dshout', 7), ('dshout', 3)), target=105, most=-3.5, robo=0.10, send=-14, echo=0.12, ir='big'),
- 'shoutE':  lambda: men((('dshout', 5), ('dshout', 1), ('dshout', 2)), target=80, most=-6, robo=0.14, grit=2.3, send=-14, echo=0.10, ir='big'),
- 'roar':    lambda: men((('dshout', 6), ('dshout', 4), ('vroar', 2)), target=62, most=-9, robo=0.18, grit=2.8, send=-12, echo=0.14, ir='big'),
- 'hurt':    lambda: men((('dhurt', 0), ('dhurt', 4), ('dhurt', 2), ('dhurt', 3)), target=105, most=-3.5, robo=0.10, maxlen=0.65, send=-18, under=[(T('hit3', k, maxlen=0.35), 0.65, 0.02) for k in (7, 2, 0, 5)]),
- 'dieP':    lambda: men((('ddie', 0), ('ddie', 4)), target=100, most=-3.5, robo=0.12, send=-14, ir='big', tail=[(lp(cut(load('pdown', k), maxlen=1.4, fade=0.4), 5000), 0.10, 0.25) for k in (3, 2)]),
- 'dieE':    lambda: men((('ddie', 1), ('ddie', 7), ('ddie', 2), ('ddie', 6)), target=78, most=-6, robo=0.16, grit=2.3, send=-16, tail=[(lp(cut(load('pdown', k), maxlen=1.1, fade=0.3), 5000), 0.10, 0.2) for k in (3, 2, 1)]),
+ # the fighters' voices: vikings. real throats from the speech model (tts.py, the 'vk' lines: guttural, gravelly, from the chest),
+ # not the sound generator. the knight is one rough voice (Jack), set a little lower; the enemies are other throats made larger
+ # (slowed until the pitch sits lower), the captain most of all. no machine; a little saturation for the gravel.
+ 'cryP':    lambda: men([('jack_vkcry2_2', None), ('jack_vkcry3_2', None), ('jack_vkwar1_0', None, 0.6), ('jack_vkwar2_1', None, 0.6), ('jack_vkcry1_1', None)], target=200, most=-4.5, robo=0, grit=1.9, send=-18, maxlen=0.9),
+ 'effP':    lambda: men([('jack_vkeff1_1', None), ('jack_vkeff1_0', None), ('jack_vkeff2_0', None, 0.45), ('jack_vkeff2_2', None, 0.45)], target=150, most=-4.5, robo=0, grit=1.9, send=-21, ir='short', maxlen=0.5),
+ 'shoutP':  lambda: men([(n, None) for n in ('jack_vkwar1_0', 'jack_vkwar1_1', 'jack_vkwar2_1')], target=140, most=-3, robo=0, grit=1.9, send=-14, echo=0.10, ir='big'),
+ 'hurt':    lambda: men([(n, None) for n in ('jack_vkhurt1_0', 'jack_vkhurt1_1', 'jack_vkhurt2_2', 'jack_vkhurt1_2')], target=170, most=-4.5, robo=0, grit=1.9, send=-18, maxlen=0.75, under=[(T('hit3', k, maxlen=0.35), 0.6, 0.02) for k in (7, 2, 0, 5)]),
+ 'dieP':    lambda: men([(n, None) for n in ('jack_vkdie1_1', 'jack_vkdie1_0')], target=95, most=-3, robo=0, grit=1.9, send=-14, ir='big'),
+ 'cryE':    lambda: men([(n, None) for n in ('adam_vkcry2_1', 'callum_vkcry3_2', 'harry_vkcry1_2', 'adam_vkcry3_1')], target=150, most=-5, robo=0, grit=2.2, send=-18, maxlen=0.9),
+ 'effE':    lambda: men([(n, None) for n in ('callum_vkeff2_2', 'adam_vkeff1_1', 'harry_vkeff1_0', 'adam_vkeff2_0')], target=150, most=-6, robo=0, grit=2.2, send=-21, ir='short', maxlen=0.5),
+ 'shoutE':  lambda: men([(n, None) for n in ('callum_vkwar1_2', 'adam_vkwar1_1', 'harry_vkwar2_2')], target=125, most=-5, robo=0, grit=2.2, send=-14, echo=0.08, ir='big'),
+ 'roar':    lambda: men([(n, None) for n in ('adam_vkwar1_0', 'harry_vkwar1_1', 'callum_vkwar2_1')], target=110, most=-8, robo=0, grit=2.6, send=-12, echo=0.12, ir='big'),
+ 'dieE':    lambda: men([(n, None) for n in ('adam_vkdie1_0', 'adam_vkdie1_1', 'callum_vkdie1_1', 'harry_vkdie1_1')], target=90, most=-4, robo=0, grit=2.2, send=-16),
 }
 # how loud each stands in the mix (the game multiplies by this; every file is mastered to the same peak)
 SV = {'swoosh': .45, 'heavy': .6, 'hit': .9, 'hitbig': 1, 'block': .72, 'clang': .78, 'parry': .82, 'break': .75, 'shatter': .95, 'fall': .75, 'dodge': .34, 'swap': .42, 'pick': .48, 'charge': .4, 'step': .5,
-      'round': .8, 'crowd': .4, 'stands': 1, 'music': 1, 'cryP': .7, 'cryE': .7, 'shoutP': .9, 'shoutE': .85, 'roar': 1, 'hurt': .85, 'dieP': .8, 'dieE': .8}
+      'round': .8, 'crowd': .4, 'stands': 1, 'music': 1, 'cryP': .42, 'cryE': .4, 'shoutP': .55, 'shoutE': .5, 'roar': .65, 'hurt': .55, 'dieP': .55, 'dieE': .48, 'effP': .32, 'effE': .3, 'axsw': .6, 'axhit': .95, 'axbig': 1, 'axblock': .75}
 
 def main():
     names = [x for x in sys.argv[1:] if not x.startswith('--')] or list(R); keep = '--wav' in sys.argv; os.makedirs(OUT, exist_ok=True); os.makedirs(WAV, exist_ok=True); man = {}

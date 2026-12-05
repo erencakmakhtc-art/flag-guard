@@ -61,6 +61,21 @@ S = {
  'dshout':  (8, 2.5, 0.6, 'A giant Spartan warrior gives one long deep war cry "AH-OOOH", very low-pitched bass voice, a chest roar like a lion, not high-pitched, not screaming' + VQ),
  'dhurt':   (8, 1.0, 0.6, 'A giant deep-voiced warrior is struck and gives one short low grunt of pain "UGH", very low-pitched bass voice, not high-pitched' + VQ),
  'ddie':    (8, 1.8, 0.6, 'A giant deep-voiced warrior dies with one low groan that sinks and fades, very low-pitched bass voice, not high-pitched' + VQ),
+ # fourth round: no throats at all. the fighters speak through armour and steel, the people through the stands.
+ 'lunge':    (6, 1.0, 0.55, 'A knight in full plate armor lunges forward: one quick heavy armor rattle with a leather creak and chainmail shake, no voice' + Q),
+ 'bang':     (5, 1.5, 0.55, 'A warrior beats his sword twice against his steel shield as a threat: two loud heavy metal clangs, no voice' + Q),
+ 'flourish': (5, 2.0, 0.55, 'A sword is raised high in triumph and flourished: a bright ringing steel shing with a swish through the air, no voice' + Q),
+ 'bodyhit':  (6, 1.0, 0.55, 'A heavy blow lands on a man in plate armor: one deep body thud with an armor rattle, no voice' + Q),
+ 'collapse': (5, 2.0, 0.55, 'A knight in full plate armor collapses to the ground: a heavy body fall with clattering armor plates, no voice' + Q),
+ 'gasp':     (5, 2.5, 0.5, 'A huge arena crowd gasps and shouts "OOOH!" together in shock at a brutal hit, starts immediately, no music, no announcer, no whistles'),
+ 'groan':    (3, 3.0, 0.5, 'A huge arena crowd groans together in disappointment "AWWW" as their champion falls, starts immediately, no music, no announcer, no whistles'),
+ # fifth round: the breath of a blow, for when a fighter swings
+ 'effort':  (14, 1.0, 0.6, 'A deep-voiced warrior swings a heavy sword and gives one short sharp grunt of effort "HUH!", very low-pitched bass voice, not high-pitched, not screaming' + VQ),
+ # axes: not a sword's ring but a thick, dull weight
+ 'axsw':    (5, 1.2, 0.55, 'Single heavy battle axe swung through the air, one deep thick heavy whoosh, low and weighty' + Q),
+ 'axhit':   (8, 1.5, 0.55, 'Single battle axe chop into steel plate armor, one heavy dull thick metal thunk with a deep impact, not ringing, real medieval combat' + Q),
+ 'axbig':   (6, 2.0, 0.55, 'Single massive great axe blow crushing steel plate armor, one huge deep heavy crunching thud, very low and thick, real medieval combat' + Q),
+ 'axblock': (6, 1.5, 0.55, 'A heavy axe blow stopped by a steel blade, one deep dull heavy clank, thick and short, not ringing' + Q),
  # the ring
  'drum':    (4, 3.0, 0.5, 'One single massive deep cinematic war drum hit, a huge taiko boom with a long low tail, no music'),
  'horn':    (4, 4.0, 0.5, 'One single long deep epic war horn blast, powerful low brass, ominous, cinematic, one note, starts immediately, no music, no drums'),
