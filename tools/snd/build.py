@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+# Step 2 of the game's sound: the chosen source takes (src.py) are cut, layered, turned into machine voices, set in the
+# arena and mastered -> ../../assets/sfx/<name><i>.m4a (stereo). Prints the table the game needs (SNDN) and measurements.
+#   python3 build.py [name ...]      all, or only the named sounds
+#   python3 build.py --wav           also keep wav copies in out/ (for looking at, see src.py sheet)
+import json, os, subprocess, sys
+import numpy as np, soundfile as sf
+from scipy import signal
+from src import load, measure, SR
+
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'assets', 'sfx'); WAV = os.path.join(HERE, 'out')
+rng = np.random.default_rng(7)
+
+# ---------------------------------------------------------------- small tools
+def sos(kind, f, order=2): return signal.butter(order, f, kind, fs=SR, output='sos')
+def hp(x, f, o=2): return signal.sosfilt(sos('hp', f, o), x, axis=0)
+def lp(x, f, o=2): return signal.sosfilt(sos('lp', f, o), x, axis=0)
+def bp(x, a, b, o=2): return signal.sosfilt(sos('bp', [a, b], o), x, axis=0)
+def peakeq(x, f, db, q=1.0):
+    A = 10 ** (db / 40); w = 2 * np.pi * f / SR; al = np.sin(w) / (2 * q); b = [1 + al * A, -2 * np.cos(w), 1 - al * A]; a = [1 + al / A, -2 * np.cos(w), 1 - al / A]
+    return signal.lfilter(np.array(b) / a[0], np.array(a) / a[0], x, axis=0)
+def shelf(x, f, db):   # high shelf
+    A = 10 ** (db / 40); w = 2 * np.pi * f / SR; c = np.cos(w); al = np.sin(w) / 2 * np.sqrt(2); s = 2 * np.sqrt(A) * al
+    b = [A * ((A + 1) + (A - 1) * c + s), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - s)]; a = [(A + 1) - (A - 1) * c + s, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - s]
+    return signal.lfilter(np.array(b) / a[0], np.array(a) / a[0], x, axis=0)
+def norm(x, pk=1.0): return x * (pk / (np.abs(x).max() + 1e-9))
+def rms(x): return float(np.sqrt((x ** 2).mean() + 1e-12))
+def env_of(a, ms=3): w = max(1, int(SR * ms / 1000)); return np.sqrt(np.convolve(a * a, np.ones(w) / w, 'same'))
+def cut(a, pre=0.002, floor=0.012, tail=0.05, maxlen=None, fade=0.05):
+    """From just before the sound starts to where it has died away."""
+    e = env_of(a); ep = e.max() + 1e-9; on = int(np.argmax(e > ep * 0.08)); a = a[max(0, on - int(SR * pre)):]; e = e[max(0, on - int(SR * pre)):]
+    idx = np.nonzero(e > ep * floor)[0]; end = min(len(a), (idx[-1] if len(idx) else len(a)) + int(SR * tail))
+    if maxlen: end = min(end, int(SR * maxlen))
+    a = a[:end].copy(); f = min(len(a), int(SR * fade)); a[-f:] *= np.linspace(1, 0, f) ** 2; a[:32] *= np.linspace(0, 1, 32); return a
+def pad(a, n): return np.concatenate([a, np.zeros(max(0, n - len(a)))])
+def mix(*parts):
+    """(signal, gain, offset seconds) ... -> one signal"""
+    n = max(len(p[0]) + int(SR * (p[2] if len(p) > 2 else 0)) for p in parts); out = np.zeros(n)
+    for p in parts: o = int(SR * (p[2] if len(p) > 2 else 0)); out[o:o + len(p[0])] += p[0] * p[1]
+    return out
+def rate(a, r): return signal.resample(a, max(8, int(len(a) / r)))   # r > 1: shorter and higher
+def punch(a, amount=0.6, ms=9): t = np.arange(len(a)) / SR; return a * (1 + amount * np.exp(-t / (ms / 1000)))
+def sub(f0, f1, dur, curve=28):
+    """The weight under a blow: a sine that drops as it dies."""
+    t = np.arange(int(SR * dur)) / SR; f = f1 + (f0 - f1) * np.exp(-t * curve); ph = 2 * np.pi * np.cumsum(f) / SR; return np.sin(ph) * np.exp(-t * 5.5 / dur) * np.minimum(1, t / 0.002)
+def sat(x, drive): return np.tanh(x * drive / (np.abs(x).max() + 1e-9)) / np.tanh(drive)
+
+# ---------------------------------------------------------------- the arena: every sound stands in the same place
+def _ir(rt, seed):
+    r = np.random.default_rng(seed); n = int(SR * (rt * 1.3 + 0.05)); t = np.arange(n) / SR; out = np.zeros((n, 2))
+    for c in range(2):
+        x = r.standard_normal(n) * np.exp(-t * 6.91 / rt); x = lp(hp(x, 280), 5200 - 2200 * np.minimum(1, t / rt)[-1] * 0 + 0, 1); d = int(SR * 0.016); y = np.zeros(n); y[d:] = x[:n - d] * np.minimum(1, np.arange(n - d) / (SR * 0.012))
+        for k, (ms, g) in enumerate([(9, .5), (14, .42), (21, .36), (29, .3), (37, .22)]):   # the near walls, left and right in turn
+            if k % 2 == c: y[int(SR * ms / 1000)] += g * 6
+        out[:, c] = lp(y, 6000, 1)
+    return out / np.sqrt((out ** 2).sum(axis=0)).mean()
+IR = {'short': _ir(0.45, 1), 'ring': _ir(0.85, 2), 'big': _ir(1.6, 3)}
+def space(a, send_db=-16, kind='ring', echo=0.0, width=0.0):
+    """Mono -> stereo: the dry sound in the middle, the arena around it; echo: a slap back from the far wall."""
+    ir = IR[kind]; n = len(a) + len(ir); out = np.zeros((n, 2)); g = 10 ** (send_db / 20)
+    for c in range(2): out[:, c] = pad(a, n) + g * pad(signal.fftconvolve(a, ir[:, c]), n)[:n]
+    if width: s = hp(pad(a, n), 900) * width; d = int(SR * 0.011); s2 = np.concatenate([np.zeros(d), s[:-d]]); out[:, 0] += s2; out[:, 1] -= s2
+    if echo:
+        for k, (ms, c) in enumerate([(165, 0), (240, 1)]): d = int(SR * ms / 1000); e = lp(hp(a, 300), 3200) * echo * (0.8 ** k); m = min(len(e), n - d); out[d:d + m, c] += e[:m]; out[d:d + m, 1 - c] += e[:m] * 0.4
+    e = np.abs(out).max(axis=1); idx = np.nonzero(e > e.max() * 0.004)[0]; out = out[:idx[-1] + int(SR * 0.03)]; f = min(len(out), int(SR * 0.06)); out[-f:] *= (np.linspace(1, 0, f) ** 2)[:, None]; return out
+def master(st, drive=1.6, air=1.5, low=35):
+    st = hp(st, low); st = shelf(st, 7000, air); pk = np.abs(st).max() + 1e-9; st = np.tanh(st * drive / pk) / np.tanh(drive); return st * 0.89
+
+# ---------------------------------------------------------------- the machine voice
+def robot(x, f0, bend=(1.12, 0.9), slow=1.0, growl=0.0, ring=58, comb_ms=2.9, drive=2.2, dry=0.14, bands=26, contour=None, noisy=0.35):
+    """A human throat in, a machine out. A channel vocoder: the voice only shapes the spectrum, the pitch is the machine's own
+    (two detuned saws on a fixed, falling pitch), then a ring modulator's rasp and the hollow ring of a steel helmet."""
+    if slow != 1.0: x = rate(x, 1 / slow)   # larger body: longer, with lower resonances
+    n = len(x); t = np.arange(n) / SR; x = hp(x, 70)
+    f = contour(t / (n / SR)) * f0 if contour else f0 * np.linspace(bend[0], bend[1], n)
+    car = np.zeros(n)
+    for det in (1.0, 1.007):
+        ph = 2 * np.pi * np.cumsum(f * det) / SR
+        for k in range(1, int(10000 / f.min()) + 1):
+            m = (k * f * det) < 10000
+            if not m.any(): break
+            car += np.sin(k * ph) * m / k
+    if growl: car *= 1 + growl * np.sign(np.sin(np.pi * np.cumsum(f) / SR))   # every other cycle louder: an octave below, rough
+    nz = rng.standard_normal(n); edges = np.geomspace(85, 10000, bands + 1); out = np.zeros(n); lpe = sos('lp', 38)
+    for i in range(bands):
+        lo, hi = edges[i], edges[i + 1]; s = sos('bp', [lo, hi]); c = np.sqrt(lo * hi); e = np.maximum(0, signal.sosfilt(lpe, np.abs(signal.sosfilt(s, x))))
+        src = car if c < 2600 else car * (1 - noisy) + nz * noisy * 3 if c < 5500 else car * 0.3 + nz * 2   # breath and hiss stay breath and hiss
+        cb = signal.sosfilt(s, src); out += cb / (rms(cb) + 1e-9) * e
+    out = out / (rms(out) + 1e-9) * rms(x)
+    rm = bp(x, 200, 4000) * np.sin(2 * np.pi * ring * t); y = out * 0.8 + rm * 0.3 + hp(x, 1800) * dry * 2
+    D = int(SR * comb_ms / 1000); a = np.zeros(D + 1); a[0] = 1; a[D] = -0.58; yc = signal.lfilter([1], a, y); y = y * 0.62 + yc / (rms(yc) + 1e-9) * rms(y) * 0.45   # the helmet
+    y = peakeq(peakeq(y, 1150, 4, 1.6), 2900, 3.5, 1.8); y = lp(hp(y, 75), 8200); y = sat(y, drive)
+    ev = env_of(x, 8); y *= np.minimum(1, ev / (ev.max() * 0.02 + 1e-9))   # silent where the throat was silent
+    return y
+def shutdown(y, start=0.35):
+    """The voice of a machine going dark: it dulls and stutters as the power leaves it."""
+    n = len(y); u = np.clip((np.arange(n) / n - start) / (1 - start), 0, 1); d = lp(y, 500); y = y * (1 - u) + d * u * 1.6
+    st = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * np.cumsum(26 - 14 * u) / SR)); return y * (1 - 0.75 * u * (1 - st)) * (1 - 0.6 * u ** 2)
+
+# ---------------------------------------------------------------- the machine voice, second kind: the performance is kept
+def stretch(x, f, N=2048, H=512):
+    """Phase vocoder: f times as long, same pitch."""
+    w = np.hanning(N); x = np.concatenate([np.zeros(N), x, np.zeros(N)]); pos = np.arange(0, len(x) - N - H, H / f); out = np.zeros(int(len(pos) * H + N)); ph = None; om = 2 * np.pi * np.arange(N // 2 + 1) * H / N
+    for k, p0 in enumerate(pos):
+        i = int(p0); A = np.fft.rfft(x[i:i + N] * w); B = np.fft.rfft(x[i + H:i + H + N] * w)
+        if ph is None: ph = np.angle(A)
+        out[k * H:k * H + N] += np.fft.irfft(np.abs(A) * np.exp(1j * ph)) * w; d = np.angle(B) - np.angle(A) - om; ph = ph + om + (d - 2 * np.pi * np.round(d / (2 * np.pi)))
+    return out[int(N * f):int(N * f) + int((len(x) - 2 * N) * f)] * (2 * H / N) * 1.33
+def pitch(x, semis): r = 2 ** (semis / 12); y = stretch(x, 1 / r) if abs(semis) > 0.01 else x; return signal.resample(y, len(x))
+def flange(y, ms=2.4, depth=0.9, hz=0.7, fb=0.55, seed=0):
+    """A short delay that drifts and feeds back: the voice comes out of a metal body."""
+    n = len(y); d = (ms + depth * np.sin(2 * np.pi * hz * np.arange(n) / SR + seed)) * SR / 1000; out = np.zeros(n); buf = np.zeros(n)
+    for i in range(n):
+        j = i - d[i]; k = int(j); v = 0.0
+        if k > 0: fr = j - k; v = buf[k] * (1 - fr) + buf[k + 1] * fr if k + 1 < i else buf[k]
+        buf[i] = y[i] + fb * v; out[i] = y[i] + 0.85 * v
+    return out
+def cine(x, semis=-3, big=1.0, sub=0.35, ring=28, ringmix=0.16, grit=2.4, voc=0.22, f0=100, fl=(2.4, 0.9, 0.7), maxlen=None):
+    """The film kind of machine voice: the shout itself, lowered and made larger, an octave of itself underneath, spoken
+    through steel (flanger and a fixed helmet resonance), a little rasp and a thin synthetic sheen on top."""
+    if big != 1.0: x = rate(x, 1 / big)
+    x = hp(x, 70); n = len(x); t = np.arange(n) / SR; lo = pitch(x, semis); y = lo + sub * lp(pitch(x, semis - 12), 900) * 1.4
+    y = y * (1 - ringmix) + ringmix * 2 * bp(lo, 150, 3500) * np.sin(2 * np.pi * ring * t)
+    if voc: v = robot(x, f0, bend=(1.08, 0.92), drive=1.5, dry=0); y = y + voc * v[:n] * rms(y) / (rms(v) + 1e-9)
+    y = flange(y, *fl); D = int(SR * 0.0052); a = np.zeros(D + 1); a[0] = 1; a[D] = -0.42; yc = signal.lfilter([1], a, y); y = 0.75 * y + 0.3 * yc * rms(y) / (rms(yc) + 1e-9)
+    y = peakeq(peakeq(peakeq(y, 160, 3, 0.8), 1300, 3, 1.4), 3200, 2.5, 1.5); y = lp(y, 7500); y = sat(y, grit)
+    if maxlen and len(y) > SR * maxlen: y = y[:int(SR * maxlen)]; f = int(SR * 0.09); y[-f:] *= np.linspace(1, 0, f) ** 2
+    return y
+def mech(n, i, r=1.0, maxlen=None, lowcut=60):
+    a = hp(T(n, i, maxlen=None, floor=0.02), lowcut); a = rate(a, r) if r != 1 else a
+    if maxlen and len(a) > SR * maxlen: a = a[:int(SR * maxlen)].copy(); f = int(SR * 0.12); a[-f:] *= np.linspace(1, 0, f) ** 2
+    return norm(a)
+def hybrid(vn, picks, mn, mpicks, mr=1.0, mgain=0.5, moff=0.0, send=-19, echo=0.0, ir='ring', maxlen=None, under=None, tailfx=None, **kw):
+    """The machine voice with the machine itself under it: servo, growl, crackle."""
+    out = []
+    for j, i in enumerate(picks):
+        y = norm(cine(T(vn, i, floor=0.02), maxlen=maxlen, **kw))
+        if tailfx: y = norm(tailfx(y))
+        parts = [(y, 1, 0.0), (mech(mn, mpicks[j % len(mpicks)], mr, maxlen), mgain, moff)]
+        if under: u = under[j % len(under)]; parts = [(y, 1, u[2])] + [(parts[1][0], mgain, u[2] + moff), (norm(u[0]), u[1], 0)]
+        out.append(master(space(norm(mix(*parts)), send, ir, echo=echo, width=0.06), 1.5, air=0.5))
+    return out
+def pure(mn, picks, r=1.0, maxlen=None, send=-18, ir='ring', sb=None):
+    out = []
+    for i in picks:
+        a = mech(mn, i, r, maxlen)
+        if sb: a = mix((a, 1), (sub(*sb[:3]), sb[3]))
+        out.append(master(space(a, send, ir, width=0.1), 1.7, air=0.5))
+    return out
+
+# ---------------------------------------------------------------- the recipes
+def T(n, i, **k): return cut(load(n, i), **k)
+def steel(n, picks, pk_ms=8, pa=0.5, send=-17, ir='ring', maxlen=None, body=None, width=0.12, drive=1.6, lowcut=60, eq=None, floor=0.012):
+    out = []
+    for j, i in enumerate(picks):
+        a = hp(T(n, i, maxlen=maxlen, floor=floor), lowcut); a = punch(norm(a), pa, pk_ms)
+        if eq: a = peakeq(a, *eq)
+        if body: a = mix((a, 1), (sub(body[0] * (1 + 0.06 * (j % 3 - 1)), body[1], body[2]), body[3]))
+        out.append(master(space(a, send, ir, width=width), drive))
+    return out
+def voices(n, picks, send=-14, echo=0.10, ir='ring', layer=None, tailfx=None, **kw):
+    out = []
+    for j, i in enumerate(picks):
+        y = robot(T(n, i, floor=0.02), **kw)
+        if tailfx: y = tailfx(y)
+        if layer: y = mix(*([(norm(y), 1, layer[j % len(layer)][2])] + [(norm(layer[j % len(layer)][0]), layer[j % len(layer)][1], 0)]))
+        out.append(master(space(norm(y), send, ir, echo=echo, width=0.06), 1.4, air=0.5))
+    return out
+def steps():
+    out = []
+    for i in (0, 1):
+        a = load('steps', i); e = env_of(a, 15); h = e[::441]; th = h.max() * 0.3; k = 0; on = []
+        while k < len(h):
+            if h[k] > th and h[max(0, k - 8):k].max(initial=0) < th * 0.6: on.append(k * 441); k += 25
+            else: k += 1
+        for o in on:
+            s = a[max(0, o - int(SR * 0.012)):o + int(SR * 0.42)]
+            if len(s) < SR * 0.3 or np.abs(s).max() < 0.35: continue
+            s = cut(s, floor=0.05, maxlen=0.34, fade=0.12); s = lp(hp(norm(s), 45), 7000); s = mix((s, 1), (sub(95, 48, 0.12), 0.35)); out.append(master(space(s, -22, 'short', width=0.05), 1.3, air=0))
+    out.sort(key=lambda s: -rms(s)); return out[:7]
+def round_start():
+    out = []
+    for h, d in ((0, 3), (1, 1)):
+        horn = T('horn', h, maxlen=2.6, fade=0.5); horn = peakeq(hp(horn, 50), 180, 3, 0.9); drum = norm(hp(T('drum', d, maxlen=1.6), 30)); n = int(SR * 0.012); horn[:n] *= np.linspace(0, 1, n)
+        y = mix((drum, 1.0, 0), (sub(70, 38, 0.6, 9), 0.55, 0), (norm(horn), 0.8, 0.05), (drum, 0.6, 0.42), (sub(60, 36, 0.5, 9), 0.3, 0.42))
+        out.append(master(space(y, -13, 'big', width=0.08), 1.8, air=1.0, low=28))
+    return out
+def crowd():
+    out = []
+    for i in (0, 1, 2, 4):
+        a = load('crowd', i); a = a[:int(SR * 4.6)]; f = int(SR * 1.2); a[-f:] *= np.linspace(1, 0, f) ** 2; a[:int(SR * 0.03)] *= np.linspace(0, 1, int(SR * 0.03)); a = hp(a, 120); d = int(SR * 0.019)
+        st = np.stack([a, np.concatenate([np.zeros(d), a[:-d]])], 1); st[:, 1] = 0.75 * st[:, 1] + 0.45 * lp(a, 2500); out.append(master(st, 1.2, air=0.5))
+    return out
+def stands():
+    a = hp(load('stands', 0), 120); d = int(SR * 0.023); st = np.stack([a, np.roll(a, d)], 1); return [norm(st, 0.5)]   # made to loop: left whole
+
+def music():
+    # 120 BPM, the first beat at 0.01 s (measured): 28 bars, and half a second more that lies under the next pass (the game starts each pass 56 s after the last)
+    p = os.path.join(HERE, 'src', 'music_0.mp3'); w = p[:-4] + '.tmp.wav'; subprocess.run(['afconvert', '-f', 'WAVE', '-d', 'LEI16@44100', p, w], check=True); a, sr = sf.read(w); os.remove(w)
+    L, X = 56 * SR, SR // 2; a = a[:L + X].copy(); u = np.linspace(0, np.pi / 2, X)[:, None]; a[:X] *= np.sin(u); a[-X:] *= np.cos(u); return [norm(hp(a, 30), 0.8)]
+def die_e():
+    pd = [cut(load('pdown', i), maxlen=1.3, fade=0.3) for i in (3, 2, 1)]; out = []
+    for j, i in enumerate((0, 4, 5, 3)):
+        y = robot(T('vdieE', i, floor=0.02), 64, slow=1.2, growl=0.35, drive=2.6, contour=lambda u: 1.15 * np.exp(-1.5 * u)); y = shutdown(norm(y), 0.3)
+        y = mix((y, 1, 0), (norm(lp(pd[j % 3], 6000)), 0.28, 0.08)); out.append(master(space(norm(y), -15, 'ring', echo=0.06), 1.4, air=0.5))
+    return out
+def die_p():
+    pd = [cut(load('pdown', i), maxlen=1.8, fade=0.4) for i in (3, 2)]; out = []
+    for j, i in enumerate((0, 1)):
+        y = robot(T('vdieP', i, floor=0.02), 108, drive=2.0, contour=lambda u: 1.1 * np.exp(-1.25 * u)); y = shutdown(norm(y), 0.4)
+        y = mix((y, 1, 0), (norm(lp(pd[j], 6000)), 0.3, 0.15)); out.append(master(space(norm(y), -13, 'big', echo=0.08), 1.4, air=0.5))
+    return out
+
+R = {
+ 'swoosh':  lambda: steel('swoosh', (0, 2, 5, 3), pa=0, send=-24, ir='short', maxlen=0.42, width=0.2, drive=1.2, lowcut=180),
+ 'heavy':   lambda: steel('heavy', (0, 2, 1), pa=0, send=-22, ir='short', maxlen=0.65, width=0.15, drive=1.3, lowcut=45),
+ 'hit':     lambda: steel('hit', (0, 1, 3, 5, 7), pa=0.6, send=-18, maxlen=0.7, body=(150, 62, 0.11, 0.5), drive=1.9),
+ 'hitbig':  lambda: steel('hitbig', (1, 2, 3, 5), pa=0.7, send=-16, maxlen=1.2, body=(115, 42, 0.26, 0.7), drive=2.1, lowcut=35),
+ 'block':   lambda: steel('block', (0, 1, 3, 5), pa=0.5, send=-18, maxlen=0.6, body=(210, 95, 0.07, 0.4), drive=1.7, eq=(420, 3, 1.0)),
+ 'clang':   lambda: steel('clang', (0, 1, 2, 4, 5), pa=0.5, pk_ms=5, send=-15, maxlen=1.5, drive=1.7, width=0.18),
+ 'parry':   lambda: steel('parry', (0, 3, 4), pa=0.5, pk_ms=5, send=-14, maxlen=1.7, drive=1.6, width=0.2),
+ 'break':   lambda: steel('break', (3, 4, 2), pa=0.4, send=-17, maxlen=1.3, body=(130, 55, 0.14, 0.4), drive=1.7),
+ 'shatter': lambda: [master(space(mix((norm(hp(T('shatter', i, maxlen=2.0, fade=0.4), 60)), 1, 0.0), (norm(T('hitbig', h, maxlen=0.5)), 0.75, 0), (sub(105, 40, 0.3), 0.6, 0)), -15, 'ring', width=0.2), 1.9) for i, h in ((2, 2), (1, 3), (3, 1))],
+ 'fall':    lambda: steel('fall', (0, 5, 3, 4), pa=0.4, pk_ms=14, send=-19, ir='short', maxlen=1.0, body=(85, 40, 0.28, 0.55), drive=1.7, lowcut=35, width=0.08),
+ 'dodge':   lambda: steel('dodge', (1, 3, 2, 4), pa=0, send=-24, ir='short', maxlen=0.36, width=0.2, drive=1.2, lowcut=150),
+ 'swap':    lambda: steel('swap', (3, 1), pa=0.2, send=-18, maxlen=0.7, drive=1.3, lowcut=200, width=0.2),
+ 'pick':    lambda: steel('pick2', (2, 1, 4), pa=0.3, send=-19, ir='short', maxlen=0.5, drive=1.5, lowcut=90, body=(170, 80, 0.09, 0.45), eq=(350, 3, 1.0)),
+ 'charge':  lambda: steel('charge', (0, 2), pa=0, send=-20, ir='short', maxlen=1.8, drive=1.2, lowcut=150, width=0.2),
+ 'step':    steps,
+ 'round':   round_start,
+ 'crowd':   crowd,
+ 'stands':  stands,
+ 'music':   music,
+ # ours: firm and clear. theirs: larger, lower, rougher. each is the lowered shout with the machine's own sound under it.
+ 'cryP':    lambda: hybrid('vcryP', (1, 3, 5, 4), 'mcry', (1, 5, 0, 3), semis=-3, maxlen=0.55, mgain=0.45, send=-20),
+ 'cryE':    lambda: hybrid('vcryE', (0, 1, 3, 4), 'mcry', (3, 1, 5, 0), mr=0.78, semis=-6, big=1.1, sub=0.5, ring=22, grit=3.0, f0=66, fl=(3.4, 1.2, 0.5), maxlen=0.62, mgain=0.55, send=-20),
+ 'shoutP':  lambda: hybrid('vshoutP', (0, 2, 4), 'mshout', (3, 4, 1), semis=-3, maxlen=2.0, mgain=0.4, send=-15, echo=0.07, ir='big'),
+ 'shoutE':  lambda: hybrid('vshoutE', (1, 2, 3), 'mshout', (4, 2, 3), mr=0.8, semis=-6, big=1.1, sub=0.5, ring=22, grit=3.0, f0=66, fl=(3.4, 1.2, 0.5), maxlen=2.1, mgain=0.5, send=-16, echo=0.06, ir='big'),
+ 'roar':    lambda: hybrid('vroar', (1, 0, 2), 'mshout', (0, 1, 2), mr=0.7, semis=-9, big=1.15, sub=0.6, ring=17, grit=3.4, f0=48, fl=(4.2, 1.5, 0.4), maxlen=2.8, mgain=0.65, send=-14, echo=0.08, ir='big'),
+ 'hurt':    lambda: hybrid('vhurt', (2, 4, 3, 1), 'mhurt', (0, 5, 1, 3), semis=-3, maxlen=0.5, mgain=0.5, send=-20, under=[(T('hit', k, maxlen=0.35), 0.65, 0.02) for k in (3, 7, 1, 5)]),
+ 'dieP':    lambda: hybrid('vdieP', (0, 1), 'mdie', (1, 5), semis=-3, maxlen=1.7, mgain=0.55, moff=0.05, send=-16, ir='big', tailfx=lambda y: shutdown(y, 0.45)),
+ 'dieE':    lambda: hybrid('vdieE', (0, 4, 5, 3), 'mdie', (5, 1, 0, 3), mr=0.8, semis=-6, big=1.1, sub=0.5, ring=22, grit=3.0, f0=66, fl=(3.4, 1.2, 0.5), maxlen=1.3, mgain=0.6, send=-18, tailfx=lambda y: shutdown(y, 0.35)),
+ # the other kind, kept beside them for comparison (sesler.html): no throat at all, only the machine
+ 'xcryP':   lambda: pure('mcry', (1, 5, 0, 3), maxlen=0.5, sb=(140, 60, 0.1, 0.3)),
+ 'xcryE':   lambda: pure('mcry', (3, 1, 5, 0), r=0.75, maxlen=0.6, sb=(110, 48, 0.14, 0.4)),
+ 'xshoutP': lambda: pure('mshout', (3, 4, 1), maxlen=2.0, send=-15, ir='big'),
+ 'xshoutE': lambda: pure('mshout', (4, 2, 0), r=0.78, maxlen=2.3, send=-15, ir='big'),
+ 'xhurt':   lambda: [master(space(mix((mech('mhurt', m, 1, 0.5), 1, 0.015), (norm(T('hit', k, maxlen=0.35)), 0.7, 0)), -19, 'ring', width=0.1), 1.7, air=0.5) for m, k in ((0, 3), (5, 7), (1, 1), (3, 5))],
+ 'xdieP':   lambda: pure('mdie', (1, 5), maxlen=1.9, send=-16, ir='big'),
+ 'xdieE':   lambda: pure('mdie', (5, 1, 0, 3), r=0.8, maxlen=1.5),
+}
+# how loud each stands in the mix (the game multiplies by this; every file is mastered to the same peak)
+SV = {'swoosh': .45, 'heavy': .6, 'hit': .9, 'hitbig': 1, 'block': .72, 'clang': .78, 'parry': .82, 'break': .75, 'shatter': .95, 'fall': .75, 'dodge': .34, 'swap': .42, 'pick': .48, 'charge': .4, 'step': .5,
+      'round': .8, 'crowd': .4, 'stands': 1, 'music': 1, 'cryP': .7, 'cryE': .7, 'shoutP': .9, 'shoutE': .85, 'roar': 1, 'hurt': .85, 'dieP': .8, 'dieE': .8}
+
+def main():
+    names = [x for x in sys.argv[1:] if not x.startswith('--')] or list(R); keep = '--wav' in sys.argv; os.makedirs(OUT, exist_ok=True); os.makedirs(WAV, exist_ok=True); man = {}
+    for n in names:
+        outs = R[n]()
+        for old in os.listdir(OUT):
+            if old.rstrip('.m4a').rstrip('0123456789') == n: os.remove(os.path.join(OUT, old))
+        for i, st in enumerate(outs):
+            st = np.clip(st, -1, 1); w = os.path.join(WAV, '%s%d.wav' % (n, i)); sf.write(w, st, SR, subtype='PCM_16'); m = measure(st.mean(axis=1)); side = rms(st[:, 0] - st[:, 1]) / (rms(st[:, 0] + st[:, 1]) + 1e-9)
+            print('%-9s %5.2f s  peak %.2f  rms %.3f  rise %5.1f ms  centroid %5.0f Hz  low %.2f  side %.2f' % ('%s%d' % (n, i), len(st) / SR, np.abs(st).max(), rms(st), m['rise'], m['cen'], m['low'], side))
+            subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '128000' if n not in ('stands', 'music') else '112000', '-q', '127', w, os.path.join(OUT, '%s%d.m4a' % (n, i))], check=True)
+            if not keep: os.remove(w)
+        man[n] = len(outs)
+    print('SNDN', json.dumps(man).replace('"', '')); print('SV', json.dumps({k: SV[k] for k in man if k in SV}).replace('"', ''))
+    print('total bytes', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)), 'files', len(os.listdir(OUT)))
+if __name__ == '__main__': main()

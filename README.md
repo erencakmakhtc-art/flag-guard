@@ -176,6 +176,19 @@ Canlı: https://erencakmakhtc-art.github.io/flag-guard/
 - **Weight** (`rock`): before both heavy cuts the knight rocks back, and into the cut 0.15 s before impact.
 - Checked: spam-click runs (waves 1, 3): `c2` 8-9 and `c3` 6 hits by blade contact, nothing counted with the blade over 0.83 m away; two pilot fights without errors.
 
+## 5 Dec (2): all sounds rebuilt, machine voices, arena music
+
+The first recorded set was rejected by ear (voices not robotic, weak steel, weak round signal). Everything in `assets/sfx` was replaced; `tools/snd/gen.py` is superseded by the two scripts below.
+
+- `tools/snd/src.py` (`credits`, `gen`, `sheet`) makes the source takes with ElevenLabs sound generation (v2, 1 to 6 s each, several takes per sound; key from `~/.elevenlabs_key`, takes not committed) and draws spectrogram sheets with measurements (onset, rise time, centroid, length, event count). `tools/snd/build.py` cuts the chosen takes, layers and masters them to stereo AAC and prints the `SNDN`/`SV` tables for `index.html`.
+- Voices: the sources are plain human shouts; `robot()` in `build.py` turns them into machines (26-band channel vocoder on a fixed falling pitch from two detuned saws, ring modulator, helmet comb, saturation). The knight is clear and firm (`cryP`, `shoutP`, `hurt`, `dieP`, 108 to 112 Hz); enemies are larger, lower and rougher (`cryE`, `shoutE`, `dieE` at 64 to 70 Hz, the captain's `roar` at 46 Hz). Deaths dull and stutter as the power goes (`shutdown()`), with a motor winding down underneath.
+- Steel: transient emphasis, a dropping sine under body blows for weight, and one shared arena (`space()`: early reflections plus a decaying tail, three sizes) so every sound stands in the same place.
+- Round signal (`round`, played by `sfx('horn')`): two war drum hits with sub, under a low horn.
+- Music: `music0.m4a`, one ElevenLabs Music take at a measured 120 BPM. A pass is 28 bars (56 s) plus half a second that lies under the next; `musicStep()` starts each pass exactly 56 s after the last, past the compressor so blows do not make it pump. Quiet by design (`MUSV` 0.13, `?mus=` to try another level), lower after death, `N` turns it off (remembered), `M` still silences everything.
+- Second pass the same day: the vocoder voices and the pick-up were rejected by ear. Voices are now `cine()` (the shout itself lowered by phase vocoder, an octave of itself underneath, flanger and helmet comb, light ring modulation, only a thin vocoder sheen) with a fully mechanical take layered under each (`hybrid()`); the purely mechanical takes alone are kept as `x*` files for comparison and are not loaded by the game. `pick` uses new, weightier takes (`pick2`).
+- `sesler.html` plays every file by name, for judging them one by one. To replace one sound: change its take numbers in `R` in `build.py` (or `python3 src.py gen name_3 --redo`), then `python3 build.py name`.
+- Not judged by ear by the author of this section: chosen from measurements and spectrograms only.
+
 ## 5 Dec: recorded sounds (ElevenLabs)
 
 - 65 short recordings in `assets/sfx/*.m4a` (0.8 MB, mono AAC), made by `tools/snd/gen.py` (`credits`, `gen`, `proc`; the key is read from `~/.elevenlabs_key`, never stored in the repo; raw takes are not committed). Each kind has 2-5 takes; one is picked at random, never the same twice running, with a small pitch change.
