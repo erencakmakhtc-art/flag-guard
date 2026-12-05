@@ -126,6 +126,39 @@ def cine(x, semis=-3, big=1.0, sub=0.35, ring=28, ringmix=0.16, grit=2.4, voc=0.
     y = peakeq(peakeq(peakeq(y, 160, 3, 0.8), 1300, 3, 1.4), 3200, 2.5, 1.5); y = lp(y, 7500); y = sat(y, grit)
     if maxlen and len(y) > SR * maxlen: y = y[:int(SR * maxlen)]; f = int(SR * 0.09); y[-f:] *= np.linspace(1, 0, f) ** 2
     return y
+def f0_of(x):
+    """The pitch of a shout: the median over its loud frames (autocorrelation, 60 to 450 Hz, the longest period that fits)."""
+    fs = []; w = int(SR * 0.06); e = env_of(x, 20); xl = lp(x, 1200)
+    for c in range(w, len(x) - w, int(SR * 0.03)):
+        if e[c] < 0.25 * e.max(): continue
+        seg = xl[c - w:c + w]; seg = seg - seg.mean(); ac = np.correlate(seg, seg, 'full')[len(seg) - 1:]; ac /= ac[0] + 1e-9; lo, hi = int(SR / 450), int(SR / 60); k = lo + int(np.argmax(ac[lo:hi]))
+        for m in (2, 3):
+            if k * m < hi and ac[k * m - 3:k * m + 4].max() > 0.9 * ac[k]: k = k * m - 3 + int(np.argmax(ac[k * m - 3:k * m + 4]))
+        fs.append(SR / k)
+    return float(np.median(fs)) if fs else 150.0
+def spartan(x, target=95, most=-4.0, robo=0.10, grit=1.7, maxlen=None):
+    """A Spartan's throat, deep and human; the machine is only a trace in it: the shout is slowed until its pitch sits near
+    `target` (never raised, never more than `most` semitones down), given chest, then a thin vocoder sheen, a faint octave
+    below and a breath of helmet are mixed in at `robo`."""
+    x = hp(x, 60); f = f0_of(x); semis = float(np.clip(12 * np.log2(target / f), most, 0)); y = rate(x, 2 ** (semis / 12)); n = len(y)
+    y = peakeq(peakeq(y, 150, 4, 0.8), 2800, 2, 1.2); nat = rms(y)
+    if robo:
+        v = robot(y, f * 2 ** (semis / 12), bend=(1.04, 0.94), drive=1.4, dry=0)[:n]; o = lp(pitch(y, -12), 700); D = int(SR * 0.0041); a = np.zeros(D + 1); a[0] = 1; a[D] = -0.45; c = signal.lfilter([1], a, y)
+        y = y + robo * (1.0 * v / (rms(v) + 1e-9) + 1.2 * o / (rms(o) + 1e-9) + 0.8 * c / (rms(c) + 1e-9)) * nat
+    y = sat(lp(y, 9000), grit)
+    if maxlen and len(y) > SR * maxlen: y = y[:int(SR * maxlen)]; k = int(SR * 0.1); y[-k:] *= np.linspace(1, 0, k) ** 2
+    return y, f, semis
+def men(picks, send=-17, echo=0.0, ir='ring', under=None, tail=None, **kw):
+    """picks: (source, take[, head seconds]): with a head, only the start of a long cry is used, as a short bark."""
+    out = []
+    for j, pk in enumerate(picks):
+        x = T(pk[0], pk[1], floor=0.02)
+        if len(pk) > 2: x = x[:int(SR * pk[2])].copy(); k = int(SR * 0.16); x[-k:] *= np.linspace(1, 0, k) ** 1.5
+        y, f, st = spartan(x, **kw); print('   %s_%d  %3.0f Hz -> %3.0f Hz (%.1f st)' % (pk[0], pk[1], f, f * 2 ** (st / 12), st)); parts = [(norm(y), 1, 0.0)]
+        if under: u = under[j % len(under)]; parts = [(norm(y), 1, u[2]), (norm(u[0]), u[1], 0)]
+        if tail: parts.append((norm(tail[j % len(tail)][0]), tail[j % len(tail)][1], tail[j % len(tail)][2]))
+        out.append(master(space(norm(mix(*parts)), send, ir, echo=echo, width=0.05), 1.4, air=0.5))
+    return out
 def mech(n, i, r=1.0, maxlen=None, lowcut=60):
     a = hp(T(n, i, maxlen=None, floor=0.02), lowcut); a = rate(a, r) if r != 1 else a
     if maxlen and len(a) > SR * maxlen: a = a[:int(SR * maxlen)].copy(); f = int(SR * 0.12); a[-f:] *= np.linspace(1, 0, f) ** 2
@@ -214,8 +247,8 @@ def die_p():
 R = {
  'swoosh':  lambda: steel('swoosh', (0, 2, 5, 3), pa=0, send=-24, ir='short', maxlen=0.42, width=0.2, drive=1.2, lowcut=180),
  'heavy':   lambda: steel('heavy', (0, 2, 1), pa=0, send=-22, ir='short', maxlen=0.65, width=0.15, drive=1.3, lowcut=45),
- 'hit':     lambda: steel('hit', (0, 1, 3, 5, 7), pa=0.6, send=-18, maxlen=0.7, body=(150, 62, 0.11, 0.5), drive=1.9),
- 'hitbig':  lambda: steel('hitbig', (1, 2, 3, 5), pa=0.7, send=-16, maxlen=1.2, body=(115, 42, 0.26, 0.7), drive=2.1, lowcut=35),
+ 'hit':     lambda: steel('hit3', (0, 2, 5, 7, 4), pa=0.6, send=-18, maxlen=0.7, body=(150, 62, 0.11, 0.5), drive=1.8),   # real steel on plate (the 'hit' takes were robot armour)
+ 'hitbig':  lambda: steel('hitbig3', (2, 4, 1, 3), pa=0.7, send=-16, maxlen=1.0, body=(110, 42, 0.28, 0.75), drive=2.0, lowcut=35),
  'block':   lambda: steel('block', (0, 1, 3, 5), pa=0.5, send=-18, maxlen=0.6, body=(210, 95, 0.07, 0.4), drive=1.7, eq=(420, 3, 1.0)),
  'clang':   lambda: steel('clang', (0, 1, 2, 4, 5), pa=0.5, pk_ms=5, send=-15, maxlen=1.5, drive=1.7, width=0.18),
  'parry':   lambda: steel('parry', (0, 3, 4), pa=0.5, pk_ms=5, send=-14, maxlen=1.7, drive=1.6, width=0.2),
@@ -224,22 +257,23 @@ R = {
  'fall':    lambda: steel('fall', (0, 5, 3, 4), pa=0.4, pk_ms=14, send=-19, ir='short', maxlen=1.0, body=(85, 40, 0.28, 0.55), drive=1.7, lowcut=35, width=0.08),
  'dodge':   lambda: steel('dodge', (1, 3, 2, 4), pa=0, send=-24, ir='short', maxlen=0.36, width=0.2, drive=1.2, lowcut=150),
  'swap':    lambda: steel('swap', (3, 1), pa=0.2, send=-18, maxlen=0.7, drive=1.3, lowcut=200, width=0.2),
- 'pick':    lambda: steel('pick', (3, 0), pa=0.3, send=-20, ir='short', maxlen=0.4, drive=1.4, lowcut=120),
+ 'pick':    lambda: steel('pick3', (3, 2, 1), pa=0.3, send=-19, ir='short', maxlen=0.6, drive=1.4, lowcut=100),
  'charge':  lambda: steel('charge', (0, 2), pa=0, send=-20, ir='short', maxlen=1.8, drive=1.2, lowcut=150, width=0.2),
  'step':    steps,
  'round':   round_start,
  'crowd':   crowd,
  'stands':  stands,
  'music':   music,
- # ours: a clear, firm machine. theirs: larger, lower, rougher. (the vocoder voices: chosen by ear over the cine()/hybrid() kind)
- 'cryP':    lambda: voices('vcryP', (0, 1, 3, 5), f0=112, bend=(1.2, 0.92), drive=2.0),
- 'cryE':    lambda: voices('vcryE', (0, 1, 3, 4), f0=70, bend=(1.18, 0.88), slow=1.18, growl=0.35, ring=44, comb_ms=3.6, drive=2.7),
- 'shoutP':  lambda: voices('vshoutP', (0, 2, 4), f0=108, bend=(0.95, 1.12), drive=2.1, send=-12, echo=0.16, ir='big'),
- 'shoutE':  lambda: voices('vshoutE', (1, 2, 3), f0=68, bend=(1.0, 1.1), slow=1.18, growl=0.4, ring=44, comb_ms=3.6, drive=2.8, send=-13, echo=0.12, ir='big'),
- 'roar':    lambda: voices('vroar', (1, 0, 2), f0=46, bend=(0.92, 1.22), slow=1.3, growl=0.55, ring=33, comb_ms=4.4, drive=3.2, send=-11, echo=0.18, ir='big'),
- 'hurt':    lambda: voices('vhurt', (2, 4, 3, 1), f0=112, bend=(1.22, 0.8), drive=2.2, send=-16, echo=0.05, layer=[(T('hit', k, maxlen=0.35), 0.7, 0.025) for k in (3, 7, 1, 5)]),
- 'dieP':    die_p,
- 'dieE':    die_e,
+ # ours: a Spartan, deep and firm (near 105 Hz). theirs: larger and lower (near 80 Hz), rougher. the machine is only a trace (robo).
+ # only takes measured low are used: most generated shouts come out at 300 Hz and more, which no honest lowering makes deep.
+ 'cryP':    lambda: men((('dcry', 1), ('vcryE', 4), ('dshout', 3, 0.5), ('vcryE', 2), ('dshout', 7, 0.45)), target=105, most=-3.5, robo=0.10, maxlen=0.75),
+ 'cryE':    lambda: men((('dshout', 2, 0.5), ('dshout', 5, 0.55), ('dshout', 1, 0.5), ('dshout', 6, 0.5)), target=80, most=-6, robo=0.14, grit=2.3, maxlen=0.9),
+ 'shoutP':  lambda: men((('dshout', 0), ('dshout', 7), ('dshout', 3)), target=105, most=-3.5, robo=0.10, send=-14, echo=0.12, ir='big'),
+ 'shoutE':  lambda: men((('dshout', 5), ('dshout', 1), ('dshout', 2)), target=80, most=-6, robo=0.14, grit=2.3, send=-14, echo=0.10, ir='big'),
+ 'roar':    lambda: men((('dshout', 6), ('dshout', 4), ('vroar', 2)), target=62, most=-9, robo=0.18, grit=2.8, send=-12, echo=0.14, ir='big'),
+ 'hurt':    lambda: men((('dhurt', 0), ('dhurt', 4), ('dhurt', 2), ('dhurt', 3)), target=105, most=-3.5, robo=0.10, maxlen=0.65, send=-18, under=[(T('hit3', k, maxlen=0.35), 0.65, 0.02) for k in (7, 2, 0, 5)]),
+ 'dieP':    lambda: men((('ddie', 0), ('ddie', 4)), target=100, most=-3.5, robo=0.12, send=-14, ir='big', tail=[(lp(cut(load('pdown', k), maxlen=1.4, fade=0.4), 5000), 0.10, 0.25) for k in (3, 2)]),
+ 'dieE':    lambda: men((('ddie', 1), ('ddie', 7), ('ddie', 2), ('ddie', 6)), target=78, most=-6, robo=0.16, grit=2.3, send=-16, tail=[(lp(cut(load('pdown', k), maxlen=1.1, fade=0.3), 5000), 0.10, 0.2) for k in (3, 2, 1)]),
 }
 # how loud each stands in the mix (the game multiplies by this; every file is mastered to the same peak)
 SV = {'swoosh': .45, 'heavy': .6, 'hit': .9, 'hitbig': 1, 'block': .72, 'clang': .78, 'parry': .82, 'break': .75, 'shatter': .95, 'fall': .75, 'dodge': .34, 'swap': .42, 'pick': .48, 'charge': .4, 'step': .5,

@@ -46,6 +46,21 @@ S = {
  'mhurt':   (6, 1.5, 0.55, 'A combat robot takes damage: one short glitching distorted digital grunt with an electric crackle and stressed metal, starts immediately' + Q),
  'mdie':    (6, 2.5, 0.55, 'A combat robot is destroyed and powers down: a distorted synthetic groan falling in pitch, systems failing, electrical fizz, shutdown' + Q),
  'pick2':   (6, 1.5, 0.55, 'A heavy steel sword is picked up from the ground and gripped: a short solid metallic scrape and a firm low clunk with a soft blade ring' + Q),
+ # third round: Spartan throats (deep, human; build.py adds only a trace of machine) and real steel on real armour
+ 'scryP':   (6, 1.0, 0.55, 'An ancient Spartan warrior gives one short fierce battle shout "HA!", very deep bass male voice, powerful chest voice' + VQ),
+ 'scryE':   (6, 1.0, 0.55, 'A huge brutal barbarian warrior gives one short savage attack roar "RAAH!", extremely deep bass gravelly male voice' + VQ),
+ 'sshoutP': (5, 2.5, 0.55, 'An ancient Spartan hoplite gives one long triumphant war cry "AH-OOH!", very deep bass powerful male voice, proud' + VQ),
+ 'sshoutE': (5, 2.5, 0.55, 'A huge brutal warrior gives one long menacing war cry roar, extremely deep bass gravelly male voice, furious' + VQ),
+ 'shurt':   (6, 1.0, 0.55, 'A deep-voiced Spartan warrior is struck hard and gives one short pained grunt "UNGH!", very deep bass male voice' + VQ),
+ 'sdie':    (8, 1.8, 0.55, 'A deep-voiced warrior is killed in battle: one dying groan that falls away, very deep bass male voice' + VQ),
+ 'hit3':    (8, 1.5, 0.55, 'Single sword strike hitting a knight in steel plate armor, one hard punchy metal impact, real medieval sword combat' + Q),
+ 'hitbig3': (6, 2.0, 0.55, 'Single massive two-handed sword blow smashing into steel plate armor, one huge heavy metal impact with a deep thud, real medieval combat' + Q),
+ 'pick3':   (5, 1.5, 0.55, 'A knight picks up a steel sword from stony ground: a short blade scrape on stone and a firm grip on the hilt with a soft steel ring' + Q),
+ # deeper throats: most shouts above come out high; these are asked low, and build.py takes only the ones measured low
+ 'dcry':    (10, 1.0, 0.6, 'A giant Spartan warrior grunts one short deep battle shout "HOOH!", very low-pitched bass voice from the chest, a low growl, not high-pitched, not screaming' + VQ),
+ 'dshout':  (8, 2.5, 0.6, 'A giant Spartan warrior gives one long deep war cry "AH-OOOH", very low-pitched bass voice, a chest roar like a lion, not high-pitched, not screaming' + VQ),
+ 'dhurt':   (8, 1.0, 0.6, 'A giant deep-voiced warrior is struck and gives one short low grunt of pain "UGH", very low-pitched bass voice, not high-pitched' + VQ),
+ 'ddie':    (8, 1.8, 0.6, 'A giant deep-voiced warrior dies with one low groan that sinks and fades, very low-pitched bass voice, not high-pitched' + VQ),
  # the ring
  'drum':    (4, 3.0, 0.5, 'One single massive deep cinematic war drum hit, a huge taiko boom with a long low tail, no music'),
  'horn':    (4, 4.0, 0.5, 'One single long deep epic war horn blast, powerful low brass, ominous, cinematic, one note, starts immediately, no music, no drums'),
