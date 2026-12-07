@@ -692,9 +692,7 @@ const WEAP = {
   waraxe:   { dmg: 22, speed: 0.9,  reach: 2.45, kb: 1.7, block: 30, ax: 1 },
   greataxe: { dmg: 30, speed: 0.85, reach: 2.9, kb: 2.2, block: 42, ax: 2 },
 };
-// what an enemy does with the odd things the gates hand out
-const EWP = { torch: { dmg: 10, speed: 1.1, reach: 2.0, kb: 1.0, block: 14, fx: 'fire' }, scythe: { dmg: 24, speed: 0.85, reach: 2.9, kb: 1.6, block: 30, ax: 1 }, adze: { dmg: 15, speed: 1.15, reach: 1.8, kb: 1.4, block: 22, ax: 1 },
-  pillow: { dmg: 2, speed: 1.2, reach: 2.0, kb: 2.4, block: 6, fx: 'soft' }, beam: { dmg: 19, speed: 1.15, reach: 2.3, kb: 1.1, block: 18, fx: 'beam' } }, EKINDS = Object.keys(EWP);
+
 // what the knight can carry: his own sword and axe, and whatever the dead leave on the sand. Every weapon wears with use and breaks in the end
 const PW = { sword: { ...WEAP.sword, i: 0, slot: 0, max: 60 }, axe: { ...WEAP.axe, i: 1, slot: 1, max: 48 },
   blade:    { name: 'BLADE',     dmg: 22, speed: 1.34, reach: 2.15, kb: 1.0, cost: 8,  brk: false, i: 2, slot: 0, max: 34 },
@@ -716,10 +714,7 @@ const HERO = { tint: 0xf4f1e8, metal: 0.75, rough: 0.3, plumeCol: 0x16307a, plum
 const enemies = [], dying = [];
 const EFIST = { dmg: 7, speed: 1.35, reach: 1.45, kb: 0.6, block: 8 }, PORTAL_ON = !Q.has('noportal');   // empty-handed, an enemy fights with fists and feet
 function unarm(E) { E.un = true; E.W = EFIST; for (const w of E.R.weapons) w.visible = false; }
-function setEW(E, kind) { const old = E.R.weapons[0]; if (old.userData.kind === kind) return;   // an enemy is handed something else: the new thing goes where the old one was held
-  const w = gear(kind); w.userData.len = GEAR[kind].userData.len; w.userData.tx = GEAR[kind].userData.tx || 0; w.userData.hw = GEAR[kind].userData.hw || 0; w.userData.kind = kind; w.add(marks(kind, false)); old.updateWorldMatrix(true, false); w.quaternion.copy(old.quaternion); w.scale.copy(old.scale);
-  const ok = old.userData.kind; w.position.copy(ok === 'sword' || ok === 'blade' ? old.parent.worldToLocal(old.localToWorld(V(0, 0.1, 0))) : old.position); w.visible = old.visible; old.parent.add(w); old.parent.remove(old); E.R.weapons[0] = w; E.wk = kind; if (!E.un) E.W = EWP[kind]; }
-function armE(E, D) { D.gone = true; E.un = false; E.race = false; E.W = (E.wk && EWP[E.wk]) || WEAP[E.K.arm]; E.R.weapons[0].visible = true; E.stag = 0.25; E.cd = rnd(0.6, 1.0); sfx('swap', 0.7); }
+function armE(E, D) { D.gone = true; E.un = false; E.race = false; E.W = WEAP[E.K.arm]; E.R.weapons[0].visible = true; E.stag = 0.25; E.cd = rnd(0.6, 1.0); sfx('swap', 0.7); }
 function seekW(E) { let best = null, bs = 1e9; for (const d of props) { if (!d.loose || d.gone || d.fade != null || !PW[d.o.userData.kind] || !(d.rest || d.portal)) continue;
     const m = Math.hypot(d.o.position.x - E.pos.x, d.o.position.z - E.pos.z); if (m > (E.race ? 40 : 11)) continue; let sc = m;
     for (const o of enemies) if (o !== E && !o.dead && o.un && Math.hypot(d.o.position.x - o.pos.x, d.o.position.z - o.pos.z) < m - 0.8) { sc += 7; break; }   // another empty hand is nearer to that one: look for another
@@ -737,8 +732,8 @@ function reachStep(F, dt) { const R = F.R, C = R.catch; if (!C) return;   // the
   const A = R.ra; if (!A.up || !A.lo || !A.ft) return; R.hold.updateWorldMatrix(true, true);
   A.up.getWorldPosition(_rS); A.lo.getWorldPosition(_rE); A.ft.getWorldPosition(_rH); const L = _rS.distanceTo(_rE) + _rE.distanceTo(_rH), e = C.w * C.w * (3 - 2 * C.w);
   fwdOf(F, _rF); _rO.set(_rS.x - F.pos.x, 0, _rS.z - F.pos.z).normalize();
-  _rT.copy(_rS).addScaledVector(YAX, L * (0.86 - 0.16 * C.dip)).addScaledVector(_rF, 0.14 * L).addScaledVector(_rO, 0.12 * L); _rT.lerpVectors(_rH, _rT, e); solveLeg(A, _rT);
-  C.wp.updateWorldMatrix(true, false); _rD.setFromMatrixColumn(C.wp.matrixWorld, 1).normalize(); _rq.setFromUnitVectors(_rD, _rT.set(0, 1, 0).addScaledVector(_rF, 0.12).addScaledVector(_rO, 0.1).normalize()); rotW(A.ft, _cq3.identity().slerp(_rq, e)); }
+  _rT.copy(_rS).addScaledVector(YAX, L * (0.86 - 0.16 * C.dip)).addScaledVector(_rF, 0.14 * L).addScaledVector(_rO, 0.12 * L); _rT.lerpVectors(_rH, _rT, e); _rq.copy(A.ft.quaternion); solveLeg(A, _rT); A.ft.quaternion.copy(_rq); A.ft.updateMatrixWorld(true);   // the hand rides on the forearm as it is, no twist of the wrist
+}
 function burnStep(dt) { FLM.t.value = performance.now() / 1000; const p = player; feathersStep(dt);
   if (p.giveQ && !p.atk) { const k = p.giveQ; p.giveQ = null; giveW(k); }
   for (const F of [p, ...enemies]) { if (F.dead) continue; const w = F.isPlayer ? F.R.weapons[F.arm] : F.R.weapons[0];
@@ -750,8 +745,7 @@ function portalHold() { const P = PORTAL; return P.armed || P.jobs.some(j => !j.
 function portalShow(V0, v) { V0.g.visible = V0.shock.visible = V0.pool.visible = v; }
 function handAt(F, k, out) { const w = F.isPlayer ? F.R.weapons[PW[k].i] : F.R.weapons[0]; w.updateWorldMatrix(true, false); return w.getWorldPosition(out); }
 const PME = { s: 0.62, y: 1.5, k: 0.8, r: 0.38 };   // the knight's own gate: small, low, just over his weapon hand, so from behind it reads as a thin line of light
-function portalOpen() { const P = PORTAL, all = [player, ...enemies.filter(e => !e.dead)], skip = -1, bag = [...EKINDS, 'blade'].sort(() => Math.random() - 0.5); P.on = true; P.jobs = [];
-  for (const E of all) if (!E.isPlayer && E.K && !E.K.boss) { const k = bag.pop() || 'blade'; if (k !== 'blade') setEW(E, k); }   // every gate hands out something different   // every fighter on the sand gets a gate and a weapon
+function portalOpen() { const P = PORTAL, all = [player, ...enemies.filter(e => !e.dead)], skip = -1; P.on = true; P.jobs = [];   // every fighter on the sand gets a gate and a weapon
   all.forEach((F, i) => { if (i === skip) return; const V0 = P.vis[P.jobs.length], k = F.isPlayer ? HOT7[Math.random() * HOT7.length | 0] : null, h = handAt(F, k || 'sword', V()), hd = F.R.top.getWorldPosition(V()); V0.me = !!F.isPlayer; V0.ps = V0.me ? PME.s : 1; V0.tint(V0.me); const wp = F.isPlayer ? F.R.weapons[PW[k].i] : F.R.weapons[0], py = hd.y + Math.max(PME.y, (wp.userData.len || 1) + (wp.userData.tx ? 0.12 : 0) + 0.14) * F.size; /* a long one (the scythe) needs its gate a little higher, so it is clear of the gate before the hand closes on it */ if (V0.me) V0.g.position.set(hd.x * (1 - PME.k) + h.x * PME.k, py, hd.z * (1 - PME.k) + h.z * PME.k).addScaledVector(V().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(), PME.r); else V0.g.position.set(h.x, py, h.z); F.R.catch = { on: false, w: 0, wp, dip: 0, rel: -1 }; V0.g.quaternion.identity(); V0.shock.quaternion.copy(_pRx); V0.shock.position.copy(V0.g.position); V0.pool.position.set(h.x, 0.03, h.z); portalShow(V0, true); V0.sh = -1; V0.u.hot.value = 1.2;
     P.jobs.push({ V: V0, F, k, t: -i * 0.12, w: null, caught: false, close: -1, sfx: false }); });
   const me = skip === 0; toast('WAVE 1', me ? 'NO WEAPON FOR YOU - USE YOUR FISTS' : 'FIGHT', me ? '#ffb347' : '#ff5a3a', 1.8); sfx('heavy', 0.5); }
@@ -1142,7 +1136,6 @@ function spawnEnemy(kind, gate) {
   const pickSeq = K => { let t = 0; for (const q of K.seq) t += q[0]; let r = Math.random() * t; for (const q of K.seq) if ((r -= q[0]) <= 0) return q[1].slice(); return [1]; };
   const K = KINDS[kind], hp = Math.round(K.hp * (1 + 0.07 * (game.wave - 1))), look = K.boss ? K.look : { ...K.look, tint: new THREE.Color(K.look.tint).multiplyScalar(rnd(0.86, 1.1)).getHex() }, E = Object.assign(makeFighter(look, K.size, hp), { K, kind, W: WEAP[K.arm], pickSeq, plan: null, leapCd: rnd(2, 6), roar: 0, rage: false, cd: rnd(0.4, 1.2), tok: false, tokCd: 0, swings: 0, orbit: Math.random() < 0.5 ? 1 : -1, orbT: rnd(2, 5), back: 0, ring: rnd(4.3, 5.6), speed: K.speed * rnd(0.93, 1.07), seen: -1 });
   const a = GATES[gate] + rnd(-0.06, 0.06); E.pos.set(Math.sin(a) * (ARENA + 0.5), 0, Math.cos(a) * (ARENA + 0.5)); E.yaw = a + Math.PI;
-  if (kind === 'soldier' && Math.random() < 0.4) setEW(E, EKINDS[Math.random() * EKINDS.length | 0]);   // some come in with whatever they could find
   enemies.push(E); game.lastSpawn = game.time; return E;
 }
 function enemyStep(E, dt) {
