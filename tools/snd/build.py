@@ -273,6 +273,9 @@ R = {
  'pick':    lambda: steel('pick3', (3, 2, 1), pa=0.3, send=-19, ir='short', maxlen=0.6, drive=1.4, lowcut=100),
  'charge':  lambda: steel('charge', (0, 2), pa=0, send=-20, ir='short', maxlen=1.8, drive=1.2, lowcut=150, width=0.2),
  # axes: thick and dull where the sword rings. the captain's great axe is the same, played lower by the game.
+ # the only two voices, one take each, for the knight and for every enemy alike: a plain man's voice, not lowered, barely driven
+ 'atk':     lambda: men([('brian_natk_2', None)], target=400, most=0, robo=0, grit=1.15, send=-22, ir='short', maxlen=0.5),
+ 'hurt':    lambda: men([('brian_nah_1', None)], target=400, most=0, robo=0, grit=1.15, send=-22, ir='short', maxlen=0.6),
  'axsw':    lambda: steel('axsw', (3, 2, 0, 4), pa=0, send=-22, ir='short', maxlen=0.5, width=0.15, drive=1.3, lowcut=50),
  'axhit':   lambda: layers([[(rate(T('axhit', a, maxlen=0.5), r), 1, 0), (lp(rate(T('hit3', h, maxlen=0.4), 0.8), 4500), 0.55, 0), (sub(120, 48, 0.18), 0.7, 0)] for a, h, r in ((1, 0, 1), (6, 2, 1), (5, 5, 1), (1, 7, 0.92), (6, 4, 0.94))], send=-18, drive=2.0),
  'axbig':   lambda: layers([[(T('axbig', a, maxlen=1.1), 1, 0), (lp(rate(T('hitbig3', h, maxlen=0.6), 0.78), 4000), 0.6, 0), (sub(95, 36, 0.34), 0.85, 0)] for a, h in ((0, 2), (2, 4), (5, 1), (4, 3))], send=-16, drive=2.1, low=28),
@@ -284,21 +287,12 @@ R = {
  'music':   music,
  # the fighters' voices: vikings. real throats from the speech model (tts.py, the 'vk' lines: guttural, gravelly, from the chest),
  # not the sound generator. the knight is one rough voice (Jack), set a little lower; the enemies are other throats made larger
- # (slowed until the pitch sits lower), the captain most of all. no machine; a little saturation for the gravel.
- 'cryP':    lambda: men([('jack_vkcry2_2', None), ('jack_vkcry3_2', None), ('jack_vkwar1_0', None, 0.6), ('jack_vkwar2_1', None, 0.6), ('jack_vkcry1_1', None)], target=200, most=-4.5, robo=0, grit=1.9, send=-18, maxlen=0.9),
- 'effP':    lambda: men([('jack_vkeff1_1', None), ('jack_vkeff1_0', None), ('jack_vkeff2_0', None, 0.45), ('jack_vkeff2_2', None, 0.45)], target=150, most=-4.5, robo=0, grit=1.9, send=-21, ir='short', maxlen=0.5),
- 'shoutP':  lambda: men([(n, None) for n in ('jack_vkwar1_0', 'jack_vkwar1_1', 'jack_vkwar2_1')], target=140, most=-3, robo=0, grit=1.9, send=-14, echo=0.10, ir='big'),
- 'hurt':    lambda: men([(n, None) for n in ('jack_vkhurt1_0', 'jack_vkhurt1_1', 'jack_vkhurt2_2', 'jack_vkhurt1_2')], target=170, most=-4.5, robo=0, grit=1.9, send=-18, maxlen=0.75, under=[(T('hit3', k, maxlen=0.35), 0.6, 0.02) for k in (7, 2, 0, 5)]),
- 'dieP':    lambda: men([(n, None) for n in ('jack_vkdie1_1', 'jack_vkdie1_0')], target=95, most=-3, robo=0, grit=1.9, send=-14, ir='big'),
- 'cryE':    lambda: men([(n, None) for n in ('adam_vkcry2_1', 'callum_vkcry3_2', 'harry_vkcry1_2', 'adam_vkcry3_1')], target=150, most=-5, robo=0, grit=2.2, send=-18, maxlen=0.9),
- 'effE':    lambda: men([(n, None) for n in ('callum_vkeff2_2', 'adam_vkeff1_1', 'harry_vkeff1_0', 'adam_vkeff2_0')], target=150, most=-6, robo=0, grit=2.2, send=-21, ir='short', maxlen=0.5),
- 'shoutE':  lambda: men([(n, None) for n in ('callum_vkwar1_2', 'adam_vkwar1_1', 'harry_vkwar2_2')], target=125, most=-5, robo=0, grit=2.2, send=-14, echo=0.08, ir='big'),
- 'roar':    lambda: men([(n, None) for n in ('adam_vkwar1_0', 'harry_vkwar1_1', 'callum_vkwar2_1')], target=110, most=-8, robo=0, grit=2.6, send=-12, echo=0.12, ir='big'),
- 'dieE':    lambda: men([(n, None) for n in ('adam_vkdie1_0', 'adam_vkdie1_1', 'callum_vkdie1_1', 'harry_vkdie1_1')], target=90, most=-4, robo=0, grit=2.2, send=-16),
+ # (slowed until the pitch sits lower). no machine; a little saturation for the gravel. enemies do not taunt aloud and the
+ # captain's rage has no voice (both removed at the user's word): the horn and the blow speak for them.
 }
 # how loud each stands in the mix (the game multiplies by this; every file is mastered to the same peak)
 SV = {'swoosh': .45, 'heavy': .6, 'hit': .9, 'hitbig': 1, 'block': .72, 'clang': .78, 'parry': .82, 'break': .75, 'shatter': .95, 'fall': .75, 'dodge': .34, 'swap': .42, 'pick': .48, 'charge': .4, 'step': .5,
-      'round': .8, 'crowd': .4, 'stands': 1, 'music': 1, 'cryP': .42, 'cryE': .4, 'shoutP': .55, 'shoutE': .5, 'roar': .65, 'hurt': .55, 'dieP': .55, 'dieE': .48, 'effP': .32, 'effE': .3, 'axsw': .6, 'axhit': .95, 'axbig': 1, 'axblock': .75}
+      'round': .8, 'crowd': .4, 'stands': 1, 'music': 1, 'atk': .34, 'hurt': .26, 'axsw': .6, 'axhit': .95, 'axbig': 1, 'axblock': .75}
 
 def main():
     names = [x for x in sys.argv[1:] if not x.startswith('--')] or list(R); keep = '--wav' in sys.argv; os.makedirs(OUT, exist_ok=True); os.makedirs(WAV, exist_ok=True); man = {}

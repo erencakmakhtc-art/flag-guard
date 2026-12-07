@@ -21,6 +21,8 @@ LINES = {   # line: (takes, text)
  'hurt2': (3, '[cries out in pain] Aargh!'),
  'die1':  (3, '[dying groan, fading] Aaaaghhh...'),
  # vikings: guttural, gravelly, from the chest (python3 tts.py gen vk harry callum jack adam)
+ 'natk':    (4, '[a man swinging a sword, one short sharp shout of effort, natural voice] Hah!'),
+ 'nah':     (4, '[a man struck in a fight, one short natural cry of pain] Ah!'),
  'vkcry1':  (3, '[guttural viking battle roar, deep and gravelly] RAAGH!'),
  'vkcry2':  (3, '[deep savage growling shout] HRUH!'),
  'vkcry3':  (3, '[berserker shout, low and rough] HOOAH!'),
@@ -31,6 +33,8 @@ LINES = {   # line: (takes, text)
  'vkhurt1': (3, '[deep gruff grunt of pain] Urgh!'),
  'vkhurt2': (3, '[low growl of pain] Grrah!'),
  'vkdie1':  (3, '[deep dying growl, fading away] Hrrrraaaghh...'),
+ 'vkwin1':  (4, '[short triumphant viking shout, guttural] HAAAH!'),
+ 'vkwin2':  (4, '[short victorious roar, deep and rough] RAAH!'),
 }
 def key(): return open(os.path.expanduser('~/.elevenlabs_key')).read().strip()
 def one(job):

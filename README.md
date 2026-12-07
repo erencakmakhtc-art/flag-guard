@@ -201,3 +201,25 @@ The first recorded set was rejected by ear (voices not robotic, weak steel, weak
 - `sfx(kind)` plays the recording when it has loaded; before that, or if a file cannot be fetched (`?nosnd=1` forces it), the old synthesis is used. New triggers: footsteps on every foot plant (`R.stN` from the stride phase, enemies fade with distance, silent past 13 m), `die` at death, `charge` when a held blow is wound up, `cry` on the 5th blow of a run, `pick` on taking a weapon. A compressor on the output keeps many blows at once from clipping.
 - Checked: all 65 files decode in Chrome; none came out empty (peak, RMS and length measured for each); pilot fights without errors, with and without the recordings. **Not checked: how they sound** - nobody has listened to them yet; levels are set by measurement only.
 
+
+## Seventh pass: fewer voices, three more maps
+
+Voices: `cryP` 2 takes, `shoutP` 4 short takes (about 1.4 s), `hurt` 2, `dieE` 3. The enemy taunt (`shoutE`) and the captain's rage voice (`roar`) are gone; `sfx('shout')` is silent for anyone but the knight.
+
+Maps: the fight ring is the same everywhere (`ARENA = 24`, four gates). `buildMap(id)` fills the `world` group from `MAPS`: `arena`, `inn` (Village Inn Yard), `mill` (Mill Square, sails turn in `mapTick`), `town` (Town Square). All textures are painted on canvases; nothing new is downloaded. The map is picked on the opening screen and after a fall, kept in `localStorage` (`ka_map`); `?map=` overrides it. Dust takes the colour of the map's ground.
+
+Note: `cryP0-1`, `hurt0-1` and `dieE0-2` are the published files kept by name; do not rebuild them from `build.py` without checking that the recipe order still gives the same takes.
+
+## Eighth pass: two voices only
+
+All character voices are gone except two, one take each, shared by the knight and every enemy: `atk0` (a plain man's short shout on a strike; `sfx('cry')` and `sfx('eff')` both play it) and `hurt0` (a plain "ah" when struck; enemies say it too, at most once per 0.9 s). `sfx('shout')` and `sfx('die')` are silent. Sources: `brian_natk_2`, `brian_nah_1` (tts.py lines `natk`, `nah`), not lowered in pitch. 83 files in `assets/sfx`.
+
+## Ninth pass: a calmer mix
+
+`hurt` is at 0.26. `smp()` now keeps the mix from piling up: a kind is not repeated within 70 ms; every sound that starts while others started in the last 0.2 s is turned down (22% per sound, up to six), quiet ones are dropped when three or more are already sounding, and footsteps give way first. Round, crowd, stands and music are exempt. Armour pieces and limbs that fall off a fighter land silently (they used to ring twice each with the `block` sample, long after the kill); only a dropped weapon clinks, once and softly. Shedding a plate, severing and the death shatter are quieter.
+
+## Tenth pass: worn steel, no crowd
+
+Weapons: `WORN` (two canvases painted from the same strokes: a faint albedo and a roughness map) is put on the weapon metals by `worn()` inside `gear()`: fine scratches, nicks and dull patches on blades, axe heads and fittings. Enemy swing trails are as before (heavy blows and the captain only).
+
+Crowd: removed entirely. `sfx('crowd')` is silent, the stands bed is held at zero, `crowd*` and `stands0` are deleted (78 files in `assets/sfx`).
