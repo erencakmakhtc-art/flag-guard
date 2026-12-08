@@ -16,7 +16,9 @@
   #fx2 { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; } #hp { transition: box-shadow .25s; } #hp.gain { box-shadow: 0 0 10px 2px rgba(255,60,40,.55); }
   #top { left: 50%; top: 14px; transform: translateX(-50%); text-align: center; font-size: 26px; } #top small { display: block; font-size: 13px; letter-spacing: 2px; opacity: .9; }
   #nowpn { right: 22px; top: 92px; display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 2px; color: #ffcf8a; opacity: 0; transition: opacity 0.2s; pointer-events: none; } #nowpn i { font-style: normal; font-weight: 900; font-size: 20px; width: 30px; height: 30px; border-radius: 50%; background: #e0452a; color: #fff; display: grid; place-items: center; box-shadow: 0 0 12px rgba(255,90,40,0.8); animation: nwp 0.9s ease-in-out infinite; } @keyframes nwp { 50% { transform: scale(1.18); } }
-  #score { right: 22px; top: 16px; text-align: right; font-size: 13px; letter-spacing: 2px; } #score b { display: block; font-size: 30px; }
+  #team { right: 22px; top: 16px; width: 200px; font-size: 10px; letter-spacing: 1.5px; opacity: .5; text-shadow: 0 1px 0 rgba(0,0,0,.35); } #team h6 { margin: 0 0 5px; font-size: 10px; letter-spacing: 3px; text-align: right; opacity: .8; }   /* our side, top right: every friend with his life, faint so the arena shows through */
+  .tm { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; } .tm span { width: 88px; text-align: right; white-space: nowrap; } .tm i { flex: 1; height: 6px; background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.22); border-radius: 2px; overflow: hidden; position: relative; }
+  .tm i b { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(90,230,110,.75); transition: width .15s; } .tm.low i b { background: rgba(255,70,55,.9); } .tm.low span { color: #ff9a8a; } .tm.low { opacity: 1; }
   #weap { right: 22px; bottom: 20px; text-align: right; font-size: 13px; letter-spacing: 2px; } #weap div { padding: 4px 10px; margin-top: 4px; opacity: .55; border-right: 3px solid transparent; } #weap div.on { opacity: 1; border-color: #ffd23f; background: linear-gradient(90deg, transparent, rgba(255,210,63,.3)); }
   #help { left: 22px; bottom: 18px; font-size: 11.5px; font-weight: 700; line-height: 1.55; } #help b { display: inline-block; width: 92px; color: #ffd23f; }
   #toast { left: 50%; top: 24%; transform: translateX(-50%); font-size: 40px; letter-spacing: 3px; opacity: 0; text-align: center; white-space: nowrap; } #toast small { display: block; font-size: 15px; letter-spacing: 4px; }
@@ -43,13 +45,13 @@
 <div id="vig" class="hud"></div><div id="hit" class="hud"></div><div id="hurt" class="hud"></div>
 <canvas id="fx2"></canvas><div id="bars" class="hud"><div id="hp" class="bar"><i></i></div><div id="st" class="bar"><i></i></div></div>
 <div id="top" class="hud"><span id="wave">WAVE 1</span><small id="left"></small></div>
-<div id="score" class="hud">KILLS<b id="kills">0</b></div><div id="nowpn" class="hud"><i>!</i>NO WEAPON</div>
+<div id="team" class="hud"></div><div id="nowpn" class="hud"><i>!</i>NO WEAPON</div>
 <div id="weap" class="hud"><div id="w0" class="on"><span>SWORD</span><i><b></b></i></div><div id="w1" style="display:none"><span></span><i><b></b></i></div></div><div id="hot" class="hud"></div><div id="pick" class="hud"></div>
 
 
 <div id="toast" class="hud"></div>
 <div id="start" class="ov"><h1>KNIGHT ARENA</h1><p id="startp">LOADING...</p>
-  <div class="k">One weapon in your hand, eight stages to win.<br><b>L-CLICK</b> swing &nbsp;·&nbsp; <b>C</b> hold for a heavier blow &nbsp;·&nbsp; <b>R-CLICK</b> block, raise it just before the blow to <b>parry</b><br><b>F</b> spin attack &nbsp;·&nbsp; <b>SPACE</b> dodge &nbsp;·&nbsp; <b>R</b> pick up a weapon<br>Sword, axe, torch, scythe, adze, beam sword: take what the gate gives you, or what lies on the sand.<br>Swing into an enemy's swing and the blades clash.</div><div class="maps" id="maps0"></div></div>
+  <div class="k">One weapon in your hand, eight stages to win.<br><b>L-CLICK</b> swing &nbsp;·&nbsp; <b>C</b> hold for a heavier blow &nbsp;·&nbsp; <b>R-CLICK</b> block, raise it just before the blow to <b>parry</b><br><b>F</b> spin attack &nbsp;·&nbsp; <b>SPACE</b> dodge &nbsp;·&nbsp; <b>R</b> pick up a weapon &nbsp;·&nbsp; <b>V</b> throw it<br>Sword, axe, torch, scythe, adze, beam sword: take what the gate gives you, or what lies on the sand.<br>Swing into an enemy's swing and the blades clash.</div><div class="maps" id="maps0"></div></div>
 <div id="over" class="ov"><h1>YOU FELL</h1><p id="overp"></p><div class="maps" id="maps1"></div><button id="again">FIGHT AGAIN</button></div>
 <script type="module">
 import * as THREE from 'three';
@@ -837,7 +839,7 @@ function attack(F, kind, o = {}) {
   if (kind === 5 && AC) F.voT = game.time; if (kind === 5 && AC) sfx('cry', F.isPlayer ? 0.75 : 0.45, F.isPlayer ? 1 : F.K && F.K.boss ? 0.6 : 0.85);   // the last blow of a run goes in with a shout
   const W = F.W, M = MOVES[kind], heavy = !!M.heavy, chain = !!(M.c && F.R.one && F.atk && F.R.one === F.atk.one && F.atk.M.c && !F.atk.heavy);
   const one = playOne(F.R, M.clip, { at: M.at, pk: M.pk, pre: (o.pre ?? (chain ? M.preC : M.pre)) + (o.tell || 0), post: o.post ?? M.post ?? (heavy ? 0.7 : 0.6), out: 0.42, in: o.in ?? (chain ? M.inC ?? 0.16 : 0.1), chain, g: chain ? M.g : undefined, gTo: chain ? M.gTo : undefined, fadeSp: M.fadeSp, speed: o.speed ?? W.speed, warp: true, full: true, onHit: () => peakHit(F) });
-  F.atk = { one, M, spin: !!M.spin, kick: !!M.kick, low: !!M.low, lunge: M.lunge || 0, heavy, side: M.side, dmg: W.dmg * (M.mul ?? (M.spin ? 1.5 : heavy ? 1.6 : 1)), kb: W.kb * (heavy ? 1.6 : 1), brk: !!W.brk || heavy, reach: W.reach * F.size * (M.spin ? 1.1 : 1), done: new Set(), stamp: game.time }; F.guard = false; return F.atk;
+  F.atk = { one, M, spin: !!M.spin, kick: !!M.kick, low: !!M.low, lunge: M.lunge || 0, heavy, side: M.side, dmg: W.dmg * (M.mul ?? (M.spin ? (F.isPlayer ? 1.0 : 1.5) : heavy ? 1.6 : 1)), kb: W.kb * (heavy ? 1.6 : 1), brk: !!W.brk || heavy, reach: W.reach * F.size * (M.spin ? 1.1 : 1), done: new Set(), stamp: game.time }; F.guard = false; return F.atk;
 }
 function cut(F) { const o = F.R.one; if (o) { o.hit = true; o.t1 = Math.min(o.t1, o.t0 + o.t + 0.14); o.out = Math.min(o.out, 0.14); } F.atk = null; }   // a swing that is stopped short
 const atkPhase = F => { const a = F.atk; return a ? a.one.t0 + a.one.t - a.one.peak : -9; };   // clip seconds relative to the moment of impact
@@ -1052,7 +1054,7 @@ function die(T, A, dir, a) {
 // INPUT
 // =====================================================================================================================
 const keys = {}; let fire = false, chgTap = false, fireTap = false, heavyTap = false, kickTap = false, dodgeTap = false, blockHeld = false, camYaw = Math.PI, camPitch = -0.34;
-addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyF') heavyTap = true; if (e.code === 'KeyC') chgTap = true; if (e.code === 'Space') { dodgeTap = true; e.preventDefault(); } if (e.code === 'KeyR') pickTap = true; });
+addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyF') heavyTap = true; if (e.code === 'KeyC') chgTap = true; if (e.code === 'Space') { dodgeTap = true; e.preventDefault(); } if (e.code === 'KeyR') pickTap = true; if (e.code === 'KeyV') throwTap = true; });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; fire = blockHeld = false; });
 document.addEventListener('mousedown', e => { if (!locked) return; if (e.button === 0) { fire = true; if (blockHeld) heavyTap = true; else fireTap = true; } if (e.button === 2) blockHeld = true; if (e.button === 1) { heavyTap = true; e.preventDefault(); } });
@@ -1116,6 +1118,25 @@ function take(d, man) { const p = player, k = d.o.userData.kind, K = PW[k], old 
   if (old) { p.slots[K.slot] = null; equip(); }
   const i = props.indexOf(d); if (i >= 0) props.splice(i, 1); MAG.push({ o: d.o, k, K, dur: d.dur, man, t: 0, p0: d.o.position.clone(), q0: d.o.quaternion.clone(), s0: d.o.scale.clone() });   // it stays in the world and flies to the hand
   if (p.R.hand) p.R.gest = { on: true, w: 0, fo: 0 }; burst(d.o.position, 0xb9a686, 6, 1.4, 0.2, 1.3, 3); sfx('swoosh', 0.4); }
+// V: the weapon in the hand is thrown. It turns end over end through the air, bites the first enemy in its line as a heavy blow,
+// then drops to the sand where it can be picked up again. Until then the knight fights with his fists
+const THROWN = []; let throwTap = false; const _tw = V(), _tt = V();
+function throwW() { const p = player, s = p.slots[p.slot]; if (!s || p.un || p.dead || p.atk || MAG.length || BRK.length || game.over || !started) return;
+  const k = s.k, w = p.R.weapons[PW[k].i]; w.updateWorldMatrix(true, false); const o = w.clone(); w.matrixWorld.decompose(o.position, o.quaternion, o.scale); scene.add(o);
+  const T = pickTarget(p, 18, 0.4); if (T) _tw.set(T.pos.x - o.position.x, 1.15 * T.size - o.position.y, T.pos.z - o.position.z); else _tw.set(Math.sin(p.yaw), 0.04, Math.cos(p.yaw));   // a man near the line of sight draws the throw onto him
+  _tw.normalize(); const sp = 23; THROWN.push({ o, k, dur: s.d, v: _tw.clone().multiplyScalar(sp).setY(_tw.y * sp + 1.6), w: (PW[k].brk ? 15 : 19) * (Math.random() < 0.5 ? -1 : 1), t: 0, done: new Set() });
+  p.slots[p.slot] = null; equip(); hudW(); playOne(p.R, 'atkB', { at: 0.25, pre: 0.08, post: 0.35, speed: 1.7 }); p.vel.addScaledVector(_tw.setY(0).normalize(), 1.5); sfx('heavy', 0.9); sfx('eff', 0.6, 0); }
+function thrownStep(dt) { if (throwTap) { throwTap = false; throwW(); }
+  for (let i = THROWN.length - 1; i >= 0; i--) { const T = THROWN[i], o = T.o; T.t += dt; T.v.y -= 7 * dt; o.position.addScaledVector(T.v, dt); o.rotateX(T.w * dt);
+    let land = o.position.y < 0.12 || T.t > 3; { const r = Math.hypot(o.position.x, o.position.z), lim = ARENA - 0.6; if (r > lim) { o.position.x *= lim / r; o.position.z *= lim / r; land = true; T.v.x *= -0.25; T.v.z *= -0.25; } }
+    if (!land) for (const E of enemies) { if (E.dead || T.done.has(E)) continue; const dx = E.pos.x - o.position.x, dz = E.pos.z - o.position.z, y = o.position.y - (E.y || 0); if (Math.hypot(dx, dz) > E.r + 0.55 || y < 0.2 || y > 2.1 * E.size) continue;
+      T.done.add(E); const K = PW[T.k], p = player, W0 = p.W; p.W = K; _tt.copy(o.position);   // the steel strikes as itself: its sound, its fire
+      strike(p, E, { dmg: K.dmg * 1.7, kb: K.kb * 1.8, heavy: true, brk: true, side: 0, M: { up: 1.2 }, done: new Set(), stamp: game.time, pow: 0.4, thrown: true }, _tt); p.W = W0;
+      T.dur -= 6; shake = Math.max(shake, 0.35); hitStop = Math.max(hitStop, 0.05); T.v.set(-T.v.x * 0.12 + rnd(-1, 1), 3, -T.v.z * 0.12 + rnd(-1, 1)); land = true; break; }   // it bites and falls back off the man
+    if (!land) continue;
+    THROWN.splice(i, 1); if (T.dur <= 0) { scene.remove(o); sfx('break', 0.6); continue; }   // worn through, it breaks on the blow
+    if (o.position.y < 0.12) { o.position.y = 0.12; T.v.y = Math.abs(T.v.y) * 0.25; }
+    props.push({ o, v: T.v.clone().multiplyScalar(0.35).setY(Math.max(1.5, T.v.y)), w: T.w * 0.4, E: player, rest: false, gone: false, loose: true, dur: T.dur / PW[T.k].max }); } }
 let pickTap = false, pickShown = '';
 function pickStep() { const p = player, ok = started && !p.dead && !game.over, d = ok ? nearProp(DEMO && p.un ? 6 : 1.8) : null; let hint = '';
   if (d && !MAG.length) { const K = PW[d.o.userData.kind], auto = !p.slots[K.slot] && (DEMO || d.dd < (p.un ? 1.8 : 1.2));   /* walked over, it is taken only into an empty place: never swapped for the weapon he still carries */ if (!p.atk && (pickTap || auto)) take(d, pickTap); else hint = 'R &nbsp; TAKE ' + K.name; }
@@ -1255,7 +1276,7 @@ function bump(F, O) {
 // WAVES
 // =====================================================================================================================
 function startWave() {
-  game.wave++; game.phase = 'fight'; const fin = game.wave >= STAGES, n = fin ? 30 : Math.min(12, 2 + game.wave), list = []; for (let i = 0; i < n; i++) list.push(game.wave >= 2 && i % 4 === 3 ? 'brute' : game.wave >= 3 && i % 5 === 4 ? 'reaper' : game.wave >= 2 && i % 2 === 1 ? 'ninja' : 'soldier'); if (game.wave === 5) list.push('captain'); if (fin) list.push('captain', 'captain');   // the last stage: thirty of them and two captains if (Q.get('kind')) list.fill(Q.get('kind'));
+  game.wave++; game.phase = 'fight'; const fin = game.wave >= STAGES, alN = Q.has('noally') || game.wave < 2 ? 0 : Math.min(6, ALLIES.filter(a => !a.dead).length + DROPS.filter(d => d.E.ally && !d.landed).length + 1) + (fin ? 1 : 0), n = (fin ? 30 : Math.min(12, 2 + game.wave)) + 2 * alN, list = [];   /* every friend at our side brings two more of them: ours are strong and slow to fall */ for (let i = 0; i < n; i++) list.push(game.wave >= 2 && i % 4 === 3 ? 'brute' : game.wave >= 3 && i % 5 === 4 ? 'reaper' : game.wave >= 2 && i % 2 === 1 ? 'ninja' : 'soldier'); if (game.wave === 5) list.push('captain'); if (fin) list.push('captain', 'captain');   // the last stage: thirty of them and two captains if (Q.get('kind')) list.fill(Q.get('kind'));
   game.toSpawn = list; game.spawnT = 0.7; dropAim(); if (!Q.has('noally') && game.wave >= 2) { for (const a of ALLIES) if (!a.dead) { if ((a.lvl || 1) < 5) { a.lvl = (a.lvl || 1) + 1; a.hpMax = Math.round(a.hpMax * 1.12); a.W = { ...a.W, dmg: a.W.dmg * 1.1 }; } a.hp = Math.min(a.hpMax, a.hp + a.hpMax * 0.35); flashAt(_mid.copy(a.pos).setY(1.4), 0.7, 0xb070ff); }   // the friends who lived through the last wave go up a level: tougher, harder-hitting, partly healed
     if (ALLIES.filter(a => !a.dead).length < 6 && allyDrop((game.allyN = (game.allyN || 0) + 1) % 2 ? 0 : 1)) game.spawnT = Math.max(game.spawnT, 1.2); if (fin) allyDrop(2); }   /* the last stage: the giant comes too */   /* from the second wave one new friend comes each wave (six at most at once) */ allyPosts(); toast(fin ? 'FINAL STAGE' : 'STAGE ' + game.wave, list.length + ' WARRIORS', fin ? '#ff8a6a' : '#fff', 1.8); sfx('horn');
 }
@@ -1302,6 +1323,11 @@ function badge(lv) { const c = document.createElement('canvas'); c.width = 160; 
     g.fillStyle = lv >= 3 ? GOLD(g, -13, 13) : lv === 2 ? '#d9dde8' : 'rgba(30,14,54,0.85)'; g.beginPath(); g.roundRect(-w / 2, -13, w, 26, 6); g.fill(); g.lineWidth = 2; g.strokeStyle = lv >= 3 ? '#fff4c0' : 'rgba(255,255,255,0.6)'; g.stroke();
     g.font = '900 17px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = lv >= 2 ? '#2a1450' : '#fff'; g.fillText('LEVEL', 0, 1); g.restore(); }
   return c; }
+// top right: the friends in the field, each with a life bar that turns red when it runs low (a third left)
+const TMN = ['KNIGHT', 'AXEMAN', 'GIANT']; let tmKey = '';
+function teamHud() { const T = el('team'), AL = started ? ALLIES.filter(a => !a.dead) : [], key = AL.map(a => a.slot + ':' + (a.lvl || 1)).join(',');
+  if (key !== tmKey) { tmKey = key; T.innerHTML = AL.length ? '<h6>ALLIES</h6>' + AL.map(a => `<div class="tm"><span>${TMN[a.slot]} <small>LV${a.lvl || 1}</small></span><i><b></b></i></div>`).join('') : ''; }
+  const rows = T.children; AL.forEach((a, k) => { const r = rows[k + 1]; if (!r) return; const f = clamp(a.hp / a.hpMax, 0, 1), w = Math.round(f * 100) + '%', b = r.lastChild.firstChild; if (b._w !== w) { b._w = w; b.style.width = w; } const low = f < 0.34; if (r._low !== low) { r._low = low; r.classList.toggle('low', low); } }); }
 function makeAlly(slot = 0) { const K = [ALLYK, ALLYK2, ALLYK3][slot], A = Object.assign(makeFighter(K.look, K.size, K.hp), { ally: true, slot, K, kind: 'ally', W: [ALLYW, ALLYW2, ALLYW3][slot], plan: null, leapCd: 3, roar: 0, rage: false, cd: 0.8, tok: true, tokCd: 0, swings: 0, orbit: 1, orbT: 3, back: 0, ring: 2.6, speed: K.speed, seen: -1, gap: 0, foe: null,
     pickSeq: K2 => { let t = 0; for (const q of K2.seq) t += q[0]; let r = Math.random() * t; for (const q of K2.seq) if ((r -= q[0]) <= 0) return q[1].slice(); return [1]; } });
   A.lvl = 1; A.R.weapons[0].visible = true; A.mark = allyMark(); A.mark.position.y = 2.5 * K.size; A.mark.visible = false; A.g.add(A.mark); drawMark(A.mark, 1); return A; }
@@ -1344,7 +1370,8 @@ function wavesStep(dt) {
   if (game.over || !started || Q.has('solo')) return;
   if (game.phase === 'rest') { game.restT -= dt; if (game.restT <= 0) startWave(); return; }
   const alive = enemies.filter(e => !e.dead).length + DROPS.filter(d => !d.landed && !d.E.ally).length;
-  if (game.toSpawn.length && alive < 14) { game.spawnT -= dt; if (game.spawnT <= 0) { let n = 0; while (game.toSpawn.length && n < 3 && alive + n < 14) { const k = game.toSpawn[0]; if (!spawnDrop(k, KINDS[k].boss ? 0.5 : rnd(0, 0.12))) break; game.toSpawn.shift(); n++; } game.spawnT = n === 3 && game.toSpawn.length && alive + n < 14 ? 0 : 0.6; }   /* three built a frame, so a full wave's gates still open together (about 80 ms) without one long frame */ }   // every gate of the wave opens at once (a captain's half a second late)
+  const cap = Math.min(20, 12 + 2 * ALLIES.reduce((m, a) => m + (a.dead ? 0 : 1), 0));   /* more friends, more of them on the sand at once */
+  if (game.toSpawn.length && alive < cap) { game.spawnT -= dt; if (game.spawnT <= 0) { let n = 0; while (game.toSpawn.length && n < 3 && alive + n < cap) { const k = game.toSpawn[0]; if (!spawnDrop(k, KINDS[k].boss ? 0.5 : rnd(0, 0.12))) break; game.toSpawn.shift(); n++; } game.spawnT = n === 3 && game.toSpawn.length && alive + n < cap ? 0 : 0.6; }   /* three built a frame, so a full wave's gates still open together (about 80 ms) without one long frame */ }   // every gate of the wave opens at once (a captain's half a second late)
   else if (!game.toSpawn.length && !alive && game.wave >= STAGES) { game.won = true; game.over = true; game.overT = 0; game.goneT = -1; toast('VICTORY', 'ALL ' + STAGES + ' STAGES CLEARED', '#ffd23f', 3); sfx('horn'); }
   else if (!game.toSpawn.length && !alive) { game.phase = 'rest'; game.restT = 3.5; player.hp = Math.min(player.hpMax, player.hp + 15); toast('STAGE ' + game.wave + ' CLEARED', '+15 HEALTH', '#8fe38f', 1.6); }
   // who may press the attack: the nearest ones, never more than a few at once
@@ -1356,7 +1383,7 @@ function wavesStep(dt) {
   while (n < maxTok) { let best = null, bd = 1e9; for (const e of enemies) { if (e.dead || e.tok || e.tokCd > 0) continue; const d = e.pos.distanceToSquared(player.pos); if (d < bd) { bd = d; best = e; } } if (!best) break; best.tok = true; best.swings = 0; n++; }
 }
 function reset() { if (player.R.gest) player.R.gest.on = false; for (const D of DROPS) { if (!D.landed) { scene.remove(D.E.g); freeRig(D.E.R); freeMark(D.E); } portalShow(D.V, false); D.V.busy = false; } DROPS.length = 0; for (const a of ALLIES) { scene.remove(a.g); freeRig(a.R); freeMark(a); } ALLIES.length = 0; game.allyBack = 0; game.allyN = 0; HEALS.length = 0; WISP.list = []; for (const q of feaths) q.life = 0; player.burn = 0; player.giveQ = null;
-  for (const e of enemies) { scene.remove(e.g); freeRig(e.R); } enemies.length = 0; dying.length = 0; { const p = player; if (p.D) { for (const l of p.D.L) if (l.has) l.b.quaternion.copy(l.base); p.D = null; } p.g.visible = true; p.y = p.vy = 0; p.g.position.y = 0; p.R.mat.emissive.setScalar(0); p.R.bendV = 0; } for (const B of BRK) if (B.lo.parent) B.lo.parent.remove(B.lo); BRK.length = 0; for (const M of MAG) scene.remove(M.o); MAG.length = 0; for (const d of props) { scene.remove(d.o); if (d.junk && !d.keep) freeOwn(d.o, false); } props.length = 0; const p = player;
+  for (const e of enemies) { scene.remove(e.g); freeRig(e.R); } enemies.length = 0; dying.length = 0; { const p = player; if (p.D) { for (const l of p.D.L) if (l.has) l.b.quaternion.copy(l.base); p.D = null; } p.g.visible = true; p.y = p.vy = 0; p.g.position.y = 0; p.R.mat.emissive.setScalar(0); p.R.bendV = 0; } for (const B of BRK) if (B.lo.parent) B.lo.parent.remove(B.lo); BRK.length = 0; for (const M of MAG) scene.remove(M.o); MAG.length = 0; for (const T of THROWN) scene.remove(T.o); THROWN.length = 0; throwTap = false; for (const d of props) { scene.remove(d.o); if (d.junk && !d.keep) freeOwn(d.o, false); } props.length = 0; const p = player;
   p.leanV.set(0, 0, 0); p.tw = p.twV = 0; Object.assign(p, { hp: p.hpMax, st: 100, dead: false, stag: 0, inv: 0, kbT: 0, leapCd: 0, atk: null, guard: false, dodge: null, cmb: 0, swQ: 0 }); p.pos.set(0, 0, 0); p.vel.set(0, 0, 0); p.R.one = p.R.fade = null; p.R.air = false; p.R.guard = false; p.lean.set(0, 0, 0); p.R.hold.rotation.set(0, 0, 0); p.R.hold.position.y = 0; camYaw = Math.PI; camPitch = -0.34; p.slots = [{ k: 'sword', d: PW.sword.max }, null]; p.slot = 0;
   Object.assign(game, { won: false, wave: (+Q.get('wave') || 1) - 1, kills: 0, phase: 'rest', restT: 2.0, toSpawn: [], over: false, overT: 0, parries: 0, clashes: 0, lastSpawn: -99 });
   { const P = PORTAL; for (const j of P.jobs) if (j.w) { scene.remove(j.w, j.gw); j.gw.material.dispose(); } P.jobs = []; P.on = P.armed = false; P.lift = 0; if (!P.warm) for (const V0 of P.vis) portalShow(V0, false); }
@@ -1450,7 +1477,7 @@ function frame(now) {
       const k = D.landed ? clamp((D.t - D.landT - 0.3) / 0.3, 0, 1) : 0; if (k > 0) { const L = F.K ? F.K.look : HERO; F.R.mat.emissive.set(L.tint).lerp(_sc.set(L.visor ?? 0xffffff), 0.6).multiplyScalar(0.1 + 0.6 * k * k); }
       if (k >= 1 || D.t > 3.4 || (D.now && D.t > 0.04)) { F.g.updateMatrixWorld(true); shatter(F, D.dir); dying.splice(i, 1); if (F.isPlayer) { F.g.visible = false; game.goneT = game.overT; } else { scene.remove(F.g); freeRig(F.R); freeMark(F); const L = F.ally ? ALLIES : enemies, ix = L.indexOf(F); if (ix >= 0) L.splice(ix, 1); } } } }
   shardsStep(dt); arcsStep(dt); flashStep(raw); punch = Math.max(0, punch - raw * 2.2);
-  propsStep(dt); portalStep(dt); dropStep(dt); cageStep(dt); burnStep(dt); pickStep(); trailP(dt, p.R.weapons[p.arm], trailOn() && !p.un, p.W.tr || (p.W.brk ? TR_AXE : TR_SWORD), 0.17 + 0.2 * (p.atk && p.atk.pow || 0), 0.62 - 0.3 * (p.atk && p.atk.pow || 0)); partsStep(dt);
+  propsStep(dt); thrownStep(dt); portalStep(dt); dropStep(dt); cageStep(dt); burnStep(dt); pickStep(); trailP(dt, p.R.weapons[p.arm], trailOn() && !p.un, p.W.tr || (p.W.brk ? TR_AXE : TR_SWORD), 0.17 + 0.2 * (p.atk && p.atk.pow || 0), 0.62 - 0.3 * (p.atk && p.atk.pow || 0)); partsStep(dt);
   { let te = null; for (const e of enemies) if (!e.dead && !e.un && e.atk && !e.atk.kick && (e.atk.heavy || e.K.boss)) { const ph = atkPhase(e); if (ph > -0.22 && ph < 0.12) te = e; } trailE(dt, te && te.R.weapons[0], !!te, te && te.K.trail, 0.12, 0.5);   // a heavy enemy blow is drawn in the air too, so it reads
   }
   // camera: over the right shoulder
@@ -1464,7 +1491,7 @@ function frame(now) {
   for (const e of enemies) if (e.bar) { e.bar.visible = !e.dead && e.hp < e.hpMax; if (e.bar.visible) { e.bar.quaternion.copy(e.g.quaternion).invert().multiply(camera.quaternion); const k = clamp(e.hp / e.hpMax, 0, 1); e.barFg.scale.x = 0.88 * k; e.barFg.position.x = -0.44 * (1 - k); } }
   // HUD
   wispStep(raw); el('hp').firstChild.style.transform = `scaleX(${clamp(p.hp / p.hpMax, 0, 1)})`; el('st').firstChild.style.transform = `scaleX(${clamp(p.st / 100, 0, 1)})`;
-  txt('wave', 'STAGE ' + Math.min(STAGES, Math.max(1, game.wave)) + ' / ' + STAGES); hudS(); { const left = enemies.filter(e => !e.dead).length + game.toSpawn.length + DROPS.filter(d => !d.landed && !d.E.ally).length; txt('left', game.phase === 'rest' ? (game.wave ? 'NEXT STAGE IN ' + Math.ceil(game.restT) : 'GET READY') : 'ENEMIES LEFT ' + left); } txt('kills', String(game.kills)); BOARD.draw(game.kills); BOARD.mat.uniforms.uT.value = CROWD.t.value; BOARD.mat.uniforms.flash.value = CROWD.cheer.value;
+  txt('wave', 'STAGE ' + Math.min(STAGES, Math.max(1, game.wave)) + ' / ' + STAGES); hudS(); { const left = enemies.filter(e => !e.dead).length + game.toSpawn.length + DROPS.filter(d => !d.landed && !d.E.ally).length; txt('left', game.phase === 'rest' ? (game.wave ? 'NEXT STAGE IN ' + Math.ceil(game.restT) : 'GET READY') : 'ENEMIES LEFT ' + left); } teamHud(); BOARD.draw(game.kills); BOARD.mat.uniforms.uT.value = CROWD.t.value; BOARD.mat.uniforms.flash.value = CROWD.cheer.value;
   hitFx = Math.max(0, hitFx - raw * 2.4); el('hit').style.opacity = Math.min(0.6, hitFx);
   hurtFx = Math.max(0, hurtFx - raw * 1.8); el('hurt').style.opacity = Math.max(hurtFx * 0.8, p.hp < 30 && !p.dead ? 0.25 + 0.1 * Math.sin(now * 0.006) : 0);
   if (toastT > 0) { toastT -= raw; el('toast').style.opacity = clamp(toastT * 3, 0, 1); }
