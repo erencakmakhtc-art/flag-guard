@@ -1033,6 +1033,14 @@ function gear(kind) {   // built once, cloned for every warrior: grip at the ori
     const tb = add(cyl(0.046, 0.046, 0.013, 14), dark, 0, 0.122, 0); tb.scale.z = 0.8; add(cyl(0.024, 0.024, 0.02, 10), bronze, 0, 0.105, 0);
     const cord = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.9 }); add(cyl(0.019, 0.021, 0.19, 8), cord, 0, 0.0, 0); for (let i = 0; i < 5; i++) { const t = add(new THREE.TorusGeometry(0.021, 0.0045, 4, 10), red, 0, -0.07 + i * 0.037, 0); t.rotation.set(Math.PI / 2 + (i % 2 ? 0.35 : -0.35), 0, 0); }
     add(cyl(0.023, 0.018, 0.025, 10), dark, 0, -0.105, 0); g.userData.len = 0.56; }
+  else if (kind === 'spear') {   /* the lancer's spear: a long dark shaft, a red tassel under an iron collar and a leaf-shaped head */
+    add(cyl(0.02, 0.024, 2.1), dwood, 0, 0.55, 0); add(cyl(0.028, 0.028, 0.06), iron, 0, 1.6, 0); add(cyl(0.026, 0.02, 0.05), iron, 0, -0.5, 0); const wb = add(new THREE.BoxGeometry(0.17, 0.018, 0.022), iron, 0, 1.62, 0); wb.rotation.z = 0; const ts = add(new THREE.ConeGeometry(0.045, 0.14, 8), red, 0, 1.5, 0); ts.rotation.x = Math.PI;
+    const sh = new THREE.Shape(); sh.moveTo(-0.014, 0); sh.quadraticCurveTo(-0.075, 0.1, 0, 0.38); sh.quadraticCurveTo(0.075, 0.1, 0.014, 0); sh.closePath(); const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1, curveSegments: 10 }); bg.translate(0, 0, -0.002); lzE(add(bg, GL1, 0, 1.63, 0), sh, 0.006); add(new THREE.BoxGeometry(0.008, 0.3, 0.014), GL2, 0, 1.76, 0);
+    g.userData.len = 2.0; g.userData.tx = 0.05; }
+  else if (kind === 'maul') {   /* the earthbreaker's war hammer: a thick shaft and a square iron head bound in bronze */
+    add(cyl(0.024, 0.029, 1.15), wood, 0, 0.34, 0); add(cyl(0.031, 0.031, 0.05), dark, 0, -0.24, 0); add(new THREE.BoxGeometry(0.27, 0.15, 0.15), dark, 0, 0.96, 0); for (const x of [-0.14, 0.14]) add(new THREE.BoxGeometry(0.016, 0.165, 0.165), steel, x, 0.96, 0);
+    for (const x of [-0.075, 0.075]) add(new THREE.BoxGeometry(0.022, 0.158, 0.158), bronze, x, 0.96, 0); add(new THREE.ConeGeometry(0.035, 0.11, 6), iron, 0, 1.09, 0); add(new THREE.BoxGeometry(0.05, 0.08, 0.05), bronze, 0, 0.85, 0);
+    g.userData.len = 1.06; g.userData.tx = 0.14; g.userData.hw = 0.1; }
   else if (kind === 'band') {   /* a ninja's cloth headband with its two tails */
     const cl = new THREE.MeshStandardMaterial({ color: 0x9a1612, roughness: 0.85, side: THREE.DoubleSide }), r = add(new THREE.TorusGeometry(0.112, 0.02, 5, 20), cl, 0, 0, 0); r.rotation.x = Math.PI / 2; r.scale.set(1, 1.15, 0.7);
     const kn = add(new THREE.SphereGeometry(0.03, 8, 6), cl, 0, 0, -0.15); kn.scale.set(1.2, 0.9, 0.8); for (const sx of [-1, 1]) { const geo = new THREE.PlaneGeometry(0.05, 0.3, 1, 6); geo.translate(0, -0.15, 0); const q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); q.setZ(i, -0.25 * y * y - 0.12 * y); q.setX(i, q.getX(i) + sx * 0.04 * Math.sin(-y * 9)); } geo.computeVertexNormals(); const t = add(geo, cl, sx * 0.02, 0, -0.16); t.rotation.z = sx * 0.25; } }
@@ -1265,6 +1273,10 @@ const WEAP = {
   titan:    { dmg: 46, speed: 0.62, reach: 2.9, kb: 3.4, block: 60, ax: 2 },   // the colossus's great axe: slow, and it throws you far
   duel:     { dmg: 10, speed: 1.45, reach: 2.2, kb: 0.9, block: 14 },   // the duelist's blade: light and quick
   berserk:  { dmg: 20, speed: 1.15, reach: 2.4, kb: 1.6, block: 22, ax: 1 },
+  lance:    { dmg: 15, speed: 1.1, reach: 3.0, kb: 1.3, block: 20 },   // the lancer's spear: long, and longer still at a run
+  maul:     { dmg: 32, speed: 0.74, reach: 2.6, kb: 2.6, block: 46, ax: 2 },   // the earthbreaker's hammer
+  shade:    { dmg: 14, speed: 1.6, reach: 1.9, kb: 0.9, block: 12 },
+  master:   { dmg: 18, speed: 1.3, reach: 2.3, kb: 1.2, block: 20 },
 };
 
 // what the knight can carry: his own sword and axe, and whatever the dead leave on the sand. Every weapon wears with use and breaks in the end
@@ -1319,6 +1331,11 @@ Object.assign(KINDS, {
   titan:     { hp: 1100, speed: 1.9, guard: 0.1, size: 2.1, arm: 'titan', cd: [2.2, 3.4], poise: true, huge: true, leap: 0, trail: [1, 0.3, 0.1], seq: [[3, [1]], [2, [3]], [2, ['spin']], [1.2, ['low']], [1, [1, 2]]], look: { tint: 0x4a4650, metal: 0.8, rough: 0.38, visor: 0xff3a00, right: 'greataxe', horns: 'boss', armor: 'dark', spikes: true, tier: 2, plate: 0x18181c, trim: 0x7a1a12 } },
   shieldman: { hp: 130, speed: 2.8, guard: 0.75, size: 1.08, arm: 'blade', cd: [1.6, 2.6], poise: true, leap: 0.1, trail: [0.8, 0.82, 0.9], seq: [[3, [1]], [2, [3]], [1.5, [1, 2]], [1, [4]]], look: { tint: 0x6a6e78, metal: 0.7, rough: 0.4, visor: 0xffb020, right: 'blade', shield: true, plume: true, plumeCol: 0x1c1c22, armor: 'dark', plate: 0x2c2f36, trim: 0xb08a3a } },
   duelist:   { hp: 80, speed: 4.6, guard: 0.35, size: 0.96, arm: 'duel', cd: [0.7, 1.3], hop: 0.45, leap: 0.35, dash: true, trail: [1, 0.2, 0.3], seq: [[2, [1, 2, 3]], [2, [1, 2]], [1.5, [3, 4]], [1, [1, 2, 3, 4]]], look: { tint: 0x8a2a2a, metal: 0.6, rough: 0.42, visor: 0xff2a40, right: 'blade', plume: true, plumeCol: 0xe8e8e8, cape: 0x6a0d0d, armor: 'dark', plate: 0x3a1414, trim: 0xd0d0d0 } },
+  // and four more (2026-12-10), each with a move no one else has: the lancer's charge, the earthbreaker's quake, the shade's vanishing step, the master's counter stance
+  lancer:    { hp: 120, speed: 3.0, guard: 0.25, size: 1.04, arm: 'lance', cd: [1.4, 2.3], leap: 0, sp: 'lance', trail: [0.5, 1, 0.6], seq: [[3, [3]], [2, [1]], [1.5, [3, 1]]], look: { tint: 0x4a5a50, metal: 0.65, rough: 0.4, visor: 0x6aff7a, right: 'spear', plume: true, plumeCol: 0x2a6a3a, armor: 'dark', plate: 0x26302a, trim: 0x9ab04a } },
+  breaker:   { hp: 260, speed: 2.2, guard: 0.15, size: 1.24, arm: 'maul', cd: [2.0, 3.0], poise: true, leap: 0, sp: 'quake', trail: [1, 0.85, 0.3], seq: [[2, [4]], [2, [1]], [1, ['spin']]], look: { tint: 0x5a5248, metal: 0.78, rough: 0.38, visor: 0xffd23f, right: 'maul', horns: true, armor: 'dark', spikes: true, tier: 1, plate: 0x2a2620, trim: 0xb08a2a } },
+  shade:     { hp: 90, speed: 4.2, guard: 0.2, size: 0.96, arm: 'shade', cd: [1.0, 1.8], hop: 0.2, leap: 0, sp: 'blink', trail: [0.7, 0.4, 1], seq: [[2, [1, 2]], [2, [3]], [1, [2, 1]]], look: { tint: 0x1c1a24, metal: 0.3, rough: 0.6, visor: 0xb06aff, right: 'dagger', band: true, cape: 0x1a0f2a } },
+  master:    { hp: 150, speed: 2.8, guard: 0.35, size: 1.06, arm: 'master', cd: [1.3, 2.1], leap: 0, sp: 'stance', trail: [0.6, 0.85, 1], seq: [[2, [1, 2]], [2, [3]], [1.5, [1, 2, 3]]], look: { tint: 0xa8b0bc, metal: 0.85, rough: 0.3, visor: 0x7fe0ff, right: 'blade', plume: true, plumeCol: 0xe8f4ff, cape: 0x1a3a6a, armor: 'dark', plate: 0x3a4250, trim: 0x9fd8ff } },
   berserker: { hp: 170, speed: 3.6, guard: 0, size: 1.12, arm: 'berserk', cd: [0.9, 1.6], poise: true, leap: 0.5, trail: [1, 0.45, 0.1], seq: [[2, ['spin']], [2, [1, 2, 3]], [1.5, [3, 4]], [1, ['kick']]], look: { tint: 0x5a3a2a, metal: 0.6, rough: 0.45, visor: 0xff8a00, right: 'axe', horns: true, armor: 'dark', spikes: true, tier: 1, plate: 0x3a1f12, trim: 0xc04a10 } },
 });
 const HERO = { split: true, tint: 0xf4f1e8, metal: 0.75, rough: 0.3, plumeCol: 0x16307a, plume: true, armor: 'hero', right: ['sword', 'axe', 'blade', 'waraxe', 'greataxe', 'torch', 'scythe', 'adze', 'pillow', 'beam', 'dagger'] };   // no shield: the blade is the guard
@@ -1421,6 +1438,9 @@ const MOVES = { 1: { c: 1, clip: 'atkH', pre: 0.36, preC: 0.3, side: 1, next: 0.
   bash: { clip: 'blockhit', at: 0.3, pre: 0.16, side: 0, next: 0.2, kick: true, bash: true, mul: 0.3, post: 0.32, lunge: 6.5, dash: true },   // out of a raised guard: a short drive forward with the shoulder that stops a blow being wound up
   rip: { clip: 'c1', pre: 0.24, side: -1, next: 0.2, mul: 1.8, lunge: 10, dash: true, rip: true },   // the answer to a blow just turned aside
   roll: { clip: 'spin', pre: 0.3, side: -1, heavy: true, spin: true, next: 0.3, mul: 1.15, roll: true },   // out of a sidestep: the turn of the dodge carried on into a cut all round
+  lance: { clip: 'atkB', pre: 0.95, side: 0, heavy: true, next: 0.3, mul: 1.7, rng: 0.4, post: 0.7, charge: true },   // the lancer's charge: down the red line at a run, the spear-point first
+  quake: { clip: 'c2', chop: true, rng: 0.4, pre: 1.0, side: 0, heavy: true, next: 0.5, mul: 1.1, post: 0.8, quake: true },   // the earthbreaker brings the hammer down and the ground itself rings out
+  riposte: { clip: 'c1', pre: 0.2, side: -1, heavy: true, next: 0.2, mul: 2.0, lunge: 7, dash: true },   // the master's answer to a blow he has caught
   leap: { clip: 'leap', chop: true, pre: 0.95, side: 0, heavy: true, next: 0.3, mul: 1.9, lunge: 7.5, post: 0.6, run: true } };   // a running jump that brings the blade down from above
 function attack(F, kind, o = {}) {
   if (kind === 5 && AC) F.voT = game.time; if (kind === 5 && AC) sfx('cry', F.isPlayer ? 0.75 : 0.45, F.isPlayer ? 1 : F.K && F.K.boss ? 0.6 : 0.85);   // the last blow of a run goes in with a shout
@@ -1469,6 +1489,7 @@ function peakHit(F) {
     if (a.kick ? !(cs > 0.5 && dl < T.r + 1.2) : F.isPlayer ? !(bd < T.r + 0.4 + F.hw) : !(bd < T.r + 0.45 || (!a.spin && cs > (a.M.wide ? 0.15 : 0.7) && dl < T.r + (a.M.wide ? 1.55 : 1.15)))) continue; a.gl = F.isPlayer && !a.kick;   // the steel has to be near, or the target right under the swing
     if (meets(F, T)) return; strike(F, T, a); bladeSeg(F, _a1, _b1); }
   if (grd && !F.dead) slam(F, a);
+  if (a.M.quake && !F.dead) quake(F, a);
 }
 // the blade itself is followed through the air while it cuts: what it touches is struck, and an enemy blade in its way is clashed with
 const _pa = V(), _pb = V(), _sa = V(), _sb = V(), _sc1 = V(), _sc2 = V();
@@ -1522,7 +1543,8 @@ function strike0(A, T, a, at) { if (a.spell === 99) return;   /* a special move'
 
   if (Q.has('dbg')) { bladeSeg(A, _a1, _b1); _a2.set(T.pos.x, 0.35 * T.size, T.pos.z); _b2.set(T.pos.x, 1.7 * T.size, T.pos.z); const bd = segDist(_a1, _b1, _a2, _b2); (game.log = game.log || []).push([A.isPlayer ? 'P' : A.kind, a.gl ? 'graze' : at ? 'sweep' : 'arc', +atkPhase(A).toFixed(2), +bd.toFixed(2), A.atk && A.R.one ? A.R.one.name : '?']); }
   a.done.add(T); if (T.inv > 0) { if (T.isPlayer) dmgNum('DODGED', _mid.copy(T.pos).setY(2), '#bfe6ff', 0.8); return; }
-  _d.subVectors(T.pos, A.pos).setY(0).normalize(); fwdOf(T, _f2); const facing = -_d.dot(_f2) > 0.15; if (!at) at = _hitAt.copy(T.pos).addScaledVector(_d, -T.r * 0.7).setY((a.spin ? 1.2 : 1.3) * T.size); else at.y = clamp(at.y, 0.5 * T.size, 1.7 * T.size);
+  _d.subVectors(T.pos, A.pos).setY(0).normalize(); fwdOf(T, _f2); const facing = -_d.dot(_f2) > 0.15;
+  if (T.sp && T.sp.k === 'stance' && !a.spell) { if (a.kick) { spEnd(T); T.stag = 1.4; T.open = 1.8; } else if (facing) { counter(T, A, at); return; } }   /* the master's stance: a blow from the front is caught and answered; a boot breaks it, and his back is open */ if (!at) at = _hitAt.copy(T.pos).addScaledVector(_d, -T.r * 0.7).setY((a.spin ? 1.2 : 1.3) * T.size); else at.y = clamp(at.y, 0.5 * T.size, 1.7 * T.size);
   _lf.set(Math.cos(A.yaw), 0, -Math.sin(A.yaw)); let sd = a.side, vr = 0;
   if (a.tv && !a.kick && a.tv.lengthSq() > 36) { const tv = a.tv, hl = Math.hypot(tv.x, tv.z) || 1e-3, sl = tv.length(); vr = tv.y / sl; const lat = (tv.x * _lf.x + tv.z * _lf.z) / sl; sd = Math.abs(lat) > 0.22 ? Math.sign(lat) : 0; _kn.copy(_d).multiplyScalar(0.62).addScaledVector(_bh.set(tv.x / hl, 0, tv.z / hl), 0.8 * hl / sl); if (_kn.dot(_d) < 0.25) _kn.addScaledVector(_d, 0.25 - _kn.dot(_d)); _kn.normalize(); }
   else _kn.copy(_d).addScaledVector(_lf, a.side * 0.75).normalize();   // thrown the way the blade was really travelling: measured on the steel, not assumed from the move
@@ -1695,13 +1717,13 @@ const CARDS = {
  const
   // what the face shows: the figure, one plain word, the colour of the body
   // the paint on each card: a wash of its own colour in the frame corners and round its emblem (the user's picture of 2026-12-10)
-  TINT = { titan: '#ff5a1f', shieldman: '#e6b440', duelist: '#ff3355', berserker: '#ff8a1f', heart: '#ff3b4e', plate: '#5ab4ff', edge: '#6fe03a', swift: '#ff8a1f', wind: '#4f8dff', guard: '#a35bff', whet: '#ffae2a', recruit: '#3fd4ff', warcry: '#9a6bff', veteran: '#3fd8ff', thirst: '#3fa8ff', moon: '#ff4fb0' },
+  TINT = { lancer: '#4fe07a', breaker: '#ffc23a', shade: '#a35bff', master: '#7fd8ff', titan: '#ff5a1f', shieldman: '#e6b440', duelist: '#ff3355', berserker: '#ff8a1f', heart: '#ff3b4e', plate: '#5ab4ff', edge: '#6fe03a', swift: '#ff8a1f', wind: '#4f8dff', guard: '#a35bff', whet: '#ffae2a', recruit: '#3fd4ff', warcry: '#9a6bff', veteran: '#3fd8ff', thirst: '#3fa8ff', moon: '#ff4fb0' },
   SHOW = { heart: ['+20', 'HEALTH', '#ff3b4e'], plate: ['+5%', 'ARMOR', '#3d8bff'], edge: ['+8%', 'DAMAGE', '#ff7a1f'], swift: ['+5%', 'SPEED', '#19d3ff'], wind: ['+20%', 'STAMINA', '#3ee36f'], guard: ['-20%', 'BLOCK COST', '#7f9cc4'], whet: ['+25%', 'WEAPON LIFE', '#f2b51d'],
     recruit: ['+1', 'SOLDIER', '#17c9a3'], warcry: ['+12%', 'ALLY DAMAGE', '#ff5a2a'], veteran: ['+1', 'ALLY LEVEL', '#37c25e'], thirst: ['+40%', 'HEALING', '#ff2f6d'], moon: ['+40%', 'RED BAR', '#e0192e'], duel: ['+35%', 'PARRY POWER', '#a46bff'], storm: ['+1', 'WHIRL TURN', '#ff3434'],
     greataxe: ['NEW', 'GREAT AXE', '#b45cff'], scythe: ['NEW', 'WAR SCYTHE', '#8d4dff'], beam: ['NEW', 'BEAM SWORD', '#25e8ff'] },
   // the emblems, drawn here as paths (64 x 64): no picture file is added to the game
-  FOES = { titan: ['titan', 'THE COLOSSUS', 'HUGE AND SLOW', 'one blow throws you far', 2, 0, 0, 'GIANT'], shieldman: ['shieldf', 'SHIELDBEARER', 'BLOCKS MOST BLOWS', 'go round him, or wait', 0, 0, 0, 'FOE'], duelist: ['duel', 'DUELIST', 'FAST COMBOS', 'four quick cuts in a row', 1, 0, 0, 'FOE'], berserker: ['greataxe', 'BERSERKER', 'NEVER BLOCKS', 'spins in and keeps coming', 1, 0, 0, 'FOE'] },   // the new foes on the card test, shown as cards: emblem, name, what to know
-  EM = { titan: '<path d="M18 31c0-11 6-19 14-19s14 8 14 19v17c0 5-5 8-14 8s-14-3-14-8z"/><path d="M19 27C10 25 5 17 7 7c3 7 7 11 13 12zM45 27c9-2 14-10 12-20-3 7-7 11-13 12z"/><path class="o" d="M23 35h18M32 35v12"/>', shieldf: '<path d="M32 5l21 7v16c0 15-9 25-21 31C20 53 11 43 11 28V12z"/><path class="o" d="M32 13v38M19 28h26"/>', heart: '<path d="M32 55C9 38 7 24 13 16c6-8 16-6 19 3 3-9 13-11 19-3 6 8 4 22-19 39z"/><path class="o" d="M32 27v14M25 34h14"/>', plate: '<path d="M32 7l21 7v17c0 13-9 21-21 26-12-5-21-13-21-26V14z"/><path class="o" d="M21 25l11 9 11-9M32 34v13"/>',
+  FOES = { titan: ['titan', 'THE COLOSSUS', 'HUGE AND SLOW', 'one blow throws you far', 2, 0, 0, 'GIANT'], shieldman: ['shieldf', 'SHIELDBEARER', 'BLOCKS MOST BLOWS', 'go round him, or wait', 0, 0, 0, 'FOE'], duelist: ['duel', 'DUELIST', 'FAST COMBOS', 'four quick cuts in a row', 1, 0, 0, 'FOE'], berserker: ['greataxe', 'BERSERKER', 'NEVER BLOCKS', 'spins in and keeps coming', 1, 0, 0, 'FOE'], lancer: ['lance', 'LANCER', 'CHARGE', 'step off the red line', 1, 0, 0, 'FOE'], breaker: ['maul', 'EARTHBREAKER', 'QUAKE', 'roll through, a guard will not hold', 2, 0, 0, 'FOE'], shade: ['shade', 'SHADE', 'VANISHING STEP', 'he comes back behind you', 1, 0, 0, 'FOE'], master: ['stance', 'BLADE MASTER', 'COUNTER STANCE', 'kick him, or hit his back', 2, 0, 0, 'FOE'] },   // the new foes on the card test, shown as cards: emblem, name, what to know
+  EM = { lance: '<path class="o" d="M14 58L48 16" stroke-width="3.6"/><path d="M56 6c-2 9-6 15-12 18l-4-4c3-6 9-10 16-14z"/><path class="o" d="M36 30l6 6" stroke-width="5"/>', maul: '<path class="o" d="M32 60V24" stroke-width="4"/><rect x="12" y="8" width="40" height="18" rx="2"/><path class="o" d="M22 8v18M42 8v18"/>', shade: '<path d="M32 6c12 0 20 9 20 22 0 10-4 18-8 26l-5-5-3 7-4-7-4 7-3-7-5 5c-4-8-8-16-8-26C12 15 20 6 32 6z"/><path class="o" d="M22 28l7 3M42 28l-7 3"/>', stance: '<path class="o" d="M8 50L52 10" stroke-width="3.4"/><path class="o" d="M14 38a22 22 0 0 0 26 14M24 12a22 22 0 0 1 28 14" stroke-width="2.6"/><path d="M46 8l8-2-2 8z"/>', titan: '<path d="M18 31c0-11 6-19 14-19s14 8 14 19v17c0 5-5 8-14 8s-14-3-14-8z"/><path d="M19 27C10 25 5 17 7 7c3 7 7 11 13 12zM45 27c9-2 14-10 12-20-3 7-7 11-13 12z"/><path class="o" d="M23 35h18M32 35v12"/>', shieldf: '<path d="M32 5l21 7v16c0 15-9 25-21 31C20 53 11 43 11 28V12z"/><path class="o" d="M32 13v38M19 28h26"/>', heart: '<path d="M32 55C9 38 7 24 13 16c6-8 16-6 19 3 3-9 13-11 19-3 6 8 4 22-19 39z"/><path class="o" d="M32 27v14M25 34h14"/>', plate: '<path d="M32 7l21 7v17c0 13-9 21-21 26-12-5-21-13-21-26V14z"/><path class="o" d="M21 25l11 9 11-9M32 34v13"/>',
     edge: '<path d="M32 4l6 9v27H26V13z"/><path class="o" d="M18 40h28M32 40v14M32 13v22"/><circle class="s" cx="32" cy="57" r="3.2"/>', swift: '<path d="M52 8l4 4-3 7-25 25-8-8 25-25z"/><path class="o" d="M15 31l18 18M20 44l-9 9M6 17h18M4 26h12M12 8h16"/>',
     wind: '<path class="o" d="M6 23h33a7.5 7.5 0 1 0-7.5-7.5M6 34h43a7.5 7.5 0 1 1-7.5 7.5M6 45h21a6 6 0 1 1-6 6"/>', guard: '<path d="M15 8h34v32c0 9-8 15-17 18-9-3-17-9-17-18z"/><path class="o" d="M15 23h34M15 38h33M32 8v15M23 23v15M41 23v15M32 38v19"/>',
     whet: '<path d="M8 42l24-11 24 11-24 11z"/><path class="o" d="M8 42v6l24 11 24-11v-6M20 24L46 8M40 6l8 1-2 8"/><path class="o" d="M14 14l3 3M10 22h5M22 8v5"/>', recruit: '<path d="M14 50V27C14 15 22 8 31 8s17 7 17 19v23l-8 7H22z"/><path class="o" d="M18 29h26M31 29v21M24 40v6M38 40v6"/><path class="o" d="M54 5v12M48 11h12" stroke-width="3.6"/>',
@@ -1931,22 +1953,57 @@ function spawnEnemy(kind, gate) {
   const a = GATES[gate] + rnd(-0.06, 0.06); E.pos.set(Math.sin(a) * (ARENA + 0.5), 0, Math.cos(a) * (ARENA + 0.5)); E.yaw = a + Math.PI;
   enemies.push(E); game.lastSpawn = game.time; return E;
 }
+// FOE MOVES: each of the four card-test foes has one thing only it does
+function spReady(E, d, aimed) { const k = E.K.sp; return k === 'lance' ? d > 5.3 && d < 10 && aimed : k === 'quake' ? d < 3.8 : k === 'blink' ? d < 10 : k === 'stance' ? d < 4.6 : false; }
+function spStart(E, d) { const k = E.K.sp, K = E.K; E.plan = null; E.spCd = rnd(4.5, 7.5); E.cd = rnd(K.cd[0], K.cd[1]); E.swings = 0; E.tok = false; E.tokCd = rnd(2.2, 3.4); E.back = 0;
+  if (k === 'lance') {   // it stops, sets the spear and a red line runs out to the knight; then it comes down the line at a run
+    game.gap = 2.0 * LD.gap; const a = attack(E, 'lance', { tell: 0.45, speed: E.W.speed }), reach = E.W.reach * E.size; a.lunge = clamp((d - reach * 0.55) / 0.57, 5, 16); a.brk = true; a.kb *= 1.5; fwdOf(E, _f2); const L = Math.min(d + 1.5, 11);
+    sxStreak(E.pos.x, E.pos.z, E.pos.x + _f2.x * L, E.pos.z + _f2.z * L, 0.05, 0.55, 1.25, 0xff3a2a, 0.75); sfx('shout', 0.5, 0.8); }
+  else if (k === 'quake') {   // the hammer goes up and the danger shows on the sand round him
+    game.gap = 2.2 * LD.gap; attack(E, 'quake', { tell: 0.4, speed: 0.95 }); E.spCd = rnd(6, 9); fwdOf(E, _f2); sxCirc(E.pos.x + _f2.x * 1.1, E.pos.z + _f2.z * 1.1, QR, 1.45, 0xff6a1a, { op: 0.42, spin: 0.25, inT: 0.5 }); sfx('cry', 0.6, 0.7); }
+  else if (k === 'blink') { game.gap = 1.6 * LD.gap; E.sp = { k, t: 0 }; E.vel.set(0, 0, 0); smoke(E); sfx('dodge', 0.7); }   // into smoke...
+  else if (k === 'stance') { const T = rnd(1.5, 2.1); game.gap = (T + 0.4) * LD.gap; E.sp = { k, t: 0, T, c: sxCirc(E.pos.x, E.pos.z, 1.25, T + 0.2, 0x9fd8ff, { op: 0.6, spin: 2.2, fol: E }) }; E.guard = false; sfx('swap', 0.8); } }   // he stands with the blade across him, waiting for the knight to strike
+function spEnd(E) { const S = E.sp; if (!S) return; E.sp = null; if (S.k === 'blink') { E.g.visible = true; E.inv = 0; } if (S.c) S.c.d = Math.min(S.c.d, S.c.t + 0.3); }
+function smoke(E) { _mid.copy(E.pos).setY(0.9 * E.size); burst(_mid, 0x2a1640, 16, 2.6, 0.5, 2.4, -1.5); burst(_mid, 0x8a4aff, 8, 3.2, 0.4, 1.2, 2); aura(E, 0xa35bff, 14, 0.5); flashAt(_mid, 1.1, 0x9a5aff); }
+function foeSp(E, p, d, want, dt) { const S = E.sp; if (E.dead || p.dead || (E.stag > 0 && !(E.inv > 0))) { spEnd(E); return null; } S.t += dt;
+  if (S.k === 'blink') {
+    if (S.t > 0.16 && E.g.visible && !S.out) { E.g.visible = false; E.inv = 9; }
+    if (S.t >= 0.62) { fwdOf(p, _f2); let x = p.pos.x - _f2.x * 1.7, z = p.pos.z - _f2.z * 1.7; const r = Math.hypot(x, z), lim = ARENA - 0.6; if (r > lim) { x *= lim / r; z *= lim / r; }   // ...and out of it behind the knight
+      E.pos.set(x, 0, z); E.yaw = Math.atan2(p.pos.x - x, p.pos.z - z); S.out = true; spEnd(E); smoke(E); sfx('dodge', 0.6); E.plan = [1]; const a = attack(E, 3, { tell: 0.16, speed: E.W.speed }); a.dmg *= 1.3; return null; }
+    return [0, 0]; }
+  if (S.k === 'stance') { E.yaw += clamp(angDiff(want, E.yaw), -4 * dt, 4 * dt); E.R.guard = true; if (Math.random() < dt * 14) { fwdOf(E, _f2); mote(_mp.set(E.pos.x + _f2.x * 0.5 + rnd(-0.3, 0.3), rnd(0.8, 1.6) * E.size, E.pos.z + _f2.z * 0.5 + rnd(-0.3, 0.3)), _mw.set(0, rnd(0.4, 1), 0), 0x9fd8ff, rnd(0.4, 0.7), rnd(0.25, 0.45)); }
+    if (S.t >= S.T) { spEnd(E); if (d < 3.4) { const a = attack(E, 'riposte', { tell: 0.15, speed: E.W.speed }); a.dmg *= 0.6; } return null; }   // the knight would not bite: he goes in himself
+    const s = clamp((d - 2.4) * 1.5, -1, 1) * 0.9; return [_d.x * s, _d.z * s]; }   /* (_d still points at the knight) */
+  return null; }
+function counter(E, A, at) {   // the master's catch: steel rings, the knight's blade is thrown aside and the answer comes at once
+  if (Q.has('dbg')) (game.log = game.log || []).push(['COUNTER', E.kind]); spEnd(E); if (!at) at = _mid.copy(E.pos).setY(1.3 * E.size); sparks(at, _mw.copy(_d).multiplyScalar(-1), 26, 9, 1.8, 1.3); burst(at, 0x9fd8ff, 16, 6, 0.3, 1.1); flashAt(at, 1.5, 0xbfe8ff); sfx('parry', 0.9); sfx('clang', 0.7);
+  cut(A); A.stag = Math.max(A.stag, 0.7); A.dodge = null; A.vel.addScaledVector(_d, -3.5); A.leanV.addScaledVector(_d, -6); flinch(A, 'reactR', 1.0, 0.9); if (A.isPlayer) { A.st = Math.max(0, A.st - 12); A.stDelay = 0.8; }
+  E.yaw = Math.atan2(A.pos.x - E.pos.x, A.pos.z - E.pos.z); E.stag = 0; E.plan = null; attack(E, 'riposte', { speed: E.W.speed }); E.spCd = rnd(4, 6.5); E.cd = rnd(1.2, 1.8); }
+const QR = 5.0;   // how far the earthbreaker's quake runs
+function quake(F, a) { fwdOf(F, _f2); const x = F.pos.x + _f2.x * 1.1, z = F.pos.z + _f2.z * 1.1; sxRing(x, z, 0.4, QR, 0.55, 0xffa040, 0.07, 1); sxRing(x, z, 0.3, QR * 0.8, 0.7, 0xff5a14, 0.05, 0.7); sxCrack(x, z, F.yaw, 0.9);
+  _sl.set(x, 0.08, z); burst(_sl, 0xb9a686, 30, 6, 0.25, 2.1, 4); flashAt(_sl.setY(0.3), 1.8, 0xffa040); sfx('fall', 1.1); sfx('heavy', 0.9); F.wv = { x, z, t: 0, hit: new Set() }; }
+function waveStep(F, dt) { const W = F.wv; W.t += dt; const k = Math.min(1, W.t / 0.55), r = QR * (1 - Math.pow(1 - k, 2.6));   // the ring runs out along the ground: whoever stands in it when it passes is thrown down; a guard does not help, a roll does
+  for (const T of foesOf(F)) { if (T.dead || W.hit.has(T)) continue; const dl = Math.hypot(T.pos.x - W.x, T.pos.z - W.z); if (dl > QR + T.r) { if (r >= QR) W.hit.add(T); continue; } if (r < dl - T.r) continue; W.hit.add(T); if (T.inv > 0 || (T.y || 0) > 0.25) continue;
+    const b = { M: { clip: 'c2', heavy: true, trip: true }, spin: false, kick: false, low: true, lunge: 0, heavy: true, side: 0, dmg: F.W.dmg * 0.9 * LD.dmg, kb: F.W.kb * 1.2, brk: true, reach: 9, done: new Set(), stamp: game.time }; strike(F, T, b, _mid.set(T.pos.x, 0.5 * T.size, T.pos.z)); if (!T.dead) { T.stag = Math.max(T.stag, 1.0); T.open = Math.max(T.open || 0, 0.6); } }
+  if (k >= 1) F.wv = null; }
 function enemyStep(E, dt) {
   const p = E.foe && !E.foe.dead ? E.foe : player; E.stag = Math.max(0, E.stag - dt); E.open = Math.max(0, E.open - dt); E.cd -= dt; E.tokCd -= dt; E.back -= dt;
   _d.subVectors(p.pos, E.pos).setY(0); const d = _d.length() || 1e-3; _d.multiplyScalar(1 / d); const want = Math.atan2(_d.x, _d.z), ph = atkPhase(E), busy = !!E.atk;
   if (E.guard && (E.guardT -= dt) <= 0) E.guard = false; if (E.stag > 0 || busy || E.drop || E.un) E.guard = false; E.R.guard = E.guard;
-  let vx = 0, vz = 0; E.leapCd -= dt;
+  let vx = 0, vz = 0; E.leapCd -= dt; if (E.K.sp) E.spCd = (E.spCd ?? rnd(1.2, 2.4)) - dt; if (E.wv) waveStep(E, dt);
+  const SP = E.sp ? foeSp(E, p, d, want, dt) : null;
   if (E.K.boss && !E.rage && !E.kd && E.hp < E.hpMax * 0.5 && !p.dead) {   // half beaten, the captain throws his head back and comes on harder
     sfx('shout', 1, 0.62); E.rage = true; E.roar = 1.25; E.plan = null; if (E.atk) cut(E); E.stag = 0; E.guard = false; E.speed *= 1.18; E.W = { ...E.W, speed: E.W.speed * 1.12 }; E.cd = 0.3; E.R.visor.emissiveIntensity = 4.2; playOne(E.R, 'taunt', { at: 0.6, pre: 0.5, post: 1.25, speed: 1.15, full: true });
     aura(E, 0xff5a14, 26, 1.0); _mid.copy(E.pos).setY(1.5 * E.size); flashAt(_mid, 2.2, 0xff7a30); sfx('horn', 0.7); sfx('heavy', 0.9); shake = Math.max(shake, 0.6); toast('THE CAPTAIN RAGES', '', '#ff8a4a', 1.3); if (d < 3.2) { p.vel.addScaledVector(_d, 7); p.kbT = 0.3; p.leanV.addScaledVector(_d, 5); } }
-  if (E.roar > 0) { E.roar -= dt; E.stag = 0; E.yaw += clamp(angDiff(want, E.yaw), -3 * dt, 3 * dt); }
+  if (SP) { vx = SP[0]; vz = SP[1]; }
+  else if (E.roar > 0) { E.roar -= dt; E.stag = 0; E.yaw += clamp(angDiff(want, E.yaw), -3 * dt, 3 * dt); }
   else if (E.stag > 0 || p.dead) { E.plan = null; if (p.dead && E.stag <= 0 && !busy && !E.R.one && Math.random() < dt * 0.4) playOne(E.R, 'taunt', { at: 0.6, pre: 0.5, post: 1.4, speed: 1, full: true }); }
   else if (E.race) { E.tok = false; E.yaw += clamp(angDiff(Math.atan2(-E.pos.x, -E.pos.z), E.yaw), -6 * dt, 6 * dt); }   // waits on its mark: no one moves until the weapons are down
   else if (E.un && !busy && (E.tgt = seekW(E))) { const D = E.tgt; E.tok = false; E.guard = false; _mw.subVectors(D.o.position, E.pos).setY(0); const dl = _mw.length() || 1e-3; E.yaw += clamp(angDiff(Math.atan2(_mw.x, _mw.z), E.yaw), -8 * dt, 8 * dt); const sp = E.speed * (E.race ? 1.75 : 1.4); vx = _mw.x / dl * sp; vz = _mw.z / dl * sp;
     if (dl < 0.85 && D.rest) armE(E, D); }   // empty-handed, it runs for the nearest weapon no one nearer is after
   else if (E.drop) { const D = E.drop; E.tok = false; E.guard = false; _mw.subVectors(D.o.position, E.pos).setY(0); const dl = _mw.length() || 1e-3; E.yaw += clamp(angDiff(Math.atan2(_mw.x, _mw.z), E.yaw), -7 * dt, 7 * dt); vx = _mw.x / dl * E.speed * 1.3; vz = _mw.z / dl * E.speed * 1.3;
     if (dl < 0.8 && D.rest) { D.gone = true; E.drop = null; E.R.weapons[0].visible = true; E.stag = 0.4; E.cd = rnd(0.6, 1.0); E.leanV.addScaledVector(_mw, 4 / dl); sfx('swap', 0.7); } }   // empty-handed it thinks of nothing but its weapon
-  else if (busy) { const a = E.atk, lp = a.lunge && ph > -0.82 && ph < -0.05; E.yaw += clamp(angDiff(want, E.yaw), -(lp ? 1.1 : 2.2) * dt, (lp ? 1.1 : 2.2) * dt);
+  else if (busy) { const a = E.atk, lp = a.lunge && ph > (a.M.charge ? -0.62 : -0.82) && ph < -0.05; if (a.M.charge && lp && Math.random() < dt * 40) burst(_mid.copy(E.pos).setY(0.06), 0xb9a686, 1, 2, 0.2, 1.6, 3); E.yaw += clamp(angDiff(want, E.yaw), -(lp ? 1.1 : 2.2) * dt, (lp ? 1.1 : 2.2) * dt);
     if (lp) { fwdOf(E, _f2); const sp = d < E.r + p.r + 0.7 ? 0 : a.lunge; vx = E.vel.x = _f2.x * sp; vz = E.vel.z = _f2.z * sp; }   // a leap goes where it was aimed: step aside and it lands on sand
     else if (ph < -0.05) { const far = d - (a.kick ? p.r + E.r + 0.35 : a.reach * (a.M.rng ?? 0.66)), s = clamp(far * 4, 0, E.speed * 1.2); vx = _d.x * s; vz = _d.z * s; }   // steps into the blow as far as that cut needs; it can be side-stepped
     if (E.plan && E.plan.length && a.M.c && ph > a.M.next + 0.05) { const nx = attack(E, E.plan.shift(), { tell: 0.08, speed: E.W.speed }); nx.dmg *= 0.8; } }   // the next cut of a run follows without a pause; a block or a parry breaks the run
@@ -1957,7 +2014,9 @@ function enemyStep(E, dt) {
     const reach = E.W.reach * E.size;
     if (E.tok && E.back <= 0 && !E.dummy) {   /* a trial foe in the opening-screen arenas never takes its turn: it comes, circles and takes the blows */
       const hit = reach * 0.82 + p.r, K = E.K, aimed = Math.abs(angDiff(want, E.yaw)) < 0.4;
-      if (!E.un && d > 4.2 && d < 7.5 && E.leapCd <= 0 && game.gap <= 0 && aimed && Math.random() < dt * K.leap * (E.rage ? 2 : 1) * 3) {   // far enough to run and jump: the blade comes down from above
+      if (K.sp && !E.un && E.spCd <= 0 && game.gap <= 0 && spReady(E, d, aimed)) spStart(E, d);   // its own move, when the distance suits it
+      else if (K.sp === 'lance' && !E.un && E.spCd <= 0 && d < 5.4) { vx = -_d.x * E.speed; vz = -_d.z * E.speed; }   // the lancer backs off to get room for the run
+      else if (!E.un && d > 4.2 && d < 7.5 && E.leapCd <= 0 && game.gap <= 0 && aimed && Math.random() < dt * K.leap * (E.rage ? 2 : 1) * 3) {   // far enough to run and jump: the blade comes down from above
         E.leapCd = rnd(6, 10); game.gap = rnd(1.3, 1.6) * (E.ally ? 1 : LD.gap); E.plan = null; const a = attack(E, 'leap', { tell: 0.1, speed: E.W.speed }); a.lunge = clamp((d - reach * 0.5) / (0.85 / E.W.speed), 2, 8.5); a.dmg = E.W.dmg * 1.5 * (E.ally ? UP.allyDmg : LD.dmg); E.cd = rnd(K.cd[0], K.cd[1]); sfx('dodge', 0.6); sfx('cry', 0.6, K.boss ? 0.6 : K.poise ? 0.75 : 0.95); }
       else if (d > hit) { const s = d > 7 ? E.speed * 1.5 : E.speed; vx = _d.x * s; vz = _d.z * s; if (E.K.dash && d < 4.6 && !(E.fly > 0) && Math.random() < dt * 1.6) { E.vel.addScaledVector(_d, 7.5); E.fly = 0.2; E.leanV.addScaledVector(_d, 3); burst(_mid.copy(E.pos).setY(0.1), 0xb9a686, 6, 2.2, 0.2, 1.4, 3); sfx('dodge', 0.45); } }   // and closes the last steps in one rush
       else if (E.cd <= 0 && game.gap <= 0 && Math.abs(angDiff(want, E.yaw)) < 0.5 && !E.guard) { const turtle = player.guard && d < 2.0, r = Math.random(), plan = E.un ? (r < 0.3 ? ['kick'] : [[1], [1, 2], [2], [3]][(Math.random() * 4) | 0].slice()) : turtle && r < 0.45 ? ['kick'] : turtle && r < 0.65 ? ['low'] : E.pickSeq(K), first = plan.shift(), heavy = !!MOVES[first].heavy; E.plan = plan; game.gap = (rnd(0.7, 1.0) + 0.55 * plan.length) * (E.ally ? 1 : LD.gap);   /* never two fighters' blows in the same breath: each one can be answered */ attack(E, first, { tell: heavy ? 0.3 : 0.22, speed: E.W.speed }); E.cd = rnd(E.K.cd[0], E.K.cd[1]); if (++E.swings >= (E.K.boss ? 3 : 2) || Math.random() < 0.35) { E.swings = 0; E.tok = false; E.tokCd = rnd(2.0, 3.5); E.back = rnd(0.5, 0.9); } }
