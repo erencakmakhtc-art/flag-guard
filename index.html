@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Knight Arena</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1d22; font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
   canvas { display: block; width: 100%; height: 100%; }
+  .hud { margin: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }   /* kept clear of a notch or rounded corner (CrazyGames app) */
   .hud { position: fixed; pointer-events: none; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.55); font-weight: 800; letter-spacing: .5px; }
   #bars { left: 22px; top: 18px; width: 300px; }
   .bar { height: 16px; background: rgba(0,0,0,.5); border: 2px solid rgba(255,255,255,.75); border-radius: 4px; overflow: hidden; margin-bottom: 7px; }
@@ -249,7 +250,7 @@
   #start.qbg #arenas h2 { font: italic 900 18px var(--qfont); color: #fff; letter-spacing: 3px; } #start.qbg #arenas button { font-family: var(--qfont); background: linear-gradient(180deg, rgba(22,40,88,.9), rgba(8,18,46,.9)); border: 1px solid rgba(130,170,240,.4); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
   #start.qbg #arenas button:hover, #start.qbg #arenas button.on { border-color: #ffc63a; box-shadow: 0 0 14px rgba(255,190,40,.4); }
 </style>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -1679,6 +1680,9 @@ addEventListener('mouseup', e => { if (e.button === 0) fire = false; if (e.butto
 addEventListener('mousemove', e => { if (!locked || game.over || NOLOCK) return; camYaw -= e.movementX * 0.0023 * OPT.sens; camPitch = clamp(camPitch - e.movementY * 0.002 * OPT.sens * (OPT.inv ? -1 : 1), -0.7, 0.45); });
 
 addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (/^(Space|Arrow(Up|Down|Left|Right)|Tab|Backspace)$/.test(e.code) && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) e.preventDefault(); }, { passive: false });   // inside a portal's frame these keys would scroll the page around the game
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });   // no sound from a tab no one is looking at
 let lockWait = 0; function grab() { lockWait = performance.now() + 450; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }   // the mouse is asked for; until the browser answers (a moment), the fight is not called paused
 // the music belongs to the opening screen too: the sound is set up as the page opens, and where the browser will not let a page
 // play before it has been touched, the first touch, click or key anywhere starts it
