@@ -1832,7 +1832,7 @@ function enemyStep(E, dt) {
     // raises its guard when it sees the player's blade start to move
     if (p.atk && p.atk.stamp !== E.seen) { E.seen = p.atk.stamp; if (d < 3.4 && Math.abs(angDiff(want, E.yaw)) < 0.7) { const r = Math.random(); if (r < E.K.guard) { E.guard = true; E.guardT = 0.75; } else if (r < E.K.guard + (E.K.hop || 0)) { E.vel.addScaledVector(_d, -9); E.leanV.addScaledVector(_d, -3); E.back = 0.5; burst(_mid.copy(E.pos).setY(0.1), 0xb9a686, 6, 2.2, 0.2, 1.5, 3); } } }   // or springs back out of reach
     const reach = E.W.reach * E.size;
-    if (E.tok && E.back <= 0) {
+    if (E.tok && E.back <= 0 && !E.dummy) {   /* a trial foe in the opening-screen arenas never takes its turn: it comes, circles and takes the blows */
       const hit = reach * 0.82 + p.r, K = E.K, aimed = Math.abs(angDiff(want, E.yaw)) < 0.4;
       if (!E.un && d > 4.2 && d < 7.5 && E.leapCd <= 0 && game.gap <= 0 && aimed && Math.random() < dt * K.leap * (E.rage ? 2 : 1) * 3) {   // far enough to run and jump: the blade comes down from above
         E.leapCd = rnd(6, 10); game.gap = rnd(1.3, 1.6) * (E.ally ? 1 : LD.gap); E.plan = null; const a = attack(E, 'leap', { tell: 0.1, speed: E.W.speed }); a.lunge = clamp((d - reach * 0.5) / (0.85 / E.W.speed), 2, 8.5); a.dmg = E.W.dmg * 1.5 * (E.ally ? UP.allyDmg : LD.dmg); E.cd = rnd(K.cd[0], K.cd[1]); sfx('dodge', 0.6); sfx('cry', 0.6, K.boss ? 0.6 : K.poise ? 0.75 : 0.95); }
@@ -2367,7 +2367,9 @@ function sxStep(p, dt) { const S = p.spell; if (p.dead || game.over) { sxEnd(p);
 function sxEnd(p) { const S = p.spell; if (!S || !S.sx) return; if (SX[S.sx].end) SX[S.sx].end(p, S); p.spell = null;   /* the body's last motion runs out by itself: cutting it here would pull the attack out from under this frame */ p.vel.set(0, 0, 0); }
 function sxClear() { if (!SXR) return; for (const q of SXR.live) { q.on = false; q.m.visible = false; sxMat(q).opacity = 0; } SXR.live.length = 0; SXR.dome.visible = false; const S = player.spell; if (S && S.sx) { if (SX[S.sx].end) SX[S.sx].end(player, S); player.spell = null; } }
 // every frame: the lights, the dazed, and in the arenas of the opening screen a knight who never runs dry and never falls
+let sxAutoT = 0;
 function sxFrame(p, dt) { sxFx(dt); sxQStep(dt);
+  if (game.explore && started && !game.over && !SXQ.length && !enemies.some(e => !e.dead)) { sxAutoT += dt; if (sxAutoT > 1.2) { sxAutoT = 0; sxFoes(); } } else sxAutoT = 0;   /* in the arenas foes come by themselves, a new six once the last falls */
   for (const T of enemies) if (T.sxDz > game.time && !T.dead) { T.stag = Math.max(T.stag, 0.1); if (Math.random() < 0.35) { const a = game.time * 5 + T.pos.x, hy = 1.95 * T.size; _sxa.set(T.pos.x + Math.cos(a) * 0.35, hy, T.pos.z + Math.sin(a) * 0.35); _sxb.set(-Math.sin(a) * 1.2, 0.15, Math.cos(a) * 1.2); mote(_sxa, _sxb, 0xffd84a, 0.4, 0.3, 0); } }
   if (game.explore) { MAGIC.v = MAGIC.max; if (!p.dead) { p.hp = p.hpMax; p.st = 100; } } }
 // ---------- the trial: in the arenas of the opening screen ----------
@@ -2378,9 +2380,9 @@ function sxFoes() { if (!started || !game.explore || game.over) return; const al
   sfx('pick', 0.6); }
 // one foe a frame, a few hundredths apart: building six fighters in one frame stalls it
 const SXQ = []; let sxQT = 0;
-function sxQStep(dt) { if (!SXQ.length) { sxQT = 0; return; } if (!game.explore || !started || game.over) { SXQ.length = 0; return; } sxQT += dt; if (sxQT < SXQ[0].t) return; const q = SXQ.shift(), p = player, E = spawnEnemy(q.k, 0); E.pos.copy(q.at); E.inside = true; E.yaw = Math.atan2(p.pos.x - E.pos.x, p.pos.z - E.pos.z); E.stag = 0.8; E.cd = rnd(1, 2);
+function sxQStep(dt) { if (!SXQ.length) { sxQT = 0; return; } if (!game.explore || !started || game.over) { SXQ.length = 0; return; } sxQT += dt; if (sxQT < SXQ[0].t) return; const q = SXQ.shift(), p = player, E = spawnEnemy(q.k, 0); E.pos.copy(q.at); E.inside = true; E.dummy = true; E.ring = rnd(2.2, 3.0); E.yaw = Math.atan2(p.pos.x - E.pos.x, p.pos.z - E.pos.z); E.stag = 0.8; E.cd = rnd(1, 2);
   sxCol(E.pos.x, E.pos.z, 0.5, 0xc9a6ff, 0.5, 0.5); sxRing(E.pos.x, E.pos.z, 0.2, 1.6, 0.4, 0xc9a6ff); burst(_sxa.set(E.pos.x, 0.1, E.pos.z), 0xb9a686, 8, 2.5, 0.3, 1.4, 3.5); }
-{ const box = document.createElement('div'); box.id = 'sxp'; box.className = 'hud'; box.innerHTML = '<h2>SPECIAL MOVES</h2><ol>' + SXN.map((m, i) => `<li style="--c:#${m.c.toString(16).padStart(6, '0')}"><i>${i + 1}</i><span><b>${m.name}</b><small>${m.sub}</small></span></li>`).join('') + '</ol><p><b>F</b> CAST &nbsp;·&nbsp; <b>T</b> CALL FOES &nbsp;·&nbsp; <b>1-8</b> CHOOSE</p>'; document.body.appendChild(box);
+{ const box = document.createElement('div'); box.id = 'sxp'; box.className = 'hud'; box.innerHTML = '<h2>SPECIAL MOVES</h2><ol>' + SXN.map((m, i) => `<li style="--c:#${m.c.toString(16).padStart(6, '0')}"><i>${i + 1}</i><span><b>${m.name}</b><small>${m.sub}</small></span></li>`).join('') + '</ol><p><b>F</b> CAST &nbsp;·&nbsp; <b>T</b> MORE FOES &nbsp;·&nbsp; <b>1-8</b> CHOOSE</p>'; document.body.appendChild(box);
   box.querySelectorAll('li').forEach((li, i) => li.addEventListener('click', e => { e.stopPropagation(); game.sx = i; sxHud(); })); sxHud(); }
 addEventListener('keydown', e => { if (e.repeat || !game.explore) return; const d = /^Digit([1-8])$/.exec(e.code); if (d) { game.sx = +d[1] - 1; sxHud(); const m = SXN[game.sx]; toast(m.name, m.sub.toUpperCase(), '#' + m.c.toString(16).padStart(6, '0'), 1.0); } if (e.code === 'KeyT') sxFoes(); });
 const WARM = { mats: new Set() };
