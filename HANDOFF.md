@@ -1,52 +1,96 @@
-# Knight Arena: devir notu (5 Aralık 2026)
+# Knight Arena: devir notu (11 Aralık 2026)
+
+Yeni oturum önce bunu, sonra kalıcı notu okusun: `~/.claude/projects/-Users-cakmakaliesi/memory/flag-guard.md`.
 
 ## 1. Proje ve çalışma düzeni
-- Klasör: `~/FlagGuard`. Oyun tek dosya: `index.html` (three.js). Depo: `erencakmakhtc-art/flag-guard`, GitHub Pages `main` dalından yayınlanır.
-- Canlı adres: https://erencakmakhtc-art.github.io/flag-guard/
-- **Yayın kuralı:** commit ve push yalnız kullanıcı o mesajda "yayınla" derse yapılır.
-- Yerel deneme: `cd ~/FlagGuard && python3 -m http.server 8791 --bind 127.0.0.1`, sonra `http://127.0.0.1:8791/index.html?nolock=1&dbg=1&demo=1&map=<id>&v=<x>` (`demo=1` bot dövüşü, `dbg=1` `window.__fg`).
-- Kullanıcıya Türkçe yazılır. Sesleri ben duyamam; kullanıcı kulağıyla değerlendirir, ben yalnız ölçüm yapabilirim.
+- Klasör `~/FlagGuard`. Oyun tek dosya: `index.html`. three.js 0.160 artık `vendor/three/` içinde, CDN kullanılmıyor.
+- Depo `erencakmakhtc-art/flag-guard`, GitHub Pages `main` dalından yayınlanıyor. Canlı adres: https://erencakmakhtc-art.github.io/flag-guard/
+- **Yayın kuralı:** `git push` yalnız kullanıcı o mesajda "yükle" ya da "yayınla" derse yapılır. Yerel commit serbest.
+- Yerelde açmak için `cd ~/FlagGuard && python3 -m http.server 8765 --bind 127.0.0.1`, sonra http://127.0.0.1:8765/
+- Kullanıcıya Türkçe yazılır, teknik terim az kullanılır.
 
-## 2. Yayınlanmamış yerel değişiklikler (hepsi commit edilmedi)
-Canlıdaki sürüm bu oturumdan önceki hâl. Aşağıdakilerin tamamı yalnız bilgisayarda:
-- Üç yeni harita ve harita seçici.
-- Karakter seslerinin iki kayda indirilmesi.
-- Seyirci seslerinin kaldırılması.
-- Ses kalabalığı sınırı ve düşen zırh parçalarının susturulması.
-- Silahlarda çizik/aşınma dokusu.
-- `README.md` (yedinci–onuncu geçiş bölümleri), `sesler.html`, `tools/snd/build.py`, `tools/snd/tts.py` güncellemeleri.
+## 2. GitHub'a gönderilmemiş yerel commit'ler (eskiden yeniye)
+`git log --oneline origin/main..HEAD`
+| commit | ne |
+|---|---|
+| 1864a77 | Kart testi: slotlar küçük kart; NEW FOES (sonra kaldırıldı) |
+| bc4e268 | **Yeni açılış menüsü**: solda başlık ve butonlar, sağda canlı 3B şövalye ile mor dost |
+| b286a87, e29667e | Rakip denemeleri (ikisi de reddedildi) |
+| 06c7c00 | Rakip denemeleri tamamen kaldırıldı (revert) |
+| 6411fc0 | **Paket açma yenilendi** |
+| 0092be6 | **Ayarlar menüsü** ve CrazyGames SDK |
+| 7029fee | **CrazyGames hazırlığı** (vendor, tuşlar, safe area, zip betiği) |
 
-Kullanıcı "yayınla" dediğinde hepsi tek commit olarak gönderilecek.
+Kullanıcı "yükle" deyince hepsi birlikte `git push` ile gönderilir.
 
-## 3. Haritalar
-- `index.html` içinde `MAPS`, `buildMap(id)`, `world` grubu, `mapTick`.
-- Kimlikler: `arena` (eski), `inn` (Köy Han Avlusu), `mill` (Değirmen Meydanı, kanatlar döner), `town` (Kasaba Meydanı).
-- Dövüş alanı hepsinde aynı (`ARENA = 24`, dört kapı, içeride engel yok). Dokular canvas ile çizilir, yeni dosya indirilmez.
-- Seçim açılış ekranında ve düşme ekranında; `localStorage` anahtarı `ka_map`, `?map=` ile ezilir.
-- Tarayıcıda dört harita da açıldı, hata yok, kasabada bot dövüşü 55 FPS.
-- Denenmedi: düşme ekranındaki harita düğmeleri ve dövüş ortasında haritanın değişmediği.
+## 3. Bu oturumda yapılanlar
+### Paket açma (`packDeal`, `pkTurn`, `pkFlash`, `pkSpark`, `chapPick`)
+- Pakete tıklayınca paket 0,76 sn titriyor, ek yerinden ışık sızıyor, sonra yırtılıyor.
+- Yırtılınca beyaz parlama ve kıvılcım çıkıyor, arkada dönen ışınlar beliriyor. Bunların rengi paketteki en iyi kartın rengi.
+- Üç kart ters iniyor, oyuncu kartları tek tek çeviriyor. Kart ne kadar nadirse çevirme anı o kadar büyük (ses, kıvılcım, kalkma).
+- Çevirilen karta tıklamak onu seçer.
+- CSS'te paket kartının sarmalayıcısı `.pkw`. **`.ks` sınıfını kullanma:** o ad slot karolarına ait, çakışınca kartlar 54 piksele eziliyordu.
 
-## 4. Sesler: kullanıcının kesin kararları
-- **Karakter sesi yalnız iki kayıt, alternatifsiz, bizde ve rakipte aynı:** `atk0` (normal insan saldırı sesi) ve `hurt0` ("ah"). Kaynaklar `brian_natk_2`, `brian_nah_1`; ses kalınlaştırılmadı.
-- Hamle eforu, zafer narası, kapanma, rakip ölümü, bütün naralar, meydan okuma ve kaptan öfke sesi kalktı. **Geri eklenmeyecek.**
-- **Seyirci sesi tamamen kalktı** (alkış ve tribün uğultusu). Geri eklenmeyecek.
-- Kılıç, balta, zırh, adım, round ve müzik beğenildi; dokunulmayacak.
-- `hurt` seviyesi 0,26. `smp()` içinde kalabalık sınırı var (aynı tür 70 ms içinde tekrar etmez, üst üste binen sesler kısılır, adımlar ilk vazgeçilen).
-- Ölen rakipten düşen zırh parçaları ve uzuvlar artık sessiz; yalnız düşen silah bir kez hafifçe tıngırdar.
-- `assets/sfx` içinde 78 dosya; `SNDN` tablosu ile dosyalar birebir eşleşiyor.
-- ElevenLabs anahtarı `~/.elevenlabs_key` dosyasından okunur, depoya yazılmaz, gösterilmez.
+### Ayarlar (`#setb` butonu, `#setp` paneli; `OPT`, `applyAudio`, `applyQ`, `setDraw`, `setOpen`)
+- Ses: ana ses, müzik, efekt ve tümünü sustur. **M** tuşu her yerde sesi açıp kapatıyor.
+- Kontroller: fare hassasiyeti 0,3–2,5 ve dikey yönü ters çevirme.
+- Görüntü: kalite AUTO / SHARP / FAST (`DR.fix` 0 / dpr≤2 / 1; FAST FXAA'yı zorluyor), FPS göstergesi, tam ekran.
+- Ayarlar `localStorage` içinde `ka_opt` anahtarında saklanıyor.
+- Ses yolu: efektler `fxB` kazanç düğümüne, oradan `master`'a gidiyor; müzik (`musG`) doğrudan çıkışa gidiyor.
 
-## 5. Doğrulanmamış işler
-Son iki turda Chrome eklentisi bağlanmadı; bunlar yalnız sözdizimi ve dosya denetiminden geçti, gözle ya da çalıştırarak bakılmadı:
-- Silahlardaki çizik/aşınma dokusu (`WORN`, `worn()`, `gear()` içinde). Seviyesi görülmeden ayarlandı; fazla ya da az olabilir.
-- Seyirci sesinin kaldırılmasından sonra oyunun hatasız açıldığı.
-- Ses kalabalığı sınırının oyundaki etkisi ve "ah" sesinin yeni seviyesi.
+### CrazyGames
+- SDK v3 yalnız CrazyGames içinde (referrer veya ancestorOrigins) ya da `?cg=1` ile yükleniyor. GitHub sayfasında hiç yüklenmiyor.
+- `SDK.game.settings.muteAudio` açıksa oyun tamamen susuyor (`CG.mute`) ve ayarlarda bir not çıkıyor.
+- `loadingStart` ve `loadingStop` modeller yüklenirken çağrılıyor.
+- `gameplayStart` ve `gameplayStop` 300 ms'de bir durum kontrolüyle çağrılıyor. Menü, duraklatma, kart ekranı ve ölüm "durdu" sayılıyor.
+- Space, ok tuşları, Tab ve Backspace sayfayı kaydırmıyor; ctrl ile tekerlek sayfayı yakınlaştırmıyor; sağ tık menüsü kapalı.
+- Sekme gizlenince ses duruyor (`AC.suspend`).
+- HUD safe area kenar boşluklarına göre içeride duruyor (`viewport-fit=cover`).
+- Dış istek yalnız CrazyGames SDK'sına gidiyor. Fontlar ve three.js oyunla birlikte geliyor.
+- **Yükleme zip'i:** `sh tools/cg_zip.sh` → `dist/knight-arena-crazygames.zip` (≈5,8 MB, 101 dosya; `dist/` git'e girmiyor). Zip boş bir klasörde açılıp denendi: çalışıyor, yalnız kendi dosyalarını yüklüyor.
 
-Yeni oturumda ilk iş: oyunu yerelde açıp konsolda hata olmadığına bakmak ve silah dokusunun ekran görüntüsünü almak.
+## 4. Hata taraması (11 Aralık 2026)
+- **Bot oyunu (`?demo=1`, 240 sn):** 12. dalgaya geldi, 0 hata.
+  - JS belleği 44–76 MB arasında gidip geliyor, artış eğilimi yok.
+  - Geometri sayısı dalgalarla 180–257 arasında oynuyor, dinlenme anlarında düşüyor. Sızıntı yok.
+  - Çizim çağrısı 180–530.
+- **Akış testi:** başla → öl → tekrar → kart ekranı (paket, çevir, seç) → devam → keşif (`forest`) → çık. 0 hata.
+- Ayarlar paneli ve `?cg=1` ile SDK yüklemesi: 0 hata.
+- **Denenmedi:** gerçek CrazyGames sayfasında SDK'nın `crazygames` ortamı (yerelde `local` döndü), mobil ve dokunmatik (oyun fare/klavye istiyor), gerçek fareyle pointer lock.
 
-## 6. Açık konular ve bilinen kısıtlar
-- Kullanıcı "izler" derken silah üstündeki çizik ve aşınmayı kastetti; havadaki ışık izi değil. Rakip ışık izleri eski hâlinde (yalnız ağır vuruş ve kaptan).
-- Kullanıcıdan cevap bekleyen soru: eski `tools/snd/gen.py` silinsin mi?
-- `build.py` artık yalnız `atk` ve `hurt` ses tariflerini içeriyor; eski ses tarifleri silindi.
-- Kalıcı kurallar: kamera sarsıntısı, ağır çekim, vuruş yazısı/sayı eklemek, elektrik efekti, komik/cüce karakter yok; beğenilen görsel sormadan değiştirilmez.
-- Kalıcı not: `~/.claude/projects/-Users-cakmakaliesi/memory/flag-guard.md`.
+## 5. Kullanıcıdan beklenen kararlar
+1. **Kartlar ne kadar geçerli olsun?** Önerim:
+   - Kartlar bir tırmanış boyunca geçerli olsun.
+   - Her arenada (8 bölüm) bir paket açılsın.
+   - Slotlar doluysa (5) yeni kartla eskisinden biri değiştirilsin.
+   - Ölünce kartlar sıfırlansın; istenirse kalıcı bir koleksiyon da olabilir.
+
+   Kullanıcı "düşüneceğim" dedi. **Kararını vermeden uygulama.**
+2. **Menü için önerilen fikirler** (henüz seçilmedi): TR/EN dil seçeneği, tuşları değiştirme, istatistik sayfası, kart koleksiyonu (bulunmayanlar "?" olarak), erişilebilirlik, zorluk seçimi, ilerlemeyi sıfırlama, nasıl oynanır sayfası.
+3. **CrazyGames'e yükleme:** zip hazır. Hesap ve form işlerini kullanıcı yapacak (kapak görseli, açıklama, kategori).
+
+## 6. Kalıcı kurallar (kullanıcının kararları)
+- Yalnız yakın dövüş: kılıç ve balta. Hazine, taret, ateşli silah, boğa, fırlatma yok.
+- Şunlar hiç olmayacak: kamera sarsıntısı, ağır çekim, vuruş yazısı veya sayısı, elektrik efekti, bağırış ve nara sesleri, seyirci sesi, bacak IK, ayak izi.
+- Karakter sesi yalnız iki kayıt: `atk0` ve `hurt0`.
+- **Kart yazılarına dokunma.** `CARDS` içeriği, yazı biçimi ve `#chap h1` başlığı değişmez.
+- Beğenilen görseli sormadan değiştirme. Yeni tasarım önce örnek olarak gösterilir.
+- Yeni ekranlar "CARD TEST" çizgisinde olur: `.qbg` lacivert arka plan, `--qfont` yazı tipi, `.qbt` / `.qsq` butonlar.
+- Yeni dosya veya görsel indirme yok. Her şey kodla, CSS ile ya da SVG ile çizilir.
+- Rakip denemeleri reddedildi: önce zırhlı renk varyantları ("hep aynı ekip"), sonra iskelet, golem ve hayalet. Yeni rakip istenirse silüeti tamamen farklı olmalı ve önce sorulmalı.
+- Büyük değişiklikten önce yedek alınır: `~/FlagGuard-yedek/index_<tarih>_<konu>_oncesi.html`.
+- Tek satırlık kodda `//` yorumu satırın geri kalanını yutar. Yorumu `/* */` ile yaz.
+
+## 7. Test araçları
+- Adres parametreleri:
+  - `?dbg=1` → `window.__fg` (game, player, enemies, renderer, die, chapOpen, explore, leaveExplore…)
+  - `?nolock=1` → fare kilidi olmadan çalışır
+  - `?demo=1` → bot oynar
+  - `?nosave` → kayıt tutulmaz
+  - `?cg=1` → CrazyGames SDK'sını zorla yükler
+  - `?wave=N`, `?cards=a,b`
+- Tarayıcı önbelleği eski sayfayı verebilir; adrese `&v=<zaman>` ekle.
+- Başsız Chrome ve CDP betikleri geçici klasörde duruyordu (`cdpbig.mjs` 2240×1028, `soak.mjs`, `flow.mjs`, `set.mjs`, `pk.mjs`). Geçici klasör silinmiş olabilir; gerekirse yeniden yaz.
+- **Testten sonra tarayıcıyı mutlaka kapat**, hata olsa bile: `pkill -f remote-debugging-port=93`.
+- Ekran görüntüsü alınan testte kare süresi ölçme; görüntü almak takılmaya yol açıyor.
+- Kayıt anahtarları: `knight-arena-climb-1` (tırmanış ilerlemesi), `ka_opt` (ayarlar).
