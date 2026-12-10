@@ -808,7 +808,7 @@ function sfx(kind, vol = 1, w = 0) {
 // SPARKS, DUST, NUMBERS
 // =====================================================================================================================
 const PN = 420, pInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.022, 0.022, 0.12), new THREE.MeshBasicMaterial({ toneMapped: false }), PN), parts = [], _po = new THREE.Object3D(), _pc = new THREE.Color(); let pNext = 0;
-pInst.frustumCulled = false; pInst.count = 0; scene.add(pInst); for (let i = 0; i < PN; i++) parts.push({ p: V(), v: V(), life: 0, max: 1, c: new THREE.Color(), s: 1, g: 14 });
+pInst.frustumCulled = false; pInst.count = 0; pInst.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(pInst);   /* the colour buffer from the start: the first spark must not change (and so recompile) the shader */ for (let i = 0; i < PN; i++) parts.push({ p: V(), v: V(), life: 0, max: 1, c: new THREE.Color(), s: 1, g: 14 });
 function burst(pos, color, n, speed, up = 0.35, size = 1, grav = 14) { if (color === 0xb9a686) color = MAPS[mapId].dust;   /* the dust is the colour of the ground it rises from */ for (let i = 0; i < n; i++) { const q = parts[pNext = (pNext + 1) % PN], a = Math.random() * 6.283, e = rnd(-0.4, 1) + up; q.p.copy(pos); q.v.set(Math.cos(a), e, Math.sin(a)).normalize().multiplyScalar(speed * rnd(0.35, 1)); q.life = q.max = rnd(0.25, 0.6); q.c.setHex(color); q.s = size * rnd(0.6, 1.3); q.g = grav; q.hot = false; } }
 // DUST: soft puffs of sand that swell, drift and thin out; one draw for all of them
 const DN = 128, dust = [], dPos = new Float32Array(DN * 3), dSz = new Float32Array(DN), dA = new Float32Array(DN), dR = new Float32Array(DN).map(() => Math.random() * 100), dGeo = new THREE.BufferGeometry();
@@ -2212,7 +2212,7 @@ const _sxa = V(), _sxb = V(), _sxc = V(), _sxh = V();
 // ---------- the light: rune circles on the sand, shock rings, columns, crescents, streaks, a rift and a dome. Built once, warmed once, only shown afterwards ----------
 (() => {
   // added light that leaves the frame's alpha alone: where many layers overlap, an alpha pushed past 1 turns the colour inside out when the frame is copied to the screen
-  const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide, fog: false, toneMapped: false };
+  const add = { forceSinglePass: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide, fog: false, toneMapped: false };
   const mk = (geo, o) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial(Object.assign({}, add, o))); m.frustumCulled = false; m.renderOrder = 25; m.visible = false; scene.add(m); return m; };
   // the rune circle: two rings, a band of rune strokes between them, a seven-pointed star and a ring of dots, drawn on a canvas once
   const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d'); x.translate(256, 256); x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = 'round';
@@ -2229,7 +2229,7 @@ const _sxa = V(), _sxb = V(), _sxc = V(), _sxh = V();
   // a column of light: bright at the foot, gone at the top
   const colG = new THREE.CylinderGeometry(0.32, 0.5, 5, 32, 6, true); { const p = colG.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = Math.pow(Math.max(0, 1 - (p.getY(i) + 2.5) / 5), 2.6); c.push(k, k, k); } colG.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); } colG.translate(0, 2.5, 0);
   // a crescent left by a cut: brightest at its leading end and its outer edge
-  const arcG = new THREE.RingGeometry(2.0, 3.0, 48, 3, 0, 2.5); { const p = arcG.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getY(i)), f = Math.max(0, a / 2.5), k = Math.pow(f, 2.2) * Math.pow(Math.max(0, r - 2), 1.6); c.push(k, k, k); } arcG.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); } arcG.rotateX(-Math.PI / 2);
+  const arcG = new THREE.RingGeometry(1.55, 2.05, 48, 4, 0, 2.3); { const p = arcG.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getY(i)), f = Math.max(0, a / 2.3), e = Math.max(0, (r - 1.55) / 0.5), k = Math.pow(f, 1.8) * Math.pow(e, 3); c.push(k, k, k); } arcG.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); } arcG.rotateX(-Math.PI / 2);
   // a streak: a quad bright along its middle line, crossed with a second one so it reads from above and from the side
   const stG = new THREE.PlaneGeometry(1, 1, 1, 4); { const p = stG.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = Math.pow(Math.max(0, 1 - Math.abs(p.getY(i)) * 2), 2); c.push(k, k, k); } stG.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); } stG.translate(0.5, 0, 0);
   // the rift: a jagged dark crack on the sand with a burning seam, drawn once
@@ -2246,12 +2246,11 @@ const _sxa = V(), _sxb = V(), _sxc = V(), _sxh = V();
   const P = (n, f) => Array.from({ length: n }, f);
   SXR = { live: [], dome,
     circ: P(5, () => ({ m: mk(circG, { map: runeT, color: 0xffffff, opacity: 0 }) })),
-    ring: P(12, () => ({ m: mk(ringG, { vertexColors: true, color: 0xffffff, opacity: 0 }) })),
+    ring: P(16, () => ({ m: mk(ringG, { vertexColors: true, color: 0xffffff, opacity: 0 }) })),
     col: P(4, () => ({ m: mk(colG, { vertexColors: true, color: 0xffffff, opacity: 0 }) })),
     arc: P(6, () => ({ m: mk(arcG, { vertexColors: true, color: 0xffffff, opacity: 0 }) })),
-    st: P(10, () => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial(Object.assign({}, add, { vertexColors: true, opacity: 0 })), a = new THREE.Mesh(stG, m), b = new THREE.Mesh(stG, m); b.rotation.x = Math.PI / 2; g.add(a, b); g.visible = false; for (const q of [a, b]) { q.frustumCulled = false; q.renderOrder = 25; } scene.add(g); return { m: g, mat: m }; }),
+    st: P(20, () => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial(Object.assign({}, add, { vertexColors: true, opacity: 0 })), a = new THREE.Mesh(stG, m), b = new THREE.Mesh(stG, m); b.rotation.x = Math.PI / 2; g.add(a, b); g.visible = false; for (const q of [a, b]) { q.frustumCulled = false; q.renderOrder = 25; } scene.add(g); return { m: g, mat: m }; }),
     crack: P(3, () => ({ m: (() => { const m = new THREE.Mesh(crG, new THREE.MeshBasicMaterial({ map: crackT, transparent: true, depthWrite: false, opacity: 0, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.frustumCulled = false; m.renderOrder = 24; m.visible = false; scene.add(m); return m; })() })) };
-  try { const all = [...SXR.circ, ...SXR.ring, ...SXR.col, ...SXR.arc, ...SXR.st, ...SXR.crack].map(q => q.m).concat(dome); all.forEach(m => m.visible = true); renderer.compile(scene, camera); all.forEach(m => m.visible = false); } catch (e) { }
 })();
 // one light from a pool: the oldest is taken when all are busy
 function sxTake(pool) { let q = pool.find(q => !q.on); if (!q) { q = pool.reduce((a, b) => (a.t / a.d > b.t / b.d ? a : b)); } q.on = true; q.t = 0; q.m.visible = true; if (!SXR.live.includes(q)) SXR.live.push(q); return q; }
@@ -2259,14 +2258,14 @@ const sxMat = q => q.mat || q.m.material;
 function sxCirc(x, z, r, d, hex, o = {}) { const q = sxTake(SXR.circ); Object.assign(q, { d, kind: 'circ', r, spin: o.spin ?? 0.6, fol: o.fol || null, inT: o.inT ?? 0.18, peak: o.op ?? 0.85, y: o.y ?? 0.04, grow: o.grow ?? 0 }); q.m.position.set(x, q.y, z); q.m.scale.setScalar(r); q.m.rotation.y = Math.random() * 6.28; sxMat(q).color.setHex(hex); return q; }
 function sxRing(x, z, r0, r1, d, hex, y = 0.06, op = 1) { const q = sxTake(SXR.ring); Object.assign(q, { d, kind: 'ring', r0, r1, peak: op }); q.m.position.set(x, y, z); q.m.scale.setScalar(r0); sxMat(q).color.setHex(hex); return q; }
 function sxCol(x, z, d, hex, w = 1, op = 0.6) { const q = sxTake(SXR.col); Object.assign(q, { d, kind: 'col', w, peak: op }); q.m.position.set(x, 0, z); q.m.scale.set(w, 1, w); sxMat(q).color.setHex(hex); return q; }
-function sxArc(p, yaw, tilt, side, hex, y = 1.1) { const q = sxTake(SXR.arc); Object.assign(q, { d: 0.3, kind: 'arc', peak: 0.75 }); q.m.position.set(p.pos.x, (p.y || 0) + y, p.pos.z); q.m.rotation.set(tilt, yaw + (side > 0 ? 0.7 : -0.7) + Math.PI / 2, 0, 'YXZ'); q.m.scale.set(side > 0 ? -1 : 1, 1, 1); sxMat(q).color.setHex(hex); return q; }
+function sxArc(p, yaw, tilt, side, hex, y = 1.1) { const q = sxTake(SXR.arc); Object.assign(q, { d: 0.26, kind: 'arc', peak: 0.9 }); q.m.position.set(p.pos.x, (p.y || 0) + y, p.pos.z); q.m.rotation.set(tilt, yaw + (side > 0 ? 0.7 : -0.7) + Math.PI / 2, 0, 'YXZ'); q.m.scale.set(side > 0 ? -1 : 1, 1, 1); sxMat(q).color.setHex(hex); return q; }
 function sxStreak(ax, az, bx, bz, y, w, d, hex, op = 1) { const q = sxTake(SXR.st), L = Math.hypot(bx - ax, bz - az) || 0.01; Object.assign(q, { d, kind: 'st', peak: op, w }); q.m.position.set(ax, y, az); q.m.rotation.set(0, Math.atan2(-(bz - az), bx - ax), 0); q.m.scale.set(L, w, w); sxMat(q).color.setHex(hex); return q; }
 function sxCrack(x, z, yaw, d) { const q = sxTake(SXR.crack); Object.assign(q, { d, kind: 'crack', peak: 1, len: 0.01 }); q.m.position.set(x, 0.03, z); q.m.rotation.set(0, yaw - Math.PI / 2, 0); q.m.scale.set(0.01, 1, 1.5); return q; }
 function sxFx(dt) { if (!SXR) return; const L = SXR.live; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; const k = Math.min(1, q.t / q.d), M = sxMat(q);
     if (q.t >= q.d) { q.on = false; q.m.visible = false; M.opacity = 0; L.splice(i, 1); continue; }
     if (q.kind === 'circ') { if (q.fol) q.m.position.set(q.fol.pos.x, (q.fol.y || 0) * 0 + q.y, q.fol.pos.z); q.m.rotation.y += q.spin * dt; const a = Math.min(1, q.t / q.inT), b = Math.min(1, (q.d - q.t) / 0.35); M.opacity = q.peak * a * b; q.m.scale.setScalar(q.r * (1 + q.grow * k) * (0.85 + 0.15 * a)); }
     else if (q.kind === 'ring') { const e = 1 - Math.pow(1 - k, 2.6); q.m.scale.setScalar(q.r0 + (q.r1 - q.r0) * e); M.opacity = q.peak * Math.pow(1 - k, 1.4); }
-    else if (q.kind === 'col') { M.opacity = q.peak * Math.min(1, q.t / 0.06) * Math.pow(1 - k, 1.6); q.m.scale.set(q.w * (1 + 0.5 * k), 0.6 + 0.6 * Math.min(1, k * 4), q.w * (1 + 0.5 * k)); }
+    else if (q.kind === 'col') { M.opacity = q.peak * Math.min(1, q.t / 0.06) * Math.pow(1 - k, 1.6); q.m.scale.set(q.w * (1 + 0.3 * k), 0.4 + 0.35 * Math.min(1, k * 4), q.w * (1 + 0.3 * k)); }
     else if (q.kind === 'arc') { M.opacity = q.peak * Math.pow(1 - k, 1.5); q.m.scale.x = Math.sign(q.m.scale.x) * (1 + 0.25 * k); q.m.scale.z = 1 + 0.25 * k; }
     else if (q.kind === 'st') { M.opacity = q.peak * Math.pow(1 - k, 1.3); q.m.scale.y = q.m.scale.z = q.w * (1 - 0.6 * k); }
     else if (q.kind === 'crack') { M.opacity = Math.min(1, (q.d - q.t) / 0.8); q.m.scale.x = q.len; } } }
@@ -2287,45 +2286,45 @@ function sxClampIn(v, m = 1.2) { const r = Math.hypot(v.x, v.z), lim = ARENA - m
 // ---------- the eight ----------
 const SX = {
   // 1. SKYFALL: a crouch, a bound high into the air toward the nearest foe ahead, and a landing that throws everyone round it into the air
-  skyfall: { cast(p, S) { const T = pickTarget(p, 10, 0.9); const at = T ? _sxa.set(T.pos.x, 0, T.pos.z) : _sxa.copy(p.pos).add(sxFwd(S, 5.5)); sxClampIn(at, 2); S.tx = at.x; S.tz = at.z; S.yaw = Math.atan2(at.x - p.pos.x, at.z - p.pos.z); sxBody(p, 'leap', { speed: 0.86 }); S.mark = sxCirc(S.tx, S.tz, 2.6, 1.4, 0xffc86a, { spin: 1.4, op: 0.7 }); sxCirc(p.pos.x, p.pos.z, 1.6, 0.6, 0xffc86a, { spin: 2 }); sfx('charge', 0.6); },
+  skyfall: { cast(p, S) { const T = pickTarget(p, 10, 0.9); const at = T ? _sxa.set(T.pos.x, 0, T.pos.z) : _sxa.copy(p.pos).add(sxFwd(S, 5.5)); sxClampIn(at, 2); S.tx = at.x; S.tz = at.z; S.yaw = Math.atan2(at.x - p.pos.x, at.z - p.pos.z); sxBody(p, 'leap', { speed: 0.86 }); S.mark = sxCirc(S.tx, S.tz, 1.4, 1.4, 0xffc86a, { spin: 1.4, op: 0.65 }); sxCirc(p.pos.x, p.pos.z, 0.95, 0.6, 0xffc86a, { spin: 2, op: 0.7 }); sfx('charge', 0.6); },
     step(p, S, dt) { const c = 0xffc86a;
       if (S.t < 0.25) { S.v.set(0, 0, 0); return; }
       if (!S.up) { S.up = true; p.vy = 8.6; p.y = 0.001; S.air = 2 * 8.6 / 20; S.t0 = S.t; sfx('dodge', 0.9); sxRing(p.pos.x, p.pos.z, 0.4, 2.2, 0.45, c, 0.05, 0.8); }
       if (!S.land) { const left = Math.max(0.05, S.t0 + S.air - S.t); S.v.set((S.tx - p.pos.x) / left, 0, (S.tz - p.pos.z) / left); if (S.v.length() > 14) S.v.setLength(14); sxMotes(p.pos.x, (p.y || 0) + 1.1, p.pos.z, c, 2, 0.6, 0.5, 0.35);
         if (S.t > S.t0 + 0.2 && (p.y || 0) <= 0.001) { S.land = S.t; S.v.set(0, 0, 0); const x = p.pos.x, z = p.pos.z; sfx('heavy', 1); sfx('fall', 1); sfx('hitbig', 0.7);
-          sxRing(x, z, 0.5, 6.2, 0.7, c, 0.06); sxRing(x, z, 0.3, 4.4, 0.5, 0xffffff, 0.07, 0.8); sxRing(x, z, 1.0, 8.0, 1.0, c, 0.05, 0.45); sxCol(x, z, 0.55, c, 0.75, 0.5); sxCirc(x, z, 3.6, 1.1, c, { spin: -0.8, grow: 0.25, op: 0.7 });
+          sxRing(x, z, 0.5, 6.2, 0.7, c, 0.06); sxRing(x, z, 0.3, 4.4, 0.5, 0xffffff, 0.07, 0.8); sxRing(x, z, 0.8, 6.0, 0.85, c, 0.05, 0.4); sxCol(x, z, 0.55, c, 0.75, 0.5); sxCirc(x, z, 1.9, 1.1, c, { spin: -0.8, grow: 0.3, op: 0.6 });
           burst(_sxa.set(x, 0.1, z), 0xb9a686, 34, 6.5, 0.5, 2.0, 3.5); burst(_sxa, 0x5a4a3a, 14, 5, 1.1, 1.4, 14); sxMotes(x, 0.3, z, c, 26, 5, 0.9, 0.45);
           for (const T of sxAlive(x, z, 4.3)) { const d = Math.hypot(T.pos.x - x, T.pos.z - z); sxHit(p, T, { dmg: sxBase(p) * 1.6, from: _sxb.set(x, 0, z), up: 3 + 5.5 * Math.max(0, 1 - d / 4.6), out: 5, c, fs: 1.3 }); } } return; }
       return S.t > S.land + 0.55; } },
   // 2. PHANTOM RUSH: the knight vanishes into a streak of pale light and passes through up to five foes, one after another, cutting each on the way through
   rush: { cast(p, S) { const L = [], from = _sxa.copy(p.pos); let pool = enemies.filter(e => !e.dead && e.pos.distanceTo(p.pos) < 13);
       while (L.length < 5 && pool.length) { pool.sort((a, b) => a.pos.distanceTo(from) - b.pos.distanceTo(from)); const T = pool.shift(); L.push(T); from.copy(T.pos); }
-      S.L = L; S.i = -1; S.seg = null; sxCirc(p.pos.x, p.pos.z, 1.5, 0.5, 0x9fd8ff, { spin: 3 }); sfx('charge', 0.5); if (!L.length) S.L = [null]; },
+      S.L = L; S.i = -1; S.seg = null; sxCirc(p.pos.x, p.pos.z, 0.95, 0.5, 0x9fd8ff, { spin: 3, op: 0.7 }); sfx('charge', 0.5); if (!L.length) S.L = [null]; },
     step(p, S, dt) { const c = 0x9fd8ff; S.v.set(0, 0, 0);
       if (!S.seg || S.seg.t >= S.seg.d + 0.07) { S.i++; if (S.i >= S.L.length) { if (!S.endT) S.endT = S.t; return S.t > S.endT + 0.35; }
         const T = S.L[S.i]; let tx, tz; if (T && !T.dead) { const dx = T.pos.x - p.pos.x, dz = T.pos.z - p.pos.z, dl = Math.hypot(dx, dz) || 1; tx = T.pos.x + dx / dl * 1.3; tz = T.pos.z + dz / dl * 1.3; } else { const f = sxFwd(S, 7); tx = p.pos.x + f.x; tz = p.pos.z + f.z; }
         const e = sxClampIn(_sxb.set(tx, 0, tz)); S.seg = { T: T && !T.dead ? T : null, ax: p.pos.x, az: p.pos.z, bx: e.x, bz: e.z, t: 0, d: Math.max(0.09, Math.hypot(e.x - p.pos.x, e.z - p.pos.z) / 34), hit: false }; S.yaw = Math.atan2(e.x - p.pos.x, e.z - p.pos.z);
-        sxBody(p, S.i % 2 ? 2 : 1, { speed: 2.3, pre: 0.12 }); sfx('swoosh', 0.9); sfx('dodge', 0.6); }
+        sxBody(p, S.i % 2 ? 2 : 1, { speed: 2.3, pre: 0.12 }); sfx('swoosh', 0.9); sfx('dodge', 0.6); S.seg.st = sxStreak(S.seg.ax, S.seg.az, S.seg.bx, S.seg.bz, 1.15, 0.55, S.seg.d + 0.3, c, 0.9); S.seg.st.m.scale.x = 0.01; S.seg.L = Math.hypot(S.seg.bx - S.seg.ax, S.seg.bz - S.seg.az) || 0.01; }
       const g = S.seg; g.t += dt; const k = Math.min(1, g.t / g.d), px = p.pos.x, pz = p.pos.z; p.pos.x = g.ax + (g.bx - g.ax) * k; p.pos.z = g.az + (g.bz - g.az) * k;
-      sxStreak(px, pz, p.pos.x, p.pos.z, 1.15, 0.5, 0.35, c, 0.9); sxMotes(p.pos.x, 1.1, p.pos.z, c, 2, 0.4, 0.5, 0.35);
+      if (g.st && g.st.on) g.st.m.scale.x = Math.max(0.01, g.L * k); if (Math.random() < 0.6) sxMotes(p.pos.x, 1.1, p.pos.z, c, 1, 0.4, 0.5, 0.35);
       if (!g.hit && g.T && k >= 0.55) { g.hit = true; sxHit(p, g.T, { dmg: sxBase(p) * 1.15, kb: 0.6, soft: true, c, side: S.i % 2 ? -1 : 1 }); sxArc(p, S.yaw, 0.25, S.i % 2 ? -1 : 1, c); sxRing(g.T.pos.x, g.T.pos.z, 0.3, 1.8, 0.3, c, 1.0, 0.7); }
       return false; } },
   // 3. EARTH SPLITTER: an overhead chop into the sand; a burning rift runs eleven metres ahead and the ground bursts upward under everyone it reaches
-  split: { cast(p, S) { S.a = sxBody(p, 4, { speed: 1.0 }); sxCirc(p.pos.x, p.pos.z, 1.7, 1.2, 0xff7a2a, { spin: 1.2 }); sfx('charge', 0.5); },
+  split: { cast(p, S) { S.a = sxBody(p, 4, { speed: 1.0 }); sxCirc(p.pos.x, p.pos.z, 1.0, 1.2, 0xff7a2a, { spin: 1.2, op: 0.7 }); sfx('charge', 0.5); },
     step(p, S, dt) { const c = 0xff7a2a; S.v.set(0, 0, 0);
       if (!S.f0 && (atkPhase(p) >= -0.01 || S.t > 1.2)) { S.f0 = S.t; S.f = 1.0; S.ox = p.pos.x; S.oz = p.pos.z; S.dx = Math.sin(S.yaw); S.dz = Math.cos(S.yaw); S.done = new Set(); S.next = 1.0; S.cr = sxCrack(S.ox + S.dx, S.oz + S.dz, S.yaw, 2.6); sfx('heavy', 1); sfx('break', 0.7); sxRing(S.ox + S.dx * 1.2, S.oz + S.dz * 1.2, 0.3, 2.6, 0.4, c); }
       if (S.f0 && S.f < 11) { const f0 = S.f; S.f = Math.min(11, S.f + 17 * dt); if (S.cr) S.cr.len = S.f - 1.0;
         while (S.next <= S.f) { const x = S.ox + S.dx * S.next, z = S.oz + S.dz * S.next; if (Math.hypot(x, z) < ARENA - 1) { burst(_sxa.set(x, 0.1, z), 0x5a4a3a, 4, 4.5, 1.4, 1.4, 14); burst(_sxa, 0xb9a686, 4, 3, 0.4, 1.4, 3.5); sxMotes(x, 0.15, z, c, 3, 1.2, 0.7, 0.4); if ((S.next * 10 | 0) % 21 < 7) sxRing(x, z, 0.2, 1.3, 0.35, c, 0.05, 0.7); } S.next += 0.7; }
-        for (const T of enemies) { if (T.dead || S.done.has(T)) continue; const rx = T.pos.x - S.ox, rz = T.pos.z - S.oz, al = rx * S.dx + rz * S.dz, lat = Math.abs(rx * S.dz - rz * S.dx); if (al > f0 - 0.6 && al <= S.f + 0.3 && lat < 1.3 + T.r) { S.done.add(T); sxCol(T.pos.x, T.pos.z, 0.45, c, 0.6, 0.8); burst(_sxa.set(T.pos.x, 0.1, T.pos.z), 0x5a4a3a, 10, 6, 1.6, 1.7, 14); sxHit(p, T, { dmg: sxBase(p) * 1.35, up: 7.2, out: 1.2, c }); sfx('hitbig', 0.6); } } }
+        for (const T of enemies) { if (T.dead || S.done.has(T)) continue; const rx = T.pos.x - S.ox, rz = T.pos.z - S.oz, al = rx * S.dx + rz * S.dz, lat = Math.abs(rx * S.dz - rz * S.dx); if (al > f0 - 0.6 && al <= S.f + 0.3 && lat < 1.3 + T.r) { S.done.add(T); sxCol(T.pos.x, T.pos.z, 0.4, c, 0.45, 0.55); burst(_sxa.set(T.pos.x, 0.1, T.pos.z), 0x5a4a3a, 10, 6, 1.6, 1.7, 14); sxHit(p, T, { dmg: sxBase(p) * 1.35, up: 7.2, out: 1.2, c }); sfx('hitbig', 0.6); } } }
       return S.f0 && S.f >= 11 && S.t > S.f0 + 0.85; } },
   // 4. IRON ROAR: the knight squares up and strikes his chest; a golden wave rolls out and everyone it reaches stands dazed, guard broken, for nearly three seconds. No blade, no voice
-  roar: { cast(p, S) { playOne(p.R, 'taunt', { at: 0.6, pre: 0.45, post: 0.85, speed: 1.15 }); sxCirc(p.pos.x, p.pos.z, 2.2, 1.4, 0xffd84a, { spin: 1, fol: p }); sfx('charge', 0.6); },
+  roar: { cast(p, S) { playOne(p.R, 'taunt', { at: 0.6, pre: 0.45, post: 0.85, speed: 1.15 }); sxCirc(p.pos.x, p.pos.z, 1.15, 1.4, 0xffd84a, { spin: 1, fol: p, op: 0.7 }); sfx('charge', 0.6); },
     step(p, S, dt) { const c = 0xffd84a; S.v.set(0, 0, 0); if (S.t < 0.42) { sxMotes(p.pos.x, 0.2, p.pos.z, c, 1, 1.5, 0.5, 0.3); return false; }
-      if (!S.w) { S.w = true; const x = p.pos.x, z = p.pos.z; sfx('horn', 0.8); sfx('heavy', 0.8); sxRing(x, z, 0.6, 8, 0.8, c); sxRing(x, z, 0.4, 6, 0.6, 0xffffff, 0.08, 0.7); sxRing(x, z, 1.0, 9.5, 1.1, c, 0.05, 0.5); sxCirc(x, z, 3.4, 1.4, c, { spin: -0.5, grow: 0.5, op: 0.42 });
+      if (!S.w) { S.w = true; const x = p.pos.x, z = p.pos.z; sfx('horn', 0.8); sfx('heavy', 0.8); sxRing(x, z, 0.6, 8, 0.8, c, 0.06, 0.65); sxRing(x, z, 0.4, 5.5, 0.55, 0xfff4d0, 0.08, 0.55); sxCirc(x, z, 1.6, 1.1, c, { spin: -0.5, grow: 0.35, op: 0.4 });
         for (const T of sxAlive(x, z, 8)) { const dx = T.pos.x - x, dz = T.pos.z - z, dl = Math.hypot(dx, dz) || 1; cut(T); T.guard = false; T.stag = Math.max(T.stag, 2.8); T.open = Math.max(T.open || 0, 2.8); T.sxDz = game.time + 2.8; T.vel.x += dx / dl * 3.5; T.vel.z += dz / dl * 3.5; flinch(T, 'reactG', 1.0, 1.0); sxMotes(T.pos.x, 1.7 * T.size, T.pos.z, c, 8, 1.4, 0.7, 0.4); } }
       return S.t > 1.25; } },
   // 5. STEEL STORM: five quick cuts in a row, each leaving a silver crescent, and an overhead blow that hurls back whatever still stands in front
-  storm: { cast(p, S) { S.q = [1, 2, 3, 2, 1, 4]; S.i = -1; S.a = null; sxCirc(p.pos.x, p.pos.z, 1.8, 2.2, 0xe8f0ff, { spin: 2.5, fol: p, op: 0.6 }); sfx('charge', 0.5); },
+  storm: { cast(p, S) { S.q = [1, 2, 3, 2, 1, 4]; S.i = -1; S.a = null; sxCirc(p.pos.x, p.pos.z, 1.0, 2.2, 0xe8f0ff, { spin: 2.5, fol: p, op: 0.5 }); sfx('charge', 0.5); },
     step(p, S, dt) { const c = 0xe8f0ff; S.v.copy(sxFwd(S, S.i < 5 ? 3.4 : 1.2));
       if (!S.a || (S.hit && atkPhase(p) > 0.03)) { S.i++; if (S.i >= S.q.length) { S.v.set(0, 0, 0); if (!S.endT) S.endT = S.t; return S.t > S.endT + 0.45; } const last = S.i === S.q.length - 1; S.a = sxBody(p, S.q[S.i], last ? { speed: 1.25 } : { speed: 2.1, pre: 0.2 }); S.hit = false; }
       if (!S.hit && atkPhase(p) >= -0.02) { S.hit = true; const last = S.i === S.q.length - 1, side = [1, -1, 1, -1, 1, 0][S.i]; sxArc(p, S.yaw, last ? 1.2 : [0.15, -0.2, 0.55, -0.2, 0.15][S.i], side || 1, c); sfx('swoosh', 0.8);
@@ -2334,7 +2333,7 @@ const SX = {
           sxHit(p, T, last ? { dmg: sxBase(p) * 1.6, out: 8, up: 2.5, c, fs: 1.3 } : { dmg: sxBase(p) * 0.55, kb: 0.3, soft: true, side, c, mn: 3, fs: 0.8 }); } }
       return false; } },
   // 6. VOID PULL: a dark-green vortex opens under the knight and drags every foe within ten metres to his feet; then one turning cut at the legs takes them all down
-  pull: { cast(p, S) { S.a = sxBody(p, 'low', { pre: 1.0, speed: 1.0 }); S.vx = sxCirc(p.pos.x, p.pos.z, 3.2, 1.6, 0x4fe0c8, { spin: -3, op: 0.75 }); sxCirc(p.pos.x, p.pos.z, 1.6, 1.6, 0x4fe0c8, { spin: 4, op: 0.6 }); S.L = sxAlive(p.pos.x, p.pos.z, 10); for (const T of S.L) { cut(T); T.guard = false; } sfx('charge', 0.8); },
+  pull: { cast(p, S) { S.a = sxBody(p, 'low', { pre: 1.0, speed: 1.0 }); S.vx = sxCirc(p.pos.x, p.pos.z, 1.8, 1.6, 0x4fe0c8, { spin: -3, op: 0.65 }); sxCirc(p.pos.x, p.pos.z, 0.95, 1.6, 0x4fe0c8, { spin: 4, op: 0.55 }); S.L = sxAlive(p.pos.x, p.pos.z, 10); for (const T of S.L) { cut(T); T.guard = false; } sfx('charge', 0.8); },
     step(p, S, dt) { const c = 0x4fe0c8; S.v.set(0, 0, 0);
       if (!S.hit) { for (const T of S.L) { if (T.dead) continue; const dx = p.pos.x - T.pos.x, dz = p.pos.z - T.pos.z, dl = Math.hypot(dx, dz) || 1, want = 1.5 + T.r; if (dl > want) { const sp = Math.min(dl - want, (7 + dl * 1.4) * dt); T.pos.x += dx / dl * sp; T.pos.z += dz / dl * sp; } T.vel.set(0, 0, 0); T.stag = Math.max(T.stag, 0.4); T.yaw = Math.atan2(dx, dz);
           if (Math.random() < 0.5) { const a = Math.random() * 6.28; _sxa.set(T.pos.x + Math.cos(a) * 0.5, rnd(0.3, 1.6), T.pos.z + Math.sin(a) * 0.5); _sxb.set(dx / dl * 5 - dz / dl * 2, rnd(-0.2, 0.4), dz / dl * 5 + dx / dl * 2); mote(_sxa, _sxb, Math.random() < 0.3 ? 0xffffff : c, 0.45, 0.4, 0); } }
@@ -2343,16 +2342,16 @@ const SX = {
         for (const T of sxAlive(x, z, 3.4)) sxHit(p, T, { M: MOVES.slide, low: true, dmg: sxBase(p) * 1.25, side: -1, c }); }
       return S.hit && S.t > S.ht + 0.55; } },
   // 7. BLOOD OATH: a rising cut that sends a crimson wave straight ahead through everyone in its path; every foe it passes gives the knight back some of his life
-  oath: { cast(p, S) { S.a = sxBody(p, 3, { speed: 1.0 }); sxCirc(p.pos.x, p.pos.z, 1.7, 1.0, 0xff3048, { spin: 1.6 }); sfx('charge', 0.6); },
+  oath: { cast(p, S) { S.a = sxBody(p, 3, { speed: 1.0 }); sxCirc(p.pos.x, p.pos.z, 1.0, 1.0, 0xff3048, { spin: 1.6, op: 0.7 }); sfx('charge', 0.6); },
     step(p, S, dt) { const c = 0xff3048; S.v.set(0, 0, 0);
       if (!S.w && (atkPhase(p) >= -0.02 || S.t > 1.1)) { S.w = S.t; S.f = 0.6; S.ox = p.pos.x; S.oz = p.pos.z; S.dx = Math.sin(S.yaw); S.dz = Math.cos(S.yaw); S.done = new Set(); sfx('swoosh', 1); sfx('heavy', 0.6); sxArc(p, S.yaw, 1.35, 1, c); }
-      if (S.w && S.f < 10) { const f0 = S.f; S.f = Math.min(10, S.f + 24 * dt); const ax = S.ox + S.dx * f0, az = S.oz + S.dz * f0, bx = S.ox + S.dx * S.f, bz = S.oz + S.dz * S.f; sxStreak(ax, az, bx, bz, 1.0, 1.6, 0.5, c, 1); sxStreak(ax, az, bx, bz, 1.0, 0.5, 0.35, 0xffd0d6, 1); sxStreak(ax, az, bx, bz, 0.08, 1.1, 0.6, c, 0.9); sxMotes(bx, 1.0, bz, c, 6, 1.4, 0.7, 0.45); if (Math.random() < 0.5) sxRing(bx, bz, 0.2, 1.1, 0.3, c, 0.05, 0.8);
+      if (S.w && S.f < 10) { const f0 = S.f; S.f = Math.min(10, S.f + 24 * dt); const bx = S.ox + S.dx * S.f, bz = S.oz + S.dz * S.f; S.lay = S.lay ?? 0.6; while (S.lay + 1.25 <= S.f || (S.f >= 10 && S.lay < 10)) { const l0 = S.lay, l1 = Math.min(10, S.lay + 1.25), ax = S.ox + S.dx * l0, az = S.oz + S.dz * l0, ex = S.ox + S.dx * l1, ez = S.oz + S.dz * l1; sxStreak(ax, az, ex, ez, 1.0, 1.6, 0.55, c, 0.95); sxStreak(ax, az, ex, ez, 0.08, 1.1, 0.65, c, 0.8); if ((l0 * 4 | 0) % 2 === 0) sxRing(ex, ez, 0.2, 1.1, 0.35, c, 0.05, 0.75); S.lay = l1; } sxMotes(bx, 1.0, bz, c, 3, 1.4, 0.7, 0.45);
         for (const T of enemies) { if (T.dead || S.done.has(T)) continue; const rx = T.pos.x - S.ox, rz = T.pos.z - S.oz, al = rx * S.dx + rz * S.dz, lat = Math.abs(rx * S.dz - rz * S.dx); if (al > f0 - 0.6 && al <= S.f + 0.3 && lat < 1.15 + T.r) { S.done.add(T); sxHit(p, T, { dmg: sxBase(p) * 1.2, out: 3.5, c, fs: 1.2 }); const heal = Math.round(p.hpMax * 0.07); p.hp = Math.min(p.hpMax, p.hp + heal);
             for (let i = 0; i < 10; i++) { _sxa.set(T.pos.x + rnd(-0.3, 0.3), rnd(0.8, 1.7), T.pos.z + rnd(-0.3, 0.3)); _sxb.set((p.pos.x - T.pos.x) * rnd(1.6, 2.4), rnd(0.5, 1.6), (p.pos.z - T.pos.z) * rnd(1.6, 2.4)); mote(_sxa, _sxb, i % 3 ? c : 0xffd0d6, rnd(0.45, 0.6), rnd(0.35, 0.5), 0); } } } }
-      if (S.w && S.f >= 10 && !S.healT) { S.healT = S.t; if (S.done.size) { sxCirc(p.pos.x, p.pos.z, 1.4, 0.8, c, { fol: p, spin: 2, op: 0.7 }); aura(p, c, 16, 0.6); sfx('pick', 0.6); } }
+      if (S.w && S.f >= 10 && !S.healT) { S.healT = S.t; if (S.done.size) { sxCirc(p.pos.x, p.pos.z, 0.9, 0.8, c, { fol: p, spin: 2, op: 0.6 }); aura(p, c, 16, 0.6); sfx('pick', 0.6); } }
       return S.healT && S.t > S.healT + 0.4; } },
   // 8. AEGIS: a golden dome closes over the knight for two and a half seconds; nothing reaches him, whoever steps in is thrown out burnt, and at the end it bursts outward
-  aegis: { cast(p, S) { S.walk = true; S.yaw = null; S.tick = new Map(); const D = SXR.dome; D.visible = true; D.material.uniforms.op.value = 0; sxCirc(p.pos.x, p.pos.z, 2.6, 2.9, 0xffe7a0, { fol: p, spin: 0.8, op: 0.6 }); sfx('charge', 0.7); sfx('block', 0.6); },
+  aegis: { cast(p, S) { S.walk = true; S.yaw = null; S.tick = new Map(); const D = SXR.dome; D.visible = true; D.material.uniforms.op.value = 0; sxCirc(p.pos.x, p.pos.z, 1.5, 2.9, 0xffe7a0, { fol: p, spin: 0.8, op: 0.45 }); sfx('charge', 0.7); sfx('block', 0.6); },
     step(p, S, dt) { const c = 0xffe7a0, D = SXR.dome, R = 2.5, end = 2.6; p.R.guard = true; D.position.set(p.pos.x, 0, p.pos.z); D.material.uniforms.t.value += dt;
       const k = S.t < end ? Math.min(1, S.t / 0.25) : Math.max(0, 1 - (S.t - end) / 0.25); D.material.uniforms.op.value = k; D.scale.setScalar(R * (S.t < end ? 0.7 + 0.3 * Math.min(1, S.t / 0.25) : 1 + 0.9 * (1 - k)));
       if (S.t < end) { for (const T of sxAlive(p.pos.x, p.pos.z, R + 0.2)) { const dx = T.pos.x - p.pos.x, dz = T.pos.z - p.pos.z, dl = Math.hypot(dx, dz) || 1, want = R + T.r + 0.1; T.pos.x = p.pos.x + dx / dl * want; T.pos.z = p.pos.z + dz / dl * want; T.vel.x = dx / dl * 6; T.vel.z = dz / dl * 6; cut(T); T.stag = Math.max(T.stag, 0.5);
@@ -2360,24 +2359,27 @@ const SX = {
       else if (!S.b) { S.b = true; const x = p.pos.x, z = p.pos.z; p.R.guard = false; sxBody(p, 'bash', { speed: 1.2 }); sfx('heavy', 1); sfx('hitbig', 0.6); sxRing(x, z, 2.0, 7.5, 0.6, c); sxRing(x, z, 1.5, 5.5, 0.45, 0xffffff, 0.08, 0.7); sxMotes(x, 1.0, z, c, 24, 5, 0.8, 0.45);
         for (const T of sxAlive(x, z, 6)) sxHit(p, T, { dmg: sxBase(p) * 1.25, out: 9, up: 3, c, fs: 1.2 }); }
       if (S.t > end + 0.3) { D.visible = false; return true; } return false; },
-    end() { SXR.dome.visible = false; } } };
+    end(p) { SXR.dome.visible = false; p.R.guard = false; } } };
 function sxCast(p, i) { const m = SXN[i]; if (!m || p.spell || p.dead) return; if (p.atk) cut(p); p.guard = p.R.guard = false; p.dodge = null; p.spellQ = 0; p.swQ = 0; heavyTap = false;
-  const cc = new THREE.Color(m.c), S = p.spell = { sx: m.k, t: 0, v: V(), yaw: p.yaw, tr: [cc.r, cc.g, cc.b] }; SX[m.k].cast(p, S); flashAt(_sxa.set(p.pos.x, (p.y || 0) + 1.2, p.pos.z), 1.8, m.c); aura(p, m.c, 18, 0.8); sfx('zap', 0.35); }
+  const cc = new THREE.Color(m.c), S = p.spell = { sx: m.k, t: 0, v: V(), yaw: p.yaw, tr: [cc.r * 0.55, cc.g * 0.55, cc.b * 0.55] };   /* the blade's trail takes the move's colour, dimmed: a pale trail at full strength reads as a sheet of glass */ SX[m.k].cast(p, S); flashAt(_sxa.set(p.pos.x, (p.y || 0) + 1.2, p.pos.z), 1.8, m.c); aura(p, m.c, 18, 0.8); sfx('zap', 0.35); }
 function sxStep(p, dt) { const S = p.spell; if (p.dead || game.over) { sxEnd(p); return; } S.t += dt; p.inv = Math.max(p.inv, 0.12); p.stag = 0; p.kbT = 0;
   if (SX[S.sx].step(p, S, dt) || S.t > 6) sxEnd(p); }
 function sxEnd(p) { const S = p.spell; if (!S || !S.sx) return; if (SX[S.sx].end) SX[S.sx].end(p, S); p.spell = null;   /* the body's last motion runs out by itself: cutting it here would pull the attack out from under this frame */ p.vel.set(0, 0, 0); }
-function sxClear() { if (!SXR) return; for (const q of SXR.live) { q.on = false; q.m.visible = false; sxMat(q).opacity = 0; } SXR.live.length = 0; SXR.dome.visible = false; if (player.spell && player.spell.sx) { player.spell = null; } }
+function sxClear() { if (!SXR) return; for (const q of SXR.live) { q.on = false; q.m.visible = false; sxMat(q).opacity = 0; } SXR.live.length = 0; SXR.dome.visible = false; const S = player.spell; if (S && S.sx) { if (SX[S.sx].end) SX[S.sx].end(player, S); player.spell = null; } }
 // every frame: the lights, the dazed, and in the arenas of the opening screen a knight who never runs dry and never falls
-function sxFrame(p, dt) { sxFx(dt);
+function sxFrame(p, dt) { sxFx(dt); sxQStep(dt);
   for (const T of enemies) if (T.sxDz > game.time && !T.dead) { T.stag = Math.max(T.stag, 0.1); if (Math.random() < 0.35) { const a = game.time * 5 + T.pos.x, hy = 1.95 * T.size; _sxa.set(T.pos.x + Math.cos(a) * 0.35, hy, T.pos.z + Math.sin(a) * 0.35); _sxb.set(-Math.sin(a) * 1.2, 0.15, Math.cos(a) * 1.2); mote(_sxa, _sxb, 0xffd84a, 0.4, 0.3, 0); } }
   if (game.explore) { MAGIC.v = MAGIC.max; if (!p.dead) { p.hp = p.hpMax; p.st = 100; } } }
 // ---------- the trial: in the arenas of the opening screen ----------
 game.sx = 0;
 function sxHud() { const b = el('sxp'); if (!b) return; b.querySelectorAll('li').forEach((li, i) => li.classList.toggle('on', i === game.sx)); }
 function sxFoes() { if (!started || !game.explore || game.over) return; const alive = enemies.filter(e => !e.dead).length; if (alive >= 12) { toast('ENOUGH FOES', '', '#ffd23f', 0.9); return; } const ks = ['soldier', 'ninja', 'soldier', 'brute', 'ninja', 'soldier'], p = player;
-  for (let i = 0; i < 6 && alive + i < 12; i++) { const E = spawnEnemy(ks[i], 0), a = p.yaw + (i - 2.5) * 0.42, r = 6.5 + (i % 2) * 1.6; E.pos.set(p.pos.x + Math.sin(a) * r, 0, p.pos.z + Math.cos(a) * r); sxClampIn(E.pos, 2); E.inside = true; E.yaw = Math.atan2(p.pos.x - E.pos.x, p.pos.z - E.pos.z); E.stag = 0.8; E.cd = rnd(1, 2);
-    sxCol(E.pos.x, E.pos.z, 0.5, 0xc9a6ff, 0.6, 0.6); sxRing(E.pos.x, E.pos.z, 0.2, 1.6, 0.4, 0xc9a6ff); burst(_sxa.set(E.pos.x, 0.1, E.pos.z), 0xb9a686, 8, 2.5, 0.3, 1.4, 3.5); }
+  if (SXQ.length) return; for (let i = 0; i < 6 && alive + i < 12; i++) { const a = p.yaw + (i - 2.5) * 0.42, r = 6.5 + (i % 2) * 1.6; SXQ.push({ k: ks[i], at: sxClampIn(V(p.pos.x + Math.sin(a) * r, 0, p.pos.z + Math.cos(a) * r), 2), t: i * 0.07 }); }
   sfx('pick', 0.6); }
+// one foe a frame, a few hundredths apart: building six fighters in one frame stalls it
+const SXQ = []; let sxQT = 0;
+function sxQStep(dt) { if (!SXQ.length) { sxQT = 0; return; } if (!game.explore || !started || game.over) { SXQ.length = 0; return; } sxQT += dt; if (sxQT < SXQ[0].t) return; const q = SXQ.shift(), p = player, E = spawnEnemy(q.k, 0); E.pos.copy(q.at); E.inside = true; E.yaw = Math.atan2(p.pos.x - E.pos.x, p.pos.z - E.pos.z); E.stag = 0.8; E.cd = rnd(1, 2);
+  sxCol(E.pos.x, E.pos.z, 0.5, 0xc9a6ff, 0.5, 0.5); sxRing(E.pos.x, E.pos.z, 0.2, 1.6, 0.4, 0xc9a6ff); burst(_sxa.set(E.pos.x, 0.1, E.pos.z), 0xb9a686, 8, 2.5, 0.3, 1.4, 3.5); }
 { const box = document.createElement('div'); box.id = 'sxp'; box.className = 'hud'; box.innerHTML = '<h2>SPECIAL MOVES</h2><ol>' + SXN.map((m, i) => `<li style="--c:#${m.c.toString(16).padStart(6, '0')}"><i>${i + 1}</i><span><b>${m.name}</b><small>${m.sub}</small></span></li>`).join('') + '</ol><p><b>F</b> CAST &nbsp;·&nbsp; <b>T</b> CALL FOES &nbsp;·&nbsp; <b>1-8</b> CHOOSE</p>'; document.body.appendChild(box);
   box.querySelectorAll('li').forEach((li, i) => li.addEventListener('click', e => { e.stopPropagation(); game.sx = i; sxHud(); })); sxHud(); }
 addEventListener('keydown', e => { if (e.repeat || !game.explore) return; const d = /^Digit([1-8])$/.exec(e.code); if (d) { game.sx = +d[1] - 1; sxHud(); const m = SXN[game.sx]; toast(m.name, m.sub.toUpperCase(), '#' + m.c.toString(16).padStart(6, '0'), 1.0); } if (e.code === 'KeyT') sxFoes(); });
@@ -2387,11 +2389,15 @@ const WARM = { mats: new Set() };
   for (const sl of [0, 1, 2]) { const A = makeAlly(sl); A.g.position.set(4 + sl * 2, 0, -6); A.mark.visible = true; hold.push(A); }   // the purple friends (the giant too) and their badges
   const pv = player.R.weapons.map(w => w.visible); player.R.weapons.forEach(w => w.visible = true);   // every weapon the knight can hold (flame, beam, pillow...)
   const clip = [new THREE.Plane(V(0, -1, 0), -40)], cl = []; for (const w of [...player.R.weapons, ...hold.filter(F => F && F.R).map(F => F.R.weapons[0])]) { const c = w.clone(); c.visible = true; c.position.set(0, -45, 0); c.traverse(m => { if (m.isMesh) m.material = [].concat(m.material).map(x => { const y = x.clone(); y.clippingPlanes = clip; WARM.mats.add(y); return y; }).reduce((a, b, i, l) => l.length === 1 ? b : l); }); scene.add(c); cl.push(c); }   // and the copies a gate cuts as they come out of it
-  try { renderer.compile(scene, camera); for (const c of cl) c.traverse(m => m.frustumCulled = false); drawFrame(); } catch (e) { }   /* compile() leaves the clipping planes out of a shader, so the clipped copies are drawn once for real */
-  player.R.weapons.forEach((w, i) => w.visible = pv[i]); for (const c of cl) scene.remove(c);
+  const sxw = SXR ? [...SXR.circ, ...SXR.ring, ...SXR.col, ...SXR.arc, ...SXR.st, ...SXR.crack].map(q => q.m).concat(SXR.dome) : []; sxw.forEach(m => m.visible = true);   // the special moves' lights are drawn once here too: their first cast then uploads and compiles nothing
+  for (const F of hold) if (F && F.R) for (const P of [F.R.pads, F.R.bits]) for (const k in P || {}) if (P[k]) { const ud = P[k].userData; P[k].userData = {}; const u = P[k].clone(); P[k].userData = ud; u.traverse(m => { if (m.isMesh) m.visible = true; }); const b = bake(u); b.position.set(0, -45, 0); b.traverse(m => { if (m.isMesh) { m.castShadow = false; m.userData.warmG = true; } }); scene.add(b); cl.push(b); }   // a plate struck off flies as a loose mesh: its shader is made here, not in the blow
+  try { renderer.compile(scene, camera); for (const c of cl) c.traverse(m => m.frustumCulled = false); drawFrame(); } catch (e) { }
+  sxw.forEach(m => m.visible = false);   /* compile() leaves the clipping planes out of a shader, so the clipped copies are drawn once for real */
+  player.R.weapons.forEach((w, i) => w.visible = pv[i]); for (const c of cl) { scene.remove(c); c.traverse(m => { if (m.userData.warmG && m.geometry) m.geometry.dispose(); }); }
   for (const F of hold) { F.g.visible = false; F.g.matrixWorldAutoUpdate = false; F.g.traverse(m => { if (m.material) [].concat(m.material).forEach(x => WARM.mats.add(x)); }); } }
 scene.traverse(o => { if (o.isInstancedMesh && !o.customDepthMaterial) o.customDepthMaterial = DEPTH_IN; });
 SAVE.load(); SAVE.d.cards.push(...CARDS0); upCalc(); { const id = arenaOf(+Q.get('wave') || SAVE.cont()); if (id !== mapId) setMap(id); }   /* a kept climb opens in its own arena */ reset(); startUI();
+if (Q.has('dbg')) window.__sx = { sxCirc, sxRing, SXR };
 if (Q.has('dbg')) window.__fg = { SAVE, begin, ladder, startUI, overUI, kit, setMap, explore, leaveExplore, REG, CH, arenaOf, get mapId() { return mapId; }, CARDS, UP, upCalc, cardOffer, chapOpen, chapPick, chapGo, travel, get envNow() { return envNow; }, ENVS, get LD() { return LD; }, get START() { return START; }, get started() { return started; }, gear, marks, callAlly, get magicN() { return MAGIC.n; }, set ts(v) { TS = v; }, POST, drawFrame, set aa(m) { POST.auto = false; POST.mode = m; postBuild(true); }, GPU, MAGIC, SPELLFX, castSpell, allyCmd, revive, die, dying, world, CAGES, shedBit, shedPad, sever, disarm, dropW, unArm, DR, MAG, equip, wear, props, PERF, PORTAL, PME, ALLIES, DROPS, puff, wreck, get hs() { return hitStop; }, get snd() { return { AC, SND, sndAt, log: sndLog }; }, THREE, renderer, scene, camera, game, player, enemies, WAR, playOne, rigStep, spawnEnemy, attack, atkPhase, MOVES, die, kill: e => die(e, player, fwdOf(player, V()), {}), set cam(v) { [camYaw, camPitch] = v; }, key: keys, tap: k => { if (k === 'fire') fireTap = true; if (k === 'heavy') heavyTap = true; if (k === 'kick') kickTap = true; if (k === 'dodge') dodgeTap = true; }, block: v => { blockHeld = v; }, hold: v => { keys.KeyC = v; if (v) chgTap = true; } };
 requestAnimationFrame(frame);
 </script>
