@@ -1913,7 +1913,7 @@ const XP = { name: '' };
 // a burrowing maw that comes up under the knight, a floating eye that burns a line across the sand, and a jelly that splits in two when it is cut down.
 // They live beside the warriors, not among them: the knight's blade finds them through beastCut, and their blows reach him through strike()
 const BEASTS = [], BZ = { deb: [], fade: [] };
-const BEASTK = { wyrm: { hp: 360, n: 1, blood: 0xffb040 }, eye: { hp: 130, n: 2, blood: 0xff5a3a }, gel: { hp: 150, n: 1, blood: 0x7ad8ff }, dragon: { hp: 620, n: 1, blood: 0xff8a2a } };   // the colour a blow throws off each machine
+const BEASTK = { wyrm: { hp: 360, n: 1, blood: 0xffb040 }, eye: { hp: 130, n: 2, blood: 0xff5a3a }, gel: { hp: 150, n: 1, blood: 0x7ad8ff }, spider: { hp: 200, n: 1, blood: 0xffb040 }, saw: { hp: 240, n: 1, blood: 0xffc060 }, mortar: { hp: 230, n: 1, blood: 0xff9a3a }, press: { hp: 380, n: 1, blood: 0xffc040 }, hive: { hp: 300, n: 1, blood: 0xffa040 }, mite: { hp: 12, n: 0, blood: 0xffd070 }, scorp: { hp: 280, n: 1, blood: 0xff7a4a }, bulwark: { hp: 300, n: 1, blood: 0xffc080 }, flail: { hp: 260, n: 1, blood: 0xffb060 }, harpoon: { hp: 220, n: 1, blood: 0xff9a50 }, beetle: { hp: 40, n: 3, blood: 0xffa030 } };   // the colour a blow throws off each machine
 const bzRM = () => BZ.rm || (BZ.rm = { steel: metal(0x7d848e, 0.3, 0.9), gun: metal(0x2e3238, 0.42, 0.85), dark: metal(0x17191c, 0.55, 0.6), rub: bzM({ color: 0x121214, roughness: 0.85 }), haz: metal(0xd9a11c, 0.4, 0.55), bright: metal(0xc9ced6, 0.18, 1), flatS: Object.assign(metal(0x6f7680, 0.34, 0.9), { flatShading: true }), flatG: Object.assign(metal(0x2c3036, 0.4, 0.85), { flatShading: true }) });   // the machines' steel, shared by all of them
 const _bz1 = V(), _bz2 = V(), _bz3 = V(), _bz4 = V(), _bz5 = V(), _bzA = V(), _bzB = V(), _bzH = V(), _bzK = V(), _bzq = new THREE.Quaternion(), _bzq2 = new THREE.Quaternion(), _bzm = new THREE.Matrix4(), _bzY = V(0, 1, 0);
 const bzM = o => new THREE.MeshStandardMaterial(o), bzAdd = (col, op = 1) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
@@ -1937,7 +1937,7 @@ function beastHurt(B, a, at, S) { const p = player; _bzK.subVectors(S.p, p.pos).
   if (B.hurt) B.hurt(B, _bzK, at, big, S); if (B.hp <= 0 && !B.dead) beastDie(B, _bzK.clone()); }
 function beastDie(B, dir) { B.dead = true; B.hp = 0; B.st = 'die'; B.t = 0; B.dieDir = dir; for (const s of B.hs) s.on = false; game.kills++; CROWD.cheer.value = 1; if (B.onDie) B.onDie(B, dir); }
 function beastSpawn(kind) { const p = player, a0 = Math.atan2(p.pos.x, p.pos.z) + Math.PI + rnd(-1.1, 1.1), r = Math.min(ARENA * 0.55, 7.5), at = V(Math.sin(a0) * r, 0, Math.cos(a0) * r);
-  return kind === 'dragon' ? makeDragon(at.setLength(ARENA - 1.5)) : kind === 'wyrm' ? makeWyrm(at) : kind === 'eye' ? makeEye(at) : makeGel(at, 0, true); }
+  const mk = { wyrm: makeWyrm, eye: makeEye, spider: makeSpider, saw: makeSaw, mortar: makeMortar, press: makePress, hive: makeHive, scorp: makeScorp, bulwark: makeBulwark, flail: makeFlail, harpoon: makeHarpoon, beetle: makeBeetle }[kind]; if (kind === 'beetle') at.x += rnd(-2, 2), at.z += rnd(-2, 2); return mk ? mk(at) : makeGel(at, 0, true); }
 function beastsClear() { for (const q of FIRE.list) { q.life = 0; q.sp.visible = false; } for (const B of BEASTS) bzFree(B); BEASTS.length = 0; for (const d of BZ.deb) { scene.remove(d.o); } BZ.deb.length = 0; for (const f of BZ.fade) { scene.remove(f.m); f.m.material.dispose(); } BZ.fade.length = 0; }
 function bzFree(B) { scene.remove(B.g); for (const m of B.decals) { scene.remove(m); m.material.dispose(); } if (!B.keep && !B.keepIdx) for (const m of B.mats) m.dispose(); if (B.free) B.free(B); }
 function beastsStep(dt) {
@@ -2228,116 +2228,492 @@ function fireStep(dt) { for (const q of FIRE.list) { if (q.life <= 0) continue; 
 function bzRod(m, a, b, w, d) { _bz5.subVectors(b, a); const L = _bz5.length() || 1e-3; m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(_bzY, _bz5.multiplyScalar(1 / L)); m.scale.set(w, L, d ?? w); }
 const _dgM = new THREE.Matrix4(), _dgX = V(), _dgYv = V(), _dgZ = V();
 function bzOrient(o, fwd, up) { _dgZ.copy(fwd).normalize(); _dgX.crossVectors(up, _dgZ); if (_dgX.lengthSq() < 1e-4) _dgX.set(1, 0, 0); _dgX.normalize(); _dgYv.crossVectors(_dgZ, _dgX); _dgM.makeBasis(_dgX, _dgYv, _dgZ); o.quaternion.setFromRotationMatrix(_dgM); }
-function makeDragon(at) {
-  const B = bzBase('dragon', { r: 1.2, st: 'in', y: 8, fly: 1, pitch: 0, roll: 0, flap: 0, flapA: 0.6, fold: 0, jaw: 0, glow: 0, head: V(), hd: V(0, 0, 1), tail: 0, tailT: 0, tw: rnd(0, 9), circ: Math.random() < 0.5 ? 1 : -1, air: 0, legs: [], neck: [], tailS: [], keep: true });
-  B.W = { ax: 2, block: 40 }; B.pos.copy(at); B.yaw = Math.atan2(-at.x, -at.z); B.cd = 2.2; B.flyCd = rnd(8, 11);
-  const M = bzRM(), eyeL = bzM({ color: 0x200000, emissive: 0xff3a10, emissiveIntensity: 3.5 }), reac = bzM({ color: 0x200800, emissive: 0xff7a1a, emissiveIntensity: 2.5, roughness: 0.4 }), edge = bzM({ color: 0x200400, emissive: 0xff5a14, emissiveIntensity: 1.6 }), thr = bzAdd(0xff8a2a, 0.9);
-  B.mats.push(eyeL, reac, edge, thr); B.eyeM = eyeL; B.reac = reac; B.edgeM = edge;
-  const G = BZ.dg || (BZ.dg = { box: new THREE.BoxGeometry(1, 1, 1), oct: new THREE.CylinderGeometry(1, 0.92, 1, 8, 1).rotateX(Math.PI / 2).rotateZ(Math.PI / 8), rod: new THREE.CylinderGeometry(1, 1, 1, 8), sph: new THREE.SphereGeometry(1, 16, 12), cone: new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0),
-    blade: (() => { const sh = new THREE.Shape(); sh.moveTo(0, -0.06); sh.lineTo(1, -0.03); sh.lineTo(1.12, 0.03); sh.lineTo(0, 0.1); sh.lineTo(0, -0.06); return new THREE.ExtrudeGeometry(sh, { depth: 0.025, bevelEnabled: false }).translate(0, 0, -0.012); })(),
-    jawU: new THREE.CylinderGeometry(0.16, 0.26, 0.9, 6, 1).rotateX(Math.PI / 2).translate(0, 0, 0.45), jawL: new THREE.CylinderGeometry(0.1, 0.2, 0.78, 6, 1).rotateX(Math.PI / 2).translate(0, 0, 0.39), fan: new THREE.CircleGeometry(1, 32, -0.34, 0.68).rotateX(-Math.PI / 2) });
-  const mk = (geo, mat, par, sh = true) => bzMesh(geo, mat, par, sh);
-  // the body: armoured bands on a long barrel, a spine of plates, the reactor glowing in the chest
-  const body = new THREE.Group(); B.g.add(body); B.body = body;
-  for (let k = 0; k < 7; k++) { const z = 1.2 - k * 0.46, r = 0.55 + 0.17 * Math.sin(Math.PI * (k + 0.6) / 7.2); const b = mk(G.oct, k % 2 ? M.flatS : M.flatG, body); b.position.set(0, 1.38, z); b.scale.set(r * 1.08, r * 0.92, 0.44); if (k % 2 === 0) { const h = mk(G.oct, M.haz, body, false); h.position.set(0, 1.38, z - 0.22); h.scale.set(r * 1.1, r * 0.95, 0.06); }
-    const sp = mk(G.box, M.gun, body); sp.position.set(0, 1.38 + r * 0.92 + 0.14, z); sp.scale.set(0.06, 0.38 - k * 0.03, 0.3); sp.rotation.x = -0.4; }
-  { const ch = mk(G.oct, M.flatG, body); ch.position.set(0, 1.3, 1.5); ch.scale.set(0.5, 0.52, 0.5); ch.rotation.x = -0.35; const rc = mk(G.sph, reac, body, false); rc.position.set(0, 1.18, 1.68); rc.scale.set(0.14, 0.14, 0.1); const rr = mk(G.rod, M.bright, body, false); rr.rotation.x = Math.PI / 2 - 0.35; rr.position.set(0, 1.18, 1.66); rr.scale.set(0.18, 0.05, 0.18); }
-  // wings: a shoulder that flaps, an elbow that folds, and a fan of long steel blades with burning edges
-  B.wings = []; for (const sx of [-1, 1]) { const sh = new THREE.Group(); body.add(sh); sh.position.set(sx * 0.55, 1.95, 0.75); const up = mk(G.oct, M.flatG, sh); up.rotation.y = Math.PI / 2; up.scale.set(0.13, 0.15, 1.1); up.position.x = sx * 0.55; const el = new THREE.Group(); sh.add(el); el.position.x = sx * 1.1; mk(G.sph, M.bright, el, false).scale.setScalar(0.13);
-    const fa = mk(G.box, M.gun, el); fa.scale.set(1.3, 0.09, 0.12); fa.position.x = sx * 0.65; const cl = mk(G.cone, M.haz, sh, false); cl.scale.set(0.06, 0.32, 0.06); cl.position.set(sx * 1.1, 0.06, 0.05); cl.rotation.set(0.5, 0, -sx * 0.4); const bl = []; for (let k = 0; k < 6; k++) { const p = new THREE.Group(); el.add(p); p.position.x = sx * (0.1 + k * 0.22); const q = new THREE.Group(); p.add(q); q.rotation.x = -Math.PI / 2; const ln = 1.1 + k * 0.26 - (k > 3 ? (k - 3) * 0.4 : 0); const b = mk(G.blade, k % 3 === 1 ? M.haz : M.steel, q, k < 3); b.scale.set(sx * ln, 3, 1); const e = mk(G.box, edge, q, false); e.scale.set(ln, 0.025, 0.035); e.position.set(sx * ln * 0.5, -0.06 * 3, 0); p.userData.k = k; bl.push(p); }
-    B.wings.push({ sh, el, bl, sx }); }
-  // legs: thigh, shin, a three-toed foot; placed in the world each frame from where the foot is planted
-  for (const [lx, lz, front] of [[-0.6, 1.05, 1], [0.6, 1.05, 1], [-0.64, -1.35, 0], [0.64, -1.35, 0]]) { const L = { hip: V(lx, 1.2, lz), rest: V(lx * 1.55, 0, lz + (front ? 0.35 : -0.15)), front, foot: V(), from: V(), to: V(), t: 1, up: mk(G.oct, M.flatS, B.g), lo: mk(G.oct, M.flatG, B.g), kn: mk(G.sph, M.bright, B.g, false), hipM: mk(G.sph, M.gun, B.g), ft: new THREE.Group() };
-    B.g.add(L.ft); for (const a of [-0.45, 0, 0.45]) { const t = mk(G.cone, M.gun, L.ft, false); t.scale.set(0.07, 0.42, 0.06); t.rotation.set(Math.PI / 2 - 0.15, a, 0, 'YXZ'); t.position.y = 0.05; } const pad = mk(G.box, M.haz, L.ft); pad.scale.set(0.38, 0.12, 0.38); pad.position.y = 0.06;
-    L.hipM.scale.setScalar(0.3); L.kn.scale.setScalar(0.17); B.legs.push(L); }
-  for (let k = 0; k < 7; k++) { const g = new THREE.Group(); B.g.add(g); const r = 0.34 - k * 0.025; const b = mk(G.oct, k % 2 ? M.flatS : M.flatG, g); b.scale.set(r, r, 0.34); const s = mk(G.box, M.gun, g, false); s.position.y = r + 0.06; s.scale.set(0.04, 0.18, 0.22); s.rotation.x = -0.5; const l = mk(G.oct, edge, g, false); l.scale.set(r * 0.82, r * 0.82, 0.38); B.neck.push(g); }
-  for (let k = 0; k < 12; k++) { const g = new THREE.Group(); B.g.add(g); const r = 0.36 * (1 - k / 13) + 0.05; const b = mk(G.oct, k % 3 === 0 ? M.haz : k % 2 ? M.flatS : M.flatG, g, k < 8); b.scale.set(r, r, 0.36); const s = mk(G.box, M.gun, g, false); s.position.y = r + 0.05; s.scale.set(0.035, 0.12 + r * 0.3, 0.2); s.rotation.x = -0.6; B.tailS.push(g); }
-  { const tip = mk(G.cone, M.bright, B.tailS[11]); tip.rotation.x = -Math.PI / 2; tip.scale.set(0.16, 0.6, 0.05); tip.position.z = -0.1; }   // a blade at the end of the tail
-  // the head: a long faceted skull, a hinged lower jaw with a row of teeth, horns, two red eyes, a fire in the throat
-  { const H0 = new THREE.Group(); B.g.add(H0); B.headG = H0; const H = new THREE.Group(); H0.add(H); H.scale.setScalar(1.45); const sk = mk(G.oct, M.flatS, H); sk.scale.set(0.34, 0.3, 0.42); const up = mk(G.jawU, M.flatG, H); up.position.set(0, 0.06, 0.05); up.scale.set(1, 0.7, 1);
-    for (const sx of [-1, 1]) { const e = mk(G.box, eyeL, H, false); e.scale.set(0.16, 0.04, 0.05); e.position.set(sx * 0.2, 0.12, 0.26); e.rotation.set(0, sx * 0.5, sx * -0.3); const hr = mk(G.cone, M.gun, H); hr.scale.set(0.07, 0.62, 0.07); hr.position.set(sx * 0.2, 0.2, -0.2); hr.rotation.set(-2.3, 0, sx * 0.25); const hr2 = mk(G.cone, M.haz, H, false); hr2.scale.set(0.045, 0.32, 0.045); hr2.position.set(sx * 0.3, 0.0, -0.25); hr2.rotation.set(-2.0, 0, sx * 0.7); }
-    for (let k = 0; k < 6; k++) for (const sx of [-1, 1]) { const t = mk(G.cone, M.bright, H, false); t.scale.set(0.022, 0.09, 0.022); t.position.set(sx * (0.13 - k * 0.015), -0.07, 0.25 + k * 0.11); t.rotation.x = Math.PI; }
-    const J = new THREE.Group(); H.add(J); J.position.set(0, -0.1, 0.0); const lo = mk(G.jawL, M.flatG, J); lo.scale.set(1, 0.6, 1); for (let k = 0; k < 5; k++) for (const sx of [-1, 1]) { const t = mk(G.cone, M.bright, J, false); t.scale.set(0.02, 0.08, 0.02); t.position.set(sx * (0.09 - k * 0.012), 0.05, 0.25 + k * 0.1); } B.jawG = J;
-    const th = mk(G.sph, thr, H, false); th.scale.set(0.12, 0.1, 0.3); th.position.set(0, -0.05, 0.4); B.throat = th; }
-  B.fan = bzDecal(bzDecalM(0xff3a14, 0.0, true), G.fan); B.decals.push(B.fan); B.ringD = bzDecal(bzDecalM(0xff5a14, 0.0, true), new THREE.RingGeometry(0.88, 1, 56).rotateX(-Math.PI / 2)); B.decals.push(B.ringD); B.ringD2 = bzDecal(bzDecalM(0x200800, 0.0)); B.decals.push(B.ringD2);
-  for (const [r, mul, push] of [[0.95, 1, 0.95], [0.85, 1, 0.95], [0.5, 1.4, 0.9], [0.46, 1.5, 0.6], [0.36, 1, 0.6], [0.4, 1, 0.8]]) B.hs.push({ p: V(0, -9, 0), r, on: false, hard: true, mul, push });   // torso front, torso back, the reactor, head, neck, tail
-  B.step = dragonStep; B.hurt = (B, kn, at, big, S) => { B.eyeM.emissiveIntensity = 7; if (big && (B.st === 'btell' || B.st === 'ftell')) { B.st = 'reel'; B.t = 0; } if (S === B.hs[2]) B.reac.emissiveIntensity = 7; };
-  B.onStun = B => { if (!B.fly) { B.st = 'reel'; B.t = 0; } };
-  B.onDie = B => { B.fly = 0; sfx('heavy', 1); };
-  return B; }
-function dragonStep(B, dt) {
-  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; B.tw += dt;
-  _bz1.subVectors(p.pos, B.pos).setY(0); const d = _bz1.length() || 1e-3; _bz1.multiplyScalar(1 / d); const want = Math.atan2(_bz1.x, _bz1.z), off = angDiff(want, B.yaw), fw = _bz2.set(Math.sin(B.yaw), 0, Math.cos(B.yaw));
-  let sp = 0, turn = 1.7, yT = 0, flapA = 0.15, flapF = 1.2, fold = 0.2, jawT = 0.08, glowT = 0, pitchT = 0, headK = 0, tailSw = Math.sin(B.tw * 1.3) * 0.5, fanOn = 0;
-  // where the head wants to be, in the body's own frame: forward, up, side
-  const hl = (B.hlV || (B.hlV = V())).set(0, 2.25, 3.4);
-  if (st === 'in' || st === 'air' || st === 'takeoff' || st === 'dtell' || st === 'dive') B.fly = 1; else B.fly = 0;
-  if (st === 'in') {   // comes in high from the edge of the arena, wings beating, and drops onto the sand
-    flapA = 0.9; flapF = 2.6; fold = 0; yT = t < 2.2 ? 5 : 0; sp = t < 2.2 ? 4 : 1.5; turn = 1.2; pitchT = t < 2.2 ? 0.1 : -0.15;
-    if (t > 2.2 && B.y < 0.05) { B.y = 0; burst(_bz4.copy(B.pos).setY(0.2), 0xb9a686, 46, 7, 0.4, 2.4, 6); sfx('fall', 1.2); sfx('heavy', 0.9); for (const L of B.legs) L.t = 1; go('walk'); } }
-  else if (st === 'walk') { const keep = d > 6 ? 1 : d < 3.6 ? -0.4 : 0; sp = 2.3 * keep; B.cd -= dt; B.flyCd -= dt; const behind = Math.abs(off) > 2.0;
-    if (!p.dead && game.gap <= 0 && B.cd <= 0) { if (behind && d < 4.6) { go('ttell'); B.tailDir = Math.sign(angDiff(want + Math.PI, B.yaw)) || 1; game.gap = 1.2; }
-      else if (B.flyCd <= 0) { go('takeoff'); B.flyCd = rnd(16, 22); }
-      else if (Math.abs(off) < 0.5) { if (d < 4.3 && Math.random() < 0.55) { go('btell'); B.L = p.pos.clone(); game.gap = 1.2; } else if (d < 8.5) { go('ftell'); B.aim = want; game.gap = 2.2; sfx('swoosh', 0.5); } } } }
-  else if (st === 'btell') { turn = 2.4; hl.set(0, 2.9, 2.6); jawT = 0.9; glowT = 0.3; if (t > 0.5) { go('bite'); B.L = p.pos.clone(); B.hit = false; sfx('swoosh', 1); sfx('heavy', 0.5); } }
-  else if (st === 'bite') { turn = 0.5; const k = Math.min(1, t / 0.18); headK = k; jawT = k < 0.7 ? 1 : 0; if (!B.hit && k > 0.6 && B.head.distanceTo(_bz4.set(p.pos.x, 1.05, p.pos.z)) < 1.15) { B.hit = true; bzStrike(B, B.head, 26, { heavy: true, kb: 2.2 }); } if (t > 0.55) { go('walk'); B.cd = rnd(1.2, 2); } }
-  else if (st === 'ftell') {   // rears back, the throat glows, and a red fan on the sand shows where the fire will go
-    turn = 1.2; hl.set(0, 3.0, 2.5); jawT = 0.5; glowT = Math.min(1, t / 0.8); fanOn = 0.35 + 0.35 * Math.abs(Math.sin(t * 12)); B.aim = B.yaw; if (t > 0.85) { go('fire'); B.ftick = 0; sfx('heavy', 0.7); } }
-  else if (st === 'fire') { turn = 0; const sw = Math.sin(t / 1.6 * Math.PI * 2) * 0.32, aim = B.aim + sw; hl.set(Math.sin(sw) * 1.6, 2.2, 2.6 * Math.cos(sw)); jawT = 1; glowT = 1; fanOn = 0.5;
-    const dir = _bz4.set(Math.sin(aim), -0.28, Math.cos(aim)).normalize(); for (let k = 0; k < 5; k++) fireEmit(_bz5.copy(B.head).addScaledVector(dir, 0.55), V(dir.x * rnd(9, 12) + rnd(-1, 1), dir.y * 9 + rnd(-0.6, 0.8), dir.z * rnd(9, 12) + rnd(-1, 1)), rnd(0.5, 0.75), 0.2, rnd(1.0, 1.6));
-    if ((B.ftick -= dt) <= 0) { B.ftick = 0.32; sfx('swoosh', 0.2); _bz5.subVectors(p.pos, B.head).setY(0); const dd = _bz5.length(), ang = Math.abs(angDiff(Math.atan2(_bz5.x, _bz5.z), aim)); if (dd < 7.5 && ang < 0.36 && !p.dead) bzStrike(B, B.head, 6, { low: true, kb: 0.8 }); if (Math.random() < 0.5) bzFadeDecal(_bz5.copy(B.head).addScaledVector(dir, rnd(3, 6)), 0x140a06, rnd(0.6, 1.1), 7, 0.5); }
-    if (t > 1.6) { go('walk'); B.cd = rnd(2.6, 3.4); } }
-  else if (st === 'ttell') { turn = 0; B.tail = damp(B.tail, -B.tailDir * 0.9, 6, dt); tailSw = 0; if (t > 0.42) { go('tswipe'); B.hit = false; sfx('swoosh', 1); } }
-  else if (st === 'tswipe') { turn = 0; const k = Math.min(1, t / 0.3); B.tail = -B.tailDir * 0.9 + B.tailDir * 2.2 * k * k * (3 - 2 * k); tailSw = 0; const tip = B.tailS[10].position; if (!B.hit && Math.hypot(tip.x - p.pos.x, tip.z - p.pos.z) < 1.3) { B.hit = true; bzStrike(B, tip, 22, { heavy: true, kb: 2.8 }); } if (t > 0.6) { go('walk'); B.cd = rnd(1, 1.6); } }
-  else if (st === 'reel') { turn = 0; hl.set(0, 1.7, 2.0); jawT = 0.4; if (t > 1.0) { go('walk'); B.cd = 0.8; } }
-  else if (st === 'takeoff') { flapA = 1.0; flapF = 3.0; fold = 0; yT = t > 0.4 ? 3.6 : 0; pitchT = 0.2; if (t > 1.3) { go('air'); B.circ = Math.random() < 0.5 ? 1 : -1; } if (t < 0.1) burst(_bz4.copy(B.pos).setY(0.2), 0xb9a686, 30, 6, 0.3, 2.2, 6); }
-  else if (st === 'air') {   // circles over the knight, high out of reach
-    flapA = 0.8; flapF = 2.2; fold = 0; yT = 3.6 + Math.sin(t * 2) * 0.3; const a = Math.atan2(B.pos.x - p.pos.x, B.pos.z - p.pos.z) + B.circ * 0.9; _bz4.set(p.pos.x + Math.sin(a) * 7.5, 0, p.pos.z + Math.cos(a) * 7.5); { const r = Math.hypot(_bz4.x, _bz4.z), lim = ARENA - 3; if (r > lim) _bz4.multiplyScalar(lim / r); } _bz5.subVectors(_bz4, B.pos).setY(0); B.yaw += clamp(angDiff(Math.atan2(_bz5.x, _bz5.z), B.yaw), -1.8 * dt, 1.8 * dt); sp = 5; turn = 0; pitchT = 0; B.roll = damp(B.roll, -B.circ * 0.35, 3, dt);
-    if (t > 2.6 && !p.dead) { go('dtell'); B.P = p.pos.clone().setY(0); sfx('swoosh', 0.6); } }
-  else if (st === 'dtell') { flapA = 1.1; flapF = 3.2; fold = 0; yT = 4.2; sp = 0; turn = 3; B.P.lerp(_bz4.copy(p.pos).setY(0), 1 - Math.exp(-2.5 * dt)); _bz5.subVectors(B.P, B.pos); B.yaw += clamp(angDiff(Math.atan2(_bz5.x, _bz5.z), B.yaw), -3 * dt, 3 * dt); turn = 0; pitchT = -0.3; if (t > 0.9) { go('dive'); B.D0 = B.pos.clone(); B.y0 = B.y; } }
-  else if (st === 'dive') { fold = 0.9; flapA = 0.1; const k = Math.min(1, t / 0.45); B.pos.lerpVectors(B.D0, _bz4.copy(B.P).addScaledVector(fw, -1.6), k * k); B.y = B.y0 * (1 - k * k); pitchT = -0.55; turn = 0;
-    if (k >= 1) { B.y = 0; go('slam'); burst(_bz4.copy(B.P).setY(0.2), 0xb9a686, 60, 8, 0.4, 2.6, 6); for (let i = 0; i < 18; i++) mote(_bz4, V(rnd(-5, 5), rnd(3, 7), rnd(-5, 5)), i % 2 ? 0x3a3a40 : 0xffa040, rnd(0.8, 1.3), rnd(1.2, 2), 2.4); sfx('fall', 1.3); sfx('heavy', 1); bzFadeDecal(B.P, 0x1c130c, 2.4, 9, 0.5); if (Math.hypot(p.pos.x - B.P.x, p.pos.z - B.P.z) < 2.5) bzStrike(B, B.P, 32, { heavy: true, low: true, kb: 3 }); for (const L of B.legs) L.t = 1; } }
-  else if (st === 'slam') { hl.set(0, 1.5, 2.2); jawT = 0.5; if (t > 1.1) { go('walk'); B.cd = 1.2; } }   // landed hard: a moment with its head down, open to the blade
-  else if (st === 'die') { sp = 0; turn = 0; hl.set(0.6, 0.5, 2.6); jawT = 0.6; fold = 1; flapA = 0; yT = 0; B.eyeM.emissiveIntensity = Math.max(0, 3.5 - t * 3); B.reac.emissiveIntensity = Math.max(0, 2.5 - t * 2);
-    if (t > 1.3 && !B.blown) { B.blown = true; bzBlowApart(B, [B.headG, ...B.wings.map(w => w.el), B.tailS[11], B.tailS[9], B.neck[6]]); for (let i = 0; i < 3; i++) setTimeout(() => sparks(_bz4.set(B.pos.x + rnd(-1, 1), 1.2, B.pos.z + rnd(-1, 1)), _bz5.set(0, 1, 0), 16, 7, 1.8), i * 180); }
-    if (t > 3.2) B.gone = true; }
-  // motion: turn, move, rise and fall
-  if (turn) B.yaw += clamp(off, -turn * dt, turn * dt); fw.set(Math.sin(B.yaw), 0, Math.cos(B.yaw)); B.vel.x = damp(B.vel.x, fw.x * sp, 3, dt); B.vel.z = damp(B.vel.z, fw.z * sp, 3, dt); if (st !== 'dive') B.pos.addScaledVector(B.vel, dt);
-  { const r = Math.hypot(B.pos.x, B.pos.z), lim = ARENA - (B.fly ? 2 : 2.6); if (r > lim) B.pos.multiplyScalar(lim / r); }
-  if (st !== 'dive') B.y = damp(B.y, yT, st === 'in' && t > 2.2 ? 3 : 1.8, dt); if (st === 'in' && t > 2.2 && B.y < 0.3) B.y = Math.max(0, B.y - dt * 3);
-  if (st !== 'air') B.roll = damp(B.roll, 0, 3, dt); B.pitch = damp(B.pitch, pitchT, 4, dt);
-  // the body: on the ground it rides the steps; in the air it hangs under the wings' beat
-  B.flapA = damp(B.flapA, flapA, 4, dt); B.flap += dt * flapF * 6.283; B.fold = damp(B.fold, fold, 4, dt); const lift = B.fly ? Math.sin(B.flap) * 0.15 * B.flapA : 0, gait = B.fly ? 0 : Math.abs(Math.sin(B.tw * 4.5)) * 0.05 * Math.min(1, Math.hypot(B.vel.x, B.vel.z));
-  const body = B.body; body.position.set(B.pos.x, B.y + lift + gait - (st === 'die' ? Math.min(0.95, B.t * 1.2) : 0) - (st === 'slam' ? 0.25 : 0), B.pos.z); body.rotation.set(0, 0, 0); body.rotateY(B.yaw); body.rotateX(-B.pitch); body.rotateZ(B.roll + (st === 'die' ? Math.min(0.5, B.t * 0.5) : 0)); body.updateMatrixWorld(true);
-  const W2 = (x, y, z, o) => o.set(x, y, z).applyMatrix4(body.matrixWorld);
-  for (const w of B.wings) { const f = B.fold; B.wr = damp(B.wr || 0, B.fly || B.st === 'die' ? 0 : 0.6, 3, dt); w.sh.rotation.set(0, w.sx * (0.35 + 0.5 * f), w.sx * (0.25 * (1 - f) + Math.sin(B.flap) * 0.55 * B.flapA + 0.2 * f + B.wr)); w.el.rotation.set(0, w.sx * (1.0 * f) - w.sx * 0.15, w.sx * (Math.sin(B.flap - 0.7) * 0.35 * B.flapA - 0.15 * f)); for (const pb of w.bl) { const k = pb.userData.k; pb.rotation.set(0, w.sx * (-0.1 + k * (0.16 - 0.12 * f)), -w.sx * (0.18 + k * 0.03)); } }
-  B.edgeM.emissiveIntensity = 1.4 + (B.fly ? 1.2 : 0) + 0.3 * Math.sin(B.tw * 6);
-  // legs: each foot stays planted until the body has carried its rest spot too far away, then lifts and steps; diagonal pairs take turns
-  for (let i = 0; i < 4; i++) { const L = B.legs[i], hip = W2(L.hip.x, L.hip.y, L.hip.z, _bz4), rest = W2(L.rest.x, 0, L.rest.z, _bz5); rest.y = 0;
-    if (B.fly || st === 'die') { const tuck = W2(L.rest.x * 0.6, L.hip.y - (st === 'die' ? 1.5 : 1.05), L.rest.z + (L.front ? 0.35 : -0.55), V()); if (st === 'die') tuck.y = Math.max(0.05, tuck.y); L.foot.lerp(tuck, 1 - Math.exp(-8 * dt)); L.t = 1; }
-    else { if (L.t >= 1) { const far = L.foot.distanceTo(rest), mate = B.legs[3 - i], other = B.legs[i ^ 1]; if ((far > 0.75 || (far > 0.25 && Math.hypot(B.vel.x, B.vel.z) < 0.2 && Math.abs(off) < 0.01 && B.t > 0.4)) && mate.t >= 1 && other.t >= 1) { L.t = 0; L.from.copy(L.foot); L.to.copy(rest).addScaledVector(_bz2.set(B.vel.x, 0, B.vel.z), 0.25); } }
-      if (L.t < 1) { L.t = Math.min(1, L.t + dt / 0.26); const e = L.t * L.t * (3 - 2 * L.t); L.foot.lerpVectors(L.from, L.to, e); L.foot.y = Math.sin(Math.PI * L.t) * 0.35; if (L.t >= 1) { burst(_bz2.copy(L.foot).setY(0.05), 0xb9a686, 4, 1.6, 0.3, 1.4, 6); if (i < 2) sfx('step', 0.6, 0.7); } }
-      if (L.foot.lengthSq() < 1e-6) L.foot.copy(rest); }
-    // two-bone reach: the knee bows forward on the hind legs and back on the forelegs
-    const A1 = 0.82, A2 = 0.9, dv = _bz2.subVectors(L.foot, hip); let dl = dv.length(); const dn = dv.multiplyScalar(1 / (dl || 1)); dl = clamp(dl, 0.3, A1 + A2 - 0.02); const a = (A1 * A1 - A2 * A2 + dl * dl) / (2 * dl), h = Math.sqrt(Math.max(0, A1 * A1 - a * a));
-    const bend = _bz3.copy(fw).multiplyScalar(L.front ? -1 : 1); bend.addScaledVector(dn, -bend.dot(dn)).normalize(); const knee = V().copy(hip).addScaledVector(dn, a).addScaledVector(bend, h), foot = V().copy(hip).addScaledVector(dn, dl);
-    bzRod(L.up, hip, knee, 0.24, 0.27); bzRod(L.lo, knee, foot, 0.15, 0.17); L.up.rotateY(Math.PI / 8); L.kn.position.copy(knee); L.hipM.position.copy(hip); L.ft.position.copy(foot).setY(Math.max(0, foot.y - 0.05)); L.ft.rotation.set(0, B.yaw, 0); }
-  // neck: from the shoulders to the head on a curve; the head eases toward where the move wants it, or lunges for a bite
-  const base = W2(0, 1.75, 1.6, V()); if (headK > 0 && B.L) { const tgt = _bz4.set(B.L.x, 1.1, B.L.z), lim = 3.6; _bz5.subVectors(tgt, base); if (_bz5.length() > lim) tgt.copy(base).addScaledVector(_bz5.normalize(), lim); B.head.lerp(tgt, 1 - Math.exp(-30 * dt)); }
-  else { const tgt = W2(hl.x + Math.sin(B.tw * 1.1) * 0.12, hl.y + Math.sin(B.tw * 1.7) * 0.08, hl.z, V()); if (st !== 'fire' && st !== 'ftell' && st !== 'die' && !B.fly && d < 9) tgt.lerp(_bz4.set(p.pos.x, Math.max(1.6, tgt.y - 0.3), p.pos.z), 0.12); if (B.head.lengthSq() < 1e-6) B.head.copy(tgt); B.head.lerp(tgt, 1 - Math.exp(-(st === 'die' ? 3 : 6) * dt)); }
-  if (B.hitK > 0) B.head.add(_bz4.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(0.06 * B.hitK));
-  { const hd = _bz4.subVectors(st === 'fire' ? _bz5.copy(B.head).add(V(Math.sin(B.aim + Math.sin(B.t / 1.6 * Math.PI * 2) * 0.32), -0.3, Math.cos(B.aim + Math.sin(B.t / 1.6 * Math.PI * 2) * 0.32))) : st === 'die' ? _bz5.copy(B.head).add(fw).setY(B.head.y - 0.6) : B.fly ? _bz5.copy(B.head).add(fw).add(V(0, -0.2, 0)) : _bz5.set(p.pos.x, 1.0, p.pos.z), B.head).normalize(); B.hd.lerp(hd, 1 - Math.exp(-8 * dt)).normalize(); }
-  const P1 = W2(0, 2.45, 2.4, V()), P2 = V().copy(B.head).addScaledVector(B.hd, -0.9); for (let k = 0; k < 7; k++) { const tt = (k + 0.5) / 7.4, g = B.neck[k]; bez(g.position, base, P1, P2, B.head, tt); const n2 = bez(V(), base, P1, P2, B.head, Math.min(1, tt + 0.04)); bzOrient(g, n2.sub(g.position), _bzY); }
-  bzOrient(B.headG, B.hd, _bzY); B.headG.position.copy(B.head); B.jaw = damp(B.jaw, jawT, 14, dt); B.jawG.rotation.x = B.jaw * 0.75; B.glow = damp(B.glow, glowT, 6, dt); B.throat.material.opacity = 0.15 + 0.85 * B.glow; B.throat.scale.set(0.12 + 0.08 * B.glow, 0.1 + 0.05 * B.glow, 0.3);
-  B.eyeM.emissiveIntensity = damp(B.eyeM.emissiveIntensity, st === 'die' ? 0 : 3.5 + 2 * B.glow, 4, dt); if (st !== 'die') B.reac.emissiveIntensity = damp(B.reac.emissiveIntensity, 2.5 + Math.sin(B.tw * 4) * 0.6, 4, dt);
-  // tail: from the hips back and down to the sand, swaying, or swept round in a blow
-  const tb = W2(0, 1.3, -1.75, V()); if (st !== 'ttell' && st !== 'tswipe') B.tail = damp(B.tail, tailSw * 0.4, 3, dt); const ta = B.yaw + Math.PI + B.tail, tip = V(tb.x + Math.sin(ta) * 4.3, B.fly ? B.y + 0.6 : 0.25, tb.z + Math.cos(ta) * 4.3), Q1 = W2(0, 1.0, -2.8, V()), Q2 = V().lerpVectors(tb, tip, 0.65).setY(B.fly ? B.y + 0.9 : 0.5);
-  for (let k = 0; k < 12; k++) { const tt = (k + 0.5) / 12, g = B.tailS[k]; if (g.parent !== B.g) continue; bez(g.position, tb, Q1, Q2, tip, tt); const n2 = bez(V(), tb, Q1, Q2, tip, Math.max(0, tt - 0.04)); bzOrient(g, n2.sub(g.position), _bzY); }
-  // the fan of fire marked on the sand, the dive marked by a ring
-  B.fan.visible = fanOn > 0; if (fanOn) { B.fan.position.set(B.head.x, 0.035, B.head.z); B.fan.scale.setScalar(7.2); B.fan.rotation.y = B.aim - Math.PI / 2 + Math.PI / 2; B.fan.material.opacity = fanOn * 0.6; }
-  const rOn = st === 'dtell' || st === 'dive'; B.ringD.visible = B.ringD2.visible = rOn; if (rOn) { B.ringD.position.set(B.P.x, 0.036, B.P.z); B.ringD.scale.setScalar(2.5); B.ringD.material.opacity = 0.5 + 0.4 * Math.abs(Math.sin(B.tw * 14)); B.ringD2.position.set(B.P.x, 0.03, B.P.z); B.ringD2.scale.setScalar(2.5); B.ringD2.material.opacity = 0.35; }
-  // where it can be cut
-  const H = B.hs; W2(0, 1.38, 0.7, H[0].p); W2(0, 1.38, -0.8, H[1].p); W2(0, 1.18, 1.68, H[2].p); H[3].p.copy(B.head); H[4].p.copy(B.neck[3].position); H[5].p.copy(B.tailS[2].position); for (const s of H) s.on = !B.dead;
+// TEN MACHINES (card test, 11 Dec 2026): each with its own body, its own way of moving and its own blow, and a moment after it where it can be cut
+// ---------- TEN MORE MACHINES (card test, 11 Dec 2026): each with a body of its own, one move of its own, and its own way to be beaten ----------
+// shared: a box of shapes, a glow, a red ring on the sand that fills as the blow comes, a red lane for a charge, legs that bend at the knee and step in turn
+const _t1 = V(), _t2 = V(), _t3 = V(), _t4 = V(), _t5 = V(), _t6 = V(), _t7 = V(), _t8 = V();
+const TG = () => BZ.tg || (BZ.tg = { box: new THREE.BoxGeometry(1, 1, 1), sph: new THREE.SphereGeometry(1, 18, 12), cyl: new THREE.CylinderGeometry(1, 1, 1, 18), cyl6: new THREE.CylinderGeometry(1, 1, 1, 6), oct: new THREE.CylinderGeometry(1, 0.92, 1, 8, 1).rotateX(Math.PI / 2).rotateZ(Math.PI / 8), cone: new THREE.ConeGeometry(1, 1, 8).translate(0, 0.5, 0),
+  hemi: new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), tor: new THREE.TorusGeometry(1, 0.12, 8, 36), ring: new THREE.RingGeometry(0.88, 1, 64).rotateX(-Math.PI / 2), wave: new THREE.RingGeometry(0.8, 1, 72).rotateX(-Math.PI / 2), lane: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5) });
+function tMk(g, m, par, sx, sy, sz, x = 0, y = 0, z = 0, sh = true) { const o = bzMesh(g, m, par, sh); o.scale.set(sx, sy, sz); o.position.set(x, y, z); return o; }
+function tGlow(B, col, k = 2.6) { const m = bzM({ color: 0x1a0604, emissive: col, emissiveIntensity: k, roughness: 0.4 }); B.mats.push(m); return m; }
+function tL(B, x, y, z, o) { o.set(x, y, z).applyAxisAngle(_bzY, B.yaw); o.x += B.pos.x; o.y += B.y || 0; o.z += B.pos.z; return o; }   // a point on the machine, from its own frame into the arena
+function tMark(B, col = 0xff3a14) { const r = bzDecal(bzDecalM(col, 0, true), TG().ring), f = bzDecal(bzDecalM(0x200805, 0)); B.decals.push(r, f);
+  return { on(at, R, k = 1) { r.visible = f.visible = true; r.position.set(at.x, 0.036, at.z); r.scale.setScalar(R); r.material.opacity = 0.45 + 0.4 * Math.abs(Math.sin(game.time * 14)); f.position.set(at.x, 0.03, at.z); f.scale.setScalar(R * Math.max(0.05, k)); f.material.opacity = 0.34; }, off() { r.visible = f.visible = false; } }; }
+function tLane(B, col = 0xff3a14) { const m = bzDecal(bzDecalM(col, 0, true), TG().lane); B.decals.push(m);
+  return { on(at, yaw, L, w = 1, op = 0.4) { m.visible = true; m.position.set(at.x, 0.034, at.z); m.rotation.y = yaw; m.scale.set(w, 1, Math.max(0.1, L)); m.material.opacity = op * (0.6 + 0.4 * Math.abs(Math.sin(game.time * 12))); }, off() { m.visible = false; } }; }
+function tSee(B) { const p = player; _t7.subVectors(p.pos, B.pos).setY(0); B.d = _t7.length() || 1e-3; B.want = Math.atan2(_t7.x, _t7.z); B.off = angDiff(B.want, B.yaw); return B.d; }
+// a machine on the ground: turns toward the knight (or a heading it is given), rolls or walks, keeps off the others and inside the wall
+function tMove(B, dt, sp, turn, mv, face) { const y0 = B.yaw; if (turn) B.yaw += clamp(angDiff(face ?? B.want, B.yaw), -turn * dt, turn * dt); const a = B.yaw + (mv || 0); B.vel.x = damp(B.vel.x, Math.sin(a) * sp, B.acc || 4, dt); B.vel.z = damp(B.vel.z, Math.cos(a) * sp, B.acc || 4, dt); B.pos.addScaledVector(B.vel, dt); B.yawV = angDiff(B.yaw, y0) / Math.max(dt, 1e-4);
+  for (const O of BEASTS) if (O !== B && O.gnd && !O.dead) { const dx = B.pos.x - O.pos.x, dz = B.pos.z - O.pos.z, dd = Math.hypot(dx, dz), m = (B.r + O.r) * 0.92; if (dd < m && dd > 1e-4) { B.pos.x += dx / dd * (m - dd) * 0.5; B.pos.z += dz / dd * (m - dd) * 0.5; } }
+  const r = Math.hypot(B.pos.x, B.pos.z), lim = ARENA - 1 - B.r; B.wall = r > lim; if (B.wall) B.pos.multiplyScalar(lim / r); }
+function tDrop(B, dt, next = 'walk') { B.vy -= 22 * dt; B.y += B.vy * dt; B.yaw += clamp(B.off, -2 * dt, 2 * dt); if (B.y > 0) return false;   // it comes down out of the sky onto the sand
+  B.y = 0; B.vy = 0; burst(_t8.copy(B.pos).setY(0.2), 0xb9a686, 36, 6, 0.4, 2.2, 6); sfx('fall', 1); sfx('heavy', 0.6); bzFadeDecal(B.pos, 0x1c140c, B.r * 1.5, 6, 0.4); B.st = next; B.t = 0; return true; }
+function tDie(B, dt, parts, sink = 0.5) { const t = B.t;   // it shudders, throws sparks, and comes apart
+  if (t < 0.6) { B.g.position.x += rnd(-0.04, 0.04); B.g.position.z += rnd(-0.04, 0.04); if (Math.random() < dt * 14) sparks(_t8.set(B.pos.x + rnd(-0.5, 0.5), (B.y || 0) + rnd(0.5, 1.4), B.pos.z + rnd(-0.5, 0.5)), _t7.set(0, 1, 0), 4, 5, 1.4); }
+  else { if (!B.blown) { B.blown = true; bzBlowApart(B, parts); bzFadeDecal(B.pos, 0x15130f, (B.r || 0.8) * 1.6, 8, 0.5); } B.g.position.y -= Math.min(sink, (t - 0.6) * 0.45); }
+  if (B.eyeM) B.eyeM.emissiveIntensity = Math.max(0, B.eyeM.emissiveIntensity - dt * 5); if (t > 2.8) B.gone = true; }
+function tEye(B, dt, k = 2.8) { if (B.eyeM && !B.dead) B.eyeM.emissiveIntensity = damp(B.eyeM.emissiveIntensity, k, 4, dt); }
+function tBase(kind, at, extra) { const B = bzBase(kind, Object.assign({ gnd: true, y: 7, vy: 0, keep: true, legs: [], walk: rnd(0, 6), yawV: 0, d: 9, off: 0, want: 0, tw: rnd(0, 9) }, extra)); B.pos.copy(at); B.yaw = Math.atan2(-at.x, -at.z); B.want = B.yaw;
+  B.hurt = (B, kn, at, big, S) => { if (B.eyeM) B.eyeM.emissiveIntensity = 7; if (B.hurt2) B.hurt2(B, kn, at, big, S); }; B.onStun = B => { if (!B.dead && B.st !== 'in') { B.st = 'reel'; B.t = 0; if (B.reel) B.reel(B); } }; return B; }
+// legs: hip, knee, foot; the knee bows up and out; the feet step in two sets, the stride along the way it moves
+function tLegs(B, list, A1, A2, w1, w2) { const G = TG(), M = bzRM(); for (const [hx, hz, rx, rz, grp, k] of list) { const L = { hip: V(hx, 0, hz), rest: V(rx, 0, rz), grp, k, A1, A2, w1, w2, up: bzMesh(G.cyl6, M.flatS, B.g), lo: bzMesh(G.cyl6, M.gun, B.g), kn: bzMesh(G.sph, M.bright, B.g, false), ft: bzMesh(G.cone, M.dark, B.g, false) }; L.kn.scale.setScalar(w1 * 1.15); L.ft.scale.set(w2 * 1.1, 0.16, w2 * 1.1); L.ft.rotation.x = Math.PI; B.legs.push(L); } }
+function tLeg(L, hip, foot, bend) { const A1 = L.A1, A2 = L.A2, dv = _t1.subVectors(foot, hip); let dl = dv.length(); dv.multiplyScalar(1 / (dl || 1)); dl = clamp(dl, 0.15, A1 + A2 - 0.01); const a = (A1 * A1 - A2 * A2 + dl * dl) / (2 * dl), h = Math.sqrt(Math.max(0, A1 * A1 - a * a));
+  bend.addScaledVector(dv, -bend.dot(dv)).normalize(); const kn = _t2.copy(hip).addScaledVector(dv, a).addScaledVector(bend, h), fe = _t3.copy(hip).addScaledVector(dv, dl); bzRod(L.up, hip, kn, L.w1, L.w1); bzRod(L.lo, kn, fe, L.w2, L.w2); L.kn.position.copy(kn); L.ft.position.copy(fe); L.ft.position.y += 0.16; }
+function tLegsPose(B, dt, o) { const sp = Math.hypot(B.vel.x, B.vel.z), mv = Math.min(1, sp / 1.1 + Math.abs(B.yawV) * 0.5); B.walk += (sp * (o.rate || 3.4) + Math.abs(B.yawV) * 1.6) * dt;
+  const c = Math.cos(B.yaw), s = Math.sin(B.yaw); let lx = B.vel.x * c - B.vel.z * s, lz = B.vel.x * s + B.vel.z * c; const ll = Math.hypot(lx, lz); if (ll > 0.15) { lx /= ll; lz /= ll; } else { lx = 0; lz = 1; }
+  for (const L of B.legs) { const ph = B.walk + (L.grp ? Math.PI : 0), sx = Math.sign(L.rest.x) || 1, sw = Math.sin(ph) * (o.stride || 0.3) * mv, up = Math.max(0, Math.cos(ph)) * (o.lift || 0.24) * mv;
+    const hip = _t4.set(L.hip.x, o.bh + (o.hipY || 0), L.hip.z), ft = _t5.set(L.rest.x * (o.splay || 1) * (1 - 0.4 * (o.tuck || 0)) + lx * sw, up, L.rest.z * (1 - 0.3 * (o.tuck || 0)) + lz * sw);
+    if (o.tuck) ft.y = Math.max(ft.y, (o.bh - 0.55) * o.tuck); if (L.k === 0 && o.front) { ft.y += o.front * (o.frontY || 0.9); ft.z += o.front * (o.frontZ || 0.4); ft.x *= 1 - 0.35 * o.front; }
+    tLeg(L, hip, ft, o.bend ? _t6.copy(o.bend) : _t6.set(sx, o.kneeUp || 1.3, 0)); } }
+function tBlast(B, at, R, dmg, bdmg = 0) {   // a bomb going off: a flash, a cloud, a scorch; the knight is thrown if he is near, and so are the other machines
+  flashAt(_t8.copy(at).setY(0.8), 2.2, 0xff9040); burst(_t8, 0xff7a20, 26, 7, 0.6, 1.8, 4); burst(_t8.copy(at).setY(0.3), 0xb9a686, 30, 6, 0.5, 2.2, 6); sparks(_t8, _t7.set(0, 1, 0), 18, 8, 1.6, 1);
+  for (let i = 0; i < 14; i++) mote(_t8, V(rnd(-5, 5), rnd(2, 6), rnd(-5, 5)), i % 2 ? 0x2a2a2e : 0xff8a30, rnd(0.6, 1.1), rnd(1, 1.8), 2.4); bzFadeDecal(at, 0x120c08, R * 0.9, 8, 0.6); sfx('heavy', 1); sfx('break', 0.6); sfx('fall', 0.8);
+  const p = player, dd = Math.hypot(p.pos.x - at.x, p.pos.z - at.z); if (dd < R && p.y < 1.2) bzStrike(B, at, dmg * (1 - 0.4 * dd / R), { heavy: true, low: true, kb: 2.6 });
+  if (bdmg) for (const O of BEASTS) { if (O === B || O.dead) continue; const od = Math.hypot(O.pos.x - at.x, O.pos.z - at.z); if (od < R + O.r * 0.5) { O.hp -= bdmg * (1 - 0.4 * od / R); O.hitK = 1; if (O.eyeM) O.eyeM.emissiveIntensity = 7; if (O.hit2) O.hit2(O, at); if (O.hp <= 0) beastDie(O, _t7.set(O.pos.x - at.x, 0, O.pos.z - at.z).normalize()); } } }
+// 1. SPIDER MECH: six legs; it crouches, a red ring finds the knight, and it leaps and comes down on him. Up close it stabs with its front legs. After a landing it is slow to rise
+function makeSpider(at) {
+  const B = tBase('spider', at, { r: 0.9, st: 'in', bh: 0.85, P: V(), A: V() }); B.W = { ax: 0, block: 26 }; B.cd = 1.4;
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff2a18, 3); B.eyeM = eye; const body = new THREE.Group(); B.g.add(body); B.body = body;
+  { const ab = tMk(G.oct, M.flatS, body, 0.6, 0.44, 0.8, 0, 0.12, -0.72); ab.rotation.x = -0.22; const top = tMk(G.oct, M.flatG, body, 0.46, 0.3, 0.62, 0, 0.32, -0.76); top.rotation.x = -0.22; tMk(G.oct, M.haz, body, 0.63, 0.47, 0.07, 0, 0.1, -0.38, false);
+    for (const x of [-0.17, 0, 0.17]) { const v = tMk(G.box, M.gun, body, 0.08, 0.07, 0.2, x, 0.5, -0.82); v.rotation.x = -0.22; } tMk(G.box, eye, body, 0.32, 0.04, 0.04, 0, 0.2, -1.47, false);
+    tMk(G.sph, M.gun, body, 0.46, 0.3, 0.5, 0, 0, 0.06); tMk(G.oct, M.flatG, body, 0.32, 0.24, 0.36, 0, 0.03, 0.56); tMk(G.box, M.bright, body, 0.5, 0.05, 0.05, 0, 0.18, 0.2, false);
+    for (const [x, y, s] of [[-0.1, 0.13, 0.065], [0.1, 0.13, 0.065], [-0.2, 0.04, 0.042], [0.2, 0.04, 0.042]]) tMk(G.sph, eye, body, s, s, s, x, y, 0.86, false);
+    B.fangs = []; for (const sx of [-1, 1]) { const f = tMk(G.cone, M.bright, body, 0.045, 0.32, 0.045, sx * 0.1, -0.1, 0.74, false); f.rotation.x = 2.2; B.fangs.push(f); } }
+  tLegs(B, [[-0.32, 0.35, -1.45, 1.05, 0, 0], [-0.34, 0.05, -1.6, 0.15, 1, 1], [-0.32, -0.28, -1.45, -0.9, 0, 2], [0.32, 0.35, 1.45, 1.05, 1, 0], [0.34, 0.05, 1.6, 0.15, 0, 1], [0.32, -0.28, 1.45, -0.9, 1, 2]], 0.95, 1.05, 0.085, 0.06);
+  B.mk = tMark(B); B.hs.push({ p: V(0, -9, 0), r: 0.62, on: false, mul: 1, push: 0.9 }, { p: V(0, -9, 0), r: 0.5, on: false, mul: 1, push: 0.9 });
+  B.step = spiderStep; B.onDie = () => { B.mk.off(); sfx('heavy', 0.7); }; return B; }
+function spiderStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; tSee(B);
+  let sp = 0, turn = 2.6, bh = 0.85, splay = 1, tuck = 0, front = 0, frontZ = 0.4, pitch = 0;
+  if (st === 'in') { tuck = 1; tDrop(B, dt); }
+  else if (st === 'walk') { const keep = B.d > 5 ? 1 : B.d < 3 ? -0.5 : 0.2; sp = 2.6 * keep; B.cd -= dt;
+    if (!p.dead && game.gap <= 0 && B.cd <= 0) { if (B.d < 2.4 && Math.abs(B.off) < 0.6) { go('jtell'); game.gap = 0.9; } else if (B.d < 10) { go('crouch'); B.P.copy(p.pos).setY(0); game.gap = 1.7; sfx('swoosh', 0.4); } } }
+  else if (st === 'crouch') { turn = 4; bh = 0.42; splay = 1.18; pitch = -0.14; if (t < 0.5) B.P.lerp(_t8.set(p.pos.x, 0, p.pos.z), 1 - Math.exp(-4 * dt)); B.mk.on(B.P, 1.9, t / 0.78);
+    if (t > 0.78) { go('leap'); B.A.copy(B.pos); B.vel.set(0, 0, 0); sfx('dodge', 0.8); sfx('swoosh', 0.9); burst(_t8.copy(B.pos).setY(0.1), 0xb9a686, 18, 4, 0.3, 1.6, 6); } }
+  else if (st === 'leap') { turn = 0; tuck = 1; const k = Math.min(1, t / 0.62); B.pos.lerpVectors(B.A, B.P, k); B.y = 9.6 * k * (1 - k); pitch = 0.3 * (1 - 2 * k); B.mk.on(B.P, 1.9, 1);
+    if (k >= 1) { B.y = 0; B.mk.off(); go('rec'); burst(_t8.copy(B.pos).setY(0.15), 0xb9a686, 44, 7, 0.4, 2.4, 6); ring(_t8, 0x9a8a70, 22, 5); sfx('fall', 1.2); sfx('heavy', 0.9); bzFadeDecal(B.pos, 0x1c130c, 1.6, 8, 0.5);
+      if (Math.hypot(p.pos.x - B.pos.x, p.pos.z - B.pos.z) < 1.95) bzStrike(B, B.pos, 26, { heavy: true, low: true, kb: 2.6 }); } }
+  else if (st === 'rec' || st === 'reel') { turn = 0.6; bh = 0.3 + 0.55 * Math.min(1, t / 1.4); splay = 1.25; if (t > 1.4 + B.stun) { go('walk'); B.cd = rnd(1.4, 2.4); } }   // down on its belly: the time to cut it
+  else if (st === 'jtell') { turn = 3; front = Math.min(1, t / 0.35); bh = 0.98; pitch = 0.12; if (t > 0.42) { go('jab'); B.hit = false; sfx('swoosh', 0.9); } }
+  else if (st === 'jab') { turn = 0; const k = Math.min(1, t / 0.1); front = 1 - 0.7 * k; frontZ = 0.4 + 1.6 * k; pitch = -0.1; if (!B.hit && t > 0.07) { B.hit = true; if (B.d < 2.5 && Math.abs(B.off) < 0.75) bzStrike(B, tL(B, 0, 0.9, 1.3, _t8), 15, { kb: 1.8 }); } if (t > 0.5) { go('walk'); B.cd = rnd(1, 1.8); } }
+  else if (st === 'die') { tuck = Math.min(1, t * 1.5); bh = Math.max(0.2, 0.85 - t); }
+  if (st !== 'die') tMove(B, dt, sp, turn); else B.vel.multiplyScalar(0.9);
+  if (st !== 'crouch' && st !== 'leap') B.mk.off();
+  B.bh = damp(B.bh, bh, st === 'jab' ? 20 : 6, dt); B.g.position.set(B.pos.x, B.y, B.pos.z); B.g.rotation.y = B.yaw; B.body.position.y = B.bh + Math.sin(B.walk * 2) * 0.03; B.body.rotation.x = damp(B.body.rotation.x, pitch, 8, dt);
+  for (const f of B.fangs) f.rotation.x = 2.2 - (st === 'jab' ? 0.5 : 0) + Math.sin(B.tw * 9) * 0.04; B.tw += dt;
+  tLegsPose(B, dt, { bh: B.bh, splay, tuck, front, frontZ, stride: 0.34 }); tEye(B, dt, st === 'crouch' ? 5 : 2.8);
+  B.hs[0].p.copy(tL(B, 0, B.bh + 0.12, -0.7, _t8)); B.hs[1].p.copy(tL(B, 0, B.bh, 0.32, _t8)); B.hs[0].mul = st === 'rec' || st === 'reel' ? 1.5 : 1; for (const s of B.hs) s.on = !B.dead && st !== 'in';
+  if (st === 'die') tDie(B, dt, [B.body, ...B.legs.filter((L, i) => i % 2).map(L => L.lo)]);
+}
+
+// 2. BUZZSAW: one great toothed wheel with a cab riding on it. It revs, a red lane shows its line, and it runs that line flat out. Into the wall, it sticks and sits there stunned
+function makeSaw(at) {
+  const B = tBase('saw', at, { r: 0.85, st: 'in', spin: 0, spinV: 2, lean: 0, run: 0, L: 0, cab: 0 }); B.W = { ax: 0, block: 30 }; B.cd = 1.8; B.acc = 2.5;
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff3a14, 3); B.eyeM = eye; const glow = tGlow(B, 0xff6a1a, 0.6); B.hot = glow;
+  const W = new THREE.Group(); B.g.add(W); W.position.y = 0.92; B.wheel = W;
+  { const dk = tMk(G.cyl, M.steel, W, 0.9, 0.12, 0.9); dk.rotation.z = Math.PI / 2; const rim = tMk(G.cyl, M.gun, W, 0.93, 0.08, 0.93, 0, 0, 0, false); rim.rotation.z = Math.PI / 2; const hb = tMk(G.cyl, M.bright, W, 0.22, 0.3, 0.22, 0, 0, 0, false); hb.rotation.z = Math.PI / 2; const hz = tMk(G.cyl, M.haz, W, 0.34, 0.2, 0.34, 0, 0, 0, false); hz.rotation.z = Math.PI / 2;
+    for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283, h = tMk(G.cyl, M.dark, W, 0.11, 0.14, 0.11, 0, Math.cos(a) * 0.58, Math.sin(a) * 0.58, false); h.rotation.z = Math.PI / 2; }
+    for (let k = 0; k < 28; k++) { const a = k / 28 * 6.283, th = tMk(G.cone, k % 2 ? M.bright : glow, W, 0.07, 0.2, 0.05, 0, Math.cos(a) * 0.9, Math.sin(a) * 0.9, false); th.rotation.x = a - Math.PI / 2 + 0.35; } }
+  const C = new THREE.Group(); B.g.add(C); B.cabG = C;   // the cab and its fork: they do not turn with the wheel
+  for (const sx of [-1, 1]) { tMk(G.box, M.flatG, C, 0.08, 0.95, 0.22, sx * 0.17, 1.3, -0.1); tMk(G.cyl6, M.bright, C, 0.07, 0.1, 0.07, sx * 0.17, 0.92, 0).rotation.z = Math.PI / 2; }
+  tMk(G.oct, M.flatS, C, 0.42, 0.34, 0.55, 0, 1.92, -0.22); tMk(G.box, M.flatG, C, 0.5, 0.12, 0.6, 0, 2.18, -0.25); tMk(G.box, eye, C, 0.36, 0.05, 0.05, 0, 1.98, 0.12, false); tMk(G.box, M.haz, C, 0.46, 0.05, 0.4, 0, 1.68, -0.22, false);
+  { const arm = tMk(G.box, M.gun, C, 0.1, 0.1, 1.05, 0, 0.9, -0.85); arm.rotation.x = -0.6; const sk = tMk(G.cyl, M.rub, C, 0.2, 0.12, 0.2, 0, 0.22, -1.25); sk.rotation.z = Math.PI / 2; for (const sx of [-1, 1]) tMk(G.cyl6, M.dark, C, 0.05, 0.6, 0.05, sx * 0.3, 2.35, -0.45).rotation.x = -0.4; }
+  B.lane = tLane(B); B.hs.push({ p: V(0, -9, 0), r: 0.86, on: false, mul: 0.75, push: 0.92 }, { p: V(0, -9, 0), r: 0.42, on: false, mul: 1.4, push: 0.6 });
+  B.step = sawStep; B.reel = B => { B.spinV = 2; }; B.onDie = () => { B.lane.off(); sfx('break', 0.5); }; return B; }
+function sawStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; tSee(B);
+  let sp = 0, turn = 2.2, spinT = 0, cab = 0, lean = 0;
+  if (st === 'in') { tDrop(B, dt, 'roam'); spinT = 3; }
+  else if (st === 'roam') { sp = B.d > 4 ? 2.4 : -1; B.cd -= dt; if (!p.dead && game.gap <= 0 && B.cd <= 0 && B.d < 13) { go('rev'); game.gap = 2; sfx('charge', 0.7); } }
+  else if (st === 'rev') { turn = t < 0.65 ? 3.5 : 0; spinT = 30; cab = 0.25; lean = 0.12; const L = Math.min(16, Math.max(4, B.d + 5)); B.lane.on(B.pos, B.yaw, L, 1.4, 0.35 + 0.3 * Math.min(1, t / 0.6)); B.runL = L;
+    if (Math.random() < dt * 40) sparks(tL(B, 0, 0.05, -0.75, _t8), _t7.set(-Math.sin(B.yaw), 0.6, -Math.cos(B.yaw)), 3, 6, 1.2); if (Math.random() < dt * 20) burst(_t8.setY(0.05), 0xb9a686, 2, 2.5, 0.4, 1.2, 6);
+    if (t > 0.95) { go('charge'); B.run = 0; B.hit = false; B.cY = B.yaw; sfx('swoosh', 1); sfx('heavy', 0.6); } }
+  else if (st === 'charge') { turn = 0; B.yaw = B.cY; sp = 13; B.acc = 9; spinT = 30; lean = -0.18; B.lane.on(B.pos, B.yaw, Math.max(0.5, B.runL - B.run), 1.4, 0.25);
+    _t6.copy(B.pos); if (!B.hit && segDist(_t6, _t5.copy(B.pos).addScaledVector(B.vel, dt * 2), _t4.set(p.pos.x, 0, p.pos.z), _t4) < 1.1) { B.hit = true; bzStrike(B, tL(B, 0, 0.9, 0.7, _t8), 24, { heavy: true, kb: 3 }); }
+    B.run += Math.hypot(B.vel.x, B.vel.z) * dt; if (Math.random() < dt * 50) sparks(tL(B, 0, 0.05, -0.8, _t8), _t7.set(-Math.sin(B.yaw), 0.5, -Math.cos(B.yaw)), 3, 7, 1.3); if (Math.random() < dt * 30) burst(_t8.setY(0.05), 0xb9a686, 3, 3, 0.5, 1.4, 6);
+    if (B.wall && t > 0.15) { go('stuck'); B.vel.set(0, 0, 0); B.acc = 2.5; B.lane.off(); burst(tL(B, 0, 0.6, 0.8, _t8), 0xb9a686, 40, 7, 0.5, 2.2, 6); sparks(_t8, _t7.set(-Math.sin(B.yaw), 0.4, -Math.cos(B.yaw)), 30, 9, 1.6); flashAt(_t8, 1.2, 0xffb060); sfx('clang', 1); sfx('heavy', 1); sfx('break', 0.5); }
+    else if (B.run > B.runL) { go('skid'); B.acc = 2.5; B.lane.off(); } }
+  else if (st === 'skid') { spinT = 6; lean = 0.15; if (Math.random() < dt * 30) burst(tL(B, 0, 0.05, 0, _t8).setY(0.05), 0xb9a686, 3, 3, 0.4, 1.5, 6); if (t > 0.8) { go('roam'); B.cd = rnd(2.2, 3.2); } }
+  else if (st === 'stuck' || st === 'reel') { turn = 0; spinT = st === 'stuck' ? 0 : 3; cab = 0.6 * Math.min(1, t * 4); lean = 0.25; if (Math.random() < dt * 8) sparks(tL(B, rnd(-0.3, 0.3), 1.9, -0.2, _t8), _t7.set(0, 1, 0), 3, 4, 1.2); if (t > (st === 'stuck' ? 2.1 : 1.1) + B.stun) { go('roam'); B.cd = rnd(2, 3); } }   // wedged in the wall, the cab hanging: the time to cut it
+  else if (st === 'die') { lean = Math.min(1.3, t * 1.4); }
+  if (st !== 'charge' && st !== 'rev') B.lane.off();
+  if (st !== 'die') tMove(B, dt, sp, turn); else B.vel.multiplyScalar(0.9);
+  B.spinV = damp(B.spinV, spinT || Math.hypot(B.vel.x, B.vel.z) / 0.9 * Math.sign(B.vel.x * Math.sin(B.yaw) + B.vel.z * Math.cos(B.yaw) || 1), st === 'rev' ? 3 : 6, dt); B.spin += B.spinV * dt; B.wheel.rotation.x = B.spin;
+  B.cab = damp(B.cab, cab, 6, dt); B.lean = damp(B.lean, lean, 5, dt); B.cabG.rotation.x = B.cab * 0.6 + B.lean; B.cabG.position.y = -B.cab * 0.35;
+  B.hot.emissiveIntensity = 0.4 + Math.min(4, Math.abs(B.spinV) / 7);
+  B.g.position.set(B.pos.x, B.y, B.pos.z); B.g.rotation.set(0, B.yaw, st === 'die' ? -Math.min(1.4, t * 1.2) : 0); tEye(B, dt, st === 'rev' || st === 'charge' ? 6 : 2.8);
+  B.hs[0].p.copy(tL(B, 0, 0.92, 0, _t8)); B.hs[1].p.copy(tL(B, 0, 1.92 - B.cab * 0.4, -0.22, _t8)); B.hs[1].mul = st === 'stuck' ? 2 : 1.4; B.hs[0].mul = st === 'stuck' ? 1.3 : 0.75; for (const s of B.hs) s.on = !B.dead && st !== 'in';
+  if (st === 'die') tDie(B, dt, [B.cabG, B.wheel]);
+}
+
+// 3. MORTAR CRAB: walks sideways and keeps its distance; it plants its feet and lobs three shells, each landing in a red ring. Too close and it snaps its claws. After a volley it reloads, open
+function makeMortar(at) {
+  const B = tBase('mortar', at, { r: 1.0, st: 'in', bh: 0.7, side: Math.random() < 0.5 ? 1 : -1, tube: 0.5, rec: 0, claw: 0, T: [V(), V(), V()], shots: [] }); B.W = { ax: 0, block: 26 }; B.cd = 2;
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff3a14, 3); B.eyeM = eye; const hot = tGlow(B, 0xff7a1a, 0.5); B.hotM = hot; const body = new THREE.Group(); B.g.add(body); B.body = body;
+  tMk(G.oct, M.flatS, body, 0.95, 0.4, 0.75, 0, 0, 0); tMk(G.box, M.flatG, body, 1.5, 0.14, 1.1, 0, 0.22, -0.05); tMk(G.box, M.haz, body, 1.52, 0.06, 0.2, 0, 0.13, 0.5, false);
+  for (const sx of [-1, 1]) { tMk(G.sph, eye, body, 0.07, 0.07, 0.07, sx * 0.18, 0.18, 0.72, false); tMk(G.cyl6, M.bright, body, 0.025, 0.2, 0.025, sx * 0.18, 0.12, 0.66, false); }
+  const TU = new THREE.Group(); body.add(TU); TU.position.set(0, 0.32, -0.2); B.tur = TU; tMk(G.cyl, M.gun, TU, 0.42, 0.22, 0.42, 0, 0.06, 0); const PV = new THREE.Group(); TU.add(PV); PV.position.y = 0.2; B.piv = PV;
+  { const tb = tMk(G.cyl, M.flatS, PV, 0.2, 1.1, 0.2, 0, 0.5, 0); tMk(G.cyl, M.bright, PV, 0.25, 0.12, 0.25, 0, 1.0, 0, false); tMk(G.cyl, M.haz, PV, 0.23, 0.1, 0.23, 0, 0.3, 0, false); tMk(G.cyl, hot, PV, 0.15, 0.02, 0.15, 0, 1.07, 0, false); B.tubeM = tb; for (const sx of [-1, 1]) tMk(G.cyl6, M.dark, PV, 0.05, 0.5, 0.05, sx * 0.24, 0.25, 0); }
+  B.claws = []; for (const sx of [-1, 1]) { const A = new THREE.Group(); body.add(A); A.position.set(sx * 0.6, 0.05, 0.55); tMk(G.box, M.gun, A, 0.16, 0.16, 0.6, 0, 0, 0.25); const J = new THREE.Group(); A.add(J); J.position.z = 0.55; tMk(G.box, M.flatS, J, 0.26, 0.2, 0.42, 0, 0, 0.2);
+    const U = new THREE.Group(); J.add(U); U.position.set(0, 0.06, 0.38); tMk(G.cone, M.bright, U, 0.07, 0.38, 0.05, 0, 0, 0, false).rotation.x = Math.PI / 2; const D = new THREE.Group(); J.add(D); D.position.set(0, -0.06, 0.38); tMk(G.cone, M.bright, D, 0.07, 0.34, 0.05, 0, 0, 0, false).rotation.x = Math.PI / 2; A.rotation.y = -sx * 0.35; B.claws.push({ A, U, D, sx }); }
+  tLegs(B, [[-0.6, 0.3, -1.45, 0.55, 0, 1], [-0.65, -0.05, -1.6, -0.1, 1, 1], [-0.6, -0.35, -1.45, -0.75, 0, 1], [0.6, 0.3, 1.45, 0.55, 1, 1], [0.65, -0.05, 1.6, -0.1, 0, 1], [0.6, -0.35, 1.45, -0.75, 1, 1]], 0.8, 0.9, 0.08, 0.055);
+  B.mks = [tMark(B), tMark(B), tMark(B)]; for (let k = 0; k < 3; k++) { const sh = new THREE.Group(); scene.add(sh); tMk(G.sph, M.gun, sh, 0.16, 0.16, 0.16); tMk(G.tor, hot, sh, 0.15, 0.15, 0.15, 0, 0, 0, false).rotation.x = Math.PI / 2; sh.visible = false; B.shots.push({ o: sh, on: false, t: 0, T: 1, a: V(), b: V(), m: B.mks[k] }); }
+  B.free = B => { for (const s of B.shots) scene.remove(s.o); };
+  B.hs.push({ p: V(0, -9, 0), r: 0.82, on: false, mul: 1, push: 0.95 }, { p: V(0, -9, 0), r: 0.38, on: false, mul: 1.3, push: 0.5 });
+  B.step = mortarStep; B.onDie = () => sfx('heavy', 0.7); return B; }
+function mortarShots(B, dt) { const p = player; for (const s of B.shots) { if (!s.on) continue; s.t += dt; const k = Math.min(1, s.t / s.T); s.o.position.lerpVectors(s.a, s.b, k); s.o.position.y = s.a.y * (1 - k) + 7.5 * k * (1 - k) * 4 * 0.5 + 0.15 * k; s.o.rotation.x += dt * 6;
+    s.m.on(s.b, 1.4, k); if (Math.random() < dt * 30) mote(s.o.position, V(rnd(-0.3, 0.3), rnd(0.2, 0.8), rnd(-0.3, 0.3)), 0x3a3a40, rnd(0.4, 0.7), rnd(0.6, 1), 0.6);
+    if (k >= 1) { s.on = false; s.o.visible = false; s.m.off(); flashAt(_t8.copy(s.b).setY(0.6), 1.6, 0xff9040); burst(_t8, 0xff7a20, 14, 5, 0.6, 1.5, 4); burst(_t8.setY(0.2), 0xb9a686, 26, 5.5, 0.5, 2, 6); sparks(_t8, _t7.set(0, 1, 0), 10, 6, 1.4); bzFadeDecal(s.b, 0x140c08, 1.1, 7, 0.55); sfx('heavy', 0.8); sfx('fall', 0.7);
+      if (Math.hypot(p.pos.x - s.b.x, p.pos.z - s.b.z) < 1.4) bzStrike(B, s.b, 16, { heavy: true, low: true, kb: 1.8 }); } } }
+function mortarStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; tSee(B);
+  let sp = 0, turn = 2.5, mv = 0, bh = 0.7, tube = 0.45, claw = 0, open = 0;
+  if (st === 'in') { tDrop(B, dt); }
+  else if (st === 'walk') { B.cd -= dt; if (Math.random() < dt * 0.3) B.side = -B.side; if (B.d < 5) { sp = 2.2; mv = Math.PI + B.side * 0.6; } else if (B.d > 9) { sp = 2.2; mv = B.side * 0.5; } else { sp = 2.2; mv = B.side * Math.PI / 2; }
+    if (!p.dead && game.gap <= 0 && B.cd <= 0) { if (B.d < 2.4 && Math.abs(B.off) < 0.7) { go('ptell'); game.gap = 0.9; } else if (B.d < 13) { go('aim'); game.gap = 2.4; sfx('swap', 0.6);   /* three rings: one where the knight stands, two to each side of the way he is going */
+      _t6.set(p.vel.x, 0, p.vel.z); const lead = Math.min(2, _t6.length() * 0.6); if (_t6.lengthSq() < 0.04) _t6.set(Math.cos(B.want), 0, -Math.sin(B.want)); _t6.normalize(); B.T[0].set(p.pos.x, 0, p.pos.z).addScaledVector(_t6, lead); _t5.set(-_t6.z, 0, _t6.x); B.T[1].copy(B.T[0]).addScaledVector(_t5, 2.2).addScaledVector(_t6, 0.8); B.T[2].copy(B.T[0]).addScaledVector(_t5, -2.2).addScaledVector(_t6, 0.8);
+      for (const T of B.T) { const r = Math.hypot(T.x, T.z), lim = ARENA - 1.2; if (r > lim) T.multiplyScalar(lim / r); } } } }
+  else if (st === 'aim') { turn = 3; bh = 0.55; tube = 1.05; for (let k = 0; k < 3; k++) B.mks[k].on(B.T[k], 1.4, 0.05 + 0.15 * Math.min(1, t / 0.8)); if (t > 0.85) { go('fire'); B.n = 0; } }
+  else if (st === 'fire') { turn = 0; bh = 0.5; tube = 1.05; while (B.n < 3 && t >= B.n * 0.24) { const s = B.shots[B.n]; s.on = true; s.t = 0; s.T = 1.05 + B.n * 0.08; s.o.visible = true; B.piv.updateMatrixWorld(true); B.piv.localToWorld(s.a.set(0, 1.1, 0)); s.b.copy(B.T[B.n]); B.rec = 1; flashAt(s.a, 1.1, 0xffa050); burst(s.a, 0x5a5a60, 8, 2.5, 0.7, 1.3, -1); sfx('heavy', 0.9); sfx('swoosh', 0.5); B.n++; }
+    if (t > 0.9) { go('reload'); } }
+  else if (st === 'reload' || st === 'reel') { turn = 0.8; bh = 0.45; tube = 0.1; open = 1; if (t > 1.6 + B.stun) { go('walk'); B.cd = rnd(2.8, 3.8); } }   // the tube tipped down and the breech open, glowing: the time to cut it
+  else if (st === 'ptell') { turn = 3; claw = -Math.min(1, t / 0.35); if (t > 0.4) { go('pinch'); B.hit = false; sfx('swoosh', 0.8); } }
+  else if (st === 'pinch') { turn = 0; claw = 1; if (!B.hit && t > 0.05) { B.hit = true; sfx('clang', 0.6); if (B.d < 2.6 && Math.abs(B.off) < 0.8) bzStrike(B, tL(B, 0, 0.7, 1.4, _t8), 13, { kb: 1.8 }); } if (t > 0.5) { go('walk'); B.cd = rnd(1, 1.8); } }
+  else if (st === 'die') { bh = 0.25; tube = 0; }
+  if (st !== 'aim' && st !== 'fire') for (let k = 0; k < 3; k++) if (!B.shots[k].on) B.mks[k].off();
+  mortarShots(B, dt);
+  if (st !== 'die') tMove(B, dt, sp, turn, mv); else B.vel.multiplyScalar(0.9);
+  B.bh = damp(B.bh, bh, 6, dt); B.tube = damp(B.tube, tube, 5, dt); B.rec = damp(B.rec, 0, 10, dt); B.claw = damp(B.claw, claw, claw > 0 ? 30 : 8, dt);
+  B.g.position.set(B.pos.x, B.y, B.pos.z); B.g.rotation.y = B.yaw; B.body.position.y = B.bh + Math.sin(B.walk * 2) * 0.025; B.piv.rotation.x = -B.tube * 0.5; B.piv.position.y = 0.2 - B.rec * 0.15; B.tur.rotation.y = Math.sin(B.tw * 0.7) * 0.1; B.tw += dt;
+  B.hotM.emissiveIntensity = damp(B.hotM.emissiveIntensity, (st === 'reload' ? 4 : 0.5) + B.rec * 4, 6, dt);
+  for (const c of B.claws) { const o = B.claw < 0 ? -B.claw : 0, s = B.claw > 0 ? B.claw : 0; c.U.rotation.x = -0.5 * o + 0.05; c.D.rotation.x = 0.5 * o - 0.05; c.A.rotation.y = -c.sx * (0.35 - 0.35 * s + 0.15 * o); c.A.position.z = 0.55 + 0.35 * s; }
+  tLegsPose(B, dt, { bh: B.bh, stride: 0.36, rate: 4 }); tEye(B, dt, st === 'aim' ? 5 : 2.8);
+  B.hs[0].p.copy(tL(B, 0, B.bh + 0.05, 0, _t8)); B.hs[1].p.copy(tL(B, 0, B.bh + 0.6, -0.2, _t8)); B.hs[1].mul = st === 'reload' ? 2 : 1.3; for (const s of B.hs) s.on = !B.dead && st !== 'in';
+  if (st === 'die') tDie(B, dt, [B.tur, ...B.claws.map(c => c.A)]);
+}
+// 4. HAMMER PRESS: a slow crane on tracks with a great hammer on its arm. It lifts the hammer and drives it into the sand: a blow where it lands, and a ring of shock that runs out across the arena; step through it with a dodge. Then the hammer is stuck for a moment
+function makePress(at) {
+  const B = tBase('press', at, { r: 1.05, st: 'in', arm: 0.3, roll: 0, wv: null }); B.W = { ax: 2, block: 40 }; B.cd = 1.6; B.acc = 2.5;
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff3a14, 3); B.eyeM = eye; const hot = tGlow(B, 0xff7a1a, 0.4); B.hotM = hot;
+  for (const sx of [-1, 1]) { tMk(G.box, M.rub, B.g, 0.4, 0.46, 1.6, sx * 0.64, 0.25, 0); for (const z of [-0.62, 0, 0.62]) { const w = tMk(G.cyl, M.gun, B.g, 0.2, 0.44, 0.2, sx * 0.64, 0.24, z, false); w.rotation.z = Math.PI / 2; } tMk(G.box, M.haz, B.g, 0.42, 0.06, 1.5, sx * 0.64, 0.5, 0, false); }
+  B.treads = []; for (const sx of [-1, 1]) for (let k = 0; k < 8; k++) { const c = tMk(G.box, M.dark, B.g, 0.42, 0.05, 0.08, sx * 0.64, 0, 0, false); c.userData = { sx, k }; B.treads.push(c); }
+  tMk(G.box, M.flatG, B.g, 1.05, 0.6, 1.35, 0, 0.78, 0); tMk(G.box, M.haz, B.g, 1.07, 0.08, 1.37, 0, 1.05, 0, false); tMk(G.box, M.flatS, B.g, 0.7, 0.4, 0.3, 0, 1.0, 0.65); tMk(G.box, eye, B.g, 0.5, 0.06, 0.03, 0, 1.05, 0.81, false);
+  for (const sx of [-1, 1]) { tMk(G.box, M.gun, B.g, 0.16, 1.6, 0.16, sx * 0.3, 1.85, -0.1); tMk(G.cyl6, M.dark, B.g, 0.07, 0.8, 0.07, sx * 0.42, 1.5, -0.6).rotation.x = 0.3; }
+  tMk(G.box, M.flatS, B.g, 0.85, 0.3, 0.5, 0, 2.62, -0.1);
+  const P = new THREE.Group(); B.g.add(P); P.position.set(0, 2.62, -0.1); B.piv = P; tMk(G.box, M.flatG, P, 0.26, 0.26, 2.6, 0, 0, 1.3); tMk(G.box, M.haz, P, 0.27, 0.27, 0.2, 0, 0, 2.0, false); tMk(G.cyl, M.bright, P, 0.2, 0.5, 0.2, 0, 0, 0, false).rotation.z = Math.PI / 2;
+  const H = new THREE.Group(); P.add(H); H.position.z = 2.6; B.head = H; tMk(G.box, M.flatS, H, 0.95, 0.7, 0.95, 0, -0.1, 0); tMk(G.box, M.haz, H, 0.97, 0.12, 0.97, 0, 0.12, 0, false); tMk(G.box, M.bright, H, 1.0, 0.1, 1.0, 0, -0.48, 0); tMk(G.box, hot, H, 0.8, 0.02, 0.8, 0, -0.535, 0, false);
+  for (const sx of [-1, 1]) tMk(G.cyl, M.dark, H, 0.12, 0.3, 0.12, sx * 0.35, 0.35, 0);
+  B.pis = [0, 1].map(() => [tMk(G.cyl, M.gun, B.g, 1, 1, 1), tMk(G.cyl, M.bright, B.g, 1, 1, 1, 0, 0, 0, false)]);
+  B.mk = tMark(B); B.mk2 = tMark(B, 0xff6a1a); B.wvM = bzDecal(bzDecalM(0xff8a2a, 0, true), G.wave); B.decals.push(B.wvM);
+  B.hs.push({ p: V(0, -9, 0), r: 0.95, on: false, mul: 0.8, push: 0.95 }, { p: V(0, -9, 0), r: 0.62, on: false, mul: 1, push: 0.8 });
+  B.step = pressStep; B.onDie = () => { B.mk.off(); B.mk2.off(); sfx('heavy', 1); }; return B; }
+function pressStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; tSee(B);
+  let sp = 0, turn = 1.3, arm = 0.3, shake = 0, hotT = 0.4;
+  const aim = tL(B, 0, 0, 1.2, _t6).setY(0);   // where the hammer comes down
+  if (st === 'in') { tDrop(B, dt); }
+  else if (st === 'walk') { sp = B.d > 3.2 ? 1.5 : B.d < 2 ? -0.8 : 0; B.cd -= dt; arm = 0.3 + Math.sin(B.tw * 1.3) * 0.04;
+    if (!p.dead && game.gap <= 0 && B.cd <= 0 && B.d < 8 && Math.abs(B.off) < 0.6) { go('lift'); game.gap = 2.6; B.dbl = Math.random() < 0.35; sfx('swap', 0.6); } }
+  else if (st === 'lift') { const T = B.dbl === 2 ? 0.7 : 1.05; turn = t < T * 0.6 ? 1.6 : 0; arm = -0.95; hotT = 0.4 + 3 * t / T; B.mk.on(aim, 1.6, t / T); B.mk2.on(aim, 7.2, 0); B.L = aim.clone(); if (t > T) { go('slam'); sfx('swoosh', 1); } }
+  else if (st === 'slam') { turn = 0; const k = Math.min(1, t / 0.16); arm = -0.95 + 2.0 * k * k; hotT = 4; B.mk.on(B.L, 1.6, 1);
+    if (k >= 1) { go('stuck'); B.mk.off(); B.mk2.off(); const L = B.L; flashAt(_t8.copy(L).setY(0.4), 2, 0xffc070); burst(_t8.setY(0.15), 0xb9a686, 60, 8, 0.4, 2.6, 6); ring(_t8, 0x9a8a70, 30, 7); for (let i = 0; i < 16; i++) mote(_t8, V(rnd(-5, 5), rnd(3, 7), rnd(-5, 5)), i % 2 ? 0x3a3a40 : 0xffa040, rnd(0.8, 1.3), rnd(1.2, 2), 2.4); sfx('fall', 1.3); sfx('heavy', 1); sfx('break', 0.4); bzFadeDecal(L, 0x1c130c, 1.9, 10, 0.55);
+      if (Math.hypot(p.pos.x - L.x, p.pos.z - L.z) < 1.6) bzStrike(B, L, 30, { heavy: true, low: true, kb: 3 }); B.wv = { at: L.clone(), r: 1, hit: false }; } }
+  else if (st === 'stuck') { turn = 0; arm = 1.05; shake = 1; hotT = Math.max(0.4, 4 - t * 4); if (B.dbl === true && t > 0.55) { B.dbl = 2; go('lift'); sfx('swap', 0.6); } else if (t > 1.7) { go('walk'); B.cd = rnd(2.2, 3.2); B.dbl = false; } }   // the hammer sunk in the sand and the arm down low: the time to cut it
+  else if (st === 'reel') { turn = 0; arm = 0.6; if (t > 1 + B.stun) { go('walk'); B.cd = rnd(1.5, 2.5); } }
+  else if (st === 'die') { arm = 1.05; }
+  if (st !== 'lift' && st !== 'slam') { B.mk.off(); B.mk2.off(); }
+  if (B.wv) { const W = B.wv; W.r += 8 * dt; const k = W.r / 7.5; B.wvM.visible = true; B.wvM.position.set(W.at.x, 0.04, W.at.z); B.wvM.scale.setScalar(W.r); B.wvM.material.opacity = 0.75 * (1 - k * k);   // the shock running out over the sand
+    if (Math.random() < dt * 40) { const a = rnd(0, 6.283); burst(_t8.set(W.at.x + Math.cos(a) * W.r, 0.1, W.at.z + Math.sin(a) * W.r), 0xb9a686, 3, 2.5, 0.6, 1.4, 6); }
+    const pd = Math.hypot(p.pos.x - W.at.x, p.pos.z - W.at.z); if (!W.hit && Math.abs(pd - W.r) < 0.5 && (p.y || 0) < 0.3) { W.hit = true; bzStrike(B, W.at, 16, { low: true, kb: 2.2 }); } if (k >= 1) { B.wv = null; B.wvM.visible = false; } }
+  if (st !== 'die') tMove(B, dt, sp, turn); else B.vel.multiplyScalar(0.9);
+  B.arm = damp(B.arm, arm, st === 'slam' ? 60 : st === 'lift' ? 3.5 : 4, dt); B.piv.rotation.x = B.arm + (shake ? Math.sin(B.tw * 50) * 0.015 : 0); B.head.rotation.x = -B.arm; B.tw += dt;
+  B.hotM.emissiveIntensity = damp(B.hotM.emissiveIntensity, hotT, 5, dt);
+  B.g.position.set(B.pos.x, B.y, B.pos.z); B.g.rotation.y = B.yaw;
+  { const ca = Math.cos(B.arm), sa = Math.sin(B.arm); for (let i = 0; i < 2; i++) { const sx = i ? 0.2 : -0.2, a = _t4.set(sx, 1.1, 0.45), b = _t5.set(sx, 2.62 - sa * 1.2, -0.1 + ca * 1.2), m = _t3.lerpVectors(a, b, 0.55); bzRod(B.pis[i][0], a, m, 0.09, 0.09); bzRod(B.pis[i][1], m, b, 0.055, 0.055); } }
+  B.roll += (B.vel.x * Math.sin(B.yaw) + B.vel.z * Math.cos(B.yaw)) * dt + Math.abs(B.yawV) * 0.4 * dt; for (const c of B.treads) { const u = ((c.userData.k / 8 + B.roll / 3.4) % 1 + 1) % 1; c.position.set(c.userData.sx * 0.64, u < 0.5 ? 0.495 : 0.005, u < 0.5 ? -0.75 + u * 3 : 0.75 - (u - 0.5) * 3); }
+  tEye(B, dt, st === 'lift' ? 5 : 2.6);
+  B.head.updateMatrixWorld(true); B.head.getWorldPosition(B.hs[1].p); B.hs[0].p.copy(tL(B, 0, 0.95, 0, _t8)); B.hs[1].mul = st === 'stuck' ? 1.9 : 1; for (const s of B.hs) s.on = !B.dead && st !== 'in';
+  if (st === 'die') tDie(B, dt, [B.head, B.piv]);
+}
+
+// 5. HIVE TOWER: a slow tower that opens four doors and lets out little drones; each drone circles, marks the knight, and dives at him to burst. With its doors open the tower can be cut deep. Too close, it blows him back
+function makeHive(at) {
+  const B = tBase('hive', at, { r: 0.95, st: 'in', door: 0, bays: [], mites: [] }); B.W = { ax: 0, block: 30 }; B.cd = 1.2; B.acc = 1.5;
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff3a14, 3); B.eyeM = eye; const cell = tGlow(B, 0xffa030, 1); B.cellM = cell;
+  tMk(G.cyl, M.flatG, B.g, 0.95, 0.32, 0.95, 0, 0.26, 0); tMk(G.cyl, M.haz, B.g, 0.97, 0.08, 0.97, 0, 0.44, 0, false); B.jet = tMk(G.tor, tGlow(B, 0xff8a2a, 1.5), B.g, 0.7, 0.7, 0.7, 0, 0.1, 0, false); B.jet.rotation.x = Math.PI / 2;
+  for (let k = 0; k < 3; k++) { const a = k / 3 * 6.283 + 0.5, f = tMk(G.box, M.gun, B.g, 0.1, 0.5, 0.5, Math.sin(a) * 0.85, 0.35, Math.cos(a) * 0.85); f.rotation.y = a; }
+  tMk(G.cyl6, M.flatS, B.g, 0.72, 2.0, 0.72, 0, 1.4, 0); tMk(G.cyl6, M.flatG, B.g, 0.76, 0.14, 0.76, 0, 2.0, 0, false); tMk(G.cyl6, M.flatG, B.g, 0.76, 0.14, 0.76, 0, 0.75, 0, false); tMk(G.cone, M.gun, B.g, 0.78, 0.5, 0.78, 0, 2.4, 0);
+  for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; tMk(G.box, eye, B.g, 0.06, 0.06, 0.06, Math.sin(a) * 0.66, 2.08, Math.cos(a) * 0.66, false); }
+  for (let k = 0; k < 4; k++) { const a = k / 4 * 6.283 + Math.PI / 6, Y = new THREE.Group(); B.g.add(Y); Y.rotation.y = a; tMk(G.box, M.dark, Y, 0.46, 0.6, 0.08, 0, 1.4, 0.6, false); tMk(G.sph, cell, Y, 0.13, 0.13, 0.13, 0, 1.4, 0.62, false);
+    const D = new THREE.Group(); Y.add(D); D.position.set(0, 1.08, 0.66); tMk(G.box, M.flatS, D, 0.52, 0.64, 0.06, 0, 0.32, 0); tMk(G.box, M.haz, D, 0.54, 0.08, 0.07, 0, 0.5, 0, false); B.bays.push({ Y, D, a }); }
+  const R = new THREE.Group(); B.g.add(R); R.position.y = 2.75; B.radar = R; tMk(G.cyl6, M.gun, R, 0.05, 0.4, 0.05, 0, 0.1, 0); const dish = tMk(G.hemi, M.bright, R, 0.32, 0.12, 0.32, 0, 0.32, 0.1); dish.rotation.x = -1.2; B.blink = tMk(G.sph, eye, R, 0.06, 0.06, 0.06, 0, 0.38, 0, false);
+  B.mk = tMark(B); B.hs.push({ p: V(0, -9, 0), r: 0.85, on: false, mul: 0.45, push: 0.95 });
+  B.step = hiveStep; B.onDie = () => { B.mk.off(); for (const m of B.mites) if (!m.dead) beastDie(m, _t7.set(m.pos.x - B.pos.x, 0, m.pos.z - B.pos.z).normalize()); sfx('heavy', 0.8); }; return B; }
+function hiveStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; tSee(B); B.tw += dt;
+  let sp = 0, turn = 1, door = 0, cellT = 1;
+  for (let i = B.mites.length - 1; i >= 0; i--) if (B.mites[i].gone || B.mites[i].dead) B.mites.splice(i, 1);
+  if (st === 'in') { tDrop(B, dt); }
+  else if (st === 'walk') { sp = B.d < 5 ? -0.9 : B.d > 9 ? 0.9 : 0; B.cd -= dt;
+    if (!p.dead && game.gap <= 0 && B.cd <= 0) { if (B.d < 2.8) { go('btell'); game.gap = 1.2; sfx('charge', 0.5); } else if (B.mites.length < 5) { go('open'); game.gap = 0.8; sfx('swap', 0.7); } else B.cd = 1; } }
+  else if (st === 'open') { door = 1; cellT = 1 + 4 * t; if (t > 0.65) { go('launch'); B.n = 0; } }
+  else if (st === 'launch') { door = 1; cellT = 5; while (B.n < 4 && t >= B.n * 0.2) { const bay = B.bays[B.n], a = B.yaw + bay.a; const M2 = makeMite(_t8.set(B.pos.x + Math.sin(a) * 0.8, 1.4, B.pos.z + Math.cos(a) * 0.8), B); M2.vel.set(Math.sin(a) * 4, 0, Math.cos(a) * 4); M2.vy = 3.5; B.mites.push(M2);
+      flashAt(_t8, 0.8, 0xffa040); burst(_t8, 0x5a5a60, 6, 2, 0.7, 1.2, -1); sfx('dodge', 0.5); B.n++; } if (t > 0.9) go('vent'); }
+  else if (st === 'vent' || st === 'reel') { door = 1; cellT = 2.5; if (t > 1.7 + B.stun) { go('walk'); B.cd = rnd(5, 6.5); } }   // the doors hang open and the cells inside glow: the time to cut it
+  else if (st === 'btell') { cellT = 3; B.mk.on(B.pos, 2.7, t / 0.6); if (t > 0.6) { go('walk'); B.cd = rnd(2, 3); B.mk.off(); ring(_t8.copy(B.pos).setY(0.15), 0x9a8a70, 34, 7); burst(_t8, 0xb9a686, 40, 7, 0.3, 2.2, 6); flashAt(_t8.setY(0.4), 1.4, 0xffb060); sfx('heavy', 0.9); sfx('swoosh', 1);
+      if (Math.hypot(p.pos.x - B.pos.x, p.pos.z - B.pos.z) < 2.7) bzStrike(B, B.pos, 10, { low: true, kb: 3.2 }); } }
+  else if (st === 'die') { door = 0.5; }
+  if (st !== 'btell') B.mk.off();
+  if (st !== 'die') tMove(B, dt, sp, turn); else B.vel.multiplyScalar(0.9);
+  B.door = damp(B.door, door, door ? 9 : 4, dt); for (const b of B.bays) b.D.rotation.x = B.door * 1.35; B.cellM.emissiveIntensity = damp(B.cellM.emissiveIntensity, cellT, 6, dt);
+  B.radar.rotation.y += dt * (st === 'btell' ? 9 : 1.6); B.blink.visible = (B.tw * 2 % 1) < 0.5; B.jet.material.emissiveIntensity = 1.2 + Math.sin(B.tw * 20) * 0.3;
+  B.g.position.set(B.pos.x, B.y + (st === 'in' ? 0 : 0.12 + Math.sin(B.tw * 2) * 0.05), B.pos.z); B.g.rotation.y = B.yaw; tEye(B, dt);
+  B.hs[0].p.copy(tL(B, 0, 1.3, 0, _t8)); B.hs[0].mul = B.door > 0.6 ? 1.9 : 0.45; B.hs[0].on = !B.dead && st !== 'in';
+  if (st === 'die') tDie(B, dt, [B.radar, ...B.bays.map(b => b.D)]);
+}
+// the hive's little drone: a ball on four rotors with one red eye; it circles, marks the knight with a ring, dives and bursts
+function makeMite(at, owner) {
+  const B = bzBase('mite', { r: 0.3, y: at.y, vy: 0, st: 'out', owner, keep: true, orb: Math.random() < 0.5 ? 1 : -1, ang: rnd(0, 6.283), dur: rnd(1.4, 2.8), P: V(), rot: [] }); B.pos.set(at.x, 0, at.z); B.W = { ax: 0, block: 14 };
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff2a18, 3); B.eyeM = eye; const body = new THREE.Group(); B.g.add(body); B.body = body;
+  tMk(G.sph, M.gun, body, 0.2, 0.17, 0.2); tMk(G.tor, M.haz, body, 0.2, 0.2, 0.2, 0, 0, 0, false).rotation.x = Math.PI / 2; tMk(G.sph, eye, body, 0.065, 0.065, 0.065, 0, 0.02, 0.18, false); tMk(G.cone, M.bright, body, 0.04, 0.12, 0.04, 0, -0.27, 0, false).rotation.x = Math.PI;
+  for (let k = 0; k < 4; k++) { const a = k / 4 * 6.283 + 0.785; tMk(G.box, M.flatG, body, 0.04, 0.03, 0.24, Math.sin(a) * 0.2, 0.06, Math.cos(a) * 0.2, false).rotation.y = a; const r = tMk(G.cyl, M.bright, body, 0.11, 0.01, 0.11, Math.sin(a) * 0.32, 0.1, Math.cos(a) * 0.32, false); B.rot.push(r); }
+  B.mk = tMark(B); B.hs.push({ p: V(0, -9, 0), r: 0.34, on: true, mul: 1, push: 0.5 });
+  B.step = miteStep; B.hurt = (B, kn) => { B.vel.addScaledVector(kn, 4); }; B.onStun = () => {}; B.onDie = (B, dir) => { B.mk.off(); B.vel.addScaledVector(dir || _t7.set(0, 0, 0), 3); sparks(_t8.set(B.pos.x, B.y, B.pos.z), _t7.set(0, 1, 0), 10, 5, 1.2); sfx('block', 0.4); }; return B; }
+function miteBurst(B) { const at = _t6.set(B.pos.x, B.y, B.pos.z); flashAt(at, 1.2, 0xff9040); burst(at, 0xff7a20, 12, 5, 0.6, 1.3, 4); sparks(at, _t7.set(0, 1, 0), 12, 6, 1.3); sfx('break', 0.5); sfx('heavy', 0.4);
+  const p = player; if (Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < 1.15 && at.y < 2) bzStrike(B, at, 9, { kb: 1.6, low: true }); B.burst = true; beastDie(B, _t7.set(0, 0, 0)); B.gone = true; }
+function miteStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; let face = null;
+  if (st === 'out') { B.vy -= 9 * dt; B.y += B.vy * dt; B.vel.multiplyScalar(Math.pow(0.5, dt)); if (t > 0.55) go('orbit'); }
+  else if (st === 'orbit') { B.ang += B.orb * 1.3 * dt; const tx = p.pos.x + Math.sin(B.ang) * 3.3, tz = p.pos.z + Math.cos(B.ang) * 3.3; B.vel.x = damp(B.vel.x, (tx - B.pos.x) * 2, 3, dt); B.vel.z = damp(B.vel.z, (tz - B.pos.z) * 2, 3, dt); B.y = damp(B.y, 1.6 + Math.sin(t * 3 + B.ang) * 0.2, 3, dt);
+    for (const O of BEASTS) if (O !== B && O.kind === 'mite' && !O.dead) { const dx = B.pos.x - O.pos.x, dz = B.pos.z - O.pos.z, d = Math.hypot(dx, dz); if (d < 1 && d > 1e-3) { B.vel.x += dx / d * 3 * dt * 10; B.vel.z += dz / d * 3 * dt * 10; } }
+    if (t > B.dur && !p.dead && BEASTS.filter(O => O.kind === 'mite' && (O.st === 'mark' || O.st === 'dive')).length < 2) { go('mark'); B.P.set(p.pos.x, 0, p.pos.z); sfx('pick', 0.5); } }
+  else if (st === 'mark') { B.vel.multiplyScalar(Math.pow(0.02, dt)); B.P.lerp(_t8.set(p.pos.x, 0, p.pos.z), 1 - Math.exp(-3 * dt)); B.mk.on(B.P, 0.9, t / 0.55); B.eyeM.emissiveIntensity = (t * 16 | 0) % 2 ? 8 : 2; face = B.P; if (t > 0.55) { go('dive'); _t8.set(B.P.x - B.pos.x, 0.9 - B.y, B.P.z - B.pos.z).normalize().multiplyScalar(11); B.vel.set(_t8.x, 0, _t8.z); B.vy = _t8.y; sfx('swoosh', 0.6); } }
+  else if (st === 'dive') { B.y += B.vy * dt; B.mk.on(B.P, 0.9, 1); if (Math.hypot(p.pos.x - B.pos.x, p.pos.z - B.pos.z) < 0.7 && Math.abs(B.y - 1) < 0.9) return miteBurst(B); if (t > 0.75 || B.y < 0.3) return miteBurst(B); }
+  else if (st === 'die') { if (B.burst) { B.gone = true; return; } B.vy -= 14 * dt; B.y += B.vy * dt; B.vel.multiplyScalar(Math.pow(0.4, dt)); if (B.y < 0.2) { B.y = 0.2; if (!B.pop) { B.pop = true; sparks(_t8.set(B.pos.x, 0.2, B.pos.z), _t7.set(0, 1, 0), 8, 4, 1.1); burst(_t8, 0x2a2a2e, 6, 2, 0.4, 1.2, 6); bzFadeDecal(B.pos, 0x15130f, 0.4, 5, 0.4); sfx('fall', 0.4); } } if (t > 1.4) B.gone = true; }
+  if (st !== 'mark' && st !== 'dive') B.mk.off();
+  B.pos.addScaledVector(B.vel, dt); { const r = Math.hypot(B.pos.x, B.pos.z), lim = ARENA - 1; if (r > lim) B.pos.multiplyScalar(lim / r); }
+  const fx = face ? face.x - B.pos.x : B.vel.x || p.pos.x - B.pos.x, fz = face ? face.z - B.pos.z : B.vel.z || p.pos.z - B.pos.z; B.yaw = Math.atan2(fx, fz);
+  B.g.position.set(B.pos.x, B.y, B.pos.z); B.g.rotation.set(st === 'dive' ? 0.6 : Math.hypot(B.vel.x, B.vel.z) * 0.06, B.yaw, st === 'die' ? t * 8 : 0); for (const r of B.rot) r.rotation.y += dt * 40; if (st !== 'mark') tEye(B, dt);
+  B.hs[0].p.set(B.pos.x, B.y, B.pos.z); B.hs[0].on = !B.dead;
+}
+
+// 6. SCORPION: its tail hangs over its back with a glowing sting. It cocks the tail, a red lane shows where the sting will land, and it drives it into the sand; the sting sticks there for a moment and can be cut. Up close it snaps with its pincers
+function makeScorp(at) {
+  const B = tBase('scorp', at, { r: 0.95, st: 'in', bh: 0.62, tip: V(0, 2.4, 0.1), L: V(), Ll: V(), claw: 0, seg: [] }); B.W = { ax: 0, block: 28 }; B.cd = 1.5;
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff2a18, 3); B.eyeM = eye; const ven = tGlow(B, 0xff7a1a, 1.5); B.venM = ven; const body = new THREE.Group(); B.g.add(body); B.body = body;
+  for (const [z, sx, sy, sz, m] of [[0.32, 0.56, 0.32, 0.55, M.flatS], [-0.16, 0.5, 0.3, 0.46, M.flatG], [-0.58, 0.42, 0.27, 0.4, M.flatS]]) { tMk(G.oct, m, body, sx, sy, sz, 0, 0, z); tMk(G.oct, M.haz, body, sx + 0.02, sy + 0.02, 0.05, 0, 0, z + sz * 0.5, false); tMk(G.box, M.gun, body, 0.08, 0.08, sz * 0.8, 0, sy + 0.02, z, false); }
+  tMk(G.box, M.flatG, body, 0.44, 0.2, 0.36, 0, 0.02, 0.76); for (const sx of [-1, 1]) { tMk(G.sph, eye, body, 0.055, 0.055, 0.055, sx * 0.1, 0.12, 0.94, false); tMk(G.cone, M.bright, body, 0.04, 0.18, 0.04, sx * 0.08, -0.08, 0.92, false).rotation.x = 1.9; }
+  B.claws = []; for (const sx of [-1, 1]) { const A = new THREE.Group(); body.add(A); A.position.set(sx * 0.42, 0.02, 0.7); tMk(G.box, M.gun, A, 0.15, 0.15, 0.55, 0, 0, 0.25); const J = new THREE.Group(); A.add(J); J.position.z = 0.52; tMk(G.oct, M.flatS, J, 0.2, 0.17, 0.4, 0, 0, 0.18);
+    const U = new THREE.Group(); J.add(U); U.position.set(sx * 0.05, 0, 0.36); tMk(G.cone, M.bright, U, 0.08, 0.42, 0.05, 0, 0, 0, false).rotation.x = Math.PI / 2; const D = new THREE.Group(); J.add(D); D.position.set(-sx * 0.06, 0, 0.36); tMk(G.cone, M.bright, D, 0.07, 0.36, 0.05, 0, 0, 0, false).rotation.x = Math.PI / 2; A.rotation.y = -sx * 0.45; B.claws.push({ A, U, D, sx }); }
+  tLegs(B, [[-0.4, 0.25, -1.2, 0.75, 0, 1], [-0.42, -0.1, -1.35, -0.05, 1, 1], [-0.38, -0.45, -1.2, -0.85, 0, 1], [0.4, 0.25, 1.2, 0.75, 1, 1], [0.42, -0.1, 1.35, -0.05, 0, 1], [0.38, -0.45, 1.2, -0.85, 1, 1]], 0.72, 0.8, 0.075, 0.055);
+  for (let k = 0; k < 9; k++) { const g = new THREE.Group(); B.g.add(g); const r = 0.22 - k * 0.013; tMk(G.oct, k % 3 === 2 ? M.haz : k % 2 ? M.flatS : M.flatG, g, r, r, 0.3); tMk(G.box, M.gun, g, 0.04, 0.12, 0.16, 0, r + 0.04, 0, false); B.seg.push(g); }
+  const S = new THREE.Group(); B.g.add(S); B.sting = S; tMk(G.sph, ven, S, 0.17, 0.17, 0.2); tMk(G.cone, M.bright, S, 0.07, 0.55, 0.07, 0, 0, 0.12).rotation.x = Math.PI / 2;
+  B.lane = tLane(B); B.mk = tMark(B);
+  B.hs.push({ p: V(0, -9, 0), r: 0.66, on: false, mul: 1, push: 0.9 }, { p: V(0, -9, 0), r: 0.4, on: false, mul: 1, push: 0.8 }, { p: V(0, -9, 0), r: 0.3, on: false, mul: 1.2, push: 0.4 }, { p: V(0, -9, 0), r: 0.32, on: false, mul: 1.4, push: 0.4 });
+  B.step = scorpStep; B.onDie = () => { B.lane.off(); B.mk.off(); sfx('heavy', 0.7); }; return B; }
+function scorpStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; tSee(B); B.tw += dt;
+  let sp = 0, turn = 2.4, bh = 0.62, claw = 0, venT = 1.5, tipK = 0;   // tipK: how the tail is held, 0 over the back, 1 cocked, 2 out at the sting
+  if (st === 'in') { tDrop(B, dt); }
+  else if (st === 'walk') { sp = B.d > 4.2 ? 2.4 : B.d < 2.6 ? -1.2 : 0.4; B.cd -= dt;
+    if (!p.dead && game.gap <= 0 && B.cd <= 0) { if (B.d < 2.3 && Math.abs(B.off) < 0.6) { go('ptell'); game.gap = 0.9; } else if (B.d < 6.5 && Math.abs(B.off) < 0.5) { go('stell'); game.gap = 1.8; sfx('swap', 0.6); } } }
+  else if (st === 'stell') { turn = t < 0.45 ? 2.6 : 0; tipK = 1; venT = 1.5 + 5 * t; bh = 0.52; if (t < 0.45) { const R = clamp(B.d, 2.2, 4.6); tL(B, 0, 0, R + 0.9, B.L).setY(0); } const st0 = tL(B, 0, 0, 0.9, _t8); B.lane.on(st0, B.yaw, Math.hypot(B.L.x - st0.x, B.L.z - st0.z), 0.7, 0.45); B.mk.on(B.L, 0.95, t / 0.7);
+    if (t > 0.7) { go('stab'); B.hit = false; sfx('swoosh', 1); } }
+  else if (st === 'stab') { turn = 0; tipK = 2; venT = 6; B.mk.on(B.L, 0.95, 1); if (t > 0.12 && !B.hit) { B.hit = true; burst(_t8.copy(B.L).setY(0.15), 0xb9a686, 26, 5, 0.4, 1.8, 6); sparks(_t8, _t7.set(0, 1, 0), 10, 5, 1.2); sfx('heavy', 0.9); sfx('fall', 0.6); bzFadeDecal(B.L, 0x1c130c, 0.7, 7, 0.5);
+      if (Math.hypot(p.pos.x - B.L.x, p.pos.z - B.L.z) < 1.0) bzStrike(B, _t8.copy(B.L).setY(0.8), 24, { heavy: true, kb: 2.2 }); go('stuck'); } }
+  else if (st === 'stuck' || st === 'reel') { turn = 0; tipK = st === 'stuck' ? 2 : 0; venT = 3; if (t > (st === 'stuck' ? 1.4 : 1) + B.stun) { go('walk'); B.cd = rnd(1.8, 2.8); } }   // the sting caught in the sand and the tail stretched low: the time to cut it
+  else if (st === 'ptell') { turn = 3; claw = -Math.min(1, t / 0.35); if (t > 0.4) { go('pinch'); B.hit = false; sfx('swoosh', 0.8); } }
+  else if (st === 'pinch') { turn = 0; claw = 1; if (!B.hit && t > 0.05) { B.hit = true; sfx('clang', 0.6); if (B.d < 2.5 && Math.abs(B.off) < 0.8) bzStrike(B, tL(B, 0, 0.7, 1.4, _t8), 12, { kb: 1.6 }); } if (t > 0.5) { go('walk'); B.cd = rnd(1, 1.8); } }
+  else if (st === 'die') { bh = 0.25; tipK = 0; }
+  if (st !== 'stell' && st !== 'stab') B.mk.off(); if (st !== 'stell') B.lane.off();
+  if (st !== 'die') tMove(B, dt, sp, turn); else B.vel.multiplyScalar(0.9);
+  B.bh = damp(B.bh, bh, 6, dt); B.claw = damp(B.claw, claw, claw > 0 ? 30 : 8, dt); B.venM.emissiveIntensity = damp(B.venM.emissiveIntensity, venT, 6, dt);
+  B.g.position.set(B.pos.x, B.y, B.pos.z); B.g.rotation.y = B.yaw; B.body.position.y = B.bh + Math.sin(B.walk * 2) * 0.02;
+  for (const c of B.claws) { const o = B.claw < 0 ? -B.claw : 0, s = B.claw > 0 ? B.claw : 0; c.U.rotation.y = c.sx * (0.5 * o); c.D.rotation.y = -c.sx * (0.5 * o); c.A.rotation.y = -c.sx * (0.45 - 0.4 * s + 0.15 * o); c.A.position.z = 0.7 + 0.35 * s; }
+  tLegsPose(B, dt, { bh: B.bh, stride: 0.3, rate: 4 }); tEye(B, dt, st === 'stell' ? 5 : 2.8);
+  // the tail: a curve from the back up and over, to where the sting is held
+  { const tgt = _t6; if (tipK === 2) { const c = Math.cos(B.yaw), s = Math.sin(B.yaw), dx = B.L.x - B.pos.x, dz = B.L.z - B.pos.z; tgt.set(dx * c - dz * s, 0.35, dx * s + dz * c); } else if (tipK === 1) tgt.set(0, 2.75, -0.55); else tgt.set(Math.sin(B.tw * 1.3) * 0.15, (st === 'die' ? 0.6 : 2.35) + Math.sin(B.tw * 2.1) * 0.06, 0.15);
+    B.tip.lerp(tgt, 1 - Math.exp(-(st === 'stab' ? 45 : 7) * dt)); if (st === 'stuck') B.tip.x += Math.sin(B.tw * 40) * 0.01;
+    const b0 = _t4.set(0, B.bh + 0.12, -0.78), c1 = _t5.set(0, B.bh + 1.45, -1.75), c2 = _t3.copy(B.tip).add(_t2.set(0, 1.1 + 0.15 * B.tip.z, -0.9)), n = B.seg.length;
+    for (let k = 0; k < n; k++) { const g = B.seg[k], tt = (k + 0.5) / (n + 0.4); bez(g.position, b0, c1, c2, B.tip, tt); const n2 = bez(_t1, b0, c1, c2, B.tip, Math.min(1, tt + 0.04)); bzOrient(g, n2.sub(g.position), _bzY); }
+    B.sting.position.copy(B.tip); bez(_t1, b0, c1, c2, B.tip, 0.97); bzOrient(B.sting, _t2.subVectors(B.tip, _t1), _bzY); }
+  B.hs[0].p.copy(tL(B, 0, B.bh, 0.1, _t8)); B.hs[1].p.copy(tL(B, 0, B.bh, 0.8, _t8)); B.g.updateMatrixWorld(true); B.seg[5].getWorldPosition(B.hs[2].p); B.sting.getWorldPosition(B.hs[3].p);
+  B.hs[2].mul = st === 'stuck' ? 1.8 : 1.2; B.hs[3].mul = st === 'stuck' ? 2.2 : 1.4; for (const s of B.hs) s.on = !B.dead && st !== 'in';
+  if (st === 'die') tDie(B, dt, [B.sting, B.seg[7], B.seg[4], ...B.claws.map(c => c.A)]);
+}
+// 7. BULWARK: walks behind a great steel shield and keeps it turned to the knight; blows on the shield only ring off it, unless they are heavy enough to knock it aside. It bashes with the shield and charges behind it. Its back is the place to hit
+function makeBulwark(at) {
+  const B = tBase('bulwark', at, { r: 1.0, st: 'in', bh: 1.2, sz: 0, sy: 0, sr: 0 }); B.W = { ax: 2, block: 34 }; B.cd = 1.5;
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff3a14, 3); B.eyeM = eye; const vent = tGlow(B, 0xff7a1a, 1.2); B.ventM = vent; const body = new THREE.Group(); B.g.add(body); B.body = body;
+  tMk(G.box, M.flatG, body, 0.9, 0.75, 0.7, 0, 0.35, -0.2); tMk(G.box, M.haz, body, 0.92, 0.08, 0.72, 0, 0.05, -0.2, false); tMk(G.oct, M.flatS, body, 0.42, 0.3, 0.45, 0, -0.08, -0.15);
+  tMk(G.box, M.flatS, body, 0.36, 0.26, 0.36, 0, 0.92, -0.05); tMk(G.box, eye, body, 0.26, 0.04, 0.03, 0, 0.95, 0.14, false);
+  tMk(G.box, M.dark, body, 0.6, 0.45, 0.06, 0, 0.4, -0.56); tMk(G.box, vent, body, 0.5, 0.36, 0.03, 0, 0.4, -0.6, false); for (let k = 0; k < 4; k++) tMk(G.box, M.gun, body, 0.56, 0.035, 0.05, 0, 0.26 + k * 0.095, -0.63, false);
+  for (const sx of [-1, 1]) { tMk(G.cyl, M.gun, body, 0.08, 0.7, 0.08, sx * 0.3, 0.95, -0.5); tMk(G.cyl, M.dark, body, 0.1, 0.06, 0.1, sx * 0.3, 1.31, -0.5, false); tMk(G.sph, M.bright, body, 0.16, 0.16, 0.16, sx * 0.5, 0.55, -0.15, false); }
+  const S = new THREE.Group(); body.add(S); S.position.set(0, 0.3, 0.62); B.shield = S;
+  for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.29, sl = tMk(G.box, k % 2 ? M.flatG : M.flatS, S, 0.36, 1.95, 0.12, Math.sin(a) * 1.15, 0, Math.cos(a) * 1.15 - 1.15); sl.rotation.y = a;
+    for (const y of [0.88, -0.88]) { const h = tMk(G.box, M.haz, S, 0.37, 0.1, 0.13, Math.sin(a) * 1.16, y, Math.cos(a) * 1.16 - 1.15, false); h.rotation.y = a; } for (const y of [0.6, -0.6]) { const r = tMk(G.box, M.bright, S, 0.05, 0.05, 0.05, Math.sin(a) * 1.22, y, Math.cos(a) * 1.22 - 1.15, false); r.rotation.y = a; } }
+  tMk(G.box, eye, S, 0.3, 0.035, 0.03, 0, 0.55, 0.08, false); for (const sx of [-1, 1]) tMk(G.box, M.gun, S, 0.12, 0.12, 0.5, sx * 0.3, 0.1, -0.35);
+  tLegs(B, [[-0.36, -0.2, -0.5, -0.1, 0, 1], [0.36, -0.2, 0.5, -0.1, 1, 1]], 0.7, 0.8, 0.12, 0.09);
+  B.lane = tLane(B); B.hs.push({ p: V(0, -9, 0), r: 1.02, on: false, mul: 0.05, push: 0.95 }, { p: V(0, -9, 0), r: 0.6, on: false, mul: 1, push: 0.9 }, { p: V(0, -9, 0), r: 0.42, on: false, mul: 1.7, push: 0.6 });
+  B.hurt2 = (B, kn, at, big, S) => { if (S !== B.hs[0]) return; sparks(at, kn.clone().multiplyScalar(-1), big ? 16 : 10, 7, 1.5); flashAt(at, 0.9, 0xffe6b0); sfx('clang', big ? 1 : 0.8); B.eyeM.emissiveIntensity = 2.8;   // the shield takes it
+    if (big && B.st !== 'die') { B.st = 'reel'; B.t = 0; B.sr = 0.9 * (Math.random() < 0.5 ? -1 : 1); sfx('heavy', 0.6); } };
+  B.reel = B => { B.sr = 0.9 * (Math.random() < 0.5 ? -1 : 1); };
+  B.step = bulwarkStep; B.onDie = () => { B.lane.off(); sfx('heavy', 0.9); }; return B; }
+function bulwarkStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; tSee(B); B.tw += dt;
+  let sp = 0, turn = 2.6, bh = 1.2, sz = 0, sy = 0, sr = 0, ventT = 1.2;
+  if (st === 'in') { tDrop(B, dt); }
+  else if (st === 'walk') { sp = B.d > 3.2 ? 1.7 : B.d < 2 ? -0.8 : 0; B.cd -= dt;
+    if (!p.dead && game.gap <= 0 && B.cd <= 0) { if (B.d < 2.6 && Math.abs(B.off) < 0.5) { go('btell'); game.gap = 1; } else if (B.d > 3.5 && B.d < 9 && Math.abs(B.off) < 0.35) { go('rtell'); game.gap = 2.2; sfx('swap', 0.6); } } }
+  else if (st === 'btell') { turn = 3; sz = -0.3; if (t > 0.45) { go('bash'); B.hit = false; sfx('swoosh', 1); } }
+  else if (st === 'bash') { turn = 0; sz = 0.55; sp = 3; if (!B.hit && t > 0.07) { B.hit = true; if (B.d < 2.7 && Math.abs(B.off) < 0.7) { bzStrike(B, tL(B, 0, 1.1, 1.2, _t8), 16, { heavy: true, kb: 2.6 }); sfx('clang', 0.8); } } if (t > 0.5) { go('walk'); B.cd = rnd(1.2, 2); } }
+  else if (st === 'rtell') { turn = t < 0.5 ? 3 : 0; bh = 0.95; sy = -0.15; sz = 0.1; B.lane.on(tL(B, 0, 0, 1.0, _t8), B.yaw, 7.5, 2.0, 0.3 + 0.3 * Math.min(1, t / 0.8)); if (t > 0.85) { go('ram'); B.hit = false; B.acc = 10; sfx('swoosh', 1); sfx('heavy', 0.6); } }
+  else if (st === 'ram') { turn = 0; bh = 0.95; sy = -0.15; sz = 0.2; sp = 9; if (Math.random() < dt * 30) burst(tL(B, rnd(-0.4, 0.4), 0.05, -0.4, _t8), 0xb9a686, 3, 3, 0.4, 1.5, 6);
+    if (!B.hit && B.d < 1.7 && Math.abs(B.off) < 0.9) { B.hit = true; bzStrike(B, tL(B, 0, 1.0, 1.1, _t8), 22, { heavy: true, kb: 3.2 }); sfx('clang', 1); }
+    if (t > 0.85 || (B.wall && t > 0.15)) { go('rec'); B.acc = 4; if (B.wall) { burst(tL(B, 0, 0.8, 1.1, _t8), 0xb9a686, 30, 6, 0.4, 2, 6); sfx('clang', 1); sfx('heavy', 0.8); } } }
+  else if (st === 'rec') { turn = 0.45; ventT = 5; bh = 1.05; if (Math.random() < dt * 10) burst(tL(B, rnd(-0.3, 0.3), 2.5, -0.5, _t8), 0x5a5a60, 2, 1.2, 0.8, 1.6, -2); if (t > 1.6) { go('walk'); B.cd = rnd(1.5, 2.5); } }   // blowing off its heat, slow to turn, its back glowing: the time to go round it
+  else if (st === 'reel') { turn = 0.4; sr = B.sr; sz = -0.1; ventT = 3; if (t > 1.1 + B.stun) { go('walk'); B.cd = rnd(1, 1.8); } }   // the shield knocked aside: its body open from the front
+  else if (st === 'die') { bh = 0.5; sr = 0.6; sy = -0.6; }
+  if (st !== 'rtell' && st !== 'ram') B.lane.off();
+  if (st !== 'die') tMove(B, dt, sp, turn); else B.vel.multiplyScalar(0.9);
+  B.bh = damp(B.bh, bh, 6, dt); B.sz = damp(B.sz, sz, st === 'bash' ? 30 : 9, dt); B.sy = damp(B.sy, sy, 8, dt); B.sr = damp(B.sr, sr, st === 'reel' ? 10 : 4, dt); B.ventM.emissiveIntensity = damp(B.ventM.emissiveIntensity, ventT, 4, dt);
+  B.g.position.set(B.pos.x, B.y, B.pos.z); B.g.rotation.y = B.yaw; B.body.position.y = B.bh + Math.abs(Math.sin(B.walk)) * 0.05; B.body.rotation.x = st === 'die' ? -Math.min(0.5, t * 0.6) : 0; B.shield.position.set(B.sr * 0.6, 0.3 + B.sy, 0.62 + B.sz); B.shield.rotation.y = B.sr;
+  tLegsPose(B, dt, { bh: B.bh - 0.1, stride: 0.42, rate: 2.6, lift: 0.3, bend: _t7.set(0, 0.2, 1) }); tEye(B, dt, st === 'rtell' ? 5 : 2.8);
+  B.g.updateMatrixWorld(true); B.shield.localToWorld(B.hs[0].p.set(0, 0, -0.15)); B.hs[1].p.copy(tL(B, 0, B.bh + 0.4, -0.2, _t8)); B.hs[2].p.copy(tL(B, 0, B.bh + 0.45, -0.68, _t8));
+  B.hs[0].on = !B.dead && st !== 'in' && st !== 'reel'; B.hs[1].mul = st === 'reel' ? 1.4 : 1; B.hs[2].mul = st === 'rec' ? 2.1 : 1.7; B.hs[1].on = B.hs[2].on = !B.dead && st !== 'in';
+  if (st === 'die') tDie(B, dt, [B.shield, B.legs[0].lo]);
+}
+
+// 8. FLAIL BOT: rolls on one ball and drags a spiked ball on a chain. It whirls the ball round itself in a wide ring and comes on; then it is dizzy for a while. Up close it brings the ball down overhead
+function makeFlail(at) {
+  const B = tBase('flail', at, { r: 0.75, st: 'in', th: 0, R: 1, ball: V(1, 0.4, 0.7), hand: V(0.7, 1.1, 0.3), roll: 0, hcd: 0, wob: 0, links: [] }); B.W = { ax: 2, block: 30 }; B.cd = 1.5;
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff3a14, 3); B.eyeM = eye;
+  const W = new THREE.Group(); B.g.add(W); W.position.y = 0.44; B.wheel = W; tMk(G.sph, M.rub, W, 0.44, 0.44, 0.44); for (const sx of [-1, 1]) tMk(G.tor, M.haz, W, 0.4, 0.4, 0.4, sx * 0.16, 0, 0, false).rotation.y = Math.PI / 2;
+  for (const sx of [-1, 1]) tMk(G.box, M.flatG, B.g, 0.08, 0.6, 0.24, sx * 0.5, 0.62, 0);
+  const U = new THREE.Group(); B.g.add(U); B.up = U; tMk(G.cyl6, M.flatS, U, 0.52, 0.72, 0.52, 0, 1.22, 0); tMk(G.cyl6, M.haz, U, 0.54, 0.08, 0.54, 0, 1.0, 0, false); tMk(G.cyl6, M.flatG, U, 0.58, 0.12, 0.58, 0, 1.56, 0);
+  const H = tMk(G.hemi, M.flatG, U, 0.32, 0.3, 0.32, 0, 1.62, 0); B.headM = H; tMk(G.box, eye, U, 0.36, 0.05, 0.03, 0, 1.74, 0.27, false);
+  tMk(G.sph, M.bright, U, 0.16, 0.16, 0.16, 0.56, 1.38, 0, false); tMk(G.sph, M.bright, U, 0.16, 0.16, 0.16, -0.56, 1.38, 0, false); tMk(G.box, M.gun, U, 0.22, 0.5, 0.22, -0.72, 1.15, 0); tMk(G.box, M.flatS, U, 0.3, 0.3, 0.3, -0.72, 0.85, 0);
+  B.arm = [tMk(G.cyl6, M.flatS, B.g, 1, 1, 1), tMk(G.cyl6, M.gun, B.g, 1, 1, 1)]; B.handM = tMk(G.sph, M.gun, B.g, 0.12, 0.12, 0.12);
+  for (let k = 0; k < 11; k++) { const l = tMk(G.tor, M.dark, B.g, 0.07, 0.07, 0.07, 0, 0, 0, false); B.links.push(l); }
+  const BL = new THREE.Group(); B.g.add(BL); B.ballG = BL; tMk(G.sph, M.bright, BL, 0.34, 0.34, 0.34); for (let k = 0; k < 14; k++) { const y = 1 - (k + 0.5) / 14 * 2, rr = Math.sqrt(1 - y * y), a = k * 2.39996, d = V(Math.cos(a) * rr, y, Math.sin(a) * rr), c = tMk(G.cone, k % 3 ? M.gun : M.haz, BL, 0.07, 0.24, 0.07, d.x * 0.28, d.y * 0.28, d.z * 0.28, false); c.quaternion.setFromUnitVectors(_bzY, d); }
+  B.mk = tMark(B); B.mk2 = tMark(B);
+  B.hs.push({ p: V(0, -9, 0), r: 0.62, on: false, mul: 1, push: 0.9 }, { p: V(0, -9, 0), r: 0.45, on: false, mul: 0.7, push: 0.9 }, { p: V(0, -9, 0), r: 0.32, on: false, mul: 1.4, push: 0.6 });
+  B.step = flailStep; B.onDie = () => { B.mk.off(); B.mk2.off(); sfx('heavy', 0.8); }; return B; }
+function flailStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; tSee(B); B.tw += dt; B.hcd -= dt;
+  let sp = 0, turn = 2.4, ballT = null, handT = _t5.set(0.72, 1.05, 0.35), wob = 0, spinU = null, ballK = 7;
+  ballT = _t4.set(0.95 + Math.sin(B.tw * 2.2) * 0.18, 0.36, 0.95 + Math.cos(B.tw * 1.7) * 0.12);   // at rest it drags the ball along beside it
+  if (st === 'in') { tDrop(B, dt); }
+  else if (st === 'walk') { sp = B.d > 3.6 ? 2.2 : B.d < 2.2 ? -1 : 0.3; B.cd -= dt;
+    if (!p.dead && game.gap <= 0 && B.cd <= 0) { if (B.d < 2.7 && Math.abs(B.off) < 0.5) { go('otell'); game.gap = 1.1; } else if (B.d < 7) { go('wtell'); game.gap = 3; B.th = Math.atan2(B.ball.z, B.ball.x); sfx('swoosh', 0.5); } } }
+  else if (st === 'wtell') { turn = 0; B.th += dt * 10; handT.set(0.2, 2.3, 0.1); ballT.set(Math.cos(B.th) * 1.15, 2.55, Math.sin(B.th) * 1.15); ballK = 14; B.mk.on(B.pos, 3.4, t / 0.75); if ((B.th * 0.5 | 0) !== ((B.th - dt * 10) * 0.5 | 0)) sfx('swoosh', 0.3); if (t > 0.75) { go('whirl'); B.R = 1.2; } }
+  else if (st === 'whirl') { turn = 0; B.th += dt * 6.5; B.R = Math.min(3.1, B.R + dt * 7); sp = 1.5; B.yaw += clamp(B.off, -0.8 * dt, 0.8 * dt); const c = Math.cos(B.th), s = Math.sin(B.th); handT.set(c * 0.62, 1.3, s * 0.62); ballT.set(c * B.R, 1.05, s * B.R); ballK = 30; spinU = -B.th + Math.PI / 2; B.mk.on(B.pos, 3.4, 1);
+    if (Math.random() < dt * 12) sfx('swoosh', 0.35); if (Math.random() < dt * 30) burst(tL(B, 0, 0.05, 0, _t8), 0xb9a686, 2, 2.5, 0.3, 1.3, 6);
+    if (B.hcd <= 0) { const bw = tL(B, ballT.x, ballT.y, ballT.z, _t8); if (Math.hypot(bw.x - p.pos.x, bw.z - p.pos.z) < 0.9) { B.hcd = 0.6; bzStrike(B, bw, 15, { heavy: true, kb: 2.4 }); sparks(bw, _t7.set(0, 1, 0), 10, 6, 1.3); } }
+    if (t > 2.4) { go('dizzy'); sfx('fall', 0.8); burst(tL(B, Math.cos(B.th) * 2.4, 0.2, Math.sin(B.th) * 2.4, _t8), 0xb9a686, 20, 4, 0.4, 1.6, 6); } }
+  else if (st === 'dizzy' || st === 'reel') { turn = 0; wob = 1; ballT.set(Math.cos(B.th) * 1.6, 0.36, Math.sin(B.th) * 1.6); handT.set(0.6, 0.9, 0.3); B.eyeM.emissiveIntensity = (t * 6 | 0) % 2 ? 0.5 : 3; if (t > (st === 'dizzy' ? 1.9 : 1.1) + B.stun) { go('walk'); B.cd = rnd(1.8, 2.8); } }   // reeling, the ball on the sand: the time to cut it
+  else if (st === 'otell') { turn = 3; handT.set(0.3, 2.5, -0.3); ballT.set(0.2, 2.9, -1.1); ballK = 10; B.mk2.on(tL(B, 0.2, 0, 2.1, _t8), 1.1, t / 0.55); if (t > 0.55) { go('smash'); B.hit = false; sfx('swoosh', 1); } }
+  else if (st === 'smash') { turn = 0; handT.set(0.25, 1.2, 0.9); ballT.set(0.2, 0.36, 2.1); ballK = 40; B.mk2.on(tL(B, 0.2, 0, 2.1, _t8), 1.1, 1);
+    if (!B.hit && t > 0.12) { B.hit = true; const bw = tL(B, 0.2, 0.3, 2.1, _t8); burst(bw, 0xb9a686, 30, 5.5, 0.4, 2, 6); sparks(bw, _t7.set(0, 1, 0), 12, 6, 1.4); sfx('heavy', 1); sfx('fall', 0.8); bzFadeDecal(bw, 0x1c130c, 0.9, 8, 0.5); if (Math.hypot(bw.x - p.pos.x, bw.z - p.pos.z) < 1.15) bzStrike(B, bw, 20, { heavy: true, kb: 2.2 }); }
+    if (t > 0.7) { go('walk'); B.cd = rnd(1.2, 2); } }
+  else if (st === 'die') { wob = 0.5; }
+  if (st !== 'wtell' && st !== 'whirl') B.mk.off(); if (st !== 'otell' && st !== 'smash') B.mk2.off();
+  if (st !== 'die') tMove(B, dt, sp, turn); else B.vel.multiplyScalar(0.9);
+  B.ball.lerp(ballT, 1 - Math.exp(-ballK * dt)); B.hand.lerp(handT, 1 - Math.exp(-12 * dt)); B.wob = damp(B.wob, wob, 3, dt);
+  B.roll += (B.vel.x * Math.sin(B.yaw) + B.vel.z * Math.cos(B.yaw)) * dt / 0.44; B.wheel.rotation.x = B.roll;
+  B.g.position.set(B.pos.x, B.y, B.pos.z); B.g.rotation.y = B.yaw;
+  B.up.rotation.y = spinU !== null ? spinU : damp(B.up.rotation.y, 0, 5, dt); B.up.rotation.z = Math.sin(B.tw * 7) * 0.12 * B.wob; B.up.rotation.x = Math.cos(B.tw * 5) * 0.08 * B.wob + (st === 'die' ? Math.min(0.8, t * 0.8) : 0);
+  { const ay = B.up.rotation.y, sh = _t6.set(Math.cos(ay) * 0.56, 1.38, -Math.sin(ay) * 0.56), el = _t3.lerpVectors(sh, B.hand, 0.5).add(_t2.set(0, 0.25, 0)); bzRod(B.arm[0], sh, el, 0.09, 0.09); bzRod(B.arm[1], el, B.hand, 0.07, 0.07); B.handM.position.copy(B.hand);
+    const n = B.links.length, L = B.hand.distanceTo(B.ball), sag = Math.max(0, 1.5 - L) * 0.45 * (st === 'whirl' ? 0.1 : 1); for (let k = 0; k < n; k++) { const f = (k + 1) / (n + 1), l = B.links[k]; l.position.lerpVectors(B.hand, B.ball, f); l.position.y -= Math.sin(Math.PI * f) * sag; l.rotation.set(k % 2 ? Math.PI / 2 : 0, Math.atan2(B.ball.x - B.hand.x, B.ball.z - B.hand.z), 0); }
+    B.ballG.position.copy(B.ball); B.ballG.rotation.y += dt * (st === 'whirl' ? 8 : 1); }
+  tEye(B, dt, st === 'whirl' ? 5 : 2.8);
+  B.hs[0].p.copy(tL(B, 0, 1.2, 0, _t8)); B.hs[1].p.copy(tL(B, 0, 0.45, 0, _t8)); B.hs[2].p.copy(tL(B, 0, 1.68, 0, _t8)); B.hs[0].mul = st === 'dizzy' ? 1.6 : 1; B.hs[2].mul = st === 'dizzy' ? 2 : 1.4; for (const s of B.hs) s.on = !B.dead && st !== 'in';
+  if (st === 'die') tDie(B, dt, [B.ballG, B.up, ...B.links.slice(0, 4)]);
+}
+
+// 9. HARPOONER: a tall walker on long reverse-jointed legs that keeps its distance. It aims, a line on the sand finds the knight, and it fires a hooked harpoon: caught, he is pulled in and kicked. Blocked or dodged, the hook sticks in the sand and the walker crouches to wind it back in, low enough to reach
+function makeHarpoon(at) {
+  const B = tBase('harpoon', at, { r: 0.8, st: 'in', bh: 2.55, side: Math.random() < 0.5 ? 1 : -1, hk: V(), hv: V(), gunP: 0, kick: 0 }); B.W = { ax: 0, block: 30 }; B.cd = 2;
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff2a18, 3.2); B.eyeM = eye; const pod = new THREE.Group(); B.g.add(pod); B.pod = pod;
+  tMk(G.oct, M.flatS, pod, 0.52, 0.44, 0.75, 0, 0, 0); tMk(G.box, M.flatG, pod, 0.7, 0.12, 0.8, 0, 0.36, -0.05); tMk(G.oct, M.haz, pod, 0.54, 0.46, 0.06, 0, 0, -0.2, false); tMk(G.box, M.gun, pod, 0.06, 0.3, 0.5, 0, 0.5, -0.4).rotation.x = -0.5;
+  tMk(G.cyl, M.dark, pod, 0.24, 0.12, 0.24, 0, 0.02, 0.74).rotation.x = Math.PI / 2; tMk(G.tor, eye, pod, 0.17, 0.17, 0.17, 0, 0.02, 0.8, false); tMk(G.sph, eye, pod, 0.07, 0.07, 0.07, 0, 0.02, 0.78, false);
+  for (const sx of [-1, 1]) tMk(G.cyl6, M.dark, pod, 0.02, 0.6, 0.02, sx * 0.2, 0.65, -0.3).rotation.x = -0.3;
+  const Gn = new THREE.Group(); pod.add(Gn); Gn.position.set(0.48, -0.22, 0.1); B.gun = Gn; tMk(G.cyl, M.gun, Gn, 0.1, 1.1, 0.1, 0, 0, 0.3).rotation.x = Math.PI / 2; tMk(G.cyl, M.bright, Gn, 0.13, 0.12, 0.13, 0, 0, 0.85).rotation.x = Math.PI / 2; tMk(G.box, M.haz, Gn, 0.16, 0.16, 0.25, 0, 0, -0.15, false);
+  const H = new THREE.Group(); scene.add(H); B.hook = H; tMk(G.cone, M.bright, H, 0.07, 0.36, 0.07, 0, 0, 0).rotation.x = Math.PI / 2; for (let k = 0; k < 3; k++) { const a = k / 3 * 6.283, b = tMk(G.cone, M.gun, H, 0.03, 0.18, 0.03, Math.cos(a) * 0.08, Math.sin(a) * 0.08, 0.06, false); b.rotation.set(-Math.PI / 2 - 0.6 * Math.sin(a), 0, 0.6 * Math.cos(a)); }
+  B.cable = bzMesh(G.cyl6, M.dark, null, false); scene.add(B.cable); B.cable.visible = false; B.free = B => { scene.remove(B.hook); scene.remove(B.cable); };
+  tLegs(B, [[-0.3, -0.1, -0.5, 0.1, 0, 1], [0.3, -0.1, 0.5, 0.1, 1, 1]], 1.4, 1.55, 0.1, 0.07);
+  B.lane = tLane(B); B.mk = tMark(B);
+  B.hs.push({ p: V(0, -9, 0), r: 0.58, on: false, mul: 1, push: 0.7 }, { p: V(0, -9, 0), r: 0.28, on: false, mul: 0.9, push: 0.6 }, { p: V(0, -9, 0), r: 0.28, on: false, mul: 0.9, push: 0.6 });
+  B.step = harpoonStep; B.onDie = () => { B.lane.off(); B.mk.off(); sfx('heavy', 0.8); }; return B; }
+function harpoonStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; tSee(B); B.tw += dt;
+  let sp = 0, turn = 2.2, mv = 0, bh = 2.55, out = false, kick = 0;
+  B.g.updateMatrixWorld(true); const muz = B.gun.localToWorld(_t8.set(0, 0, 0.95)), chest = _t6.set(p.pos.x, 1.1, p.pos.z);
+  if (st === 'in') { tDrop(B, dt); }
+  else if (st === 'walk') { B.cd -= dt; if (Math.random() < dt * 0.3) B.side = -B.side; if (B.d < 5) { sp = 2; mv = Math.PI; } else if (B.d > 8.5) sp = 2.2; else { sp = 1.4; mv = B.side * Math.PI / 2; }
+    if (!p.dead && game.gap <= 0 && B.cd <= 0) { if (B.d < 2.6 && Math.abs(B.off) < 0.7) { go('ktell'); game.gap = 1; } else if (B.d > 3 && B.d < 11.5) { go('aim'); game.gap = 2.4; sfx('swap', 0.7); } } }
+  else if (st === 'aim') { turn = t < 0.6 ? 3 : 0; if (t < 0.6) B.L = (B.L || V()).copy(chest); const a = tL(B, 0, 0, 0.4, _t5); B.lane.on(a, Math.atan2(B.L.x - a.x, B.L.z - a.z), Math.hypot(B.L.x - a.x, B.L.z - a.z), 0.3, 0.6); B.mk.on(B.L, 0.7, t / 0.9);
+    if (t > 0.9) { go('shoot'); B.hk.copy(muz); B.hv.subVectors(B.L, muz).normalize().multiplyScalar(22); sfx('heavy', 0.7); sfx('swoosh', 0.9); flashAt(muz, 0.9, 0xffc080); burst(muz, 0x5a5a60, 6, 2, 0.6, 1.1, -1); } }
+  else if (st === 'shoot') { turn = 0; out = true; B.hk.addScaledVector(B.hv, dt);
+    if (B.hk.distanceTo(chest) < 0.75 && !p.dead) { const facing = Math.sin(p.yaw) * (B.pos.x - p.pos.x) + Math.cos(p.yaw) * (B.pos.z - p.pos.z) > 0;
+      if (p.inv > 0) { }   // dodged through: it flies on by
+      else if (p.guard && facing) { sparks(B.hk, B.hv.clone().normalize().multiplyScalar(-1), 14, 7, 1.5); flashAt(B.hk, 1, 0xffe6b0); sfx('clang', 1); B.hv.set(rnd(-3, 3), -6, rnd(-3, 3)); go('miss'); }   // turned aside on the blade
+      else { go('pull'); sfx('clang', 0.7); sfx('hit', 0.8); } }
+    if (st === 'shoot' && (B.hk.y < 0.15 || B.hk.distanceTo(muz) > 12.5)) { B.hk.y = Math.max(0.15, B.hk.y); go('miss'); burst(_t5.copy(B.hk).setY(0.1), 0xb9a686, 14, 3.5, 0.4, 1.5, 6); sfx('fall', 0.5); } }
+  else if (st === 'miss') { out = true; if (B.hk.y > 0.15) { B.hv.y -= 20 * dt; B.hk.addScaledVector(B.hv, dt); B.hk.y = Math.max(0.15, B.hk.y); } bh = 1.45; turn = 0.5; if (t > 0.9) B.hk.lerp(muz, 1 - Math.exp(-5 * dt)); if (t > 1.7 + B.stun) { go('walk'); B.cd = rnd(2.2, 3.2); } }   // crouched low to wind the line back in: the time to cut it
+  else if (st === 'pull') { turn = 0; out = true; bh = 2.3; const dst = tL(B, 0, 0, 1.9, _t5).setY(0); p.pos.x = damp(p.pos.x, dst.x, 7, dt); p.pos.z = damp(p.pos.z, dst.z, 7, dt); p.vel.set(0, p.vel.y || 0, 0); p.kbT = Math.max(p.kbT || 0, 0.1); B.hk.copy(chest); if (t > 0.55 || p.dead) { go('ktell'); } }
+  else if (st === 'reel') { turn = 0.4; bh = 1.7; if (t > 1.2 + B.stun) { go('walk'); B.cd = rnd(1.5, 2.5); } }   // knocked off balance, crouched low: open
+  else if (st === 'ktell') { turn = 3; kick = -Math.min(1, t / 0.3); if (t > 0.32) { go('kick'); B.hit = false; sfx('swoosh', 1); } }
+  else if (st === 'kick') { turn = 0; kick = 1; if (!B.hit && t > 0.06) { B.hit = true; if (B.d < 2.8 && Math.abs(B.off) < 0.8) bzStrike(B, tL(B, 0, 1.0, 1.4, _t5), 20, { heavy: true, kb: 2.8 }); } if (t > 0.6) { go('walk'); B.cd = rnd(1.5, 2.5); } }
+  if (st !== 'aim') { B.lane.off(); B.mk.off(); }
+  if (st === 'die') { bh = 0.9; }
+  if (st !== 'die') tMove(B, dt, sp, turn, mv); else B.vel.multiplyScalar(0.9);
+  B.bh = damp(B.bh, bh, st === 'miss' ? 4 : 3, dt); B.kick = damp(B.kick, kick, kick > 0 ? 25 : 8, dt);
+  B.g.position.set(B.pos.x, B.y, B.pos.z); B.g.rotation.y = B.yaw; B.pod.position.y = B.bh + Math.sin(B.walk) * 0.06; B.pod.rotation.x = st === 'die' ? Math.min(1, t) : -B.kick * 0.15;
+  if (st === 'aim' && B.L) { const lp = B.pod.worldToLocal(_t5.copy(B.L)); B.gun.rotation.set(-Math.atan2(lp.y + 0.22, Math.hypot(lp.z, lp.x - 0.48)) * 0.8, 0, 0); } else B.gun.rotation.x = damp(B.gun.rotation.x, 0, 6, dt);
+  tLegsPose(B, dt, { bh: B.bh - 0.25, stride: 0.6, rate: 1.9, lift: 0.4, bend: _t7.set(0, 0.25, -1), front: 0 }); if (B.kick !== 0) { const L = B.legs[1], hip = _t4.set(L.hip.x, B.bh - 0.25, L.hip.z), ft = _t5.set(L.rest.x, Math.max(0, B.kick) * 1.0 + Math.max(0, -B.kick) * 0.6, L.rest.z + Math.max(0, B.kick) * 1.6 - Math.max(0, -B.kick) * 0.5); tLeg(L, hip, ft, _t6.set(0, 0.25, -1)); }
+  // the hook: on the gun when it is home, out on its line when it is not
+  if (out || B.hk.distanceTo(muz) > 0.05) { if (!out) B.hk.lerp(muz, 1 - Math.exp(-10 * dt)); B.hook.position.copy(B.hk); _t5.subVectors(B.hk, muz); if (_t5.lengthSq() > 1e-4) bzOrient(B.hook, st === 'shoot' ? B.hv : _t5, _bzY); B.cable.visible = _t5.length() > 0.2; if (B.cable.visible) bzRod(B.cable, muz, B.hk, 0.025, 0.025); }
+  else { B.hook.position.copy(muz); B.gun.getWorldQuaternion(B.hook.quaternion); B.cable.visible = false; }
+  tEye(B, dt, st === 'aim' ? 6 : 3);
+  B.pod.getWorldPosition(B.hs[0].p); B.legs[0].kn.getWorldPosition(B.hs[1].p); B.legs[1].kn.getWorldPosition(B.hs[2].p); B.hs[0].mul = st === 'miss' || st === 'reel' ? 1.9 : 1; for (const s of B.hs) s.on = !B.dead && st !== 'in';
+  if (st === 'die') tDie(B, dt, [B.pod, B.legs[0].lo, B.legs[1].lo], 0.2);
+}
+
+// 10. BOMB BEETLES: three little walking bombs. Each runs at the knight, stops, and its light blinks faster as it arms; then it goes off. A blow knocks one on its back; an armed one knocked away goes off where it lands and can take the others with it. Cut down, it still goes off after a moment
+function makeBeetle(at) {
+  const B = tBase('beetle', at, { r: 0.5, st: 'in', y: 7 + rnd(0, 3), bh: 0.26, flip: 0, fuse: 0, blink: 0 }); B.W = { ax: 0, block: 18 }; B.cd = 0; B.acc = 6;
+  const G = TG(), M = bzRM(), eye = tGlow(B, 0xff2a18, 2.5); B.eyeM = eye; const lamp = tGlow(B, 0xff3a14, 1); B.lampM = lamp; const body = new THREE.Group(); B.g.add(body); B.body = body;
+  tMk(G.hemi, M.flatS, body, 0.42, 0.32, 0.55, 0, 0, -0.05); tMk(G.cyl, M.haz, body, 0.43, 0.06, 0.56, 0, 0.02, -0.05, false); tMk(G.box, M.gun, body, 0.06, 0.04, 0.95, 0, 0.3, -0.05, false); tMk(G.box, M.dark, body, 0.6, 0.12, 0.85, 0, -0.04, -0.05);
+  tMk(G.box, M.flatG, body, 0.26, 0.15, 0.2, 0, 0.02, 0.5); for (const sx of [-1, 1]) { tMk(G.sph, eye, body, 0.035, 0.035, 0.035, sx * 0.07, 0.07, 0.6, false); tMk(G.cone, M.bright, body, 0.025, 0.12, 0.025, sx * 0.07, -0.03, 0.62, false).rotation.x = 1.9; }
+  B.lamp = tMk(G.sph, lamp, body, 0.085, 0.085, 0.085, 0, 0.34, -0.12, false); tMk(G.cyl, M.gun, body, 0.1, 0.05, 0.1, 0, 0.3, -0.12, false); tMk(G.cyl6, M.dark, body, 0.012, 0.3, 0.012, 0.1, 0.45, -0.3, false).rotation.x = -0.4;
+  tLegs(B, [[-0.18, 0.22, -0.5, 0.42, 0, 1], [-0.2, 0, -0.56, 0, 1, 1], [-0.18, -0.22, -0.5, -0.42, 0, 1], [0.18, 0.22, 0.5, 0.42, 1, 1], [0.2, 0, 0.56, 0, 0, 1], [0.18, -0.22, 0.5, -0.42, 1, 1]], 0.22, 0.26, 0.03, 0.022);
+  const LG = new THREE.Group(); body.add(LG); LG.position.y = -0.26; for (const L of B.legs) { for (const o of [L.up, L.lo, L.kn, L.ft]) LG.add(o); L.ft.scale.set(0.025, 0.06, 0.025); }   // the legs ride on the body, so they kick in the air when it is on its back
+  B.mk = tMark(B); B.hs.push({ p: V(0, -9, 0), r: 0.42, on: false, mul: 1, push: 0.8 });
+  B.hurt2 = (B, kn, at, big) => { if (B.dead) return; if (B.st === 'arm' || B.st === 'fly') { beetleFly(B, kn, big ? 8 : 6); } else { B.st = 'flip'; B.t = 0; B.vel.addScaledVector(kn, big ? 5 : 3.5); sfx('clang', 0.5); } };
+  B.hit2 = (B, at) => { if (!B.dead) { _t7.set(B.pos.x - at.x, 0, B.pos.z - at.z).normalize(); beetleFly(B, _t7, 6); } };
+  B.onStun = B => { if (!B.dead && B.st !== 'in' && B.st !== 'arm' && B.st !== 'fly') { B.st = 'flip'; B.t = 0; } };
+  B.step = beetleStep; B.onDie = B => { B.mk.off(); if (!B.boomed) { B.fuse = Math.min(B.fuse > 0 ? B.fuse : 9, 0.6); sfx('charge', 0.4); } }; return B; }
+function beetleFly(B, dir, v) { if (B.st !== 'arm' && B.st !== 'fly') B.fuse = 1.4; B.st = 'fly'; B.t = 0; B.vel.copy(dir).setY(0).normalize().multiplyScalar(v); B.vy = 4.5; B.air = true; sfx('dodge', 0.5); }
+function beetleBoom(B) { if (B.boomed) return; B.boomed = true; B.mk.off(); const cut = B.dead, at = V(B.pos.x, 0, B.pos.z); if (!B.dead) beastDie(B, _t7.set(0, 0, 1)); tBlast(B, at, cut ? 1.8 : 2.1, cut ? 16 : 22, 60); B.gone = true; }   // cut down first, it goes off smaller
+function beetleStep(B, dt) {
+  const p = player, st = B.st, t = B.t, go = s => { B.st = s; B.t = 0; }; tSee(B); B.tw += dt;
+  let sp = 0, turn = 3.2, face, flip = 0, rate = 1.2;
+  if (st === 'in') { tDrop(B, dt); }
+  else if (st === 'walk') { sp = 3.0; face = B.want + Math.sin(B.tw * 3 + B.walk) * 0.45; if (!p.dead && B.d < 1.7) { go('arm'); B.fuse = 1.05; sfx('charge', 0.5); } }
+  else if (st === 'arm') { turn = 0; B.fuse -= dt; rate = 3 + 14 * (1 - B.fuse / 1.05); B.mk.on(B.pos, 2.1, 1 - B.fuse / 1.05); if (B.fuse <= 0) return beetleBoom(B); }
+  else if (st === 'flip' || st === 'reel') { turn = 0; flip = 1; if (t > 1.3 + B.stun) go('walk'); }   // on its back, legs kicking: the time to finish it, or to walk away
+  else if (st === 'fly') { turn = 0; flip = 0.5; rate = 18; B.vy -= 18 * dt; B.y += B.vy * dt; B.pos.addScaledVector(B.vel, dt); B.fuse -= dt; if (B.y <= 0 && B.vy < 0) { B.y = 0; return beetleBoom(B); } if (B.fuse <= 0) return beetleBoom(B); }
+  else if (st === 'die') { turn = 0; B.fuse -= dt; rate = 20; flip = B.flip > 0.5 ? 1 : 0; if (B.y > 0) { B.vy -= 18 * dt; B.y = Math.max(0, B.y + B.vy * dt); } if (B.fuse <= 0) return beetleBoom(B); }
+  if (st !== 'arm') B.mk.off();
+  if (st !== 'fly' && st !== 'die') tMove(B, dt, sp, turn, 0, face); else if (st === 'die') { B.vel.multiplyScalar(Math.pow(0.05, dt)); B.pos.addScaledVector(B.vel, dt); }
+  if (st === 'flip') B.vel.multiplyScalar(Math.pow(0.02, dt));
+  B.flip = damp(B.flip, flip, 8, dt); B.blink += dt * rate; const on = (B.blink % 1) < 0.5; B.lampM.emissiveIntensity = on ? (st === 'walk' ? 2 : 6) : 0.3;
+  B.g.position.set(B.pos.x, B.y, B.pos.z); B.g.rotation.set(0, B.yaw, 0); B.body.position.y = B.bh + B.flip * 0.12; B.body.rotation.z = B.flip * Math.PI; if (st === 'fly') { B.body.rotation.x += dt * 14; } else B.body.rotation.x = damp(B.body.rotation.x, 0, 10, dt);
+  if (B.flip > 0.5) for (const L of B.legs) tLeg(L, _t4.set(L.hip.x, 0.26, L.hip.z), _t5.set(L.rest.x * 0.8, 0.14 + Math.sin(B.tw * 28 + L.rest.z * 9 + L.rest.x) * 0.09, L.rest.z), _t6.set(Math.sign(L.rest.x), 1.5, 0));   // on its back the legs kick at the air
+  else tLegsPose(B, dt, { bh: 0.26, stride: 0.12, rate: 9, lift: 0.08, kneeUp: 1.5 });
+  tEye(B, dt, 2.5);
+  B.hs[0].p.copy(tL(B, 0, 0.32, 0, _t8)); B.hs[0].on = !B.dead && st !== 'in';
 }
 // TEST 2: the arenas one after another through the change of land, and every kind of word on the field in turn, until the walk is left
 const T2 = { a: 0, b: 0, i: 0, stop() { clearInterval(T2.a); clearInterval(T2.b); T2.a = T2.b = 0; },
@@ -2373,13 +2749,13 @@ const CARDS = {
  const
   // what the face shows: the figure, one plain word, the colour of the body
   // the paint on each card: a wash of its own colour in the frame corners and round its emblem (the user's picture of 2026-12-10)
-  TINT = { wyrm: '#ffb040', eye: '#ff4a3a', gel: '#4ad8ff', dragon: '#ff7a2a', heart: '#ff3b4e', plate: '#5ab4ff', edge: '#6fe03a', swift: '#ff8a1f', wind: '#4f8dff', guard: '#a35bff', whet: '#ffae2a', recruit: '#3fd4ff', warcry: '#9a6bff', veteran: '#3fd8ff', thirst: '#3fa8ff', moon: '#ff4fb0' },
+  TINT = { wyrm: '#ffb040', eye: '#ff4a3a', gel: '#4ad8ff', spider: '#ff5a3a', saw: '#ffb02a', mortar: '#ff7a3a', press: '#ffcc3a', hive: '#ffa040', scorp: '#ff3a6a', bulwark: '#8ab4ff', flail: '#c08aff', harpoon: '#3ad0ff', beetle: '#ff4a2a', heart: '#ff3b4e', plate: '#5ab4ff', edge: '#6fe03a', swift: '#ff8a1f', wind: '#4f8dff', guard: '#a35bff', whet: '#ffae2a', recruit: '#3fd4ff', warcry: '#9a6bff', veteran: '#3fd8ff', thirst: '#3fa8ff', moon: '#ff4fb0' },
   SHOW = { heart: ['+20', 'HEALTH', '#ff3b4e'], plate: ['+5%', 'ARMOR', '#3d8bff'], edge: ['+8%', 'DAMAGE', '#ff7a1f'], swift: ['+5%', 'SPEED', '#19d3ff'], wind: ['+20%', 'STAMINA', '#3ee36f'], guard: ['-20%', 'BLOCK COST', '#7f9cc4'], whet: ['+25%', 'WEAPON LIFE', '#f2b51d'],
     recruit: ['+1', 'SOLDIER', '#17c9a3'], warcry: ['+12%', 'ALLY DAMAGE', '#ff5a2a'], veteran: ['+1', 'ALLY LEVEL', '#37c25e'], thirst: ['+40%', 'HEALING', '#ff2f6d'], moon: ['+40%', 'RED BAR', '#e0192e'], duel: ['+35%', 'PARRY POWER', '#a46bff'], storm: ['+1', 'WHIRL TURN', '#ff3434'],
     greataxe: ['NEW', 'GREAT AXE', '#b45cff'], scythe: ['NEW', 'WAR SCYTHE', '#8d4dff'], beam: ['NEW', 'BEAM SWORD', '#25e8ff'] },
   // the emblems, drawn here as paths (64 x 64): no picture file is added to the game
-  FOES = { wyrm: ['wyrm', 'DRILL SERPENT', 'COMES FROM BELOW', 'move when the sand shakes', 2, 0, 0, 'MACHINE'], eye: ['eye', 'SENTRY', 'LASER EYE', 'step off the red line', 1, 0, 0, 'MACHINE'], gel: ['gel', 'SWARM CORE', 'SPLITS IN TWO', 'and then in two again', 1, 0, 0, 'MACHINE'], dragon: ['dragon', 'IRON DRAGON', 'FIRE AND WING', 'get behind it, mind the tail', 2, 0, 0, 'MACHINE'] },   // the new foes on the card test, shown as cards: emblem, name, what to know
-  EM = { wyrm: '<path d="M10 58l4-9 8 4-4 9zM17 46l6-8 8 5-6 9zM26 35l7-7 8 6-7 8z"/><path d="M36 30l-6-10 12-8 10 9z"/><path d="M50 8l-14 6 10 9z"/><path class="o" d="M44 18l5-4M41 15l3-6M4 61h20"/>', eye: '<circle cx="32" cy="28" r="18"/><circle class="o" cx="32" cy="28" r="9"/><path class="s" d="M32 23l4.3 2.5v5L32 33l-4.3-2.5v-5z"/><path class="o" d="M8 22h6M50 22h6M22 44l-6 8 2 6M42 44l6 8-2 6"/>', dragon: '<path d="M20 40l-6-14 10 6 4-12 6 10 8-6-2 12 12 2-10 6 6 10-14-4-4 8z"/><path class="o" d="M4 18l14 10M60 18L46 28M26 50l-6 10M38 50l6 10"/><circle class="s" cx="32" cy="34" r="3"/>', gel: '<path d="M32 8l9 5v10l-9 5-9-5V13zM14 26l9 5v10l-9 5-9-5V31zM50 26l9 5v10l-9 5-9-5V31zM32 42l9 5v10l-9 5-9-5V47z"/><circle class="s" cx="32" cy="35" r="5"/>', heart: '<path d="M32 55C9 38 7 24 13 16c6-8 16-6 19 3 3-9 13-11 19-3 6 8 4 22-19 39z"/><path class="o" d="M32 27v14M25 34h14"/>', plate: '<path d="M32 7l21 7v17c0 13-9 21-21 26-12-5-21-13-21-26V14z"/><path class="o" d="M21 25l11 9 11-9M32 34v13"/>',
+  FOES = { wyrm: ['wyrm', 'DRILL SERPENT', 'COMES FROM BELOW', 'move when the sand shakes', 2, 0, 0, 'MACHINE'], eye: ['eye', 'SENTRY', 'LASER EYE', 'step off the red line', 1, 0, 0, 'MACHINE'], gel: ['gel', 'SWARM CORE', 'SPLITS IN TWO', 'and then in two again', 1, 0, 0, 'MACHINE'], spider: ['spider', 'LEAPER', 'SIX LEGS', 'step out of the ring', 1, 0, 0, 'MACHINE'], saw: ['saw', 'BUZZ SAW', 'HEAD-ON CHARGE', 'sidestep, let it hit the wall', 1, 0, 0, 'MACHINE'], mortar: ['mortar', 'MORTAR CRAB', 'SHELLS FROM AFAR', 'keep moving, close in on the reload', 2, 0, 0, 'MACHINE'], press: ['press', 'STEAM HAMMER', 'GROUND POUND', 'leave the ring, mind the wave', 2, 0, 0, 'MACHINE'], hive: ['hive', 'HIVE TOWER', 'SENDS DRONES', 'strike when the doors open', 2, 0, 0, 'MACHINE'], scorp: ['scorp', 'STING SCORPION', 'TAIL STAB', 'dodge the sting, cut the tail', 1, 0, 0, 'MACHINE'], bulwark: ['bulwark', 'BULWARK', 'SHIELD WALL', 'get round to its back', 1, 0, 0, 'MACHINE'], flail: ['flail', 'FLAIL BOT', 'WHIRLING BALL', 'stay out, strike when it reels', 1, 0, 0, 'MACHINE'], harpoon: ['harpoon', 'HARPOONER', 'HOOK AND PULL', 'block or dodge the hook', 2, 0, 0, 'MACHINE'], beetle: ['beetle', 'BOMB BEETLES', 'WALKING BOMBS', 'knock them away from you', 0, 0, 0, 'MACHINE'] },   // the new foes on the card test, shown as cards: emblem, name, what to know
+  EM = { wyrm: '<path d="M10 58l4-9 8 4-4 9zM17 46l6-8 8 5-6 9zM26 35l7-7 8 6-7 8z"/><path d="M36 30l-6-10 12-8 10 9z"/><path d="M50 8l-14 6 10 9z"/><path class="o" d="M44 18l5-4M41 15l3-6M4 61h20"/>', eye: '<circle cx="32" cy="28" r="18"/><circle class="o" cx="32" cy="28" r="9"/><path class="s" d="M32 23l4.3 2.5v5L32 33l-4.3-2.5v-5z"/><path class="o" d="M8 22h6M50 22h6M22 44l-6 8 2 6M42 44l6 8-2 6"/>', spider: '<circle cx="32" cy="30" r="9"/><path class="o" d="M24 26L10 16 6 30M24 32L8 34 4 46M26 37L16 48 14 60M40 26l14-10 4 14M40 32l16 2 4 12M38 37l10 11 2 12"/><circle class="s" cx="32" cy="26" r="2.5"/>', saw: '<path d="M32 8l5 7 8-3 1 9 9 1-3 8 7 5-7 5 3 8-9 1-1 9-8-3-5 7-5-7-8 3-1-9-9-1 3-8-7-5 7-5-3-8 9-1 1-9 8 3z"/><circle class="s" cx="32" cy="32" r="6"/>', mortar: '<path d="M14 40h36l-4 10H18z"/><path d="M28 40l2-22h8l2 22z"/><path class="o" d="M14 44L4 52M50 44l10 8M18 50l-6 10M46 50l6 10M34 12V6M28 10l-4-5M40 10l4-5"/>', press: '<path d="M14 14h28v14H14z"/><path d="M24 28h8v18h-8z"/><path d="M8 50h48v6H8z"/><path class="o" d="M42 20l14-8M50 46l6-6M14 46l-6-6"/>', hive: '<path d="M20 58V22l12-12 12 12v36z"/><path class="o" d="M26 30h12M26 40h12M26 50h12"/><circle class="s" cx="8" cy="18" r="3"/><circle class="s" cx="56" cy="14" r="3"/><circle class="s" cx="54" cy="34" r="3"/>', scorp: '<path d="M18 46c0-8 8-12 16-12s14 4 14 12-6 10-14 10-16-2-16-10z"/><path class="o" d="M44 38c8-6 12-16 6-24s-16-4-14 2M18 44L6 36M18 50L4 52M22 56l-8 6"/><path d="M36 16l-6-6 2 8z"/>', bulwark: '<path d="M12 10c14-4 26-4 40 0v34c-6 8-14 12-20 14-6-2-14-6-20-14z"/><path class="o" d="M32 30v28"/><rect class="s" x="22" y="20" width="20" height="4"/>', flail: '<circle cx="42" cy="42" r="10"/><path d="M42 26l3 6h-6zM42 58l-3-6h6zM26 42l6-3v6zM58 42l-6 3v-6z"/><path class="o" d="M8 8l6 6M16 16l5 5M23 23l5 5"/>', harpoon: '<path d="M20 14h20l6 8-6 8H20z"/><path class="o" d="M24 30L16 44l6 16M36 30l8 14-6 16M46 22h12"/><path d="M60 22l-6-4v8z"/>', beetle: '<path d="M10 46c0-14 10-24 22-24s22 10 22 24z"/><path class="o" d="M32 22v24M14 46L6 56M50 46l8 10M22 46l-4 12M42 46l4 12"/><circle class="s" cx="32" cy="16" r="4"/>', gel: '<path d="M32 8l9 5v10l-9 5-9-5V13zM14 26l9 5v10l-9 5-9-5V31zM50 26l9 5v10l-9 5-9-5V31zM32 42l9 5v10l-9 5-9-5V47z"/><circle class="s" cx="32" cy="35" r="5"/>', heart: '<path d="M32 55C9 38 7 24 13 16c6-8 16-6 19 3 3-9 13-11 19-3 6 8 4 22-19 39z"/><path class="o" d="M32 27v14M25 34h14"/>', plate: '<path d="M32 7l21 7v17c0 13-9 21-21 26-12-5-21-13-21-26V14z"/><path class="o" d="M21 25l11 9 11-9M32 34v13"/>',
     edge: '<path d="M32 4l6 9v27H26V13z"/><path class="o" d="M18 40h28M32 40v14M32 13v22"/><circle class="s" cx="32" cy="57" r="3.2"/>', swift: '<path d="M52 8l4 4-3 7-25 25-8-8 25-25z"/><path class="o" d="M15 31l18 18M20 44l-9 9M6 17h18M4 26h12M12 8h16"/>',
     wind: '<path class="o" d="M6 23h33a7.5 7.5 0 1 0-7.5-7.5M6 34h43a7.5 7.5 0 1 1-7.5 7.5M6 45h21a6 6 0 1 1-6 6"/>', guard: '<path d="M15 8h34v32c0 9-8 15-17 18-9-3-17-9-17-18z"/><path class="o" d="M15 23h34M15 38h33M32 8v15M23 23v15M41 23v15M32 38v19"/>',
     whet: '<path d="M8 42l24-11 24 11-24 11z"/><path class="o" d="M8 42v6l24 11 24-11v-6M20 24L46 8M40 6l8 1-2 8"/><path class="o" d="M14 14l3 3M10 22h5M22 8v5"/>', recruit: '<path d="M14 50V27C14 15 22 8 31 8s17 7 17 19v23l-8 7H22z"/><path class="o" d="M18 29h26M31 29v21M24 40v6M38 40v6"/><path class="o" d="M54 5v12M48 11h12" stroke-width="3.6"/>',
