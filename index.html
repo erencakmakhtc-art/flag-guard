@@ -237,18 +237,14 @@
   /* CLICK TO PLAY: the menu is drawn into a blue gate at the middle, a flash, and the gate opens wide onto the arena */
   @property --wr { syntax: '<length>'; inherits: false; initial-value: 0px; }
   #warp { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
-  #warp .wb { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #123a8a, #050d2a 70%); --wr: 0px; -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--wr), #000 calc(var(--wr) + 2px)); mask: radial-gradient(circle at 50% 50%, transparent var(--wr), #000 calc(var(--wr) + 2px)); animation: wOpen .62s cubic-bezier(.5,0,.2,1) .62s forwards; }
-  @keyframes wOpen { to { --wr: 120vmax; } }
-  #warp .wsh { position: absolute; inset: 0; transform-origin: 50% 50%; animation: wSuck .7s cubic-bezier(.6,0,.85,.35) forwards; }
+  #warp .wsh { position: absolute; inset: 0; --wr: 0px; -webkit-mask: radial-gradient(circle at 50% 46%, transparent var(--wr), #000 calc(var(--wr) + 1px)); mask: radial-gradient(circle at 50% 46%, transparent var(--wr), #000 calc(var(--wr) + 1px)); animation: wOpen .8s cubic-bezier(.55,0,.25,1) .38s forwards; }   /* the menu is cut away inside the growing ring: the arena is already there behind */
+  @keyframes wOpen { to { --wr: 190vmax; } }
   #warp .wsh canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #warp .wsh #start { display: flex !important; }
-  @keyframes wSuck { 60% { opacity: 1; } to { transform: scale(.03) rotate(-38deg); opacity: 0; } }
-  #warp .wr { position: absolute; left: 50%; top: 50%; width: 34vmin; height: 34vmin; margin: -17vmin; border-radius: 50%; background: conic-gradient(from 0deg, #3a8cff, #bfe4ff, #1660ff, #7cc4ff, #2a6aff, #dff2ff, #3a8cff); -webkit-mask: radial-gradient(circle, transparent 58%, #000 61%, #000 69%, transparent 72%); mask: radial-gradient(circle, transparent 58%, #000 61%, #000 69%, transparent 72%); filter: drop-shadow(0 0 14px #4f9dff) drop-shadow(0 0 40px #2a6aff); transform: scale(0); animation: wRing 1.3s cubic-bezier(.3,.7,.3,1) forwards; }
-  #warp .wr.b { width: 26vmin; height: 26vmin; margin: -13vmin; animation-name: wRing2; opacity: .8; }
-  @keyframes wRing { 0% { transform: scale(0) rotate(0); } 40% { transform: scale(1) rotate(200deg); } 50% { transform: scale(.9) rotate(260deg); opacity: 1; } 100% { transform: scale(9) rotate(520deg); opacity: 0; } }
-  @keyframes wRing2 { 0% { transform: scale(0) rotate(0); } 42% { transform: scale(1) rotate(-220deg); } 52% { transform: scale(.85) rotate(-280deg); opacity: .8; } 100% { transform: scale(7) rotate(-520deg); opacity: 0; } }
-  #warp .wc { position: absolute; left: 50%; top: 50%; width: 20vmin; height: 20vmin; margin: -10vmin; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #cfe8ff 25%, rgba(60,140,255,.6) 55%, transparent 72%); transform: scale(0); animation: wCore 1.25s ease-out forwards; }
-  @keyframes wCore { 0% { transform: scale(0); opacity: 0; } 35% { transform: scale(.7); opacity: .9; } 52% { transform: scale(2.2); opacity: 1; } 100% { transform: scale(14); opacity: 0; } }
+  #warp .wr { position: absolute; left: 50%; top: 46%; width: 74vmin; height: 74vmin; margin: -37vmin; border-radius: 50%; background: conic-gradient(from 0deg, rgba(58,140,255,.0), rgba(150,205,255,.9), rgba(22,96,255,.2), rgba(124,196,255,.85), rgba(42,106,255,.0), rgba(230,245,255,.85), rgba(58,140,255,0)); -webkit-mask: radial-gradient(circle, transparent 63%, #000 65%, #000 66.5%, transparent 68.5%); mask: radial-gradient(circle, transparent 63%, #000 65%, #000 66.5%, transparent 68.5%); filter: drop-shadow(0 0 18px #2a6aff) drop-shadow(0 0 6px #bfe4ff); opacity: 0; animation: wRing 1.25s cubic-bezier(.55,0,.25,1) forwards; }
+  #warp .wr.b { width: 60vmin; height: 60vmin; margin: -30vmin; animation-name: wRing2; }
+  @keyframes wRing { 0% { opacity: 0; transform: scale(.6) rotate(0); } 28% { opacity: 1; transform: scale(1) rotate(90deg); } 92% { opacity: 1; } 100% { opacity: 0; transform: scale(5.6) rotate(260deg); } }
+  @keyframes wRing2 { 0% { opacity: 0; transform: scale(.6) rotate(0); } 28% { opacity: .7; transform: scale(1) rotate(-110deg); } 90% { opacity: .7; } 100% { opacity: 0; transform: scale(6.6) rotate(-300deg); } }
 
   /* LOADING: the game's navy, the title, a long thin bar of gold light and a portal ring turning slowly behind */
   #load { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-family: var(--qfont); transition: opacity .7s ease, visibility 0s linear .7s; overflow: hidden; }
@@ -2264,10 +2260,10 @@ function menuDraw() { const st = el('start'), on = WAR.ok && !started && !game.e
     renderer.autoClear = false; renderer.render(MENU.vs, MENU.vc); renderer.clearDepth(); const bg = MENU.s.background; MENU.s.background = null; renderer.render(MENU.s, C); MENU.s.background = bg; renderer.autoClear = true; return true; }
   renderer.render(MENU.s, C); return true; }
 function ldShow(p) { const L = el('load'); if (!L) return; L.querySelector('.lb i').style.width = (p * 100).toFixed(1) + '%'; L.querySelector('.lp').textContent = Math.round(p * 100) + '%'; }
-function warp() { if (!MENU.on || el('warp')) return; const W = document.createElement('div'), sh = document.createElement('div'), cv = document.createElement('canvas'), wb = document.createElement('div'); W.id = 'warp'; sh.className = 'wsh'; wb.className = 'wb';   /* the menu as it is this instant: its 3D drawn once more and copied, its page cloned */
+function warp() { if (!MENU.on || el('warp')) return; const W = document.createElement('div'), sh = document.createElement('div'), cv = document.createElement('canvas'); W.id = 'warp'; sh.className = 'wsh';   /* the menu as it is this instant: its 3D drawn once more and copied, its page cloned */
   const k = Math.min(1.5, devicePixelRatio || 1); cv.width = Math.round(innerWidth * k); cv.height = Math.round(innerHeight * k); menuDraw(); try { cv.getContext('2d').drawImage(renderer.domElement, 0, 0, cv.width, cv.height); } catch (e) { }
   const st = el('start').cloneNode(true); sh.append(cv, st);   /* the clone keeps its ids so the menu's styles hold; it comes after the real one, so lookups still find the real one */
-  W.append(wb, sh); for (const c of ['wr', 'wr b', 'wc']) { const d = document.createElement('div'); d.className = c; W.append(d); } document.body.append(W); sfx('charge', 0.5); setTimeout(() => sfx('pick', 0.8), 600); if (!Q.has('wkeep')) setTimeout(() => W.remove(), 1400); }
+  W.append(sh); for (const c of ['wr', 'wr b']) { const d = document.createElement('div'); d.className = c; W.append(d); } document.body.append(W); sfx('charge', 0.5); setTimeout(() => sfx('pick', 0.8), 600); if (!Q.has('wkeep')) setTimeout(() => W.remove(), 1350); }
 function setDraw() { const P = el('setp'); P.querySelectorAll('input[data-o]').forEach(i => { const k = i.dataset.o; i.value = Math.round(OPT[k] * 100); i.nextElementSibling.textContent = k === 'sens' ? (OPT[k]).toFixed(1) + '×' : Math.round(OPT[k] * 100) + '%'; });
   P.querySelectorAll('.tg[data-o]').forEach(b => b.classList.toggle('on', !!OPT[b.dataset.o])); el('fsb').classList.toggle('on', !!document.fullscreenElement); P.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', OPT.q === b.dataset.v));
   try { const c = SAVE.cont(); el('setpl').innerHTML = c > 1 ? 'YOU START AT <b style="color:#ffd23f">STAGE ' + c + '</b>' : 'A NEW CLIMB: STAGE 1'; el('newg2').style.display = c > 1 ? '' : 'none'; } catch (e) { }   /* the kept place is read later in the file than the first draw of this panel */
@@ -2338,13 +2334,12 @@ function kit(c) { const p = player, k = UP.weapon || HOT7[(Math.random() * HOT7.
 function startUI() { const c = SAVE.cont(), d = SAVE.d; tlDraw(); el('startp').innerHTML = c > 1 ? 'CLICK TO CONTINUE &nbsp;·&nbsp; STAGE ' + c : 'CLICK TO PLAY'; el('newg').style.display = c > 1 ? '' : 'none'; document.body.classList.toggle('cont0', !started && c > 1);
   el('savel').innerHTML = !SAVE.on ? '' : c > 1 ? `YOU REACHED <b>STAGE ${d.at}</b>` + (d.best > d.at ? ` &nbsp;·&nbsp; BEST <b>STAGE ${d.best}</b>` : '') + (d.cards.length ? ` &nbsp;\u00b7&nbsp; <b>${d.cards.length}</b> CARD${d.cards.length > 1 ? 'S' : ''}` : '') + `<small>You restart 30% back: at <b>stage ${c}</b>, not at stage ${d.at}.</small>` : d.best > 1 ? `BEST <b>STAGE ${d.best}</b>` : ''; }
 function tlDraw() { const T = el('tl'); if (!T) return; const d = SAVE.d, on = SAVE.on, c = SAVE.cont(), at = on ? Math.max(1, d.at || 1) : 1, best = on ? Math.max(at, d.best || 1) : 1, top = (Math.floor((best - 1) / CH) + 2) * CH, y = w => ((w - 1) / (top - 1) * 100).toFixed(2) + '%';
-  let h = '<h2>THE CLIMB</h2><div class="ln"></div><div class="lf" style="height:' + y(best) + '"></div>';
+  let h = '<div class="ln"></div><div class="lf" style="height:' + y(best) + '"></div>';
   for (let k = 0; k * CH < top; k++) { const s0 = k * CH + 1, s1 = (k + 1) * CH, R = REG[arenaOf(s0)], won = best > s1, now = !won && best >= s0;
-    h += `<div class="ch${won ? ' won' : now ? ' now' : ' far'}" style="bottom:${y(s0)}"><small>STAGE ${s0} – ${s1}</small><b>${R.name}</b><em>${won ? 'CONQUERED' : now ? 'YOU ARE HERE' : 'AHEAD'}</em></div>`; }
-  const M = [[c, 'here', c > 1 ? 'YOU START AT' : 'IT BEGINS AT', 'STAGE ' + c + (d.cards && d.cards.length && on ? '<i>' + d.cards.length + ' CARD' + (d.cards.length > 1 ? 'S' : '') + '</i>' : '')]];
-  if (at > c && at < best) M.push([at, 'fell', 'YOU FELL AT', 'STAGE ' + at]); if (best > c) M.push([best, 'best', 'YOUR BEST', 'STAGE ' + best]);
-  const gap = 9; let last = -99; for (const [w, cl, a, b] of M) { const p = (w - 1) / (top - 1) * 100, lab = Math.max(p, last + gap); last = lab;   /* the dot stays on its stage; the words step up out of each other's way */
-    h += `<div class="mk ${cl}" style="bottom:${p.toFixed(2)}%"></div><div class="ml ${cl}" style="bottom:${lab.toFixed(2)}%"><small>${a}</small><b>${b}</b></div>`; }
+    h += `<div class="ch${won ? ' won' : now ? ' now' : ' far'}" style="bottom:${y(s0)}"><b>STAGE ${s0}</b></div>`; }   /* only the stages: an arena begins at each of these */
+  const M = [[c, 'here', 'STAGE ' + c]]; if (at > c && at < best) M.push([at, 'fell', 'STAGE ' + at]); if (best > c) M.push([best, 'best', 'STAGE ' + best]);
+  const gap = 6; let last = -99; for (const [w, cl, b] of M) { const p = (w - 1) / (top - 1) * 100, lab = Math.max(p, last + gap); last = lab;   /* the dot stays on its stage; the words step up out of each other's way */
+    h += `<div class="mk ${cl}" style="bottom:${p.toFixed(2)}%"></div><div class="ml ${cl}" style="bottom:${lab.toFixed(2)}%"><b>${b}</b></div>`; }
   T.innerHTML = h; }
 function overUI() { const w = Math.max(1, game.wave), c = SAVE.cont(), o = el('over'), nc = SAVE.d.cards.length; o.querySelector('h1').textContent = 'YOU FELL';
   el('overp').innerHTML = `YOU REACHED <b>STAGE ${w}</b>`; el('overc').style.display = SAVE.on && w > c ? '' : 'none'; el('overc').innerHTML = `YOU RESTART AT <b>STAGE ${c}</b><small>30% back, not where you fell` + (nc ? ` &nbsp;\u00b7&nbsp; you keep your ${nc} card${nc > 1 ? 's' : ''}` : '') + `</small>`;
