@@ -266,25 +266,19 @@
   #start.menu3d #tl { display: block; }
   #tl h2 { position: absolute; right: 0; top: -6.4vh; font-size: 20px !important; margin: 0; font: italic 900 18px var(--qfont); letter-spacing: 3px; color: #fff; }
   #tl .ln { position: absolute; right: 118px; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, rgba(120,170,255,0), rgba(120,170,255,.28) 12%); }
-  #tl .lf { position: absolute; right: 118px; bottom: 0; width: 2px; background: linear-gradient(0deg, #4f9dff, #bfe4ff); box-shadow: 0 0 8px #4f9dff, 0 0 20px rgba(60,140,255,.7); }
-  #tl .lf::after { content: ''; position: absolute; left: -2px; width: 6px; height: 46px; border-radius: 3px; background: linear-gradient(0deg, transparent, #fff, transparent); box-shadow: 0 0 12px #bfe4ff; animation: tlR 2.8s cubic-bezier(.4,0,.6,1) infinite; }
+  #tl .ln { right: 10px !important; background: linear-gradient(180deg, transparent, rgba(120,170,255,.32) 22%, rgba(120,170,255,.32) 78%, transparent) !important; }
+  #tl .lf { position: absolute; right: 10px; top: 50%; bottom: 0; width: 2px; background: linear-gradient(0deg, rgba(79,157,255,0), #4f9dff 30%, #bfe4ff); box-shadow: 0 0 8px #4f9dff, 0 0 20px rgba(60,140,255,.7); }
+  #tl .lf::after { content: ''; position: absolute; left: -2px; width: 6px; height: 46px; border-radius: 3px; background: linear-gradient(0deg, transparent, #fff, transparent); box-shadow: 0 0 12px #bfe4ff; animation: tlR 2.4s cubic-bezier(.4,0,.6,1) infinite; }
   @keyframes tlR { from { bottom: -46px; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { bottom: 100%; opacity: 0; } }
-  #tl .ch { position: absolute; right: 130px; transform: translateY(50%); text-align: right; white-space: nowrap; }
-  #tl .ch::after { content: ''; position: absolute; right: -17px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; transform: rotate(45deg); background: #0a1638; border: 2px solid rgba(140,180,255,.5); }
-  #tl .ch small { display: block; font: 800 11px var(--qfont); letter-spacing: 2.5px; color: #7fa4e8; }
-  #tl .ch b { display: block; font: 900 19px var(--qfont); letter-spacing: 2px; color: rgba(255,255,255,.45); }
-  #tl .ch em { display: block; font: italic 800 11px var(--qfont); letter-spacing: 2px; color: rgba(160,190,240,.5); }
-  #tl .ch.won b { color: #fff; } #tl .ch.won em { color: #ffd23f; } #tl .ch.won::after { background: #ffd23f; border-color: #fff3b8; box-shadow: 0 0 10px #ffc83a; }
-  #tl .ch.now b { color: #fff; text-shadow: 0 0 14px rgba(90,160,255,.9); } #tl .ch.now em { color: #9fd0ff; } #tl .ch.now::after { background: #4f9dff; border-color: #dff2ff; box-shadow: 0 0 12px #4f9dff; }
-  #tl .ch.far { opacity: .55; }
-  #tl .mk { position: absolute; right: 112px; width: 0; height: 0; }
-  #tl .mk::before { content: ''; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
-  #tl .ml { position: absolute; right: 0; width: 104px; transform: translateY(50%); white-space: nowrap; }
-  #tl .ml small { display: block; font: 800 11px var(--qfont); letter-spacing: 2px; color: #9fc0f0; } #tl .ml b { display: block; font: 900 18px var(--qfont); letter-spacing: 1.5px; color: #fff; } #tl .ml i { display: block; font: italic 800 11px var(--qfont); letter-spacing: 2px; color: #ffd23f; }
-  #tl .ml.here b { color: #ffd23f; } #tl .ml.best b { color: #bfe4ff; } #tl .ml.fell b { color: #ffb0a6; }
-  #tl .mk.here::before { background: #ffd23f; box-shadow: 0 0 10px #ffd23f, 0 0 26px #ff9a18; animation: tlP 1.6s ease-in-out infinite; }
-  @keyframes tlP { 50% { box-shadow: 0 0 16px #ffe27a, 0 0 40px #ffa318; transform: scale(1.25); } }
-  #tl .mk.best::before { background: #bfe4ff; box-shadow: 0 0 10px #4f9dff; } #tl .mk.fell::before { width: 8px; height: 8px; left: -4px; top: -4px; background: #ff6a5a; box-shadow: 0 0 8px #ff3a2a; }
+  #tl .st { position: absolute; right: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+  #tl .st b { font: 900 17px var(--qfont); letter-spacing: 2px; color: #cfe0ff; }
+  #tl .st::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #0a1638; border: 2px solid rgba(160,195,255,.7); }
+  #tl .st.past b { color: #9fc0f0; } #tl .st.past::after { background: #4f9dff; border-color: #bfe4ff; }
+  #tl .st.gate::after { border-radius: 2px; transform: rotate(45deg); }
+  #tl .st.best b { color: #bfe4ff; } #tl .st.best::after { box-shadow: 0 0 10px #4f9dff; }
+  #tl .st.now { gap: 16px; } #tl .st.now b { font-size: 30px; color: #ffd23f; text-shadow: 0 0 18px rgba(255,190,40,.6); }
+  #tl .st.now::after { width: 14px; height: 14px; margin-right: 3px; background: #ffd23f; border-color: #fff3b8; box-shadow: 0 0 12px #ffd23f, 0 0 30px #ff9a18; animation: tlP 1.6s ease-in-out infinite; }
+  @keyframes tlP { 50% { box-shadow: 0 0 18px #ffe27a, 0 0 44px #ffa318; transform: scale(1.2); } }
   /* settings: the kept place and the arenas, only from the opening menu */
   body:not(.menu3d) #setp .mo { display: none !important; }
   #setp .sbt { margin: 0; padding: 8px 14px; border-radius: 9px; border: 1px solid rgba(255,210,63,.55); background: rgba(255,210,63,.08); color: #ffd23f; font: 800 12px var(--qfont); letter-spacing: 1.5px; cursor: pointer; white-space: nowrap; } #setp .sbt:hover { background: rgba(255,210,63,.18); }
@@ -2333,13 +2327,10 @@ function kit(c) { const p = player, k = UP.weapon || HOT7[(Math.random() * HOT7.
   for (let i = 0; i < n; i++) { const a = Math.PI + (i - (n - 1) / 2) * 0.7, A = allyDrop((game.allyN = (game.allyN || 0) + 1) % 2 ? 0 : 1, V(Math.sin(a) * 3.4, 0, Math.cos(a) * 3.4)); if (!A) continue; allyUp(A, lv - 1); A.hp = A.hpMax; A.nearT = 6; if (i >= n0) A.card = true; } }
 function startUI() { const c = SAVE.cont(), d = SAVE.d; tlDraw(); el('startp').innerHTML = c > 1 ? 'CLICK TO CONTINUE &nbsp;·&nbsp; STAGE ' + c : 'CLICK TO PLAY'; el('newg').style.display = c > 1 ? '' : 'none'; document.body.classList.toggle('cont0', !started && c > 1);
   el('savel').innerHTML = !SAVE.on ? '' : c > 1 ? `YOU REACHED <b>STAGE ${d.at}</b>` + (d.best > d.at ? ` &nbsp;·&nbsp; BEST <b>STAGE ${d.best}</b>` : '') + (d.cards.length ? ` &nbsp;\u00b7&nbsp; <b>${d.cards.length}</b> CARD${d.cards.length > 1 ? 'S' : ''}` : '') + `<small>You restart 30% back: at <b>stage ${c}</b>, not at stage ${d.at}.</small>` : d.best > 1 ? `BEST <b>STAGE ${d.best}</b>` : ''; }
-function tlDraw() { const T = el('tl'); if (!T) return; const d = SAVE.d, on = SAVE.on, c = SAVE.cont(), at = on ? Math.max(1, d.at || 1) : 1, best = on ? Math.max(at, d.best || 1) : 1, top = (Math.floor((best - 1) / CH) + 2) * CH, y = w => ((w - 1) / (top - 1) * 100).toFixed(2) + '%';
-  let h = '<div class="ln"></div><div class="lf" style="height:' + y(best) + '"></div>';
-  for (let k = 0; k * CH < top; k++) { const s0 = k * CH + 1, s1 = (k + 1) * CH, R = REG[arenaOf(s0)], won = best > s1, now = !won && best >= s0;
-    h += `<div class="ch${won ? ' won' : now ? ' now' : ' far'}" style="bottom:${y(s0)}"><b>STAGE ${s0}</b></div>`; }   /* only the stages: an arena begins at each of these */
-  const M = [[c, 'here', 'STAGE ' + c]]; if (at > c && at < best) M.push([at, 'fell', 'STAGE ' + at]); if (best > c) M.push([best, 'best', 'STAGE ' + best]);
-  const gap = 6; let last = -99; for (const [w, cl, b] of M) { const p = (w - 1) / (top - 1) * 100, lab = Math.max(p, last + gap); last = lab;   /* the dot stays on its stage; the words step up out of each other's way */
-    h += `<div class="mk ${cl}" style="bottom:${p.toFixed(2)}%"></div><div class="ml ${cl}" style="bottom:${lab.toFixed(2)}%"><b>${b}</b></div>`; }
+function tlDraw() { const T = el('tl'); if (!T) return; const d = SAVE.d, c = SAVE.cont(), best = SAVE.on ? Math.max(1, d.best || 1) : 1, N = 4, step = 100 / (2 * N + 2);   /* the stage you start at in the middle, the ones behind you below it, the ones ahead above, evenly spaced and fading away from the middle */
+  let h = '<div class="ln"></div><div class="lf"></div>';
+  for (let k = -N; k <= N; k++) { const w = c + k; if (w < 1) continue; const cl = k === 0 ? 'now' : k < 0 ? 'past' : 'next', gate = (w - 1) % CH === 0;
+    h += `<div class="st ${cl}${gate ? ' gate' : ''}${w === best && k !== 0 ? ' best' : ''}" style="top:${(50 - k * step).toFixed(2)}%;opacity:${k === 0 ? 1 : Math.max(0.18, 1 - Math.abs(k) * 0.2).toFixed(2)}"><b>STAGE ${w}</b></div>`; }
   T.innerHTML = h; }
 function overUI() { const w = Math.max(1, game.wave), c = SAVE.cont(), o = el('over'), nc = SAVE.d.cards.length; o.querySelector('h1').textContent = 'YOU FELL';
   el('overp').innerHTML = `YOU REACHED <b>STAGE ${w}</b>`; el('overc').style.display = SAVE.on && w > c ? '' : 'none'; el('overc').innerHTML = `YOU RESTART AT <b>STAGE ${c}</b><small>30% back, not where you fell` + (nc ? ` &nbsp;\u00b7&nbsp; you keep your ${nc} card${nc > 1 ? 's' : ''}` : '') + `</small>`;
