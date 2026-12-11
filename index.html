@@ -53,7 +53,6 @@
   .ov h1 { font-size: 64px; margin: 0 0 8px; letter-spacing: 6px; text-shadow: 0 4px 0 rgba(0,0,0,.5); } .ov p { font-size: 20px; margin: 6px 0; letter-spacing: 2px; }
   .ov .k { margin-top: 18px; font-size: 14px; line-height: 1.9; opacity: .92; } .ov .k b { color: #ffd23f; }
 
-  #pxw { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; z-index: 4; }
   #toast { font: italic 900 40px "Avenir Next", "Segoe UI", sans-serif !important; letter-spacing: 1px; color: #fff !important; text-shadow: 0 3px 0 rgba(0,0,0,.4), 0 0 26px var(--tc, rgba(60,140,255,.7)); }   /* the game's words in the menu's hand: white, heavy, leaning, a coloured glow */
   #toast small { font: 800 15px "Avenir Next", "Segoe UI", sans-serif; font-style: normal; letter-spacing: 4px; color: var(--tc, #9cc4ff); text-shadow: 0 2px 0 rgba(0,0,0,.5); margin-top: 6px; }
   #toast.cp small { display: flex; align-items: center; justify-content: center; gap: 14px; } #toast.cp small::before, #toast.cp small::after { content: ''; width: 90px; height: 2px; background: linear-gradient(90deg, transparent, var(--tc)); box-shadow: 0 0 10px var(--tc); } #toast.cp small::after { transform: scaleX(-1); }
@@ -1925,15 +1924,28 @@ function chapPick(id, d) { const ch = game.chap, c = CARDS[id]; if (!ch || ch.pi
   const P = el('chapp'); P.style.setProperty('--rc', RAR[c[4]][0]); P.className = 'got'; P.textContent = c[1] + ' IS YOURS'; chapOwn(); sfx('horn', 0.5); sfx('parry', 0.4); setTimeout(() => { if (game.chap === ch) { if (ch.test) el('chapgo').className = 'on'; else chapGo(); } }, 1100); }   /* taken: on by itself through the portal, no button to press */
 function chapGo() { const ch = game.chap, p = player; if (!ch || !ch.pick) return; if (ch.test) { game.chap = null; document.body.classList.remove('chapon'); el('chap').style.display = 'none'; el('cards').innerHTML = ''; ktOpen(); return; }   /* a pack opened from the card test goes back to the test, not on down the road */ game.chap = null; document.body.classList.remove('chapon'); el('chap').style.display = 'none'; el('cards').innerHTML = ''; fireTap = heavyTap = kickTap = dodgeTap = chgTap = spellTap = reviveTap = pickTap = false; if (NOLOCK) locked = true; else grab();
   pixWarp(() => travel(ch.to, ch.k + 1)); const w = ch.pick !== '-' && CARDS[ch.pick][6]; if (w) { if (p.atk) cut(p); p.giveQ = null; p.slots[0] = { k: w, d: PW[w].max }; p.slot = 0; p.armQ = null; equip(); } }
-// the portal to the next arena: the frame as it was is held over the new one and flips away block by block, each a blue pixel for a breath; the stands go first, the sand last
-function pixWarp(fn) { const k = 0.5, Wd = Math.max(2, Math.round(innerWidth * k)), Ht = Math.max(2, Math.round(innerHeight * k)), cv = document.createElement('canvas'); cv.id = 'pxw'; cv.width = Wd; cv.height = Ht; const g = cv.getContext('2d'); let ok = false;
-  try { drawFrame(); g.drawImage(renderer.domElement, 0, 0, Wd, Ht); ok = true; } catch (e) { } fn(); if (!ok) return; { const o = el('pxw'); if (o) o.remove(); } document.body.append(cv);
-  const S = Math.max(6, Math.round(Ht / 34)), nx = Math.ceil(Wd / S), ny = Math.ceil(Ht / S), T = new Float32Array(nx * ny), D = 1.45, F = 0.1, t0 = performance.now();
-  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) T[y * nx + x] = (y / ny) * 0.72 + Math.random() * 0.3;
-  sfx('charge', 0.45); setTimeout(() => sfx('pick', 0.6), 500);
-  (function step() { if (!cv.isConnected) return; const t = (performance.now() - t0) / 1000 / D; let left = 0;
-    for (let i = 0; i < T.length; i++) { const p = (t - T[i]) / F; if (p >= 1.6) continue; left++; if (p < 0) continue; const x = (i % nx) * S, y = ((i / nx) | 0) * S; g.clearRect(x, y, S, S); if (p < 1) { const a = 1 - p; g.fillStyle = `rgba(${70 + 140 * a | 0},${150 + 90 * a | 0},255,${(0.95 * a).toFixed(3)})`; g.fillRect(x + 0.5, y + 0.5, S - 1, S - 1); } else T[i] = 9; }
-    if (left) requestAnimationFrame(step); else cv.remove(); })(); }
+// the portal to the next arena, in the world and only over the stands: a line of blue light climbs from the ring wall and leaves a sheet of light under it that hides the old stands; the arena changes behind the light, then a second line climbs and the new stands come out under it
+const STW = { c: null, run: 0 };
+function pixWarp(fn) { let C = STW.c; if (!C) { const g = new THREE.CylinderGeometry(ARENA - 0.25, ARENA - 0.25, 16, 192, 1, true); g.translate(0, 8, 0);   /* just inside the ring wall, from the sand up: wall and stands change behind it together */
+    const m = new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 }, uB: { value: 0 }, uT: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 vU; uniform float uA, uB, uT;
+        float h1(float x){ return fract(sin(x * 127.1) * 43758.5453); }
+        void main(){ float v = vU.y, k = floor(vU.x * 260.0), r = h1(k), fl = 0.5 + 0.5 * sin(uT * (2.5 + r * 6.0) + r * 31.0);
+          float on = smoothstep(uA + 0.015, uA - 0.03, v) * smoothstep(uB - 0.03, uB + 0.015, v);   /* under line A, above line B */
+          float eA = exp(-abs(v - uA) * 55.0) * step(0.002, uA) * step(uA, 0.998), eB = exp(-abs(v - uB) * 55.0) * step(0.002, uB) * step(uB, 0.998);
+          float ray = pow(fl, 3.0) * 0.3 * (1.0 - v) + exp(-max(uA - v, 0.0) * 9.0) * 0.35 * (1.0 - step(0.999, uA));   /* thin columns of light flicker up the sheet */
+          vec3 c = mix(vec3(0.16, 0.42, 1.0), vec3(0.62, 0.84, 1.0), clamp(0.25 + ray + (1.0 - v) * 0.3, 0.0, 1.0));
+          float top = 1.0 - smoothstep(0.5, 1.0, v) * 0.85;   /* solid over the wall and the seats, thinning into the sky */
+          vec3 o = c * on * (0.9 + ray) + vec3(0.85, 0.95, 1.0) * (eA + eB) * 1.6;
+          gl_FragColor = vec4(o, clamp(on * 0.96 * top + (eA + eB) * 0.9, 0.0, 1.0)); }` });
+    C = STW.c = new THREE.Mesh(g, m); C.renderOrder = 5; C.frustumCulled = false; scene.add(C); }
+  if (C.parent !== scene) scene.add(C);
+  const U = C.material.uniforms, run = ++STW.run, t0 = performance.now(), FA = 0.85, HOLD = 0.15, FB = 1.15, ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x); let swapped = false;
+  U.uA.value = U.uB.value = 0; C.visible = true; sfx('charge', 0.45); game.phase = 'rest'; game.restT = 99;   /* the next stage waits for the light: travel() sets its own rest once the arena has changed */
+  (function step() { if (STW.run !== run) return; const t = (performance.now() - t0) / 1000; U.uT.value = t;
+    U.uA.value = ease(t / FA); if (!swapped && t >= FA + HOLD * 0.5) { swapped = true; fn(); if (C.parent !== scene) scene.add(C); sfx('pick', 0.6); }
+    U.uB.value = ease((t - FA - HOLD) / FB); if (t < FA + HOLD + FB + 0.05) requestAnimationFrame(step); else { C.visible = false; U.uA.value = U.uB.value = 0; } })(); }
 // the road to the next arena: what lay on the old sand stays there, the knight and the friends still standing walk in rested and stand together in the middle
 function travel(id, n) { const p = player; for (const D of dying) { const F = D.F; if (F.isPlayer) continue; scene.remove(F.g); freeRig(F.R); freeMark(F); const L = F.ally ? ALLIES : enemies, ix = L.indexOf(F); if (ix >= 0) L.splice(ix, 1); } dying.length = 0; for (const e of enemies) { scene.remove(e.g); freeRig(e.R); } enemies.length = 0;   /* the fallen stay behind */
   for (const q of shards) q.life = 0; for (const q of parts) q.life = 0; for (const q of feaths) q.life = 0; HEALS.length = 0; for (const B of BRK) if (B.lo.parent) B.lo.parent.remove(B.lo); BRK.length = 0; for (const M of MAG) scene.remove(M.o); MAG.length = 0; for (const d of props) { scene.remove(d.o); if (d.junk && !d.keep) freeOwn(d.o, false); } props.length = 0;
