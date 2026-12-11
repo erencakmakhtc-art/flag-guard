@@ -21,7 +21,7 @@ Yeni oturum önce bunu, sonra kalıcı notu okusun: `~/.claude/projects/-Users-c
 | 0092be6 | **Ayarlar menüsü** ve CrazyGames SDK |
 | 7029fee | **CrazyGames hazırlığı** (vendor, tuşlar, safe area, zip betiği) |
 
-Kullanıcı "yükle" deyince hepsi birlikte `git push` ile gönderilir.
+**11 Aralık 2026: hepsi GitHub'a yüklendi (92b87bf), canlı sitede hatasız açıldı.**
 
 ## 3. Bu oturumda yapılanlar
 ### Paket açma (`packDeal`, `pkTurn`, `pkFlash`, `pkSpark`, `chapPick`)
