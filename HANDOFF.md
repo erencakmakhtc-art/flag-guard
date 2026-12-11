@@ -94,3 +94,9 @@ Yeni oturum önce bunu, sonra kalıcı notu okusun: `~/.claude/projects/-Users-c
 - **Testten sonra tarayıcıyı mutlaka kapat**, hata olsa bile: `pkill -f remote-debugging-port=93`.
 - Ekran görüntüsü alınan testte kare süresi ölçme; görüntü almak takılmaya yol açıyor.
 - Kayıt anahtarları: `knight-arena-climb-1` (tırmanış ilerlemesi), `ka_opt` (ayarlar).
+
+## 8. Sonradan eklenenler (11 Aralık 2026, yayında: de750e4)
+- **Menü arka planı:** arkada boş arena, kamera yavaşça çevresinde dönüyor (`MENU.spin/rad/hgt/look`; adres `?mspin= ?mrad= ?mhgt= ?mlook= ?mveil=`, eski düz arka plan `?menuflat`). Kullanıcı kamera açısını beğendi: **açıyı değiştirme.** Arena `drawWorld(cam)` ile oyunun kendi çizim yolundan geçmeli; yoksa sis ve renk bozuluyor.
+- **CLICK TO PLAY:** altın ışıltı (`#startw` sarmalayıcısında drop-shadow, düğmenin eğik kırpması gölgeyi keser) ve üstünden geçen parıltı.
+- **Portal geçişi (`warp()`):** menünün kopyası ortadaki mavi portala dönerek çekiliyor, parlama, portal açılıp arena görünüyor (1,3 sn). Oyun tıklamada hemen başlıyor (fare kilidi aynı tıklamada alınmalı). Testte kare yakalamak için `?wkeep`.
+- **Dostlar artık mavi:** zırh bizimkiyle aynı, sorguç açık mavi ve hafif parlıyor (`plumeGlow`); rozet, can çubuğu, portal ve silah çizgileri de mavi. Mor yalnız oyuncunun kendi özel hareketinde (purple whirl) kaldı.
