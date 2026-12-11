@@ -233,6 +233,21 @@
   @keyframes swG { 50% { filter: drop-shadow(0 0 18px rgba(255,200,60,1)) drop-shadow(0 0 52px rgba(255,165,30,.65)); } }
   #start.qbg #startp { position: relative; overflow: hidden; box-shadow: inset 0 2px 0 rgba(255,250,228,.85), inset 0 -3px 6px rgba(190,110,0,.35) !important; background: linear-gradient(180deg, #ffe07a 0%, #f8b934 52%, #efa41c 100%) !important; }
   #start.qbg #startp::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 28%; background: linear-gradient(100deg, transparent, rgba(255,255,240,.75), transparent); transform: skewX(-18deg); animation: swS 3.2s ease-in-out infinite; pointer-events: none; }
+  /* CLICK TO PLAY: the menu is drawn into a blue gate at the middle, a flash, and the gate opens wide onto the arena */
+  @property --wr { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  #warp { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+  #warp .wb { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #123a8a, #050d2a 70%); --wr: 0px; -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--wr), #000 calc(var(--wr) + 2px)); mask: radial-gradient(circle at 50% 50%, transparent var(--wr), #000 calc(var(--wr) + 2px)); animation: wOpen .62s cubic-bezier(.5,0,.2,1) .62s forwards; }
+  @keyframes wOpen { to { --wr: 120vmax; } }
+  #warp .wsh { position: absolute; inset: 0; transform-origin: 50% 50%; animation: wSuck .7s cubic-bezier(.6,0,.85,.35) forwards; }
+  #warp .wsh canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #warp .wsh #start { display: flex !important; }
+  @keyframes wSuck { 60% { opacity: 1; } to { transform: scale(.03) rotate(-38deg); opacity: 0; } }
+  #warp .wr { position: absolute; left: 50%; top: 50%; width: 34vmin; height: 34vmin; margin: -17vmin; border-radius: 50%; background: conic-gradient(from 0deg, #3a8cff, #bfe4ff, #1660ff, #7cc4ff, #2a6aff, #dff2ff, #3a8cff); -webkit-mask: radial-gradient(circle, transparent 58%, #000 61%, #000 69%, transparent 72%); mask: radial-gradient(circle, transparent 58%, #000 61%, #000 69%, transparent 72%); filter: drop-shadow(0 0 14px #4f9dff) drop-shadow(0 0 40px #2a6aff); transform: scale(0); animation: wRing 1.3s cubic-bezier(.3,.7,.3,1) forwards; }
+  #warp .wr.b { width: 26vmin; height: 26vmin; margin: -13vmin; animation-name: wRing2; opacity: .8; }
+  @keyframes wRing { 0% { transform: scale(0) rotate(0); } 40% { transform: scale(1) rotate(200deg); } 50% { transform: scale(.9) rotate(260deg); opacity: 1; } 100% { transform: scale(9) rotate(520deg); opacity: 0; } }
+  @keyframes wRing2 { 0% { transform: scale(0) rotate(0); } 42% { transform: scale(1) rotate(-220deg); } 52% { transform: scale(.85) rotate(-280deg); opacity: .8; } 100% { transform: scale(7) rotate(-520deg); opacity: 0; } }
+  #warp .wc { position: absolute; left: 50%; top: 50%; width: 20vmin; height: 20vmin; margin: -10vmin; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #cfe8ff 25%, rgba(60,140,255,.6) 55%, transparent 72%); transform: scale(0); animation: wCore 1.25s ease-out forwards; }
+  @keyframes wCore { 0% { transform: scale(0); opacity: 0; } 35% { transform: scale(.7); opacity: .9; } 52% { transform: scale(2.2); opacity: 1; } 100% { transform: scale(14); opacity: 0; } }
   @keyframes swS { 0%, 55% { left: -40%; } 100% { left: 130%; } }
   #start.qbg .k { max-width: 760px; margin-top: 22px; padding: 14px 26px; border-radius: 14px; font: 600 15px/1.8 var(--qfont); color: #d6deee; background: rgba(8,18,46,.62); border: 1px solid rgba(130,170,240,.3); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); } #start.qbg .k b { color: #ffd85c; }
   #start.qbg #savel { font-family: var(--qfont); color: #ffd85c; } #start.qbg #ktb { margin-top: 18px; }
@@ -1716,7 +1731,7 @@ function leaveExplore() { game.explore = false; document.body.classList.remove('
   const back = document.createElement('button'); back.id = 'xback'; back.innerHTML = '<span><b>BACK TO BATTLE</b><small>THE GRAND ARENA</small></span>'; back.addEventListener('click', e => { e.stopPropagation(); if (!WAR.ok) return; leaveExplore(); go(); }); box.appendChild(back); box.addEventListener('click', e => e.stopPropagation()); }
 for (const row of document.querySelectorAll('.maps')) row.style.display = 'none';
 setMap('arena');
-el('start').addEventListener('click', () => { if (!WAR.ok) return; if (!started && !game.explore) { const c = SAVE.cont(); if (c !== START) begin(c); }   /* the first click: the climb starts where the kept place says */ document.body.classList.remove('cont0'); el('maps0').style.display = 'none'; audioOn(); if (AC && AC.state === 'suspended') AC.resume(); started = true; el('start').style.display = 'none'; if (NOLOCK) locked = true; else grab(); });
+el('start').addEventListener('click', () => { if (!WAR.ok) return; if (!started && !game.explore) { const c = SAVE.cont(); if (c !== START) begin(c); }   /* the first click: the climb starts where the kept place says */ document.body.classList.remove('cont0'); el('maps0').style.display = 'none'; audioOn(); if (AC && AC.state === 'suspended') AC.resume(); warp(); started = true; el('start').style.display = 'none'; if (NOLOCK) locked = true; else grab(); });
 canvas.addEventListener('click', () => { if (!locked && started && !game.over && !game.chap) grab(); });
 document.addEventListener('pointerlockchange', () => { if (NOLOCK) return; locked = document.pointerLockElement === canvas; if (!locked) fire = blockHeld = false;
   if (!locked && started && !game.over && !game.chap) { el('startp').textContent = 'PAUSED - CLICK TO CONTINUE'; el('start').style.display = 'flex'; } else if (locked) el('start').style.display = 'none'; });
@@ -2190,6 +2205,10 @@ function menuDraw() { const st = el('start'), on = WAR.ok && !started && !game.e
     drawWorld(B); hid.forEach(F => F.g.visible = true);
     renderer.autoClear = false; renderer.render(MENU.vs, MENU.vc); renderer.clearDepth(); const bg = MENU.s.background; MENU.s.background = null; renderer.render(MENU.s, C); MENU.s.background = bg; renderer.autoClear = true; return true; }
   renderer.render(MENU.s, C); return true; }
+function warp() { if (!MENU.on || el('warp')) return; const W = document.createElement('div'), sh = document.createElement('div'), cv = document.createElement('canvas'), wb = document.createElement('div'); W.id = 'warp'; sh.className = 'wsh'; wb.className = 'wb';   /* the menu as it is this instant: its 3D drawn once more and copied, its page cloned */
+  const k = Math.min(1.5, devicePixelRatio || 1); cv.width = Math.round(innerWidth * k); cv.height = Math.round(innerHeight * k); menuDraw(); try { cv.getContext('2d').drawImage(renderer.domElement, 0, 0, cv.width, cv.height); } catch (e) { }
+  const st = el('start').cloneNode(true); sh.append(cv, st);   /* the clone keeps its ids so the menu's styles hold; it comes after the real one, so lookups still find the real one */
+  W.append(wb, sh); for (const c of ['wr', 'wr b', 'wc']) { const d = document.createElement('div'); d.className = c; W.append(d); } document.body.append(W); sfx('charge', 0.5); setTimeout(() => sfx('pick', 0.8), 600); if (!Q.has('wkeep')) setTimeout(() => W.remove(), 1400); }
 function setDraw() { const P = el('setp'); P.querySelectorAll('input[data-o]').forEach(i => { const k = i.dataset.o; i.value = Math.round(OPT[k] * 100); i.nextElementSibling.textContent = k === 'sens' ? (OPT[k]).toFixed(1) + '×' : Math.round(OPT[k] * 100) + '%'; });
   P.querySelectorAll('.tg[data-o]').forEach(b => b.classList.toggle('on', !!OPT[b.dataset.o])); el('fsb').classList.toggle('on', !!document.fullscreenElement); P.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', OPT.q === b.dataset.v));
   el('setn').textContent = CG.mute ? 'SOUND IS OFF ON CRAZYGAMES: TURN IT ON THERE TO HEAR THE GAME' : ''; document.body.classList.toggle('fpson', !!OPT.fps); }
