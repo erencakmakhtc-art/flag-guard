@@ -188,6 +188,7 @@
       radial-gradient(ellipse 75% 65% at 50% 42%, #10307a 0%, #0a1b4c 45%, #040b22 100%) !important; }
   .qbg::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 12.5%; pointer-events: none; z-index: 0; background: linear-gradient(180deg, rgba(4,10,30,.55), #030818 70%); border-top: 1px solid rgba(110,170,255,.7); box-shadow: 0 -1px 22px rgba(60,140,255,.75), inset 0 1px 14px rgba(60,140,255,.35); }
   .qbg > * { position: relative; z-index: 1; }
+  #start.menu3d::after, #load::after { height: 4.2%; background: linear-gradient(180deg, rgba(4,10,30,.5), #030818 90%); }   /* the glowing floor line kept, the dark band under it thinner: the menu needs the room */
   .qsq { margin: 0; width: 52px; height: 52px; padding: 0; display: grid; place-items: center; border-radius: 11px; background: linear-gradient(180deg, #1b2c5c, #0b1636); border: 1px solid rgba(130,175,255,.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 0 14px rgba(40,110,255,.25); color: #fff; cursor: pointer; flex: none; }
   .qsq:hover { border-color: #ffd23f; } .qsq svg { width: 46%; height: 46%; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .qsq:disabled { opacity: .3; cursor: default; }
   .qtabs { display: flex; gap: 16px; } .qtabs button { margin: 0; height: 44px; padding: 0 30px; min-width: 120px; border-radius: 999px; font: 700 17px var(--qfont); letter-spacing: .5px; color: #d3dcee; background: linear-gradient(180deg, rgba(20,36,80,.85), rgba(8,18,46,.85)); border: 1px solid rgba(130,165,230,.42); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
@@ -248,6 +249,50 @@
   @keyframes wRing2 { 0% { transform: scale(0) rotate(0); } 42% { transform: scale(1) rotate(-220deg); } 52% { transform: scale(.85) rotate(-280deg); opacity: .8; } 100% { transform: scale(7) rotate(-520deg); opacity: 0; } }
   #warp .wc { position: absolute; left: 50%; top: 50%; width: 20vmin; height: 20vmin; margin: -10vmin; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #cfe8ff 25%, rgba(60,140,255,.6) 55%, transparent 72%); transform: scale(0); animation: wCore 1.25s ease-out forwards; }
   @keyframes wCore { 0% { transform: scale(0); opacity: 0; } 35% { transform: scale(.7); opacity: .9; } 52% { transform: scale(2.2); opacity: 1; } 100% { transform: scale(14); opacity: 0; } }
+
+  /* LOADING: the game's navy, the title, a long thin bar of gold light and a portal ring turning slowly behind */
+  #load { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-family: var(--qfont); transition: opacity .7s ease, visibility 0s linear .7s; overflow: hidden; }
+  #load.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  #load .lr { position: absolute; left: 50%; top: 46%; width: 74vmin; height: 74vmin; margin: -37vmin; border-radius: 50%; background: conic-gradient(from 0deg, rgba(58,140,255,.0), rgba(120,190,255,.55), rgba(22,96,255,.1), rgba(124,196,255,.5), rgba(42,106,255,.0), rgba(220,240,255,.45), rgba(58,140,255,0)); -webkit-mask: radial-gradient(circle, transparent 63%, #000 65%, #000 66.5%, transparent 68.5%); mask: radial-gradient(circle, transparent 63%, #000 65%, #000 66.5%, transparent 68.5%); filter: drop-shadow(0 0 18px #2a6aff); animation: lrS 9s linear infinite; }
+  #load .lr.b { width: 60vmin; height: 60vmin; margin: -30vmin; animation-duration: 13s; animation-direction: reverse; opacity: .6; }
+  @keyframes lrS { to { transform: rotate(360deg); } }
+  #load h1 { position: relative; margin: 0 0 5vh; font: italic 900 clamp(52px, 7.4vw, 128px) var(--qfont); line-height: .9; text-align: center; letter-spacing: 1px; text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 40px rgba(60,140,255,.6); }
+  #load .lb { position: relative; width: min(620px, 72vw); height: 3px; border-radius: 3px; background: rgba(120,160,255,.18); }
+  #load .lb i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: linear-gradient(90deg, rgba(255,181,42,.2), #ffc83a 60%, #fff1b8); box-shadow: 0 0 10px rgba(255,190,46,.9), 0 0 26px rgba(255,160,24,.5); transition: width .35s ease; }
+  #load .lb i::after { content: ''; position: absolute; right: -5px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #fff, 0 0 22px #ffd23f, 0 0 44px #ffa318; }
+  #load .lp { position: relative; margin: 14px 0 0; font: 800 13px var(--qfont); letter-spacing: 5px; color: #ffd23f; font-variant-numeric: tabular-nums; }
+  #load .lh { position: relative; margin: 3.4vh 0 0; min-height: 1.3em; font: italic 600 clamp(13px, 1.05vw, 17px) var(--qfont); letter-spacing: 1.5px; color: #9fc0f0; transition: opacity .4s; }
+  #load .lh b { color: #fff; font-weight: 800; }
+  /* the menu now says nothing of the kept place: that is on the line at the right, and starting over is in the settings */
+  #start.menu3d #savel, #start.menu3d #newg, #start.menu3d #arenas { display: none !important; }
+  /* THE CLIMB: one long thin line of light up the right side, stage 1 at the foot, each arena a chapter on it, the knight's own marks along it */
+  #tl { display: none; position: absolute; right: 3.2vw; top: 13vh; bottom: 15vh; width: min(380px, 27vw); z-index: 5; pointer-events: none; font-family: var(--qfont); }
+  #start.menu3d #tl { display: block; }
+  #tl h2 { position: absolute; right: 0; top: -6.4vh; font-size: 20px !important; margin: 0; font: italic 900 18px var(--qfont); letter-spacing: 3px; color: #fff; }
+  #tl .ln { position: absolute; right: 118px; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, rgba(120,170,255,0), rgba(120,170,255,.28) 12%); }
+  #tl .lf { position: absolute; right: 118px; bottom: 0; width: 2px; background: linear-gradient(0deg, #4f9dff, #bfe4ff); box-shadow: 0 0 8px #4f9dff, 0 0 20px rgba(60,140,255,.7); }
+  #tl .lf::after { content: ''; position: absolute; left: -2px; width: 6px; height: 46px; border-radius: 3px; background: linear-gradient(0deg, transparent, #fff, transparent); box-shadow: 0 0 12px #bfe4ff; animation: tlR 2.8s cubic-bezier(.4,0,.6,1) infinite; }
+  @keyframes tlR { from { bottom: -46px; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { bottom: 100%; opacity: 0; } }
+  #tl .ch { position: absolute; right: 130px; transform: translateY(50%); text-align: right; white-space: nowrap; }
+  #tl .ch::after { content: ''; position: absolute; right: -17px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; transform: rotate(45deg); background: #0a1638; border: 2px solid rgba(140,180,255,.5); }
+  #tl .ch small { display: block; font: 800 11px var(--qfont); letter-spacing: 2.5px; color: #7fa4e8; }
+  #tl .ch b { display: block; font: 900 19px var(--qfont); letter-spacing: 2px; color: rgba(255,255,255,.45); }
+  #tl .ch em { display: block; font: italic 800 11px var(--qfont); letter-spacing: 2px; color: rgba(160,190,240,.5); }
+  #tl .ch.won b { color: #fff; } #tl .ch.won em { color: #ffd23f; } #tl .ch.won::after { background: #ffd23f; border-color: #fff3b8; box-shadow: 0 0 10px #ffc83a; }
+  #tl .ch.now b { color: #fff; text-shadow: 0 0 14px rgba(90,160,255,.9); } #tl .ch.now em { color: #9fd0ff; } #tl .ch.now::after { background: #4f9dff; border-color: #dff2ff; box-shadow: 0 0 12px #4f9dff; }
+  #tl .ch.far { opacity: .55; }
+  #tl .mk { position: absolute; right: 112px; width: 0; height: 0; }
+  #tl .mk::before { content: ''; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  #tl .ml { position: absolute; right: 0; width: 104px; transform: translateY(50%); white-space: nowrap; }
+  #tl .ml small { display: block; font: 800 11px var(--qfont); letter-spacing: 2px; color: #9fc0f0; } #tl .ml b { display: block; font: 900 18px var(--qfont); letter-spacing: 1.5px; color: #fff; } #tl .ml i { display: block; font: italic 800 11px var(--qfont); letter-spacing: 2px; color: #ffd23f; }
+  #tl .ml.here b { color: #ffd23f; } #tl .ml.best b { color: #bfe4ff; } #tl .ml.fell b { color: #ffb0a6; }
+  #tl .mk.here::before { background: #ffd23f; box-shadow: 0 0 10px #ffd23f, 0 0 26px #ff9a18; animation: tlP 1.6s ease-in-out infinite; }
+  @keyframes tlP { 50% { box-shadow: 0 0 16px #ffe27a, 0 0 40px #ffa318; transform: scale(1.25); } }
+  #tl .mk.best::before { background: #bfe4ff; box-shadow: 0 0 10px #4f9dff; } #tl .mk.fell::before { width: 8px; height: 8px; left: -4px; top: -4px; background: #ff6a5a; box-shadow: 0 0 8px #ff3a2a; }
+  /* settings: the kept place and the arenas, only from the opening menu */
+  body:not(.menu3d) #setp .mo { display: none !important; }
+  #setp .sbt { margin: 0; padding: 8px 14px; border-radius: 9px; border: 1px solid rgba(255,210,63,.55); background: rgba(255,210,63,.08); color: #ffd23f; font: 800 12px var(--qfont); letter-spacing: 1.5px; cursor: pointer; white-space: nowrap; } #setp .sbt:hover { background: rgba(255,210,63,.18); }
+  #setp select { padding: 7px 10px; border-radius: 9px; border: 1px solid rgba(120,160,255,.35); background: #13224a; color: #fff; font: 800 12px var(--qfont); letter-spacing: 1.5px; cursor: pointer; }
   @keyframes swS { 0%, 55% { left: -40%; } 100% { left: 130%; } }
   #start.qbg .k { max-width: 760px; margin-top: 22px; padding: 14px 26px; border-radius: 14px; font: 600 15px/1.8 var(--qfont); color: #d6deee; background: rgba(8,18,46,.62); border: 1px solid rgba(130,170,240,.3); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); } #start.qbg .k b { color: #ffd85c; }
   #start.qbg #savel { font-family: var(--qfont); color: #ffd85c; } #start.qbg #ktb { margin-top: 18px; }
@@ -273,6 +318,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
 </head>
 <body>
+<div id="load" class="qbg"><div class="lr"></div><div class="lr b"></div><h1>KNIGHT<br>ARENA</h1><div class="lb"><i></i></div><p class="lp">0%</p><p class="lh"></p></div>
 <canvas id="c"></canvas>
 <div id="vig" class="hud"></div><div id="hit" class="hud"></div><div id="hurt" class="hud"></div>
 <canvas id="fx2"></canvas><div id="bars" class="hud"><div id="rvp"><i>✚</i><i>✚</i></div><div id="hp" class="bar"><i></i></div><div id="st" class="bar"><i></i></div><div id="mpw"><div id="mp" class="bar"><i></i></div><b id="mpk"></b></div><div id="hslots"></div></div>
@@ -283,7 +329,7 @@
 
 <div id="toast" class="hud"></div><div id="xlab" class="hud"><b></b><small>WALK THE ARENA &nbsp;·&nbsp; ESC FOR THE ARENAS</small></div>
 <div id="start" class="ov qbg"><h1>KNIGHT ARENA</h1><span class="msub">ONE KNIGHT. EVERY GATE.</span><div id="startw"><p id="startp">LOADING...</p></div><p id="savel"></p>
-  <div class="k">One weapon in your hand. Climb as far as you can: a fall takes you 30% back, not to the start.<br><b>L-CLICK</b> swing &nbsp;·&nbsp; <b>C</b> hold for a heavier blow &nbsp;·&nbsp; <b>R-CLICK</b> block, raise it just before the blow to <b>parry</b><br><b>F</b> spin attack &nbsp;·&nbsp; <b>SPACE</b> dodge &nbsp;·&nbsp; <b>R</b> pick up a weapon<br>Fallen ninjas (red dot) fill the red bar, two charges &nbsp;·&nbsp; <b>H</b> allies to your side &nbsp;·&nbsp; <b>Q</b> allies attack &nbsp;·&nbsp; <b>E</b> raise a fallen ally &nbsp;·&nbsp; red bar: <b>F</b> whirl, <b>G</b> call an ally<span class="k2"><br>Sword, axe, scythe, adze, beam sword: take what the gate gives you, or what lies on the sand.<br>Swing into an enemy's swing and the blades clash.</span></div><button id="newg" class="lite" style="display:none">START OVER FROM STAGE 1</button><div class="mrow"><button id="ktb" class="qbt dk sm"><svg style="stroke:#e8ecf4" viewBox="0 0 48 48"><rect x="17" y="8" width="20" height="29" rx="3" transform="rotate(14 27 22)"/><rect x="9" y="10" width="20" height="29" rx="3" transform="rotate(-8 19 24)"/><path d="M19 20l3 4-3 4-3-4z"/></svg><span><b>CARD TEST</b></span></button><button id="setb" class="qbt dk sm"><svg style="stroke:#e8ecf4;fill:none;stroke-width:3" viewBox="0 0 48 48"><circle cx="24" cy="24" r="6"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg><span><b>SETTINGS</b></span></button><button id="ctlb" class="qbt dk sm"><svg style="stroke:#e8ecf4;fill:none;stroke-width:3" viewBox="0 0 48 48"><rect x="6" y="14" width="36" height="22" rx="5"/><path d="M15 21v8M11 25h8M31 23h.5M35 27h.5"/></svg><span><b>CONTROLS</b></span></button></div><div class="maps" id="maps0"></div><div id="arenas"></div></div>
+  <div class="k">One weapon in your hand. Climb as far as you can: a fall takes you 30% back, not to the start.<br><b>L-CLICK</b> swing &nbsp;·&nbsp; <b>C</b> hold for a heavier blow &nbsp;·&nbsp; <b>R-CLICK</b> block, raise it just before the blow to <b>parry</b><br><b>F</b> spin attack &nbsp;·&nbsp; <b>SPACE</b> dodge &nbsp;·&nbsp; <b>R</b> pick up a weapon<br>Fallen ninjas (red dot) fill the red bar, two charges &nbsp;·&nbsp; <b>H</b> allies to your side &nbsp;·&nbsp; <b>Q</b> allies attack &nbsp;·&nbsp; <b>E</b> raise a fallen ally &nbsp;·&nbsp; red bar: <b>F</b> whirl, <b>G</b> call an ally<span class="k2"><br>Sword, axe, scythe, adze, beam sword: take what the gate gives you, or what lies on the sand.<br>Swing into an enemy's swing and the blades clash.</span></div><button id="newg" class="lite" style="display:none">START OVER FROM STAGE 1</button><div class="mrow"><button id="ktb" class="qbt dk sm"><svg style="stroke:#e8ecf4" viewBox="0 0 48 48"><rect x="17" y="8" width="20" height="29" rx="3" transform="rotate(14 27 22)"/><rect x="9" y="10" width="20" height="29" rx="3" transform="rotate(-8 19 24)"/><path d="M19 20l3 4-3 4-3-4z"/></svg><span><b>CARD TEST</b></span></button><button id="setb" class="qbt dk sm"><svg style="stroke:#e8ecf4;fill:none;stroke-width:3" viewBox="0 0 48 48"><circle cx="24" cy="24" r="6"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg><span><b>SETTINGS</b></span></button><button id="ctlb" class="qbt dk sm"><svg style="stroke:#e8ecf4;fill:none;stroke-width:3" viewBox="0 0 48 48"><rect x="6" y="14" width="36" height="22" rx="5"/><path d="M15 21v8M11 25h8M31 23h.5M35 27h.5"/></svg><span><b>CONTROLS</b></span></button></div><div class="maps" id="maps0"></div><div id="arenas"></div><div id="tl"></div></div>
 <div id="setp"><h2>SETTINGS</h2>
   <div class="sg">SOUND</div>
   <label class="sr"><span>MASTER VOLUME</span><input type="range" min="0" max="100" data-o="vol"><em></em></label>
@@ -297,6 +343,10 @@
   <div class="sr"><span>QUALITY</span><div class="seg" data-o="q"><button data-v="auto">AUTO</button><button data-v="sharp">SHARP</button><button data-v="fast">FAST</button></div></div>
   <div class="sr"><span>SHOW FPS</span><button class="tg" data-o="fps"></button></div>
   <div class="sr"><span>FULL SCREEN</span><button class="tg" id="fsb"></button></div>
+  <div class="sg mo">PROGRESS</div>
+  <div class="sr mo"><span id="setpl"></span><button class="sbt" id="newg2">START OVER FROM STAGE 1</button></div>
+  <div class="sg mo">ARENAS</div>
+  <div class="sr mo"><span>WALK AN ARENA</span><select id="setar"></select><button class="sbt" id="setgo">GO</button></div>
   <p class="sn" id="setn"></p><button id="setx" class="qbt gd sm"><span><b>DONE</b></span></button></div>
 <div id="fpsv" class="hud"></div>
 <div id="over" class="ov"><h1>YOU FELL</h1><p id="overp"></p><div id="overc"></div><p id="overs"></p><div class="maps" id="maps1"></div><button id="again">FIGHT AGAIN</button><button id="newo" class="lite">START OVER FROM STAGE 1</button></div>
@@ -898,6 +948,14 @@ float bandOff(float y) {   // how far above (+) or below (-) the nearest light c
 // SOUND: recorded and built by tools/snd (src.py, build.py); the synthesis below only stands in until a recording has loaded
 // =====================================================================================================================
 // SETTINGS: kept in this browser between visits. Mute also follows the CrazyGames site's own sound switch when the game runs there
+const LDB = { a: [0, 0], t: [700e3, 2.2e6], stop: false, tips: ['<b>RIGHT CLICK</b> just before the blow lands: a <b>parry</b> opens them up', '<b>SPACE</b> to dodge out of a heavy swing', 'Every <b>8 stages</b> a new arena, and a pack of <b>cards</b>', 'A fall takes you <b>30% back</b>, not to the start', 'Hold <b>C</b> for a blow that breaks a guard', '<b>R</b> picks up a fallen weapon'], i: 0 };
+function ldProg(k, e) { if (e && e.loaded) { LDB.a[k] = e.loaded; if (e.total) LDB.t[k] = e.total; } }
+{ const L = document.getElementById('load'), tip = L.querySelector('.lh'); let shown = 0, t0 = performance.now();   /* the bar follows the two models' bytes to 90%, the last tenth is the game getting its shaders ready; it goes when the menu is up */
+  const step = () => { if (LDB.stop) return; const f = Math.min(1, (LDB.a[0] + LDB.a[1]) / (LDB.t[0] + LDB.t[1])), want = WAR.ok ? 1 : 0.9 * f; shown += (want - shown) * 0.12; ldShow(shown);
+    const now = performance.now();
+    if (WAR.ok && shown > 0.985 && (MENU.on || started || now - t0 > 30000 || !el('start') || el('start').style.display === 'none' || el('start').classList.contains('fight'))) { ldShow(1); setTimeout(() => L.classList.add('done'), 200); return; } requestAnimationFrame(step); };
+  tip.innerHTML = LDB.tips[LDB.i++]; const tv = setInterval(() => { if (L.classList.contains('done')) return clearInterval(tv); tip.style.opacity = 0; setTimeout(() => { tip.innerHTML = LDB.tips[LDB.i++ % LDB.tips.length]; tip.style.opacity = 1; }, 400); }, 2800);
+  requestAnimationFrame(step); }
 const OPT = Object.assign({ vol: 1, mus: 1, sfx: 1, mute: false, sens: 1, inv: false, q: 'auto', fps: false }, (() => { try { return JSON.parse(localStorage.getItem('ka_opt') || '{}'); } catch (e) { return {}; } })()), CG = { on: false, mute: false, sdk: null, pl: null };
 function optSave() { try { localStorage.setItem('ka_opt', JSON.stringify(OPT)); } catch (e) {} }
 function applyAudio() { muted = OPT.mute || CG.mute; if (!AC) return; const t = AC.currentTime; master.gain.setTargetAtTime(muted ? 0 : 0.55 * OPT.vol, t, 0.03); fxB.gain.setTargetAtTime(OPT.sfx, t, 0.03); if (musG && (muted || OPT.mus <= 0)) musG.gain.setTargetAtTime(0.0001, t, 0.05); }
@@ -1142,7 +1200,7 @@ function marks(kind, hero) { const tm = hero === 'p' ? 'p' : hero ? 'b' : 'r', k
 function gearS(kind) { const k = 's:' + kind; if (!GEAR[k]) { gear(kind); GEAR[k] = bake(GEAR[kind]); } return GEAR[k].clone(); }
 function marksS(kind, hero) { const tm = hero === 'p' ? 'p' : hero ? 'b' : 'r', k = 's:mk:' + kind + ':' + tm; if (!GEAR[k]) { marks(kind, hero); GEAR[k] = bake(GEAR['mk:' + kind + ':' + tm]); } return GEAR[k].clone(); }
 async function loadWarriors() {
-  const L = new GLTFLoader(), [Z, S] = await Promise.all([L.loadAsync('assets/war/moves.glb?v=2'), L.loadAsync('assets/Soldier.glb')]);
+  const L = new GLTFLoader(), [Z, S] = await Promise.all([L.loadAsync('assets/war/moves.glb?v=2', e => ldProg(0, e)), L.loadAsync('assets/Soldier.glb', e => ldProg(1, e))]);
   { const tp = S.animations.find(a => a.name === 'TPose'); for (const t of tp.tracks) { const pn = THREE.PropertyBinding.parseTrackName(t.name), b = S.scene.getObjectByName(pn.nodeName); if (b && b[pn.propertyName] && b[pn.propertyName].fromArray) b[pn.propertyName].fromArray(t.values, 0); } }
   let steel = null; S.scene.traverse(m => { if (m.isMesh && m.material.map && !steel) { const im = m.material.map.image, cv = document.createElement('canvas'); cv.width = cv.height = 1024; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, 1024, 1024); const d = g.getImageData(0, 0, 1024, 1024), q = d.data; for (let i = 0; i < q.length; i += 4) { const l = Math.min(255, (q[i] * 0.3 + q[i + 1] * 0.59 + q[i + 2] * 0.11) * 1.25 + 18); q[i] = q[i + 1] = q[i + 2] = l; } g.putImageData(d, 0, 0); steel = new THREE.CanvasTexture(cv); steel.flipY = false; steel.colorSpace = THREE.SRGBColorSpace; steel.anisotropy = 4; } });
   // when each swing is fastest: that is the moment the blow lands
@@ -1310,7 +1368,7 @@ function makeTrail() {
     mesh.visible = n > 1; geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; };
 }
 const trailP = makeTrail(), trailE = makeTrail();
-await loadWarriors().catch(e => { el('startp').textContent = 'COULD NOT LOAD'; throw e; });
+await loadWarriors().catch(e => { el('startp').textContent = 'COULD NOT LOAD'; document.querySelector('#load .lh').textContent = 'COULD NOT LOAD: CHECK THE CONNECTION AND TRY AGAIN'; LDB.stop = true; throw e; });
 
 
 // =====================================================================================================================
@@ -2205,12 +2263,14 @@ function menuDraw() { const st = el('start'), on = WAR.ok && !started && !game.e
     drawWorld(B); hid.forEach(F => F.g.visible = true);
     renderer.autoClear = false; renderer.render(MENU.vs, MENU.vc); renderer.clearDepth(); const bg = MENU.s.background; MENU.s.background = null; renderer.render(MENU.s, C); MENU.s.background = bg; renderer.autoClear = true; return true; }
   renderer.render(MENU.s, C); return true; }
+function ldShow(p) { const L = el('load'); if (!L) return; L.querySelector('.lb i').style.width = (p * 100).toFixed(1) + '%'; L.querySelector('.lp').textContent = Math.round(p * 100) + '%'; }
 function warp() { if (!MENU.on || el('warp')) return; const W = document.createElement('div'), sh = document.createElement('div'), cv = document.createElement('canvas'), wb = document.createElement('div'); W.id = 'warp'; sh.className = 'wsh'; wb.className = 'wb';   /* the menu as it is this instant: its 3D drawn once more and copied, its page cloned */
   const k = Math.min(1.5, devicePixelRatio || 1); cv.width = Math.round(innerWidth * k); cv.height = Math.round(innerHeight * k); menuDraw(); try { cv.getContext('2d').drawImage(renderer.domElement, 0, 0, cv.width, cv.height); } catch (e) { }
   const st = el('start').cloneNode(true); sh.append(cv, st);   /* the clone keeps its ids so the menu's styles hold; it comes after the real one, so lookups still find the real one */
   W.append(wb, sh); for (const c of ['wr', 'wr b', 'wc']) { const d = document.createElement('div'); d.className = c; W.append(d); } document.body.append(W); sfx('charge', 0.5); setTimeout(() => sfx('pick', 0.8), 600); if (!Q.has('wkeep')) setTimeout(() => W.remove(), 1400); }
 function setDraw() { const P = el('setp'); P.querySelectorAll('input[data-o]').forEach(i => { const k = i.dataset.o; i.value = Math.round(OPT[k] * 100); i.nextElementSibling.textContent = k === 'sens' ? (OPT[k]).toFixed(1) + '×' : Math.round(OPT[k] * 100) + '%'; });
   P.querySelectorAll('.tg[data-o]').forEach(b => b.classList.toggle('on', !!OPT[b.dataset.o])); el('fsb').classList.toggle('on', !!document.fullscreenElement); P.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', OPT.q === b.dataset.v));
+  try { const c = SAVE.cont(); el('setpl').innerHTML = c > 1 ? 'YOU START AT <b style="color:#ffd23f">STAGE ' + c + '</b>' : 'A NEW CLIMB: STAGE 1'; el('newg2').style.display = c > 1 ? '' : 'none'; } catch (e) { }   /* the kept place is read later in the file than the first draw of this panel */
   el('setn').textContent = CG.mute ? 'SOUND IS OFF ON CRAZYGAMES: TURN IT ON THERE TO HEAR THE GAME' : ''; document.body.classList.toggle('fpson', !!OPT.fps); }
 function applyQ() { DR.fix = OPT.q === 'sharp' ? Math.min(2, devicePixelRatio || 1) : OPT.q === 'fast' ? 1 : 0; if (OPT.q === 'fast' && POST.rt) { POST.auto = false; POST.mode = 'fxaa'; } else if (OPT.q !== 'fast') POST.auto = !AAQ; resize(); postBuild(true); }   // sharp: the screen's own pixels; fast: fewer pixels, a lighter edge filter
 function setOpen(on) { document.body.classList.toggle('seton', on); if (on) setDraw(); }
@@ -2222,6 +2282,8 @@ function setOpen(on) { document.body.classList.toggle('seton', on); if (on) setD
   el('setx').addEventListener('click', () => setOpen(false)); el('setb').addEventListener('click', e => { e.stopPropagation(); setOpen(true); });
   addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyM') { OPT.mute = !OPT.mute; optSave(); applyAudio(); setDraw(); toast(OPT.mute ? 'SOUND OFF' : 'SOUND ON', '', '#ffd23f', 0.8); } if (e.code === 'Escape' && document.body.classList.contains('seton')) setOpen(false); });
   { let n = 0, t0 = performance.now(); const tick = () => { n++; const t = performance.now(); if (t - t0 >= 500) { if (OPT.fps) el('fpsv').textContent = Math.round(n * 1000 / (t - t0)) + ' FPS'; n = 0; t0 = t; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+  { const S = el('setar'); for (const id in REG) { const o = document.createElement('option'); o.value = id; o.textContent = REG[id].name; S.append(o); } S.value = mapId in REG ? mapId : 'arena';
+    el('setgo').addEventListener('click', () => { if (!WAR.ok) return; setOpen(false); explore(S.value); }); sure(el('newg2'), 'START OVER FROM STAGE 1', () => { SAVE.over(); startUI(); setDraw(); }); }
   setDraw(); if (OPT.q !== 'auto') applyQ(); }
 // CRAZYGAMES: when the game is played on their site, its SDK is loaded; their sound switch mutes the game, and they are told when play starts and stops
 (() => { let anc = ''; try { anc = [...(location.ancestorOrigins || [])].join(' '); } catch (e) {} if (!Q.has('cg') && !/crazygames/i.test(document.referrer + ' ' + anc)) return;
@@ -2273,8 +2335,17 @@ function begin(from) { START = Math.max(1, from ?? SAVE.cont()); if (!SAVE.on) {
 // the step back is the price of the fall, and falling is never the better way
 function kit(c) { const p = player, k = UP.weapon || HOT7[(Math.random() * HOT7.length) | 0], n0 = Q.has('noally') ? 0 : Math.min(4, c - 2), n = n0 + (Q.has('noally') ? 0 : UP.allies), lv = Math.min(4, Math.max(1, (c - 1) >> 1)); p.slots = [{ k, d: PW[k].max }, null]; p.slot = 0;   /* the cards come along: the card's weapon, its soldiers, its levels (allyDrop gives those) */
   for (let i = 0; i < n; i++) { const a = Math.PI + (i - (n - 1) / 2) * 0.7, A = allyDrop((game.allyN = (game.allyN || 0) + 1) % 2 ? 0 : 1, V(Math.sin(a) * 3.4, 0, Math.cos(a) * 3.4)); if (!A) continue; allyUp(A, lv - 1); A.hp = A.hpMax; A.nearT = 6; if (i >= n0) A.card = true; } }
-function startUI() { const c = SAVE.cont(), d = SAVE.d; el('startp').innerHTML = c > 1 ? 'CLICK TO CONTINUE &nbsp;·&nbsp; STAGE ' + c : 'CLICK TO PLAY'; el('newg').style.display = c > 1 ? '' : 'none'; document.body.classList.toggle('cont0', !started && c > 1);
+function startUI() { const c = SAVE.cont(), d = SAVE.d; tlDraw(); el('startp').innerHTML = c > 1 ? 'CLICK TO CONTINUE &nbsp;·&nbsp; STAGE ' + c : 'CLICK TO PLAY'; el('newg').style.display = c > 1 ? '' : 'none'; document.body.classList.toggle('cont0', !started && c > 1);
   el('savel').innerHTML = !SAVE.on ? '' : c > 1 ? `YOU REACHED <b>STAGE ${d.at}</b>` + (d.best > d.at ? ` &nbsp;·&nbsp; BEST <b>STAGE ${d.best}</b>` : '') + (d.cards.length ? ` &nbsp;\u00b7&nbsp; <b>${d.cards.length}</b> CARD${d.cards.length > 1 ? 'S' : ''}` : '') + `<small>You restart 30% back: at <b>stage ${c}</b>, not at stage ${d.at}.</small>` : d.best > 1 ? `BEST <b>STAGE ${d.best}</b>` : ''; }
+function tlDraw() { const T = el('tl'); if (!T) return; const d = SAVE.d, on = SAVE.on, c = SAVE.cont(), at = on ? Math.max(1, d.at || 1) : 1, best = on ? Math.max(at, d.best || 1) : 1, top = (Math.floor((best - 1) / CH) + 2) * CH, y = w => ((w - 1) / (top - 1) * 100).toFixed(2) + '%';
+  let h = '<h2>THE CLIMB</h2><div class="ln"></div><div class="lf" style="height:' + y(best) + '"></div>';
+  for (let k = 0; k * CH < top; k++) { const s0 = k * CH + 1, s1 = (k + 1) * CH, R = REG[arenaOf(s0)], won = best > s1, now = !won && best >= s0;
+    h += `<div class="ch${won ? ' won' : now ? ' now' : ' far'}" style="bottom:${y(s0)}"><small>STAGE ${s0} – ${s1}</small><b>${R.name}</b><em>${won ? 'CONQUERED' : now ? 'YOU ARE HERE' : 'AHEAD'}</em></div>`; }
+  const M = [[c, 'here', c > 1 ? 'YOU START AT' : 'IT BEGINS AT', 'STAGE ' + c + (d.cards && d.cards.length && on ? '<i>' + d.cards.length + ' CARD' + (d.cards.length > 1 ? 'S' : '') + '</i>' : '')]];
+  if (at > c && at < best) M.push([at, 'fell', 'YOU FELL AT', 'STAGE ' + at]); if (best > c) M.push([best, 'best', 'YOUR BEST', 'STAGE ' + best]);
+  const gap = 9; let last = -99; for (const [w, cl, a, b] of M) { const p = (w - 1) / (top - 1) * 100, lab = Math.max(p, last + gap); last = lab;   /* the dot stays on its stage; the words step up out of each other's way */
+    h += `<div class="mk ${cl}" style="bottom:${p.toFixed(2)}%"></div><div class="ml ${cl}" style="bottom:${lab.toFixed(2)}%"><small>${a}</small><b>${b}</b></div>`; }
+  T.innerHTML = h; }
 function overUI() { const w = Math.max(1, game.wave), c = SAVE.cont(), o = el('over'), nc = SAVE.d.cards.length; o.querySelector('h1').textContent = 'YOU FELL';
   el('overp').innerHTML = `YOU REACHED <b>STAGE ${w}</b>`; el('overc').style.display = SAVE.on && w > c ? '' : 'none'; el('overc').innerHTML = `YOU RESTART AT <b>STAGE ${c}</b><small>30% back, not where you fell` + (nc ? ` &nbsp;\u00b7&nbsp; you keep your ${nc} card${nc > 1 ? 's' : ''}` : '') + `</small>`;
   el('overs').innerHTML = `KILLS <b>${game.kills}</b> &nbsp;·&nbsp; PARRIES <b>${game.parries}</b> &nbsp;·&nbsp; CLASHES <b>${game.clashes}</b>` + (SAVE.on && SAVE.d.best > 1 ? ` &nbsp;·&nbsp; BEST STAGE <b>${SAVE.d.best}</b>` : ''); el('again').style.display = ''; el('again').textContent = c > 1 ? 'CONTINUE · STAGE ' + c : 'FIGHT AGAIN'; el('newo').style.display = c > 1 ? '' : 'none'; }
