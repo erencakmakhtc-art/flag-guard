@@ -100,3 +100,11 @@ Yeni oturum önce bunu, sonra kalıcı notu okusun: `~/.claude/projects/-Users-c
 - **CLICK TO PLAY:** altın ışıltı (`#startw` sarmalayıcısında drop-shadow, düğmenin eğik kırpması gölgeyi keser) ve üstünden geçen parıltı.
 - **Portal geçişi (`warp()`):** menünün kopyası ortadaki mavi portala dönerek çekiliyor, parlama, portal açılıp arena görünüyor (1,3 sn). Oyun tıklamada hemen başlıyor (fare kilidi aynı tıklamada alınmalı). Testte kare yakalamak için `?wkeep`.
 - **Dostlar artık mavi:** zırh bizimkiyle aynı, sorguç açık mavi ve hafif parlıyor (`plumeGlow`); rozet, can çubuğu, portal ve silah çizgileri de mavi. Mor yalnız oyuncunun kendi özel hareketinde (purple whirl) kaldı.
+
+## 9. Hızlandırma (13 Aralık 2026, dal: `canli-hizlandirma`, yayında değil)
+Yalnız hız; görünüş, oynanış ve içerik aynı. Ölçümler kullanıcının Mac'indeki Chrome'da alındı.
+- **Yükleme:** three.js ve iki model sayfanın başında isteniyor (`<head>` içindeki `modulepreload` ve `preload` satırları; import map bunlardan önce kalmalı). Sesler modeller geldikten sonra, altışar altışar iniyor (`sndFetch`, `sndDec`); o ana dek sentez sesi çalıyor. `loadWarriors` içindeki savuruş tepe noktası taraması kaldırıldı (sonucu zaten birkaç satır aşağıda siliniyordu).
+- **Oyuna giriş:** `#warp .wr` halkalarındaki iki `drop-shadow` kaldırıldı; parıltı renk renk degradenin içine işlendi (görüntü aynı). Büyüyen halkada filtre her karede yeniden çiziliyor ve girişte takılma yapıyordu. Halkaya `will-change` koyma: çok daha kötü oluyor.
+- **Bölüm başı:** sıradaki bölümün düşmanları dinlenme sırasında saniyede on tane olacak biçimde önceden kuruluyor (`PRE`, `preStep`, `foeBody`; eski davranış `?nopre`).
+- **Çizim:** sahne ağacı yürüyüşü kısaltıldı (`?fullwalk` eski yol), miğfer camı ve 14 cm'den küçük parçalar gölge düşürmüyor, yavaş işlemcide gölgeler iki karede bir çiziliyor (`LITE`, `?lite=1/0`).
+- "CLICK TO PLAY" yazısından hemen önceki yarım saniyelik donma ekran kartının sahneyi ilk hazırlamasıdır (gölgelendirici bağlama ve doku yükleme); `renderer.compile` kaldırılınca daha kötü oluyor, olduğu gibi bırakıldı.
