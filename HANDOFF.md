@@ -47,7 +47,7 @@ Yeni oturum önce bunu, sonra kalıcı notu okusun: `~/.claude/projects/-Users-c
 - Sekme gizlenince ses duruyor (`AC.suspend`).
 - HUD safe area kenar boşluklarına göre içeride duruyor (`viewport-fit=cover`).
 - Dış istek yalnız CrazyGames SDK'sına gidiyor. Fontlar ve three.js oyunla birlikte geliyor.
-- **Yükleme zip'i:** `sh tools/cg_zip.sh` → `dist/knight-arena-crazygames.zip` (≈5,8 MB, 101 dosya; `dist/` git'e girmiyor). Zip boş bir klasörde açılıp denendi: çalışıyor, yalnız kendi dosyalarını yüklüyor.
+- **Yükleme zip'i:** `sh tools/cg_zip.sh` → `dist/absurd-arena-crazygames.zip` (≈6 MB, 101 dosya; `dist/` git'e girmiyor). Zip boş bir klasörde açılıp denendi: çalışıyor, yalnız kendi dosyalarını yüklüyor.
 
 ## 4. Hata taraması (11 Aralık 2026)
 - **Bot oyunu (`?demo=1`, 240 sn):** 12. dalgaya geldi, 0 hata.
@@ -150,3 +150,18 @@ Kullanıcının isteği: "10 farklı karakter 30 farklı arena ekle işin bitinc
 - **Denenen:** Node'da 18 eski test dosyası + arena (`tail_a1`, `tail_a3`) ve ısıtma (`tail_w1`) testleri, hepsi hatasız. Mac Chrome'da: menü, girişten ilk dört bölüm, bölüm 7-9 (kart masası ve arena değişimi dahil), arena gezintisi (TEST 2), TEST 3 girişi, on karakterin çağrılması, otuz arenanın kurulması; konsolda hata yok, dövüşte 60 kare.
 - **Denenmeyen:** telefon; otuz arenanın her birinde uzun dövüş (her biri kuruldu ve birkaçında dövüşüldü); arenaların görünüşü tek tek gözle yalnız yazılım çizimiyle ve birkaç gerçek ekran görüntüsüyle kontrol edildi.
 
+## 14. Bütün oyunun denenmesi, hızlandırma ve CrazyGames hazırlığı (12-13 Aralık 2026, aynı dal, yayında değil)
+
+Kullanıcının isteği: "Tüm oyunu test et yapabileceğin optimizasyonları yap ve crazy games için canlıya hazır hale getir performans odaklı çalış". CrazyGames'e yüklemek ve formları doldurmak kullanıcının işi; `main`'e bir şey gitmedi.
+
+- **Sahne yürüyüşü:** görünmeyen parçalar matris yürüyüşüne girmiyor (`?fullwalk` eski yürüyüşü geri getirir). Siperlik ve çok küçük parçalar gölge düşürmüyor.
+- **Yavaş işlemci (`LITE`, `cpuLite`):** gölgeler yarı hızda yenilenir. `?lite=1` zorla açar, `?lite=0` kapatır.
+- **Bölüm başındaki takılma:** sıradaki bölümün rakipleri dinlenme sırasında birer birer önceden kurulur (`PRE`, `preStep`, `foeBody`; `?nopre` kapatır). `spawnEnemy` havuzda o türden gövde varsa onu alır. `PRE.pool` içindekiler görünmezdir.
+- **Bir savaşçının kurulması yarı sürede:** zırh birleşimi görünüş başına bir kez yapılır (`ARMG`, en çok 80 anahtar; `?noarmc` kapatır); her kopya kendi `index` kopyasını alır çünkü `unArm` üçgenleri orada katlar. `makeRig` içindeki küçük şekiller ortaktır (`GQ`, `GQC`; `userData.keep` olan geometriyi `freeOwn` atmaz). `skinArmor` artık parçaları geometriye göre değil mesh'e göre tutar (`e.o`). `mergeG` dizilerden doğrudan okur.
+- **Ölçüm (Mac Chrome, 14 ölümsüz rakip, 10. bölüm):** kare başına iş 12,5 ms → 10 ms; yavaş işlemci kipinde 8,5 ms. Savaşçı kurma: soldier 4,1 → 2,1 ms, captain 5,8 → 2,0 ms. Sakin makinede 7. bölümden 9. bölüme: saniyede 60 kare, 25 ms'yi aşan kareler yalnız START anı (~117 ms) ve arena değişimi (~85 ms); bölüm başında uzun kare yok (önce art arda on kare 26-48 ms idi).
+- **Görünüş değişmedi:** 22 türün geometri özeti (renkli ve renksiz) öncesiyle birebir aynı (`tail_gh`).
+- **CrazyGames:** adres `crazygames` içeriyorsa da SDK yüklenir (çerçevenin kendi adresi). Orada ayarlardaki FULL SCREEN satırı gizli (kendi tam ekran düğmesi yasak). Dar çerçevede (≤ 1300 px) üstteki bölüm şeridi daha az bölüm gösterir, ≤ 1001 px'te yalnız dövüşülen bölüm kalır: can çubuklarının ve dostlar listesinin altına girmez. Menüde ≤ 900 px'te bölüm çizgisinde yalnız bulunulan bölümün adı yazar. Geniş ekranda görünüş aynı.
+- **Zip:** `sh tools/cg_zip.sh` → `dist/absurd-arena-crazygames.zip` (≈6 MB, 101 dosya). Oyun yalnız `index.html`, `assets/`, `vendor/` altından dosya yüklüyor (Chrome'da kaynak listesiyle doğrulandı).
+- **Denenen:** Node'da 23 test dosyası hatasız. Mac Chrome'da: menü, 3-9. bölümler (18 rakipli bölüm, kart masası, arena değişimi), ölüm ve FIGHT AGAIN, ayarlar, CARD TEST, TEST 2, TEST 3 (on karakter, arena değişimi), arena gezintisi, 30 arena GO, `?lite=1`, `?cg=1`; 821×462 çerçevede menü, ayarlar, dövüş, kart masası, ölüm ekranı; şerit 821-1456 px arasında sekiz genişlikte ölçüldü.
+- **Denenmeyen:** CrazyGames'in kendi sayfası ve önizleme aracı (hesap ister), Chromebook ya da zayıf bilgisayar, telefon.
+- **Açık soru (kullanıcıya soruldu):** CrazyGames'te test bölümleri (menüdeki CARD TEST, ayarlardaki TEST 2, TEST 3, 30 TEST ARENAS, arena gezintisi) oyunculara açık kalsın mı.
