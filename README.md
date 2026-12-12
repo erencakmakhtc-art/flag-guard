@@ -1,4 +1,4 @@
-# Knight Arena
+# Absurd Arena
 
 Tarayıcıda çalışan 3B yakın dövüş oyunu (three.js, tek dosya: `index.html`). Bir şövalye, bir kılıç, bir balta; arenaya dalga dalga zırhlı savaşçılar girer. Hazine, taret, ateşli silah yok: yalnızca dövüş.
 

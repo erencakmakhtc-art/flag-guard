@@ -1,4 +1,4 @@
-# Knight Arena: devir notu (11 Aralık 2026)
+# Absurd Arena: devir notu (11 Aralık 2026)
 
 Yeni oturum önce bunu, sonra kalıcı notu okusun: `~/.claude/projects/-Users-cakmakaliesi/memory/flag-guard.md`.
 
