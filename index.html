@@ -55,6 +55,9 @@
   #hot .st.now::before { width: 13px; height: 13px; margin-top: -7.5px; background: #ffd23f; border-color: #fff3b8; box-shadow: 0 0 10px #ffd23f, 0 0 24px #ff9a18; animation: tlP 1.6s ease-in-out infinite; }
   #hot .st.now b { font-size: 21px; color: #ffd23f; text-shadow: 0 0 14px rgba(255,190,40,.55), 0 2px 4px rgba(0,0,0,.6); }
   #top { display: none !important; }   /* the stage is on the line now */
+  @media (max-width: 1300px) { #hot .goal { display: none; } }   /* in a narrow frame the line would run under the life bars on the left and the allies on the right, so it carries fewer stages there: first the far goal goes, */
+  @media (max-width: 1250px) { #hot .st[data-k="-2"], #hot .st[data-k="2"] { display: none; } #hot .ln { left: max(0px, calc(618px - 50vw)); right: max(0px, calc(618px - 50vw)); } #hot .lf { left: max(0px, calc(618px - 50vw)); } }   /* then the two outer stages, */
+  @media (max-width: 1001px) { #hot { width: max(140px, calc(100vw - 690px)); } #hot .st[data-k="-1"], #hot .st[data-k="1"] { display: none; } #hot .ln { left: 0; right: 0; } #hot .lf { left: 0; } }   /* and in the smallest frames only the stage being fought stays, on a line as wide as the gap */
   #pick { left: 50%; bottom: 84px; transform: translateX(-50%); font-size: 13px; letter-spacing: 2px; opacity: 0; transition: opacity .15s; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
   /* The two red edges fade in and out every frame, and a full-screen gradient whose opacity changes is painted afresh each time unless it has a layer of its own: measured on an M1 at 4480x1882,
      the low-health pulse alone cost the card 2.5 W, more than the whole 3D scene (1.6 W). will-change gives each its layer: painted once, then only blended. */
@@ -348,6 +351,7 @@
   #tl .st.gate::after { border-radius: 2px; transform: rotate(45deg); }
   #tl .st.best b { color: #bfe4ff; } #tl .st.best::after { box-shadow: 0 0 10px #4f9dff; }
   #tl .st.now { gap: 16px; } #tl .st.now b { font-size: 30px; color: #ffd23f; text-shadow: 0 0 18px rgba(255,190,40,.6); }
+  @media (max-width: 900px) { #tl .st:not(.now) b { display: none; } }   /* in a narrow frame the row of menu buttons reaches the line's stage names, so only the stage you are on keeps its name; the dots stay */
   #tl .st.now::after { width: 14px; height: 14px; margin-right: 3px; background: #ffd23f; border-color: #fff3b8; box-shadow: 0 0 12px #ffd23f, 0 0 30px #ff9a18; animation: tlP 1.6s ease-in-out infinite; }
   @keyframes tlP { 50% { box-shadow: 0 0 18px #ffe27a, 0 0 44px #ffa318; transform: scale(1.2); } }
   /* settings: the kept place and the arenas, only from the opening menu */
