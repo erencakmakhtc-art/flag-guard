@@ -1,5 +1,20 @@
 # Absurd Arena: devir notu (11 Aralık 2026)
 
+## 0. ŞU ANKİ DURUM (13 Aralık 2026) — önce bunu oku
+
+Bu dosya oyunu devralan kişi ya da yapay zekâ içindir. Aşağıdaki bölümler (1–17) tarih sırasıyla eklendi; en yenisi en altta (§17). Çelişen yerde **yeni bölüm geçerlidir**.
+
+- **Canlı oyun:** https://erencakmakhtc-art.github.io/flag-guard/ — GitHub Pages `main` dalından yayınlar. 13 Aralık 2026'da `main` bu notun yazıldığı sürüme getirildi; `yeni-dusmanlar-hareketler` dalı aynı yerde.
+- **Kaynak:** oyunun tamamı tek dosya, `index.html` (içinde tek `<script type="module">`). three.js `vendor/three/` içinde, modeller `assets/` altında, sesler `assets/sfx/*.m4a`. Derleme adımı yok: dosyayı değiştir, tarayıcıda aç.
+- **Yerelde açmak:** depo klasöründe `python3 -m http.server 8765 --bind 127.0.0.1`, sonra http://127.0.0.1:8765/
+- **Deneme anahtarları (adres sonuna):** `?nosave` (kayıt tutma), `?dbg=1` (konsolda `window.__fg`), `?nolock` (fareyi kilitleme), `?nosnd`, `?wave=N` (N. bölümden başla), `?cards=a,b,c` (yalnız `nosave` ile, eldeki kartlar), `?mfull` (büyü gücü dolu başlar), `?kind=ad` (bütün rakipler o türden).
+- **Sözdizimi denetimi:** `index.html` içindeki modül betiğini bir `.mjs` dosyasına çıkarıp `node --check` ile dene. Tek satırlık kodda `//` yorumu satırın kalanını yutar; `/* */` kullan.
+- **Oyunda şu an ne var:** 36 arena (`ARENAS`; 6 eski + 30 yeni, `xq01`–`xq30`), 5. bölümden itibaren her bölümde iki yeni rakip türü (`DUO`, `ladder(w)`), 37 kart (`CARDS`; onu büyü kartı, `SPK`), üç kart yuvası (`SLOTS`), büyüler F ile atılır, Z ve X ile seçilir (`sxCast`, `spList`). Fare vuruşlarının yüzde 5'i FLURRY, yüzde 25'i ters dönüp vuruş (`PROC`).
+- **Test ekranları:** menüde ve SETTINGS'te CARD TEST (kartları yuvaya koy, o elle dövüş; SPELL sekmesinde on büyü kartı), SETTINGS'te WALK AN ARENA (arena gezintisi; TAB sıradaki arena, T rakip çağırır) ve TEST 2.
+- **Yeni sesler (35 adet, `assets/sfx/x*.m4a`, `SNDX`):** yalnız arena gezintisinde çalar. Kullanıcı dinleyip beğenirse canlı dövüşe alınacak; henüz alınmadı.
+- **Bilinen açık işler:** yeni seslerin canlıya alınması (kullanıcı kararı); CrazyGames'e gönderim yapılmadı (kullanıcı "henüz değil" dedi; paket betiği `tools/cg_zip.sh`); tanıtım görselleri ayrı iş.
+- **Kullanıcının kuralları (§6'da tamamı):** yalnız yakın dövüş; kamera sarsıntısı, ağır çekim ve vuruş yazısı yok; mevcut kart yazılarına dokunma; menünün kamera açısı değişmez; kullanıcıya Türkçe ve az teknik terimle yaz; `main` dalına yalnız kullanıcı açıkça isteyince yükle.
+
 Yeni oturum önce bunu, sonra kalıcı notu okusun: `~/.claude/projects/-Users-cakmakaliesi/memory/flag-guard.md`.
 
 ## 1. Proje ve çalışma düzeni
