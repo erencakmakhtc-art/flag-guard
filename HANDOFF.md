@@ -103,7 +103,7 @@ Yeni oturum önce bunu, sonra kalıcı notu okusun: `~/.claude/projects/-Users-c
 
 ## 9. Hızlandırma (13 Aralık 2026, dal: `canli-hizlandirma`, yayında değil)
 Yalnız hız; görünüş, oynanış ve içerik aynı. Ölçümler kullanıcının Mac'indeki Chrome'da alındı.
-- **Yükleme:** three.js ve iki model sayfanın başında isteniyor (`<head>` içindeki `modulepreload` ve `preload` satırları; import map bunlardan önce kalmalı). Sesler modeller geldikten sonra, altışar altışar iniyor (`sndFetch`, `sndDec`); o ana dek sentez sesi çalıyor. `loadWarriors` içindeki savuruş tepe noktası taraması kaldırıldı (sonucu zaten birkaç satır aşağıda siliniyordu).
+- **Yükleme:** three.js ve iki model sayfanın başında isteniyor (`<head>` içindeki `modulepreload` ve `preload` satırları; import map bunlardan önce kalmalı). Sesler modeller geldikten sonra, on ikişer on ikişer iniyor (`sndFetch`, `sndDec`); o ana dek sentez sesi çalıyor. `loadWarriors` içindeki savuruş tepe noktası taraması kaldırıldı (sonucu zaten birkaç satır aşağıda siliniyordu).
 - **Oyuna giriş:** `#warp .wr` halkalarındaki iki `drop-shadow` kaldırıldı; parıltı renk renk degradenin içine işlendi (görüntü aynı). Büyüyen halkada filtre her karede yeniden çiziliyor ve girişte takılma yapıyordu. Halkaya `will-change` koyma: çok daha kötü oluyor.
 - **Bölüm başı:** sıradaki bölümün düşmanları dinlenme sırasında saniyede on tane olacak biçimde önceden kuruluyor (`PRE`, `preStep`, `foeBody`; eski davranış `?nopre`).
 - **Çizim:** sahne ağacı yürüyüşü kısaltıldı (`?fullwalk` eski yol), miğfer camı ve 14 cm'den küçük parçalar gölge düşürmüyor, yavaş işlemcide gölgeler iki karede bir çiziliyor (`LITE`, `?lite=1/0`).
