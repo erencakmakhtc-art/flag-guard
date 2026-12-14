@@ -589,7 +589,7 @@ const PORTAL = (() => { const R = 1.5, VS = 'varying vec2 vU; void main(){ vU = 
   return { R, S: 0.36, more: mk, vis: Array.from({ length: 14 }, mk), glowT: new THREE.CanvasTexture(gc), jobs: [], on: false, armed: false, warm: 3, wait: 0, lift: 0 }; })();   // a gate of light opens over a fighter's head and a weapon drops from it into his hand
 const CAGES = [];   // the bars of light across each gate
 const world = new THREE.Group(); scene.add(world); let mapId = 'arena', mapTick = null, DOME = null;
-{ const t = TL.load('assets/map2/sky.jpg'); t.colorSpace = THREE.SRGBColorSpace; const dome = new THREE.Mesh(new THREE.SphereGeometry(380, 40, 20), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false })); const phi = 0.605 * Math.PI * 2; dome.rotation.y = Math.atan2(24, 17) - Math.atan2(-Math.cos(phi), Math.sin(phi)); dome.position.y = -30; scene.add(dome); DOME = dome; }
+{ const t = TL.load('assets/map2/sky_2k.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;   /* 2026-12-14: the sky was a 4096x2048 picture with a mipmap chain, about 45 MB on the graphics card, two thirds of all picture memory. The same photograph at 2048x1024 without mipmaps (a sky is only ever magnified) is 8 MB */ const dome = new THREE.Mesh(new THREE.SphereGeometry(380, 40, 20), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false })); const phi = 0.605 * Math.PI * 2; dome.rotation.y = Math.atan2(24, 17) - Math.atan2(-Math.cos(phi), Math.sin(phi)); dome.position.y = -30; scene.add(dome); DOME = dome; }
 // ---------- the lands: the same ring, stands and gates in every one, dressed and lit for each region. Nothing is loaded for them ----------
 const BAND = { value: new THREE.Vector3(1.0, 0.012, 0.008) }, MOSS = { value: new THREE.Vector2(0.6, 2.5) };   // the light in the wall's channels, and how far the moss climbs
 const LOOK0 = { hs: 0xdfe8ff, hg: 0x9a8468, hi: 1.5, sc: 0xffc79a, si: 3.4, fog: 0x8f96a3, fn: 60, ff: 260, bg: 0x8f96a3, ex: 1.08, dome: 0xffffff, env: 1 };
@@ -2091,8 +2091,12 @@ function burnStep(dt) { FLM.t.value = performance.now() / 1000; const p = player
 function giveW(k) { const p = player; if (p.dead || !started || portalHold()) return; if (p.atk) { p.giveQ = k; return; } const K = PW[k]; p.slots[K.slot] = { k, d: K.max }; p.slot = K.slot; p.armQ = null; equip(); sfx('pick', 1); }   // number keys: any weapon, new, in the hand
 function portalHold() { const P = PORTAL; return P.armed || P.jobs.some(j => !j.caught); }   // until every weapon is in a hand, no one moves
 // in a great crowd only the fighters near the knight throw shadows: far off no one can tell, and it halves what the shadow pass has to draw
-let shT = 0; function crowdShadows(dt) { if ((shT -= dt) > 0) return; shT = 0.25; const all = [...enemies, ...ALLIES, ...dying.map(d => d.F || d).filter(F => F && F.g)], big = all.length > 6;
-  for (const F of all) { const on = !big || F.pos.distanceTo(player.pos) < 13; if (F.shOn === on) continue; F.shOn = on; if (!F.shM) { F.shM = []; F.g.traverse(m => { if (m.isMesh && m.castShadow) F.shM.push(m); }); } for (const m of F.shM) m.castShadow = on; } }
+let shT = 0; const SHMAX = Q.has('shmax') ? +Q.get('shmax') : 4, SHFAR = 9;
+function crowdShadows(dt) { if ((shT -= dt) > 0) return; shT = 0.25; const all = [...enemies, ...ALLIES, ...dying.map(d => d.F || d).filter(F => F && F.g)];
+  /* 2026-12-14: only the SHMAX fighters nearest to the knight, and none beyond SHFAR, cast a shadow (the knight always does). At stage 10 the shadow pass redrew 219,000 triangles, nearly all of them fighters. Whoever casts now keeps a 2 unit advantage, so shadows do not blink when two fighters swap places */
+  for (const F of all) F.shD = F.pos.distanceTo(player.pos) - (F.shOn ? 2 : 0);
+  const keep = new Set(all.filter(F => F.shD < SHFAR).sort((x, y) => x.shD - y.shD).slice(0, SHMAX));
+  for (const F of all) { const on = keep.has(F); if (F.shOn === on) continue; F.shOn = on; if (!F.shM) { F.shM = []; F.g.traverse(m => { if (m.isMesh && m.castShadow) F.shM.push(m); }); } for (const m of F.shM) m.castShadow = on; } }
 function freeGate() { let V0 = PORTAL.vis.find(v => !v.busy && !v.g.visible); if (!V0 && PORTAL.vis.length < 40) { V0 = PORTAL.more(); PORTAL.vis.push(V0); } return V0; }   // a whole wave's gates open at once: the pool grows as needed
 function portalShow(V0, v) { V0.g.visible = V0.shock.visible = V0.pool.visible = v; }
 function handAt(F, k, out) { const w = F.isPlayer ? F.R.weapons[PW[k].i] : F.R.weapons[0]; w.updateWorldMatrix(true, false); return w.getWorldPosition(out); }
