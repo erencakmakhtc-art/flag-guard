@@ -2069,10 +2069,10 @@ function ladder(w) {
   G.forEach(([k, c], gi) => { for (let j = 0; j < c; j++) spread.push([(j + 0.5) / c + gi * 1e-3, k]); }); const list = spread.sort((a, b) => a[0] - b[0]).map(q => q[1]);   /* every kind spread evenly through the stage, the many first */
   const caps = boss ? (w === CH ? 1 : w <= 3 * CH ? 2 : 3) : (w > 2 * CH ? 1 : 0) + (w > 3 * CH ? 1 : 0); for (let i = 0; i < caps; i++) list.push('captain');   /* a captain goes for the knight and nobody else: one at the end of the first arena, two at the end of the second and third, three after; from the third arena one stands in every stage, from the fourth two */
   return { w, boss, after, n, nh, nn, caps, list,
-    hp: (+Q.get('foehp') || 1.5) * (w <= 3 ? [0.85, 0.9, 0.95][w - 1] : Math.min(1.5, 1 + 0.05 * (w - 4))),   /* 2026-12-14 evening: half as tough again (they fell to a blow or two); fewer of them now, so a stage lasts about as long. ?foehp=N */ capHp: 1,   /* their health: never past half as much again, a blow has to go on feeling like a blow */
+    hp: (+Q.get('foehp') || 1) * (w <= 3 ? [0.85, 0.9, 0.95][w - 1] : Math.min(1.5, 1 + 0.05 * (w - 4))),   /* 2026-12-14 evening: half as tough again (they fell to a blow or two); fewer of them now, so a stage lasts about as long. ?foehp=N */ capHp: 1,   /* their health: never past half as much again, a blow has to go on feeling like a blow */
     dmg: w <= 4 ? [0.6, 0.7, 0.8, 0.9][w - 1] : w <= 10 ? 1 : 1 + 0.03 * (w - 10),   /* what their blows take: the one thing that never stops growing, so the ladder has no top */
-    calm: w <= 3 ? 0.75 : 1,   /* 2026-12-12: in the first three stages the foes attack a quarter less often: longer pause between blows on the knight, longer wait before each foe swings again */
-    gap: w <= 4 ? [1.5 / 0.75, 1.35 / 0.75, 1.2 / 0.75, 1.1][w - 1] : w <= 10 ? 1 : Math.max(GAPF, 1 - 0.025 * (w - 10)),   /* the pause between two blows on the knight, against today's */
+    calm: w <= 3 && Q.has('calm') ? 0.75 : 1,   /* 2026-12-12: in the first three stages the foes attack a quarter less often: longer pause between blows on the knight, longer wait before each foe swings again */
+    gap: w <= 4 ? (Q.has('calm') ? [1.5 / 0.75, 1.35 / 0.75, 1.2 / 0.75, 1.1] : [1.5, 1.35, 1.2, 1.1])[w - 1] : w <= 10 ? 1 : Math.max(GAPF, 1 - 0.025 * (w - 10)),   /* the pause between two blows on the knight, against today's */
     tok: w <= 4 ? 1 : w <= 9 ? 2 : w <= 16 ? 3 : 4, onAlly: w <= 5 ? 1 : w <= 16 ? 2 : 3,   /* how many may press the knight at once, and how many may stand on one friend */
     come: w >= 2 && (w <= 10 || w % 4 === 1) ? 1 : 0, giant: boss && w % (2 * CH) === 0, allyHeal: w <= 15 ? 0.35 : 0.25, heal: w <= 5 ? 30 : 15 };   /* a friend joins at the first and the fifth stage of every arena; the giant at the end of every second one; after an arena's last stage comes a full rest, not this heal */
 }
@@ -3243,7 +3243,7 @@ function pickStep() { const p = player, ok = started && !p.dead && !game.over, d
 // THE PLAYER
 // =====================================================================================================================
 const _mv = V(), _rt = V();
-const BREATH = 1.35;   /* 2026-12-12: the knight's breath lasts 35% longer (80% was too much); every cost to it is divided by this */
+const BREATH = Q.has('breath') ? 1.35 : 1;   /* 2026-12-14 night: back to the first version's breath (11 Dec); ?breath for the longer one */   /* 2026-12-12: the knight's breath lasts 35% longer (80% was too much); every cost to it is divided by this */
 function spend(p, n) { if (p.isPlayer) n /= BREATH; if (p.st < n * 0.6) { el('st').classList.add('low'); setTimeout(() => el('st').classList.remove('low'), 250); return false; } p.st = Math.max(0, p.st - n); p.stDelay = 0.7; return true; }
 let chargeK = 0; const RUNK = Q.get('run'); const WHIRL = +(Q.get('wh') ?? 0.16);
 function pickTarget(p, R, arc = 0.95) { let best = null, bs = 1e9; for (const e of enemies) { if (e.dead) continue; const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d > R + e.r) continue; const ang = Math.abs(angDiff(Math.atan2(dx, dz), p.yaw)); if (ang > arc) continue; const sc = d + ang * 2.2; if (sc < bs) { bs = sc; best = e; } } return best; }
