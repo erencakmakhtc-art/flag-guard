@@ -589,7 +589,7 @@ const PORTAL = (() => { const R = 1.5, VS = 'varying vec2 vU; void main(){ vU = 
   return { R, S: 0.36, more: mk, vis: Array.from({ length: 14 }, mk), glowT: new THREE.CanvasTexture(gc), jobs: [], on: false, armed: false, warm: 3, wait: 0, lift: 0 }; })();   // a gate of light opens over a fighter's head and a weapon drops from it into his hand
 const CAGES = [];   // the bars of light across each gate
 const world = new THREE.Group(); scene.add(world); let mapId = 'arena', mapTick = null, DOME = null;
-{ const t = TL.load('assets/map2/sky_2k.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;   /* 2026-12-14: the sky was a 4096x2048 picture with a mipmap chain, about 45 MB on the graphics card, two thirds of all picture memory. The same photograph at 2048x1024 without mipmaps (a sky is only ever magnified) is 8 MB */ const dome = new THREE.Mesh(new THREE.SphereGeometry(380, 40, 20), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false })); const phi = 0.605 * Math.PI * 2; dome.rotation.y = Math.atan2(24, 17) - Math.atan2(-Math.cos(phi), Math.sin(phi)); dome.position.y = -30; scene.add(dome); DOME = dome; }
+{ const t = TL.load('assets/map2/sky_1k.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;   /* 2026-12-14: the sky was a 4096x2048 picture with a mipmap chain, about 45 MB on the graphics card, two thirds of all picture memory. The same photograph at 2048x1024 without mipmaps (a sky is only ever magnified) is 8 MB; at the owner's word it is now 1024x512, 2 MB */ const dome = new THREE.Mesh(new THREE.SphereGeometry(380, 40, 20), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false })); const phi = 0.605 * Math.PI * 2; dome.rotation.y = Math.atan2(24, 17) - Math.atan2(-Math.cos(phi), Math.sin(phi)); dome.position.y = -30; scene.add(dome); DOME = dome; }
 // ---------- the lands: the same ring, stands and gates in every one, dressed and lit for each region. Nothing is loaded for them ----------
 const BAND = { value: new THREE.Vector3(1.0, 0.012, 0.008) }, MOSS = { value: new THREE.Vector2(0.6, 2.5) };   // the light in the wall's channels, and how far the moss climbs
 const LOOK0 = { hs: 0xdfe8ff, hg: 0x9a8468, hi: 1.5, sc: 0xffc79a, si: 3.4, fog: 0x8f96a3, fn: 60, ff: 260, bg: 0x8f96a3, ex: 1.08, dome: 0xffffff, env: 1 };
@@ -769,13 +769,13 @@ const buildMap = (() => {
     const pts = [new THREE.Vector2(R0, Y0 - 0.2), new THREE.Vector2(R0, Y0)]; for (let i = 0; i < ROWS; i++) { pts.push(new THREE.Vector2(R0 + i * D, Y0 + (i + 1) * H), new THREE.Vector2(R0 + (i + 1) * D, Y0 + (i + 1) * H)); }
     pts.push(new THREE.Vector2(rBack + 1.3, yTop), new THREE.Vector2(rBack + 1.3, yTop + 0.55), new THREE.Vector2(rBack + 1.9, yTop + 0.55), new THREE.Vector2(rBack + 1.9, 0));   // the gangway behind the top row, and the back wall
     const seatT = T('seatT', () => tex((g, S, r) => { g.fillStyle = '#cfc3aa'; g.fillRect(0, 0, S, S); for (let x = 0; x < 4; x++) { const v = 196 + r() * 30 | 0; g.fillStyle = `rgb(${v},${v - 10},${v - 30})`; g.fillRect(x * S / 4 + 3, 3, S / 4 - 6, S - 6); } g.fillStyle = 'rgba(40,30,20,0.35)'; g.fillRect(0, S - 10, S, 10); speck(g, S, r, 700, 0.08, 10, 5); }, 60, pts.length - 1, 256));
-    const bowl = new THREE.Mesh(new THREE.LatheGeometry(pts, 192), new THREE.MeshStandardMaterial({ map: seatT, bumpMap: seatT, bumpScale: 0.4, color: TH.seat, roughness: 0.95, flatShading: true, side: THREE.DoubleSide })); bowl.castShadow = true; world.add(bowl);
+    const bowl = new THREE.Mesh(new THREE.LatheGeometry(pts, 192), new THREE.MeshStandardMaterial({ map: seatT, bumpMap: seatT, bumpScale: 0.4, color: TH.seat, roughness: 0.95, flatShading: true, side: THREE.DoubleSide })); bowl.castShadow = true; bowl.userData.cat = 'stands'; world.add(bowl);
     const o = new THREE.Object3D(), RB = Math.PI;   // the lord's box faces the opening view
     // aisles: stairs climb the bowl above each gate and between them
     const AIS = []; for (let i = 0; i < 12; i++) AIS.push(i / 12 * Math.PI * 2 + Math.PI / 12);
     const stair = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, H / 2, D / 2), M({ color: TH.stair }), AIS.length * ROWS); stair.count = 0;
     for (const a of AIS) { if (Math.abs(angDiff(a, RB)) < 0.2) continue; for (let i = 0; i < ROWS; i++) { const r = R0 + i * D + D * 0.75; o.position.set(Math.sin(a) * r, Y0 + (i + 1) * H + H / 4, Math.cos(a) * r); o.rotation.set(0, a, 0); o.scale.set(1, 1, 1); o.updateMatrix(); stair.setMatrixAt(stair.count++, o.matrix); } }
-    stair.instanceMatrix.needsUpdate = true; stair.receiveShadow = true; world.add(stair);
+    stair.instanceMatrix.needsUpdate = true; stair.receiveShadow = true; stair.userData.cat = 'stands'; world.add(stair);
     // the crowd: a body and a head each, every one its own clothes and skin; they sway a little, and stand up cheering when a man goes down
     // all of it is worked out on the graphics card from the time and each one's seat: no cost on the processor however many there are
     const cheerSh = sh => { sh.uniforms.uT = CROWD.t; sh.uniforms.uC = CROWD.cheer; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; uniform float uC; float hh(float n) { return fract(sin(n) * 43758.5453); }').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -803,7 +803,7 @@ const buildMap = (() => {
     const bodyM = M({ roughness: 0.9 }), headM = M({ roughness: 0.75 }), hairM = M({ roughness: 1 }); for (const m of [bodyM, headM, hairM]) { m.onBeforeCompile = cheerSh; m.customProgramCacheKey = () => 'crowd'; }
     const bodyG = new THREE.CylinderGeometry(0.15, 0.2, 0.56, 7); bodyG.translate(0, 0.28, 0); const headG = new THREE.SphereGeometry(0.105, 7, 5); headG.translate(0, 0.68, 0); const hairG = new THREE.SphereGeometry(0.112, 7, 3, 0, Math.PI * 2, 0, Math.PI * 0.5);   /* heads a few centimetres across, far up the stands: half the triangles */ hairG.translate(0, 0.695, 0.004);
     const SEC = 8, secOf = a => Math.floor(((a % 6.2832) + 6.2832) % 6.2832 / 6.2832 * SEC) % SEC, cnt = new Array(SEC).fill(0); for (const q of seats) cnt[secOf(q[0])]++;   // eight slices of the bowl, each its own set: what is behind the camera is culled whole
-    const IM = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); im.count = 0; world.add(im); return im; }, c = new THREE.Color(), ALL = [];
+    const IM = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); im.count = 0; im.userData.cat = 'crowd'; world.add(im); return im; }, c = new THREE.Color(), ALL = [];
     const armG = new THREE.BoxGeometry(0.075, 0.4, 0.075); armG.translate(0, -0.19, 0); const armM = [-1, 1].map(sd => { const m = M({ roughness: 0.9 }); m.defines = { ARM: sd }; m.onBeforeCompile = cheerSh; m.customProgramCacheKey = () => 'crowdArm' + sd; return m; });
     const SG = cnt.map(n => { const g = { body: IM(bodyG, bodyM, n), head: IM(headG, headM, n), hr: IM(hairG, hairM, n), arms: armM.map(m => IM(armG, m, n)) }; ALL.push(g.body, g.head, g.hr, ...g.arms); return g; });
     for (const [a, r, y, q] of seats) { o.position.set(Math.sin(a) * r, y, Math.cos(a) * r); o.rotation.set(0, a + Math.PI, 0); const s = 0.9 + q * 0.22; o.scale.set(s, s * (0.92 + ((q * 13) % 1) * 0.16), s); o.updateMatrix();
@@ -2082,7 +2082,7 @@ function gestStep(F, dt) { const R = F.R, G = R.gest, H = R.hand; if (!G || !H) 
   if (e > 0.001) { H.ra.lo.getWorldPosition(_gA); H.b.getWorldPosition(_gH); _gA.subVectors(_gH, _gA).normalize(); H.b.getWorldQuaternion(_gq); _gN.copy(H.palm).applyQuaternion(_gq);   // turn the wrist about the forearm until the palm faces the sky
     _gN.addScaledVector(_gA, -_gN.dot(_gA)); _gU.set(0, 1, 0).addScaledVector(_gA, -_gA.y); if (_gN.lengthSq() > 1e-6 && _gU.lengthSq() > 1e-6) { _gN.normalize(); _gU.normalize(); const th = Math.atan2(_gA.dot(_gX.crossVectors(_gN, _gU)), _gN.dot(_gU)); rotW(H.b, _gq2.setFromAxisAngle(_gA, th * e * 0.9)); } }
   for (const [b, o, c] of H.fing) b.quaternion.copy(c).slerp(o, G.fo * 0.8); }   // the fingers open; they close again as it lands
-function burnStep(dt) { FLM.t.value = performance.now() / 1000; const p = player; feathersStep(dt); brkStep(dt); magStep(dt); healStep(dt); noWStep(); crowdShadows(dt);
+function burnStep(dt) { FLM.t.value = performance.now() / 1000; const p = player; feathersStep(dt); brkStep(dt); magStep(dt); healStep(dt); noWStep(); crowdShadows(dt); crowdLod(dt);
   if (p.giveQ && !p.atk) { const k = p.giveQ; p.giveQ = null; giveW(k); }
   for (const F of [p, ...enemies]) { if (F.dead) continue; const w = F.isPlayer ? F.R.weapons[F.arm] : F.R.weapons[0];
     if (w && w.visible && w.userData.kind === 'torch' && Math.random() < dt * 14) { w.updateWorldMatrix(true, false); burst(w.localToWorld(_bp.set(0, 0.86, 0)), Math.random() < 0.6 ? 0xff7a18 : 0xffc040, 1, 0.5, 1.6, rnd(0.9, 1.5), -3); }   // the torch sheds embers
@@ -2097,6 +2097,49 @@ function crowdShadows(dt) { if ((shT -= dt) > 0) return; shT = 0.25; const all =
   for (const F of all) F.shD = F.pos.distanceTo(player.pos) - (F.shOn ? 2 : 0);
   const keep = new Set(all.filter(F => F.shD < SHFAR).sort((x, y) => x.shD - y.shD).slice(0, SHMAX));
   for (const F of all) { const on = keep.has(F); if (F.shOn === on) continue; F.shOn = on; if (!F.shM) { F.shM = []; F.g.traverse(m => { if (m.isMesh && m.castShadow) F.shM.push(m); }); } for (const m of F.shM) m.castShadow = on; } }
+/* 2026-12-14: FIGHTERS IN THREE LEVELS OF DETAIL. Fifteen fighters at 16-26 thousand triangles each were 320 thousand of a frame's 527 thousand at stage 10, and all but the few
+   beside the knight are too small on the screen to show it. Each fighter mesh gets two lighter copies, made here once per source geometry by vertex clustering: the vertices that
+   fall in one cell of a grid AND hang on the same bone become one vertex (so an arm never welds to the body and the skeleton moves the copy exactly as it moves the original),
+   and the triangles that collapse are dropped. Size and outline stay; only small bumps go. LODN nearest fighters keep the full model, the rest draw the middle copy, far ones the
+   light copy. The knight is never touched. ?lod=0 turns it off, ?lod=1 or ?lod=2 forces a level on everyone else (to look at a copy up close), ?lodn=N sets how many stay full */
+const LODC = new WeakMap(), LODQ = [], LODX = Q.has('lod') ? +Q.get('lod') : -1, LODN = Q.has('lodn') ? +Q.get('lodn') : 4, LODR = [1, 0.28, 0.08]; let lodT = 0.1;
+function lodBuild(g) {
+  const P = g.attributes.position, I = g.index, nV = P.count, nT = (I ? I.count : nV) / 3 | 0, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, UV = g.attributes.uv, NR = g.attributes.normal;
+  if (nT < 200) return [g, g, g];
+  if (!g.boundingBox) g.computeBoundingBox(); if (!g.boundingSphere) g.computeBoundingSphere();
+  const mn = g.boundingBox.min, mx = g.boundingBox.max, size = Math.max(mx.x - mn.x, mx.y - mn.y, mx.z - mn.z) || 1, ix = I ? I.array : null, vi = k => ix ? ix[k] : k;
+  const bone = new Uint16Array(nV), px = new Float32Array(nV * 3), cl = new Int32Array(nV);
+  if (SI && SW) for (let i = 0; i < nV; i++) { let b = SI.getX(i), w = SW.getX(i), v; if ((v = SW.getY(i)) > w) { w = v; b = SI.getY(i); } if ((v = SW.getZ(i)) > w) { w = v; b = SI.getZ(i); } if ((v = SW.getW(i)) > w) b = SI.getW(i); bone[i] = b; }
+  for (let i = 0; i < nV; i++) { px[i * 3] = P.getX(i) - mn.x; px[i * 3 + 1] = P.getY(i) - mn.y; px[i * 3 + 2] = P.getZ(i) - mn.z; }
+  const cluster = s => { const M = new Map(), k = 1 / s; let n = 0; for (let i = 0; i < nV; i++) { const key = (px[i * 3] * k | 0) + (px[i * 3 + 1] * k | 0) * 2048 + (px[i * 3 + 2] * k | 0) * 4194304 + bone[i] * 8589934592; let c = M.get(key); if (c === undefined) M.set(key, c = n++); cl[i] = c; } return n; };
+  const left = () => { let t = 0; for (let j = 0; j < nT; j++) { const a = cl[vi(j * 3)], b = cl[vi(j * 3 + 1)], c = cl[vi(j * 3 + 2)]; if (a !== b && b !== c && a !== c) t++; } return t; };
+  const make = ratio => { let lo = size / 600, hi = size / 3; for (let i = 0; i < 8; i++) { const s = Math.sqrt(lo * hi); cluster(s); if (left() > nT * ratio) lo = s; else hi = s; }
+    const nC = cluster(hi), cx = new Float32Array(nC * 4), rep = new Int32Array(nC).fill(-1), rd = new Float32Array(nC);
+    for (let i = 0; i < nV; i++) { const q = cl[i] * 4; cx[q] += px[i * 3]; cx[q + 1] += px[i * 3 + 1]; cx[q + 2] += px[i * 3 + 2]; cx[q + 3]++; }
+    /* a cluster is drawn at the real vertex nearest to its middle: a real vertex keeps the outline where it was, an average would shrink it */
+    for (let i = 0; i < nV; i++) { const c = cl[i], q = c * 4, n = cx[q + 3], dx = px[i * 3] - cx[q] / n, dy = px[i * 3 + 1] - cx[q + 1] / n, dz = px[i * 3 + 2] - cx[q + 2] / n, d = dx * dx + dy * dy + dz * dz; if (rep[c] < 0 || d < rd[c]) { rep[c] = i; rd[c] = d; } }
+    /* one cluster may give several vertices that share its place but keep their own patch of the texture, so the picture does not smear across a seam and no crack opens */
+    const VM = new Map(), src = [], at = [], ns = [], idx = [], grp = [];
+    const out = i => { const c = cl[i], u = UV ? (Math.floor(UV.getX(i) * 24) & 63) + (Math.floor(UV.getY(i) * 24) & 63) * 64 : 0, key = c * 4096 + u; let v = VM.get(key); if (v === undefined) { VM.set(key, v = src.length); src.push(i); at.push(rep[c]); ns.push(0, 0, 0); } if (NR) { ns[v * 3] += NR.getX(i); ns[v * 3 + 1] += NR.getY(i); ns[v * 3 + 2] += NR.getZ(i); } return v; };
+    for (const G of g.groups.length ? g.groups : [{ start: 0, count: nT * 3, materialIndex: 0 }]) { const s0 = idx.length; for (let j = G.start / 3 | 0, e = Math.min(nT, (G.start + G.count) / 3 | 0); j < e; j++) { const a = vi(j * 3), b = vi(j * 3 + 1), c = vi(j * 3 + 2); if (cl[a] !== cl[b] && cl[b] !== cl[c] && cl[a] !== cl[c]) idx.push(out(a), out(b), out(c)); } grp.push([s0, idx.length - s0, G.materialIndex]); }
+    const n = src.length, o = new THREE.BufferGeometry();
+    for (const name in g.attributes) { const A = g.attributes[name], sz = A.itemSize, B = new THREE.BufferAttribute(new A.array.constructor(n * sz), sz, A.normalized), own = name === 'position' || name === 'skinIndex' || name === 'skinWeight';
+      for (let i = 0; i < n; i++) { const v = own ? at[i] : src[i]; B.setX(i, A.getX(v)); if (sz > 1) B.setY(i, A.getY(v)); if (sz > 2) B.setZ(i, A.getZ(v)); if (sz > 3) B.setW(i, A.getW(v)); }
+      if (name === 'normal') for (let i = 0; i < n; i++) { const x = ns[i * 3], y = ns[i * 3 + 1], z = ns[i * 3 + 2], l = Math.hypot(x, y, z); if (l > 1e-6) B.setXYZ(i, x / l, y / l, z / l); }
+      o.setAttribute(name, B); }
+    o.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1)); if (g.groups.length) for (const G of grp) o.addGroup(G[0], G[1], G[2]);
+    o.boundingBox = g.boundingBox.clone(); o.boundingSphere = g.boundingSphere.clone(); o.userData.keep = true; o.userData.lod0 = g; o.userData.tris = idx.length / 3; return o; };
+  return [g, make(LODR[1]), make(LODR[2])]; }
+function crowdLod(dt) { if (LODX === 0 || (lodT -= dt) > 0) return; lodT = 0.25;
+  /* the copies are made a little at a time, at most about 4 ms in one call, so a new kind of fighter walking in does not cost a frame */
+  for (const t0 = performance.now(); LODQ.length && performance.now() - t0 < 4;) { const g = LODQ.pop(); try { LODC.set(g, lodBuild(g)); } catch (e) { LODC.set(g, [g, g, g]); } }
+  const all = [...enemies, ...ALLIES].filter(F => F && F.g && F !== player); shared();
+  for (const F of all) F.lodD = Math.min(F.pos.distanceTo(camera.position), F.pos.distanceTo(player.pos) + 1) - (F.lod === 0 ? 2 : 0);
+  const near = new Set(all.filter(F => F.lodD < 9).sort((x, y) => x.lodD - y.lodD).slice(0, LODN));
+  for (const F of all) { const lv = LODX > 0 ? Math.min(2, LODX) : near.has(F) || F.boss ? 0 : F.lodD < (F.lod === 2 ? 15 : 17) ? 1 : 2;
+    if (!F.lodM) { F.lodM = []; F.g.traverse(m => { if (!m.isMesh || m.isInstancedMesh || !m.geometry) return; const g0 = m.geometry.userData.lod0 || m.geometry; if (g0.attributes.position && !g0.morphAttributes.position && (m.isSkinnedMesh || SHG.has(g0))) F.lodM.push([m, g0]); }); }
+    for (const E of F.lodM) { let g = E[1]; if (lv) { const c = LODC.get(g); if (c === undefined) { LODC.set(g, null); LODQ.push(g); } if (!c) continue; g = c[lv]; } if (E[0].geometry !== g) E[0].geometry = g; }
+    F.lod = lv; } }
 function freeGate() { let V0 = PORTAL.vis.find(v => !v.busy && !v.g.visible); if (!V0 && PORTAL.vis.length < 40) { V0 = PORTAL.more(); PORTAL.vis.push(V0); } return V0; }   // a whole wave's gates open at once: the pool grows as needed
 function portalShow(V0, v) { V0.g.visible = V0.shock.visible = V0.pool.visible = v; }
 function handAt(F, k, out) { const w = F.isPlayer ? F.R.weapons[PW[k].i] : F.R.weapons[0]; w.updateWorldMatrix(true, false); return w.getWorldPosition(out); }
