@@ -500,7 +500,7 @@ const SHOLD = Q.get('sh') === 'old', SHMAP = +Q.get('shn') || (SHOLD ? 2048 : 10
 				+ dot( wx, vec3( texture2DCompare( shadowMap, u + vec2( 0.0, ts.y ), z ), texture2DCompare( shadowMap, u + ts, z ), texture2DCompare( shadowMap, u + vec2( 2.0 * ts.x, ts.y ), z ) ) )
 				+ dot( wx, vec3( texture2DCompare( shadowMap, u + vec2( 0.0, 2.0 * ts.y ), z ), texture2DCompare( shadowMap, u + vec2( ts.x, 2.0 * ts.y ), z ), texture2DCompare( shadowMap, u + 2.0 * ts, z ) ) ) * f.y ) * 0.25;
 		` + src.slice(b); }
-renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = Q.has('shadow');   /* 2026-12-14 MAX LIGHT: no shadows at all, the knight's included (?shadow brings them back) */ renderer.shadowMap.type = THREE.PCFShadowMap; /* 2026-12-14: the plain filtered shadow, not the soft one: far fewer lookups per pixel on a built-in card, and at a 1024 map the edge looks the same */ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = !Q.has('noshadow');   /* 2026-12-14 night: shadows back (the knight and the two fighters nearest him) now that the team is four at most; ?noshadow turns them off */   /* 2026-12-14 MAX LIGHT: no shadows at all, the knight's included (?shadow brings them back) */ renderer.shadowMap.type = THREE.PCFShadowMap; /* 2026-12-14: the plain filtered shadow, not the soft one: far fewer lookups per pixel on a built-in card, and at a 1024 map the edge looks the same */ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8f96a3); scene.fog = new THREE.Fog(0x8f96a3, 60, 260);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 900); scene.add(camera);
 // THE SCENE'S MATRIX WALK. Before every draw three carries each object's place through the whole scene, seen or not: with every kind of warrior kept hidden for its shaders, and every knight carrying
@@ -2139,7 +2139,7 @@ function burnStep(dt) { FLM.t.value = performance.now() / 1000; const p = player
 function giveW(k) { const p = player; if (p.dead || !started || portalHold()) return; if (p.atk) { p.giveQ = k; return; } const K = PW[k]; p.slots[K.slot] = { k, d: K.max }; p.slot = K.slot; p.armQ = null; equip(); sfx('pick', 1); }   // number keys: any weapon, new, in the hand
 function portalHold() { const P = PORTAL; return P.armed || P.jobs.some(j => !j.caught); }   // until every weapon is in a hand, no one moves
 // in a great crowd only the fighters near the knight throw shadows: far off no one can tell, and it halves what the shadow pass has to draw
-let shT = 0; const SHMAX = Q.has('shmax') ? +Q.get('shmax') : 0,   /* 2026-12-14 MAX LIGHT: only the knight casts a shadow */ SHFAR = 9;   /* 2026-12-14: two fighters and the knight cast shadows (was four and the knight) */
+let shT = 0; const SHMAX = Q.has('shmax') ? +Q.get('shmax') : 2,   /* 2026-12-14 night: the knight and the two nearest fighters cast a shadow again */ SHFAR = 9;   /* 2026-12-14: two fighters and the knight cast shadows (was four and the knight) */
 function crowdShadows(dt) { if ((shT -= dt) > 0) return; shT = 0.25; const all = [...enemies, ...ALLIES, ...dying.map(d => d.F || d).filter(F => F && F.g)];
   /* 2026-12-14: only the SHMAX fighters nearest to the knight, and none beyond SHFAR, cast a shadow (the knight always does). At stage 10 the shadow pass redrew 219,000 triangles, nearly all of them fighters. Whoever casts now keeps a 2 unit advantage, so shadows do not blink when two fighters swap places */
   for (const F of all) F.shD = F.pos.distanceTo(player.pos) - (F.shOn ? 2 : 0);
@@ -2150,7 +2150,7 @@ function crowdShadows(dt) { if ((shT -= dt) > 0) return; shT = 0.25; const all =
    fall in one cell of a grid AND hang on the same bone become one vertex (so an arm never welds to the body and the skeleton moves the copy exactly as it moves the original),
    and the triangles that collapse are dropped. Size and outline stay; only small bumps go. LODN nearest fighters keep the full model, the rest draw the middle copy, far ones the
    light copy. The knight is never touched. ?lod=0 turns it off, ?lod=1 or ?lod=2 forces a level on everyone else (to look at a copy up close), ?lodn=N sets how many stay full */
-const LODC = new WeakMap(), LODQ = [], LODX = Q.has('lod') ? +Q.get('lod') : -1, LODN = Q.has('lodn') ? +Q.get('lodn') : 2, LODR = [1, 0.28, 0.08]; let lodT = 0.1;
+const LODC = new WeakMap(), LODQ = [], LODX = Q.has('lod') ? +Q.get('lod') : -1, LODN = Q.has('lodn') ? +Q.get('lodn') : 3, LODR = [1, 0.28, 0.08]; let lodT = 0.1;
 function lodBuild(g) {
   const P = g.attributes.position, I = g.index, nV = P.count, nT = (I ? I.count : nV) / 3 | 0, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, UV = g.attributes.uv, NR = g.attributes.normal;
   if (nT < 200) return [g, g, g];
