@@ -2310,7 +2310,17 @@ function disarm(E) {
 }
 // WEAPONS ON THE WALL (2026-12-12, the arenas test): a few hang at fixed places on a plank, two iron pegs under each. Walk up to the wall and take one like any weapon on the sand: R. A taken one is hung again after a while
 const WALLW = [[0.42, 'waraxe'], [1.95, 'scythe'], [-1.2, 'greataxe'], [-2.75, 'beam']].map(([a, k]) => ({ a, k, d: null, g: null, t: 0, taken: false })), _hqW = new THREE.Quaternion(), _hsW = V(), _hpW = V(); let WALLM = null;
+// 2026-12-14 LIGHTER 2: the four planks and the weapons hanging on them are drawn together, one mesh per look of material for all four walls (was two a plank and five to nine a weapon).
+// Each hanging weapon keeps its own object, hidden, for taking up; the shared mesh is made again only when a weapon leaves the wall or comes back to it.
+const WB = { g: null, k: '' }, wbOn = d => d && props.includes(d) && d.rest && !d.gone && d.fade == null;
+function wbShow(o, v) { o.traverse(m => { if (m.isMesh) m.visible = v; }); }
+function wbDrop() { if (!WB.g) return; scene.remove(WB.g); WB.g.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); WB.g = null; WB.k = ''; }
+function wbStep() { let k = ''; for (const S of WALLW) k += (S.g ? 'p' : '-') + (wbOn(S.d) ? S.d.o.id : '-') + ','; if (k === WB.k) return;
+  wbDrop(); WB.k = k; const by = new Map(), put = o => { o.updateWorldMatrix(true, true); o.traverse(m => { if (!m.isMesh) return; let q = matSig(m.material); for (const n in m.geometry.attributes) q += ':' + n; let e = by.get(q); if (!e) by.set(q, e = { m: m.material, L: [], r: false }); e.L.push({ g: m.geometry, M: m.matrixWorld.clone() }); e.r = e.r || m.receiveShadow; }); };
+  for (const S of WALLW) { if (S.g) { wbShow(S.g, true); put(S.g); wbShow(S.g, false); } if (S.d && !S.d.gone) { const on = wbOn(S.d); wbShow(S.d.o, true); if (on) { put(S.d.o); wbShow(S.d.o, false); } } }
+  if (!by.size) return; const g = new THREE.Group(); for (const e of by.values()) { const x = new THREE.Mesh(mergeG(e.L, false, false), e.m); x.castShadow = false; x.receiveShadow = e.r; g.add(x); } scene.add(g); WB.g = g; }
 function wallStep(dt) { const on = started;   /* 2026-12-14: in every arena, not only the arena walk */
+  if (!on) wbDrop();
   for (const S of WALLW) { if (!on) { if (S.g) { scene.remove(S.g); S.g = null; } if (S.d) { const i = props.indexOf(S.d); if (i >= 0) { scene.remove(S.d.o); props.splice(i, 1); } S.d = null; } S.t = 0; S.taken = false; continue; }
     if (!S.g) { const g0 = new THREE.Group(), g = g0, M2 = WALLM || (WALLM = [new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 0.8 }), metal(0x2a2c31, 0.5)]), wood = M2[0], iron = M2[1], r = ARENA + 1.3 - 0.84;   /* 2026-12-14 LIGHTER: the planks share two materials and each is baked into two meshes (was five) */
       const pl = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.9, 0.06), wood); pl.position.set(0, 1.55, 0); g.add(pl); for (const y of [0.75, 2.38]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.075), iron); b.position.set(0, y, 0.004); g.add(b); }
@@ -2319,7 +2329,8 @@ function wallStep(dt) { const on = started;   /* 2026-12-14: in every arena, not
     if (S.d && !props.includes(S.d)) { S.d = null; S.t = S.taken ? 25 : 0; S.taken = false; }
     if (!S.d && (S.t -= dt) <= 0) { const w = player.R.weapons[PW[S.k].i]; if (!w) continue; if (S.k === 'bow') bowSet(w, 0, false); const vis = w.visible; w.visible = true; w.updateWorldMatrix(true, false); w.matrixWorld.decompose(_hpW, _hqW, _hsW); const c0 = w.clone(); w.visible = vis; c0.visible = true; c0.position.set(0, 0, 0); c0.quaternion.identity(); c0.scale.set(1, 1, 1); const c = bake(c0, true); c.traverse(m => { if (m.isMesh) m.castShadow = false; }); c.scale.copy(_hsW);   /* 2026-12-14 LIGHTER: a weapon on the wall is one mesh per material and casts no shadow (it was up to 18 draws, twice over with the shadow) */
       const r = ARENA + 1.3 - 0.98; c.position.set(Math.sin(S.a) * r, 0.86, Math.cos(S.a) * r); c.rotation.set(0, S.a, 0, 'YXZ'); if (S.k === 'bow') { c.position.y = 1.13; c.rotateZ(Math.PI / 2); } else c.rotateZ(0.12); scene.add(c);   /* the bow lies across the two pegs, string down */
-      S.d = { o: c, v: V(), w: 0, E: player, rest: true, gone: false, loose: true, wall: S, dur: 1 }; props.push(S.d); } } }
+      S.d = { o: c, v: V(), w: 0, E: player, rest: true, gone: false, loose: true, wall: S, dur: 1 }; props.push(S.d); } }
+  if (on) wbStep(); }
 // 2026-12-14: the pieces lying or flying are drawn in one batch per look of plate (a BatchedMesh): every piece in its own slot, one draw for all of them, not one each
 const DBAT = new Map(), DSLOT = new WeakMap(), DBV = 4096, DBG = 32, DBWARM = [];
 function matSig(x) { const h = c => c ? c.getHex() : -1; return x.type + '|' + h(x.color) + '|' + h(x.emissive) + '|' + x.emissiveIntensity + '|' + x.roughness + '|' + x.metalness + '|' + x.vertexColors + '|' + x.flatShading + '|' + x.side + '|' + x.transparent + '|' + x.opacity + '|' + (x.map ? x.map.id : 0) + '|' + (x.envMap ? x.envMap.id : 0) + '|' + (x.normalMap ? x.normalMap.id : 0); }
@@ -3198,7 +3209,7 @@ function magStep(dt) { const p = player; for (let i = MAG.length - 1; i >= 0; i-
     if (t < 1) continue; scene.remove(o); MAG.splice(i, 1);   // in the hand: the grip closes on it
     p.slots[M.K.slot] = { k: M.k, d: Math.max(2, Math.round(M.K.max * (M.dur ?? 1))), own: M.own };   /* own: he laid the card's weapon down for this one himself (see startWave) */ if (M.man || p.un) p.slot = M.K.slot; p.armQ = null; equip(); if (p.R.gest) p.R.gest.on = false;
     flashAt(_magP, 0.5, 0xbfdcff); sparks(_magP, _magS.set(0, 1, 0), 5, 2.5, 1.2, 0.8); sfx('pick', 1.2); } }
-function take(d, man) { const p = player, k = d.o.userData.kind, K = PW[k], old = p.slots[K.slot]; if (MAG.length) return; if (d.wall) d.wall.taken = true;
+function take(d, man) { const p = player, k = d.o.userData.kind, K = PW[k], old = p.slots[K.slot]; if (MAG.length) return; if (d.wall) { d.wall.taken = true; wbShow(d.o, true); }
   if (old) { const w = p.R.weapons[PW[old.k].i], vis = w.visible; w.visible = true; w.updateWorldMatrix(true, false); const c = w.clone(); w.matrixWorld.decompose(c.position, c.quaternion, c.scale); w.visible = vis; scene.add(c); props.push({ o: c, v: V(rnd(-1.6, 1.6), 2.6, rnd(-1.6, 1.6)), w: rnd(5, 9), E: p, rest: false, gone: false, loose: true, dur: old.d / PW[old.k].max }); }   // the one he carried is let fall where he stands
   if (old) { p.slots[K.slot] = null; equip(); }
   const i = props.indexOf(d); if (i >= 0) props.splice(i, 1); MAG.push({ o: d.o, k, K, dur: d.dur, man, own: !!(old && (old.own || old.k === UP.weapon)), t: 0, p0: d.o.position.clone(), q0: d.o.quaternion.clone(), s0: d.o.scale.clone() });   // it stays in the world and flies to the hand
