@@ -2044,7 +2044,8 @@ const PW = { sword: { ...WEAP.sword, i: 0, slot: 0, max: 60 }, axe: { ...WEAP.ax
   dagger:   { name: 'DAGGER',    dmg: 17, speed: 1.6,  reach: 1.7,  kb: 0.8, cost: 6,  brk: false, i: 10, slot: 0, max: 40, tr: [0.85, 0.85, 0.95] },   // a ninja's knife, quickest of all
   beam:     { name: 'BEAM SWORD',dmg: 36, speed: 1.4,  reach: 2.3,  kb: 1.1, cost: 9,  brk: true,  i: 9, slot: 0, max: 50, fx: 'beam', tr: [0.25, 0.6, 1.0] },   // cuts through a raised guard
   bow:      { name: 'BOW',       dmg: 34, speed: 1.0,  reach: 2.2,  kb: 1.0, cost: 0,  brk: false, i: 11, slot: 0, max: 60, bow: true } },   /* 2026-12-13: only on the wall of the test arenas. It is never swung: the left button draws it (bowStep) */
-  HOT7 = ['sword', 'axe', 'scythe', 'adze', 'beam'],   // what the gate may give: the pillow and the torch are gone
+  BIGW = Q.has('bigw') ? {} : { scythe: 1, greataxe: 1, waraxe: 1 },   /* 2026-12-14 night: the big weapons (scythe, great axe, war axe) are the foes' alone: never on the knight's gate, wall, cards or the sand for him (?bigw brings them back) */
+  HOT7 = ['sword', 'axe', 'scythe', 'adze', 'beam'].filter(k => !BIGW[k]),   // what the gate may give: the pillow and the torch are gone
   FIST = { name: '', dmg: 7, speed: 1.4, reach: 1.5, kb: 0.6, cost: 6, brk: false };
 for (const k in PW) PW[k].slot = 0;   // one hand, one weapon: whatever the gate gave or what was picked up
 // THE LADDER: one arena and as many stages as the knight can take. What a stage is made of comes from here and nowhere else.
@@ -2320,7 +2321,7 @@ function disarm(E) {
   cut(E); E.guard = false; E.plan = null; E.tok = false; E.stag = Math.max(E.stag, 0.75); E.open = Math.max(E.open, 0.9); flinch(E, 'reactR', 1.1, 0.9); E.twV += rnd(6, 9); dmgNum('DISARMED', _mid.copy(E.pos).setY(2.0 * E.size), '#ffb347', 0.85); sfx('clang', 0.7); return true;
 }
 // WEAPONS ON THE WALL (2026-12-12, the arenas test): a few hang at fixed places on a plank, two iron pegs under each. Walk up to the wall and take one like any weapon on the sand: R. A taken one is hung again after a while
-const WALLW = [[0.42, 'waraxe'], [1.95, 'scythe'], [-1.2, 'greataxe'], [-2.75, 'beam']].map(([a, k]) => ({ a, k, d: null, g: null, t: 0, taken: false })), _hqW = new THREE.Quaternion(), _hsW = V(), _hpW = V(); let WALLM = null;
+const WALLW = [[0.42, 'waraxe'], [1.95, 'scythe'], [-1.2, 'greataxe'], [-2.75, 'beam']].filter(([a, k]) => !BIGW[k]).map(([a, k]) => ({ a, k, d: null, g: null, t: 0, taken: false })), _hqW = new THREE.Quaternion(), _hsW = V(), _hpW = V(); let WALLM = null;
 // 2026-12-14 LIGHTER 2: the four planks and the weapons hanging on them are drawn together, one mesh per look of material for all four walls (was two a plank and five to nine a weapon).
 // Each hanging weapon keeps its own object, hidden, for taking up; the shared mesh is made again only when a weapon leaves the wall or comes back to it.
 const WB = { g: null, k: '' }, wbOn = d => d && props.includes(d) && d.rest && !d.gone && d.fade == null;
@@ -2361,7 +2362,7 @@ function dbWarm(meshes) { const tmp = new Map(); for (const m of meshes) { if (!
 function debrisOff(o) { o.traverse(m => { if (m.userData.bat !== undefined) { if (m.userData.bat) m.visible = true; delete m.userData.bat; } }); }
 const GLOW = [], _glB = new THREE.Box3(); let glowM = null;
 function glowStep() { if (!glowM) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(190,225,255,1)'); q.addColorStop(0.35, 'rgba(90,165,255,0.55)'); q.addColorStop(1, 'rgba(40,110,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; glowM = new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }); }
-  glowM.opacity = 0.7 + 0.3 * Math.sin(game.time * 4); let n = 0; if (started && !game.over && noWOn) for (const d of props) { if (n >= 8) break; if (!d.loose || !d.rest || d.wall || d.fade != null || d.gone || !PW[d.o.userData.kind]) continue; if (!d.gc) { _glB.setFromObject(d.o); d.gc = _glB.getCenter(V()); } let m = GLOW[n]; if (!m) { m = new THREE.Sprite(glowM); m.scale.set(0.95, 0.95, 1); m.renderOrder = 4; scene.add(m); GLOW[n] = m; } m.position.set(d.gc.x, 0.22, d.gc.z); m.visible = true;
+  glowM.opacity = 0.7 + 0.3 * Math.sin(game.time * 4); let n = 0; if (started && !game.over && noWOn) for (const d of props) { if (n >= 8) break; if (!d.loose || !d.rest || d.wall || d.fade != null || d.gone || !PW[d.o.userData.kind] || BIGW[d.o.userData.kind]) continue; if (!d.gc) { _glB.setFromObject(d.o); d.gc = _glB.getCenter(V()); } let m = GLOW[n]; if (!m) { m = new THREE.Sprite(glowM); m.scale.set(0.95, 0.95, 1); m.renderOrder = 4; scene.add(m); GLOW[n] = m; } m.position.set(d.gc.x, 0.22, d.gc.z); m.visible = true;
     if (noWOn) { let a = MARK[n]; if (!a) { a = new THREE.Sprite(markM()); a.scale.set(0.55, 0.55, 1); a.renderOrder = 5; scene.add(a); MARK[n] = a; } a.position.set(d.gc.x, 1.05 + 0.14 * Math.sin(game.time * 5 + n), d.gc.z); a.visible = true; }
     n++; }
   for (let i = n; i < GLOW.length; i++) GLOW[i].visible = false; for (let i = noWOn ? n : 0; i < MARK.length; i++) MARK[i].visible = false; }   /* 2026-12-14: while NO WEAPON shows, a blue arrow bobs over each weapon on the sand; the glow under them too, and with a weapon in hand neither shows */
@@ -3058,13 +3059,13 @@ function kArt(r, ac, em, u, back) { const p = KP[r], a1 = kMix(ac, '#ffffff', 0.
   document.documentElement.style.setProperty('--grain', 'url(' + cv.toDataURL('image/png') + ')'); }
 const cardN = k => SAVE.d.cards.reduce((m, c) => m + (c === k), 0);
 // what the cards in hand add up to. Called whenever the hand changes (the save read, a card taken, the climb given up): never from a reset
-function upCalc() { const T = SAVE.d.cards.slice(0, SLOTS), n = k => T.reduce((m, c) => m + (c === k), 0), p = player, was = p.hpMax; let w = null; for (const c of T) if (CARDS[c][6]) w = CARDS[c][6];   /* only the cards in the slots count, in the climb as on the card test */
+function upCalc() { const T = SAVE.d.cards.slice(0, SLOTS), n = k => T.reduce((m, c) => m + (c === k), 0), p = player, was = p.hpMax; let w = null; for (const c of T) if (CARDS[c][6] && !BIGW[CARDS[c][6]]) w = CARDS[c][6];   /* only the cards in the slots count, in the climb as on the card test */
   if (document.body.classList.contains('ktrun')) hudSlots();
   Object.assign(UP, { hp: 20 * n('heart'), armor: 1 - 0.05 * n('plate'), dmg: 1 + 0.08 * n('edge'), swift: 1 + 0.05 * n('swift'), regen: 1 + 0.2 * n('wind'), block: 1 - 0.2 * n('guard'), wear: 1 / (1 + 0.25 * n('whet')), allies: n('recruit'), allyDmg: 1 + 0.12 * n('warcry'),
     allyLv: n('veteran'), leech: 1 + 0.4 * n('thirst'), fill: 1 + 0.4 * n('moon'), parry: 1 + 0.35 * n('duel'), turns: 3 + n('storm'), weapon: w }); { const sp = T.filter(c => SPK.includes(c)); if (sp.join() !== UP.spells.join()) { UP.spells = sp; if (!game.explore) game.sx = sp.length; MAGIC.key = ''; } }   /* the spell cards held, in the order they were taken; the newest is the one F casts until Z or X choose another */ p.hpMax = 140 + UP.hp; p.hp = p.hpMax > was && !p.dead ? p.hp + p.hpMax - was : Math.min(p.hp, p.hpMax); }
 // three cards to choose from: none that is already held to its limit, one epic at most and one weapon at most, the commoner the likelier, never three common ones
 function cardOffer() { const force = !SAVE.on && Q.get('offer'); if (force) return force.split(',').filter(k => CARDS[k]).slice(0, 3);
-  const pool = Object.keys(CARDS).filter(k => cardN(k) < CARDS[k][5] && !(CARDS[k][6] && UP.weapon === CARDS[k][6])), out = []; let epic = false, arm = false;
+  const pool = Object.keys(CARDS).filter(k => cardN(k) < CARDS[k][5] && !(CARDS[k][6] && (UP.weapon === CARDS[k][6] || BIGW[CARDS[k][6]]))), out = []; let epic = false, arm = false;
   while (out.length < 3 && pool.length) { const w = pool.map(k => (CARDS[k][4] === 2 && epic) || (CARDS[k][6] && arm) ? 0 : [10, 6, 3][CARDS[k][4]]), tot = w.reduce((a, b) => a + b, 0); if (!tot) break; let r = Math.random() * tot, i = 0; for (; i < w.length - 1; i++) { r -= w[i]; if (r < 0) break; } while (!w[i]) i = (i + 1) % w.length;
     const k = pool.splice(i, 1)[0]; out.push(k); if (CARDS[k][4] === 2) epic = true; if (CARDS[k][6]) arm = true; }
   if (out.length === 3 && out.every(k => !CARDS[k][4])) { const rare = pool.filter(k => CARDS[k][4] === 1); if (rare.length) out[2] = rare[(Math.random() * rare.length) | 0]; }
@@ -3213,7 +3214,7 @@ function brkStep(dt) { const p = player; for (let i = BRK.length - 1; i >= 0; i-
     const lo = B.lo; lo.updateWorldMatrix(true, true); lo.matrixWorld.decompose(lo.position, lo.quaternion, lo.scale); if (lo.parent) lo.parent.remove(lo); scene.add(lo); fwdOf(p, _wv);
     props.push({ o: lo, v: V(_wv.x * 0.8 + rnd(-0.5, 0.5), 0.6, _wv.z * 0.8 + rnd(-0.5, 0.5)), w: rnd(4, 7), E: p, rest: false, gone: false, junk: true, keep: true, life: 4 }); sfx('swap', 0.4); BRK.splice(i, 1);
     if (!p.slots[p.slot] && p.slots[1 - p.slot]) p.slot = 1 - p.slot; equip(); } }
-function nearProp(r) { const p = player; let best = null, bd = r; for (const d of props) { if (!d.loose || !d.rest || d.fade != null || d.gone || !PW[d.o.userData.kind]) continue; const dd = Math.hypot(d.o.position.x - p.pos.x, d.o.position.z - p.pos.z); if (dd < bd) { bd = dd; best = d; } } if (best) best.dd = bd; return best; }
+function nearProp(r) { const p = player; let best = null, bd = r; for (const d of props) { if (!d.loose || !d.rest || d.fade != null || d.gone || !PW[d.o.userData.kind] || BIGW[d.o.userData.kind]) continue; const dd = Math.hypot(d.o.position.x - p.pos.x, d.o.position.z - p.pos.z); if (dd < bd) { bd = dd; best = d; } } if (best) best.dd = bd; return best; }
 // TAKING A WEAPON UP: it lifts off the sand and is drawn into the open hand like iron to a magnet, a faint blue trail behind it
 const MAG = [], _magP = V(), _magQ = new THREE.Quaternion(), _magS = V();
 function magStep(dt) { const p = player; for (let i = MAG.length - 1; i >= 0; i--) { const M = MAG[i]; M.t = Math.min(1, M.t + dt / 0.32); const t = M.t, e = t * t * (2 - t) * 0.35 + t * t * 0.65;   // slow off the ground, quick into the fist
