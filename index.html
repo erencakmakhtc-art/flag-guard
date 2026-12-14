@@ -3470,7 +3470,7 @@ function foeSig(E, dt, p, d, want) {
     if (n && E.sigCd <= 0) { E.sigCd = 2.6; ring(E.pos, 0x60a0ff, 18, 5.5); if (!E.wdN) { E.wdN = 1; note('rage', 'WARDEN SHIELDS THE OTHERS', '#9cc4ff', '', 'ward'); } } }
 }
 function enemyStep(E, dt) {
-  if (E.mark) drawMark(E.mark, E.hp / E.hpMax, 1, true);
+  if (E.mark) { if (E.ally) drawMark(E.mark, E.hp / E.hpMax, E.lvl || 1); else drawMark(E.mark, E.hp / E.hpMax, 1, true); }   /* 2026-12-14 night: a friend fights through this step too, and his badge was redrawn as a red foe's LEVEL 1; now it keeps his own level and colour */
   const p = E.foe && !E.foe.dead ? E.foe : player; E.stag = Math.max(0, E.stag - dt); E.open = Math.max(0, E.open - dt); E.cd -= dt; E.tokCd -= dt; E.back -= dt;
   _d.subVectors(p.pos, E.pos).setY(0); const d = _d.length() || 1e-3; _d.multiplyScalar(1 / d); const want = Math.atan2(_d.x, _d.z); if (E.K.sig || E.rl) foeSig(E, dt, p, d, want); const ph = atkPhase(E), busy = !!E.atk;
   if (E.guard && (E.guardT -= dt) <= 0) E.guard = false; if (E.stag > 0 || busy || E.drop || E.un) E.guard = false; E.R.guard = E.guard;
