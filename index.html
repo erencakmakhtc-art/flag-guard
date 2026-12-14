@@ -2185,9 +2185,11 @@ function fLayer(F) { for (const m of F.offM) m.layers.set(F.off || (m.userData.s
 function cullF(all) { if (!CULLF) return; camera.updateMatrixWorld(); _cfM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _cfF.setFromProjectionMatrix(_cfM);
   for (const F of all) { if (F === player || !F.g) continue; if (!F.offM) { F.offM = []; F.g.traverse(m => { if (m.isMesh) F.offM.push(m); }); }
     _cfS.center.set(F.pos.x, 1.1 * (F.size || 1), F.pos.z); _cfS.radius = 2.4 * (F.size || 1) + (F.boss ? 1.5 : 0); const off = !F.dead && !_cfF.intersectsSphere(_cfS); if (off !== !!F.off) { F.off = off; fLayer(F); } } }
-function crowdLod(dt) { if (LODX === 0 || (lodT -= dt) > 0) return; lodT = 0.25;
-  /* the copies are made a little at a time, at most about 4 ms in one call, so a new kind of fighter walking in does not cost a frame */
-  for (const t0 = performance.now(); LODQ.length && performance.now() - t0 < 4;) { const g = LODQ.pop(); try { LODC.set(g, lodBuild(g)); } catch (e) { LODC.set(g, [g, g, g]); } }
+function lodQueue(F) { if (LODX === 0 || !F || !F.g) return; shared(); F.g.traverse(m => { if (!m.isMesh || m.isInstancedMesh || !m.geometry) return; const g0 = m.userData.g0 || m.geometry.userData.lod0 || m.geometry; if (!g0.attributes.position || g0.morphAttributes.position || !(m.isSkinnedMesh || SHG.has(g0)) || g0.userData.cut) return; const k = g0.userData.armT || g0; if (!LODC.has(k)) { LODC.set(k, null); LODQ.push(k); } }); }
+function crowdLod(dt) { if (LODX === 0) return;
+  /* 2026-12-14 CROWDS: one copy of a big armour took 5-25 ms, and a crowd of new kinds walking in made a run of long frames. The copies are now made only when nobody is fighting (between waves, behind the menu), for the next wave's fighters as they are readied; a fighter whose copy is not ready yet is drawn full until then. ?lodfight: also in a fight, as before */
+  const calm = !started || game.phase === 'rest' || game.over || Q.has('lodfight'); if (calm) for (const t0 = performance.now(); LODQ.length && performance.now() - t0 < 6;) { const g = LODQ.pop(); try { LODC.set(g, lodBuild(g)); } catch (e) { LODC.set(g, [g, g, g]); } }
+  if ((lodT -= dt) > 0) return; lodT = 0.25;
   const all = [...enemies, ...ALLIES].filter(F => F && F.g && F !== player); shared();
   for (const F of all) F.lodD = Math.min(F.pos.distanceTo(camera.position), F.pos.distanceTo(player.pos) + 1) - (F.lod === 0 ? 2 : 0);
   const near = new Set(all.filter(F => F.lodD < 9).sort((x, y) => x.lodD - y.lodD).slice(0, LODN));
@@ -3401,7 +3403,7 @@ const PRE = { w: -1, q: [], pool: [], t: 0, off: Q.has('nopre') };
 function foeBody(kind) { if (WARM.lazy.size && WARM.lazy.has(kind)) warmLazy([kind]); const K = KINDS[kind], look = K.boss ? K.look : { ...K.look, tint: new THREE.Color(K.look.tint).multiplyScalar(rnd(0.86, 1.1)).getHex() }, F = makeFighter(look, K.size, 1); F.preK = kind; return F; }
 function preStep(dt) { if (PRE.off) return; const rest = game.phase === 'rest', w = rest ? game.wave + 1 : game.wave;
   if (PRE.w !== w) { PRE.w = w; PRE.q.length = 0; const odd = Q.get('kind') || document.body.classList.contains('ktrun'), list = rest ? (odd || w < 1 ? [] : ladder(w).list) : game.toSpawn, have = {}; for (const F of PRE.pool) have[F.preK] = (have[F.preK] || 0) + 1; for (const k of list) { if (have[k] > 0) have[k]--; else if (KINDS[k]) PRE.q.push(k); } }
-  if (!PRE.q.length || (PRE.t += dt) < (dt > 0.024 ? 0.25 : 0.1)) return; PRE.t = 0;   /* a frame that ran long: the machine is busy, so the next one waits a quarter of a second */ const F = foeBody(PRE.q.shift()); F.g.visible = false; PRE.pool.push(F); }
+  if (!PRE.q.length || (PRE.t += dt) < (dt > 0.024 ? 0.25 : 0.1)) return; PRE.t = 0;   /* a frame that ran long: the machine is busy, so the next one waits a quarter of a second */ const F = foeBody(PRE.q.shift()); F.g.visible = false; PRE.pool.push(F); lodQueue(F); }   /* its lighter copies are made before it walks in */
 function spawnEnemy(kind, gate) {
   const pickSeq = K => { let t = 0; for (const q of K.seq) t += q[0]; let r = Math.random() * t; for (const q of K.seq) if ((r -= q[0]) <= 0) return q[1].slice(); return [1]; };
   const K = KINDS[kind], hp = Math.round(K.hp * LD.hp * (K.boss ? LD.capHp : 1)), pi = PRE.pool.findIndex(f => f.preK === kind), B = pi >= 0 ? PRE.pool.splice(pi, 1)[0] : foeBody(kind); B.hp = B.hpMax = hp; B.g.visible = true; const E = Object.assign(B, { K, kind, W: WEAP[K.arm], pickSeq, plan: null, leapCd: rnd(2, 6), roar: 0, rage: false, cd: rnd(0.4, 1.2), tok: false, tokCd: 0, swings: 0, orbit: Math.random() < 0.5 ? 1 : -1, orbT: rnd(2, 5), back: 0, ring: K.ring ?? rnd(4.3, 5.6), speed: K.speed * rnd(0.93, 1.07), seen: -1 });
@@ -3626,7 +3628,7 @@ function wavesStep(dt) {
   if (game.over || !started || Q.has('solo') || game.explore) return; preStep(dt);
   if (game.phase === 'rest') { game.restT -= dt; if (game.restT <= 0) { if (!game.chapQ) startWave(); else if (!game.down && !player.dead) chapOpen(); } return; }   /* a knight lying down is raised first: the table waits for him */
   const alive = enemies.filter(e => !e.dead).length + DROPS.filter(d => !d.landed && !d.E.ally).length + BEASTS.filter(b => !b.dead).length;
-  const cap = Math.min(20, 12 + 2 * ALLIES.reduce((m, a) => m + (a.dead ? 0 : 1), 0));   /* more friends, more of them on the sand at once */
+  const cap = +Q.get('crowd') || 12;   /* 2026-12-14 CROWDS: at most twelve foes on the sand at once, friends or no friends (was up to twenty); the rest of the wave waits at the gates. ?crowd=N */   /* more friends, more of them on the sand at once */
   if (game.toSpawn.length && alive < cap) { game.spawnT -= dt; if (game.spawnT <= 0) { let n = 0; while (game.toSpawn.length && n < 3 && alive + n < cap) { const k = game.toSpawn[0]; if (!spawnDrop(k, KINDS[k].boss ? 0.5 : rnd(0, 0.12))) break; game.toSpawn.shift(); n++; } game.spawnT = n === 3 && game.toSpawn.length && alive + n < cap ? 0 : 0.6; }   /* three built a frame, so a full wave's gates still open together (about 80 ms) without one long frame */ }   // every gate of the wave opens at once (a captain's half a second late)
   else if (!game.toSpawn.length && !alive) { game.phase = 'rest'; if (LD.boss) { game.restT = 2.4; game.chapQ = true; toast('CHECKPOINT', '', '#3c8cff', 2.2, 'big'); sfx('horn', 0.7); }   /* the last stage of an arena: the card table opens when the dust has settled */
     else { game.restT = 3.5; player.hp = Math.min(player.hpMax, player.hp + LD.heal); note('heart', '+' + LD.heal, '#8fe38f'); } }
