@@ -500,7 +500,7 @@ const SHOLD = Q.get('sh') === 'old', SHMAP = +Q.get('shn') || (SHOLD ? 2048 : 10
 				+ dot( wx, vec3( texture2DCompare( shadowMap, u + vec2( 0.0, ts.y ), z ), texture2DCompare( shadowMap, u + ts, z ), texture2DCompare( shadowMap, u + vec2( 2.0 * ts.x, ts.y ), z ) ) )
 				+ dot( wx, vec3( texture2DCompare( shadowMap, u + vec2( 0.0, 2.0 * ts.y ), z ), texture2DCompare( shadowMap, u + vec2( ts.x, 2.0 * ts.y ), z ), texture2DCompare( shadowMap, u + 2.0 * ts, z ) ) ) * f.y ) * 0.25;
 		` + src.slice(b); }
-renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; /* 2026-12-14: the plain filtered shadow, not the soft one: far fewer lookups per pixel on a built-in card, and at a 1024 map the edge looks the same */ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = Q.has('shadow');   /* 2026-12-14 MAX LIGHT: no shadows at all, the knight's included (?shadow brings them back) */ renderer.shadowMap.type = THREE.PCFShadowMap; /* 2026-12-14: the plain filtered shadow, not the soft one: far fewer lookups per pixel on a built-in card, and at a 1024 map the edge looks the same */ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8f96a3); scene.fog = new THREE.Fog(0x8f96a3, 60, 260);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 900); scene.add(camera);
 // THE SCENE'S MATRIX WALK. Before every draw three carries each object's place through the whole scene, seen or not: with every kind of warrior kept hidden for its shaders, and every knight carrying
