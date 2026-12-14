@@ -1295,7 +1295,7 @@ float bandOff(float y) {   // how far above (+) or below (-) the nearest light c
     const tk = mapTick; mapTick = dt => { CROWD.t.value += dt; CROWD.cheer.value = Math.max(0, CROWD.cheer.value - dt * 0.45); if (tk) tk(dt); };
     if (TH.wx || GLOWS.length) { const t2 = mapTick; mapTick = dt => { t2(dt); WXC.value.copy(camera.position); WXK.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); }; }
     if (old.size || kept) { try { renderer.compile(scene, camera); } catch (e) { } const keep = new Set(); for (const x of [...cv2, ...KEEP]) { if (!x) continue; if (x.isTexture) keep.add(x); if (x.isMaterial) for (const k of TEXK) if (x[k]) keep.add(x[k]); } for (const x of old) { for (const k of TEXK) if (x[k] && !keep.has(x[k])) x[k].dispose(); x.dispose(); } } };
-  build.dropOld = dropOld; return build;
+  build.dropOld = dropOld; build.old = OLDW; return build;
 })();
 
 // =====================================================================================================================
@@ -2865,7 +2865,7 @@ function leaveExplore() { T2.stop(); game.explore = false; game.sx = UP.spells.l
   const back = document.createElement('button'); back.id = 'xback'; back.innerHTML = '<span><b>BACK TO BATTLE</b><small>THE GRAND ARENA</small></span>'; back.addEventListener('click', e => { e.stopPropagation(); if (!WAR.ok) return; leaveExplore(); go(); }); box.appendChild(back); box.addEventListener('click', e => e.stopPropagation()); }
 for (const row of document.querySelectorAll('.maps')) row.style.display = 'none';
 setMap('arena');
-el('start').addEventListener('click', () => { if (!WAR.ok) return; if (!started && !game.explore) { const c = SAVE.cont(); if (c !== START) begin(c); }   /* the first click: the climb starts where the kept place says */ document.body.classList.remove('cont0'); el('maps0').style.display = 'none'; audioOn(); if (AC && AC.state === 'suspended') AC.resume(); const fromMenu = MENU.on; warp(); started = true; el('start').style.display = 'none'; if (NOLOCK) locked = true; else grab(); if (fromMenu) setTimeout(landIn, +Q.get('landat') || 1100); });   /* as the portal opens, the arena of the stage is raised through the change of land */
+el('start').addEventListener('click', () => { if (!WAR.ok) return; if (!started && !game.explore) { const c = SAVE.cont(); if (c !== START) begin(c); }   /* the first click: the climb starts where the kept place says */ document.body.classList.remove('cont0'); el('maps0').style.display = 'none'; audioOn(); if (AC && AC.state === 'suspended') AC.resume(); const fromMenu = MENU.on; warp(); started = true; el('start').style.display = 'none'; if (NOLOCK) locked = true; else grab(); if (fromMenu) { const la = (+Q.get('landat') || 1100) / 1000; setTimeout(() => landIn(Math.max(0, la - 0.08)), 80); } });   /* 2026-12-14: the land is laid again 0.08 s after the click, while the gate still covers the screen with its picture of the menu (the 0.2 s it takes on a laptop was a stall 1.1 s in, in the open); it starts to turn at 1.1 s as before */   /* as the portal opens, the arena of the stage is raised through the change of land */
 canvas.addEventListener('click', () => { if (!locked && started && !game.over && !game.chap) grab(); });
 document.addEventListener('pointerlockchange', () => { if (NOLOCK) return; locked = document.pointerLockElement === canvas; if (!locked) fire = blockHeld = false;
   if (!locked && started && !game.over && !game.chap) { el('startp').textContent = game.explore ? 'CLICK TO KEEP WALKING' : 'CONTINUE'; el('start').classList.toggle('fight', !game.explore); el('start').style.display = 'flex'; }   /* Esc lets the mouse go first: the pause screen must be the pause screen from here too */ else if (locked) el('start').style.display = 'none'; });
@@ -3090,19 +3090,19 @@ function dnaMake() { const ADD = THREE.AdditiveBlending, H = 17, a = 0.62, w = 2
     for (let i = 0; i < NR; i++) { const y = (i + 0.5) * 0.4; e.set(0, -(y * w), 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(0, y, 0), q, new THREE.Vector3(1, 1, 1)); R.setMatrixAt(i, m4); } S.add(R); G.add(S, new THREE.Mesh(cg, cM), new THREE.Mesh(kg, kM)); G.userData.S = S;
     G.traverse(o => { o.frustumCulled = false; o.renderOrder = 6; }); G.visible = false; scene.add(G); L.push(G); }
   DNA.mats = [sM, rM, cM, kM]; DNA.op = [1, 0.8, 0.22, 0.55]; return L; }
-function pixWarp(fn) { game.phase = 'rest'; game.restT = 99; KA.keep = true; fn(); const kept = !KA.keep; KA.keep = false; if (!kept) return;   /* the same land again: nothing to turn */
-  const L = DNA.L || (DNA.L = dnaMake()), run = ++DNA.run, U = KA.u, D = 3.1, t0 = performance.now(), v = new THREE.Vector3(); let first = true;
-  game.restT = Math.max(game.restT, D + 0.2); U.uKaOn.value = 1; U.uKaT.value = 0; sfx('charge', 0.5); setTimeout(() => sfx('pick', 0.5), 900); setTimeout(() => sfx('charge', 0.35), 1700);
+function pixWarp(fn, wait = 0) { game.phase = 'rest'; game.restT = 99; KA.keep = true; fn(); const kept = !KA.keep; KA.keep = false; if (!kept) return;   /* the same land again: nothing to turn */
+  const L = DNA.L || (DNA.L = dnaMake()), run = ++DNA.run, U = KA.u, D = 3.1, t0 = performance.now() + wait * 1000, v = new THREE.Vector3(); let first = true;
+  game.restT = Math.max(game.restT, D + 0.2 + wait); const go0 = () => { buildMap.old.visible = true; U.uKaOn.value = 1; U.uKaT.value = 0; sfx('charge', 0.5); setTimeout(() => sfx('pick', 0.5), 900); setTimeout(() => sfx('charge', 0.35), 1700); }; if (wait > 0) { buildMap.old.visible = false; for (const G of L) G.visible = false; } else go0();   /* wait: the land is laid now and only begins to turn later; until then the old copy is hidden and the new land is drawn as it is */
   for (const G of L) if (G.parent !== scene) scene.add(G);
-  (function step() { if (DNA.run !== run) return; const t = (performance.now() - t0) / 1000, u = Math.min(1, t / D);
-    if (first) { first = false; camera.getWorldDirection(v); U.uKaA0.value = Math.atan2(v.z, v.x); }
+  (function step() { if (DNA.run !== run) return; const t = (performance.now() - t0) / 1000, u = Math.min(1, t / D); if (t < 0) { requestAnimationFrame(step); return; }
+    if (first) { first = false; if (wait > 0) go0(); camera.getWorldDirection(v); U.uKaA0.value = Math.atan2(v.z, v.x); }
     U.uKaT.value = u; const f = Math.min(1, Math.max(0, (u - 0.04) / 0.66)), fade = Math.min(1, u / 0.05) * (1 - Math.min(1, Math.max(0, (u - 0.72) / 0.1)));
     L.forEach((G, n) => { const th = U.uKaA0.value + n * Math.PI + Math.PI * f, r = ARENA - 1.4; G.visible = fade > 0.001; G.position.set(Math.cos(th) * r, 0, Math.sin(th) * r); G.userData.S.rotation.y = t * 4.2; G.scale.set(1, 0.15 + 0.85 * Math.min(1, u / 0.06), 1); });
     DNA.mats.forEach((m, k) => m.opacity = DNA.op[k] * fade);
     if (u < 1) requestAnimationFrame(step); else { U.uKaOn.value = 0; for (const G of L) G.visible = false; buildMap.dropOld(); } })(); }
 // entering the climb from the menu (2026-12-12): the arena of the stage comes up through the same change of land as every eighth stage,
 // the two columns of light walking round it while it is laid again slice by slice
-function landIn() { if (!started || game.explore || game.over || KA.u.uKaOn.value || Q.has('noland')) return; const ph = game.phase, rt = game.restT; pixWarp(() => setMap(mapId)); game.phase = ph; game.restT = rt; }   /* only the land is laid again: the stage behind the menu goes on as it was */
+function landIn(wait = 0) { if (!started || game.explore || game.over || KA.u.uKaOn.value || Q.has('noland')) return; const ph = game.phase, rt = game.restT; pixWarp(() => setMap(mapId), wait); game.phase = ph; game.restT = rt; }   /* only the land is laid again: the stage behind the menu goes on as it was */
 // the road to the next arena: what lay on the old sand stays there, the knight and the friends still standing walk in rested and stand together in the middle
 function travel(id, n) { const p = player; for (const D of dying) { const F = D.F; if (F.isPlayer) continue; scene.remove(F.g); freeRig(F.R); freeMark(F); const L = F.ally ? ALLIES : enemies, ix = L.indexOf(F); if (ix >= 0) L.splice(ix, 1); } dying.length = 0; for (const e of enemies) { scene.remove(e.g); freeRig(e.R); } enemies.length = 0;   /* the fallen stay behind */
   for (const q of shards) q.life = 0; for (const q of parts) q.life = 0; for (const q of feaths) q.life = 0; HEALS.length = 0; for (const B of BRK) if (B.lo.parent) B.lo.parent.remove(B.lo); BRK.length = 0; for (const M of MAG) scene.remove(M.o); MAG.length = 0; for (const d of props) { scene.remove(d.o); if (d.junk && !d.keep) freeOwn(d.o, false); } props.length = 0;
