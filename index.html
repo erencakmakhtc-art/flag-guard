@@ -491,7 +491,7 @@ const SHOLD = Q.get('sh') === 'old', SHMAP = +Q.get('shn') || (SHOLD ? 2048 : GP
 				+ dot( wx, vec3( texture2DCompare( shadowMap, u + vec2( 0.0, ts.y ), z ), texture2DCompare( shadowMap, u + ts, z ), texture2DCompare( shadowMap, u + vec2( 2.0 * ts.x, ts.y ), z ) ) )
 				+ dot( wx, vec3( texture2DCompare( shadowMap, u + vec2( 0.0, 2.0 * ts.y ), z ), texture2DCompare( shadowMap, u + vec2( ts.x, 2.0 * ts.y ), z ), texture2DCompare( shadowMap, u + 2.0 * ts, z ) ) ) * f.y ) * 0.25;
 		` + src.slice(b); }
-renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; /* 2026-12-14: the plain filtered shadow, not the soft one: far fewer lookups per pixel on a built-in card, and at a 1024 map the edge looks the same */ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8f96a3); scene.fog = new THREE.Fog(0x8f96a3, 60, 260);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 900); scene.add(camera);
 // THE SCENE'S MATRIX WALK. Before every draw three carries each object's place through the whole scene, seen or not: with every kind of warrior kept hidden for its shaders, and every knight carrying
@@ -2127,7 +2127,7 @@ function burnStep(dt) { FLM.t.value = performance.now() / 1000; const p = player
 function giveW(k) { const p = player; if (p.dead || !started || portalHold()) return; if (p.atk) { p.giveQ = k; return; } const K = PW[k]; p.slots[K.slot] = { k, d: K.max }; p.slot = K.slot; p.armQ = null; equip(); sfx('pick', 1); }   // number keys: any weapon, new, in the hand
 function portalHold() { const P = PORTAL; return P.armed || P.jobs.some(j => !j.caught); }   // until every weapon is in a hand, no one moves
 // in a great crowd only the fighters near the knight throw shadows: far off no one can tell, and it halves what the shadow pass has to draw
-let shT = 0; const SHMAX = Q.has('shmax') ? +Q.get('shmax') : 4, SHFAR = 9;
+let shT = 0; const SHMAX = Q.has('shmax') ? +Q.get('shmax') : 2, SHFAR = 9;   /* 2026-12-14: two fighters and the knight cast shadows (was four and the knight) */
 function crowdShadows(dt) { if ((shT -= dt) > 0) return; shT = 0.25; const all = [...enemies, ...ALLIES, ...dying.map(d => d.F || d).filter(F => F && F.g)];
   /* 2026-12-14: only the SHMAX fighters nearest to the knight, and none beyond SHFAR, cast a shadow (the knight always does). At stage 10 the shadow pass redrew 219,000 triangles, nearly all of them fighters. Whoever casts now keeps a 2 unit advantage, so shadows do not blink when two fighters swap places */
   for (const F of all) F.shD = F.pos.distanceTo(player.pos) - (F.shOn ? 2 : 0);
@@ -3788,12 +3788,13 @@ function dynRes(ms) { if (!started || game.over || !(locked || NOLOCK) || ms > 1
 const _cf = new THREE.Frustum(), _cpm = new THREE.Matrix4(), _cs = new THREE.Sphere(), SHD = V(-24, 0, -17).normalize();
 function cullFighters() { if (Q.has('nocull')) return; camera.updateMatrixWorld(); _cpm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _cf.setFromProjectionMatrix(_cpm);
   for (const L of [enemies, ALLIES]) for (const F of L) { const R = F.R; if (!R) continue; const s = F.size || 1; _cs.center.set(F.pos.x + SHD.x * 0.8 * s, (F.y || 0) + 0.95 * s, F.pos.z + SHD.z * 0.8 * s); _cs.radius = 2.3 * s + 0.9; const on = _cf.intersectsSphere(_cs); if (R.hold.visible !== on) { R.hold.visible = on; R.hold.matrixWorldAutoUpdate = on; } } }
-let PZ = 0;
+let PZ = 0; const HITCH = Q.has('dbg');
 /* 2026-12-14 HEAT: a screen faster than about 115 Hz is drawn every second refresh (every third or fourth on the fastest), so the card and the processor do half the work for the same game; told once from the screen's own rhythm. ?fullfps: every refresh, as before */
 const FC = { t: 0, a: [], div: 1, i: 0, hz: 0 };
 function fpsCap(now) { const d = now - FC.t; FC.t = now; if (!FC.hz && d > 2 && d < 50) { FC.a.push(d); if (FC.a.length >= 50) { FC.a.sort((x, y) => x - y); FC.hz = 1000 / FC.a[12]; FC.div = Q.has('fullfps') ? 1 : Math.max(1, Math.floor(FC.hz / 58)); } } return FC.div > 1 && (++FC.i % FC.div) !== 0; }
 function frame(now) {
-  requestAnimationFrame(frame); if (fpsCap(now)) return; LZ_T.value = now * 0.001; const _pf0 = performance.now(); axW = 0; let raw = Math.min(1 / 15, (now - last) / 1000); dynRes(now - last); cpuLite(now - last); last = now; if (!WAR.ok) { drawFrame(); return; }
+  requestAnimationFrame(frame); if (fpsCap(now)) return; LZ_T.value = now * 0.001; const _pf0 = performance.now(); axW = 0; let raw = Math.min(1 / 15, (now - last) / 1000); dynRes(now - last); cpuLite(now - last); if (HITCH && now - last > 33 && now - last < 250) { const I = renderer.info; console.warn('HITCH', (now - last).toFixed(1), 'ms', 'calls:', I.render.calls, 'tris:', I.render.triangles, 'progs:', I.programs.length, 'geos:', I.memory.geometries, 'tex:', I.memory.textures); }   /* ?dbg: a frame that came a refresh late is written to the console with what the frame before it drew */
+  last = now; if (!WAR.ok) { drawFrame(); return; }
   if (game.chap) { if (!game.chap.drawn || POST.dirty) { game.chap.drawn = true; POST.dirty = false; drawFrame(); } return; }   // the card table: the arena behind it is drawn once, as a still picture, and the GPU is left free for the cards   // the card table: the arena waits behind it as a still picture, like a pause
   if (started && !locked && !game.over && !NOLOCK && now > lockWait) { if (el('start').style.display !== 'flex') { el('startp').textContent = game.explore ? 'CLICK TO KEEP WALKING' : 'CONTINUE'; el('start').classList.toggle('fight', !game.explore); el('start').style.display = 'flex'; } if (++PZ % 6 === 1 || POST.dirty) { POST.dirty = false; drawFrame(); } return; }   // paused: the fight waits, and the still picture is redrawn only ten times a second (or at once when the window changes)
   PZ = 0;
