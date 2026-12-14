@@ -2212,7 +2212,7 @@ function disarm(E) {
 }
 // WEAPONS ON THE WALL (2026-12-12, the arenas test): a few hang at fixed places on a plank, two iron pegs under each. Walk up to the wall and take one like any weapon on the sand: R. A taken one is hung again after a while
 const WALLW = [[0.42, 'waraxe'], [1.95, 'scythe'], [-1.2, 'greataxe'], [-2.75, 'beam']].map(([a, k]) => ({ a, k, d: null, g: null, t: 0, taken: false })), _hqW = new THREE.Quaternion(), _hsW = V(), _hpW = V();
-function wallStep(dt) { const on = game.explore && started;
+function wallStep(dt) { const on = started;   /* 2026-12-14: in every arena, not only the arena walk */
   for (const S of WALLW) { if (!on) { if (S.g) { scene.remove(S.g); S.g = null; } if (S.d) { const i = props.indexOf(S.d); if (i >= 0) { scene.remove(S.d.o); props.splice(i, 1); } S.d = null; } S.t = 0; S.taken = false; continue; }
     if (!S.g) { const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 0.8 }), iron = metal(0x2a2c31, 0.5), r = ARENA + 1.3 - 0.84;
       const pl = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.9, 0.06), wood); pl.position.set(0, 1.55, 0); g.add(pl); for (const y of [0.75, 2.38]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.075), iron); b.position.set(0, y, 0.004); g.add(b); }
