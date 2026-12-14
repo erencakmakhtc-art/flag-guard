@@ -802,14 +802,50 @@ const buildMap = (() => {
     for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(rr() * (i + 1)), t = seats[i]; seats[i] = seats[j]; seats[j] = t; } if (GPU.low) seats.length = Math.round(seats.length * 0.6);   // shuffled: a thinner crowd on a small card still fills every row
     const bodyM = M({ roughness: 0.9 }), headM = M({ roughness: 0.75 }), hairM = M({ roughness: 1 }); for (const m of [bodyM, headM, hairM]) { m.onBeforeCompile = cheerSh; m.customProgramCacheKey = () => 'crowd'; }
     const bodyG = new THREE.CylinderGeometry(0.15, 0.2, 0.56, 7); bodyG.translate(0, 0.28, 0); const headG = new THREE.SphereGeometry(0.105, 7, 5); headG.translate(0, 0.68, 0); const hairG = new THREE.SphereGeometry(0.112, 7, 3, 0, Math.PI * 2, 0, Math.PI * 0.5);   /* heads a few centimetres across, far up the stands: half the triangles */ hairG.translate(0, 0.695, 0.004);
-    const SEC = 8, secOf = a => Math.floor(((a % 6.2832) + 6.2832) % 6.2832 / 6.2832 * SEC) % SEC, cnt = new Array(SEC).fill(0); for (const q of seats) cnt[secOf(q[0])]++;   // eight slices of the bowl, each its own set: what is behind the camera is culled whole
-    const IM = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); im.count = 0; im.userData.cat = 'crowd'; world.add(im); return im; }, c = new THREE.Color(), ALL = [];
-    const armG = new THREE.BoxGeometry(0.075, 0.4, 0.075); armG.translate(0, -0.19, 0); const armM = [-1, 1].map(sd => { const m = M({ roughness: 0.9 }); m.defines = { ARM: sd }; m.onBeforeCompile = cheerSh; m.customProgramCacheKey = () => 'crowdArm' + sd; return m; });
-    const SG = cnt.map(n => { const g = { body: IM(bodyG, bodyM, n), head: IM(headG, headM, n), hr: IM(hairG, hairM, n), arms: armM.map(m => IM(armG, m, n)) }; ALL.push(g.body, g.head, g.hr, ...g.arms); return g; });
-    for (const [a, r, y, q] of seats) { o.position.set(Math.sin(a) * r, y, Math.cos(a) * r); o.rotation.set(0, a + Math.PI, 0); const s = 0.9 + q * 0.22; o.scale.set(s, s * (0.92 + ((q * 13) % 1) * 0.16), s); o.updateMatrix();
-      const { body, head, hr, arms } = SG[secOf(a)], n = body.count; for (const im of [body, head, hr, ...arms]) { im.setMatrixAt(n, o.matrix); im.count++; }
-      body.setColorAt(n, c.setHex(clothes[(q * 997 | 0) % clothes.length]).multiplyScalar(0.8 + ((q * 31) % 1) * 0.35)); for (const im of arms) im.setColorAt(n, c.multiplyScalar(0.92)); head.setColorAt(n, c.setHex(skin[(q * 571 | 0) % skin.length])); hr.setColorAt(n, c.setHex(hair[(q * 353 | 0) % hair.length])); }
-    for (const im of ALL) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.boundingSphere.radius += 0.6; }   // a little slack: they stand up and wave
+    /* 2026-12-14: THE CROWD AS FLAT PICTURES. Each one is a single square of two triangles that turns to face the camera, painted from a small sheet of four poses (hands in the lap, one arm waving, both arms up, hands at the chest).
+       The sheet holds no colours, only which part is clothes (red), skin (green) or hair (blue), so every one keeps its own clothes, skin and hair. The same seat-and-time rule as before picks who stands, waves, talks or cheers.
+       It was 40 sets of five small bodies (about 127 thousand triangles on the 10th stage); now it is one set, two triangles a head */
+    const BBT = T('crowdBB', () => { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const g = cv.getContext('2d'), P = 128;   // 128 pixels a metre, each pose a 1 m square, the seat at its bottom middle
+      const X = (f, x) => f * P + 64 + x * P, Y = y => P - y * P, col = (ch, k) => { const v = Math.round(255 * k); return ch === 0 ? `rgb(${v},0,0)` : ch === 1 ? `rgb(0,${v},0)` : `rgb(0,0,${v})`; };
+      const limb = (f, x0, y0, x1, y1, w, k) => { g.strokeStyle = col(0, k); g.lineWidth = w * P; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(f, x0), Y(y0)); g.lineTo(X(f, x1), Y(y1)); g.stroke(); g.fillStyle = col(1, 0.9); g.beginPath(); g.arc(X(f, x1), Y(y1), 0.045 * P, 0, 7); g.fill(); };
+      const arms = [[[-0.17, 0.5, -0.2, 0.3, -0.1, 0.14], [0.17, 0.5, 0.2, 0.3, 0.1, 0.14]], [[-0.17, 0.5, -0.2, 0.3, -0.1, 0.14], [0.17, 0.5, 0.28, 0.7, 0.3, 0.9]], [[-0.17, 0.5, -0.3, 0.68, -0.36, 0.88], [0.17, 0.5, 0.3, 0.68, 0.36, 0.88]], [[-0.17, 0.5, -0.25, 0.3, -0.05, 0.42], [0.17, 0.5, 0.25, 0.3, 0.05, 0.44]]];
+      for (let f = 0; f < 4; f++) { const front = f === 2 || f === 1;
+        const arm = (q, k) => { g.strokeStyle = col(0, k); g.lineWidth = 0.08 * P; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X(f, q[0]), Y(q[1])); g.lineTo(X(f, q[2]), Y(q[3])); g.lineTo(X(f, q[4]), Y(q[5])); g.stroke(); g.fillStyle = col(1, 0.88); g.beginPath(); g.arc(X(f, q[4]), Y(q[5]), 0.042 * P, 0, 7); g.fill(); };
+        if (!front) { arm(arms[f][0], 0.62); arm(arms[f][1], 0.62); }   // arms down or at the chest are painted over the body below
+        g.fillStyle = col(0, 0.55); g.fillRect(X(f, -0.21), Y(0.09), 0.42 * P, 0.09 * P);   // the lap
+        const gr = g.createLinearGradient(X(f, -0.2), 0, X(f, 0.2), 0); gr.addColorStop(0, col(0, 0.6)); gr.addColorStop(0.45, col(0, 1)); gr.addColorStop(1, col(0, 0.7)); g.fillStyle = gr;
+        g.beginPath(); g.moveTo(X(f, -0.2), Y(0.02)); g.lineTo(X(f, 0.2), Y(0.02)); g.lineTo(X(f, 0.16), Y(0.54)); g.quadraticCurveTo(X(f, 0), Y(0.6), X(f, -0.16), Y(0.54)); g.closePath(); g.fill();
+        g.fillStyle = col(1, 0.75); g.fillRect(X(f, -0.04), Y(0.62), 0.08 * P, 0.08 * P);   // the neck
+        const hg = g.createRadialGradient(X(f, -0.03), Y(0.7), 1, X(f, 0), Y(0.68), 0.11 * P); hg.addColorStop(0, col(1, 1)); hg.addColorStop(1, col(1, 0.7)); g.fillStyle = hg; g.beginPath(); g.arc(X(f, 0), Y(0.68), 0.105 * P, 0, 7); g.fill();
+        g.fillStyle = col(2, 0.9); g.beginPath(); g.arc(X(f, 0), Y(0.695), 0.113 * P, Math.PI * 1.02, Math.PI * 1.98); g.quadraticCurveTo(X(f, 0.06), Y(0.72), X(f, -0.112), Y(0.69)); g.fill();
+        if (front) { arm(arms[f][0], f === 1 ? 0.62 : 0.85); arm(arms[f][1], 0.85); } else { arm(arms[f][0], 0.8); arm(arms[f][1], 0.8); } }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 1; return t; });
+    const lin = h => { const q = new THREE.Color(h); return `vec3(${q.r.toFixed(4)}, ${q.g.toFixed(4)}, ${q.b.toFixed(4)})`; };
+    const bbM = new THREE.MeshStandardMaterial({ roughness: 0.9 }); bbM.customProgramCacheKey = () => 'crowdBB';
+    bbM.onBeforeCompile = sh => { sh.uniforms.uT = CROWD.t; sh.uniforms.uC = CROWD.cheer; sh.uniforms.tCrowd = { value: BBT };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+uniform float uT; uniform float uC; varying vec2 vAU; varying vec3 vCl, vSk, vHr; float hh(float n) { return fract(sin(n) * 43758.5453); }
+vec3 skinC(float i) { return i < 1.0 ? ${lin(skin[0])} : i < 2.0 ? ${lin(skin[1])} : i < 3.0 ? ${lin(skin[2])} : i < 4.0 ? ${lin(skin[3])} : i < 5.0 ? ${lin(skin[4])} : ${lin(skin[5])}; }
+vec3 hairC(float i) { return i < 1.0 ? ${lin(hair[0])} : i < 2.0 ? ${lin(hair[1])} : i < 3.0 ? ${lin(hair[2])} : i < 4.0 ? ${lin(hair[3])} : ${lin(hair[4])}; }`)
+        .replace('#include <beginnormal_vertex>', `vec3 bbC = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz; vec2 bbT = normalize(cameraPosition.xz - bbC.xz + vec2(1e-4)); vec3 objectNormal = normalize(vec3(bbT.x, 0.35, bbT.y));`)
+        .replace('#include <begin_vertex>', `float sd = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+  float k = uT / 6.0 + sd * 13.0, cyc = floor(k), ph = fract(k), pick = hh(cyc * 17.13 + sd * 91.7);
+  float env = smoothstep(0.0, 0.12, ph) * (1.0 - smoothstep(0.55, 0.72, ph));
+  float stand = pick < 0.07 ? env : 0.0, wave = (pick >= 0.07 && pick < 0.22) ? env : 0.0, talk = (pick >= 0.22 && pick < 0.4) ? env : 0.0;
+  float cheer = uC * smoothstep(0.15, 0.6, fract(sd * 7.3 + 0.3)), pump = max(0.0, sin(uT * (8.0 + 3.0 * sd) + sd * 60.0));
+  float up = max(stand * 0.2, cheer * (0.22 + 0.12 * pump));
+  float fr = cheer > 0.3 ? (pump > 0.35 ? 2.0 : 3.0) : wave > 0.3 ? 1.0 : (stand > 0.3 || talk > 0.3) ? 3.0 : 0.0, fl = hh(cyc * 3.7 + sd) < 0.5 ? 1.0 : 0.0;
+  float lx = position.x + 0.5; vAU = vec2((fr + mix(lx, 1.0 - lx, fl)) * 0.25, position.y);
+  float sway = 0.07 * sin(uT * (0.6 + 0.5 * sd) + sd * 40.0) + talk * 0.22 * (hh(cyc + sd * 5.0) < 0.5 ? -1.0 : 1.0);
+  vec3 transformed = vec3(bbT.y, 0.0, -bbT.x) * (position.x + sway * position.y) + vec3(0.0, position.y + up, 0.0);
+  vCl = instanceColor; vSk = skinC(floor(hh(sd * 57.1) * 6.0)); vHr = hairC(floor(hh(sd * 23.9) * 5.0));`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tCrowd; varying vec2 vAU; varying vec3 vCl, vSk, vHr;')
+        .replace('#include <color_fragment>', '{ vec4 m = texture2D(tCrowd, vAU); if (m.a < 0.5) discard; diffuseColor.rgb = vCl * m.r + vSk * m.g + vHr * m.b; }'); };
+    const bbG = new THREE.PlaneGeometry(1, 1); bbG.translate(0, 0.5, 0);
+    const crowdBB = new THREE.InstancedMesh(bbG, bbM, Math.max(1, seats.length)); crowdBB.count = 0; crowdBB.userData.cat = 'crowd'; crowdBB.frustumCulled = false; world.add(crowdBB); const c = new THREE.Color();
+    for (const [a, r, y, q] of seats) { o.position.set(Math.sin(a) * r, y, Math.cos(a) * r); o.rotation.set(0, 0, 0); const s = 0.9 + q * 0.22; o.scale.set(s, s * (0.92 + ((q * 13) % 1) * 0.16), s); o.updateMatrix();
+      crowdBB.setMatrixAt(crowdBB.count, o.matrix); crowdBB.setColorAt(crowdBB.count++, c.setHex(clothes[(q * 997 | 0) % clothes.length]).multiplyScalar(0.8 + ((q * 31) % 1) * 0.35)); }
+    crowdBB.instanceMatrix.needsUpdate = true; if (crowdBB.instanceColor) crowdBB.instanceColor.needsUpdate = true;
     // banners on masts round the top: they stand against the sky
     const NM = 24, mast = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 4.0, 6), wood, NM), banner = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 1.9), M({ roughness: 0.9, side: THREE.DoubleSide }), NM), bcol = TH.bcol;
     for (let i = 0; i < NM; i++) { const a = (i + 0.5) / NM * Math.PI * 2, r = rBack + 1.6; o.position.set(Math.sin(a) * r, yTop + 0.55 + 2.0, Math.cos(a) * r); o.rotation.set(0, a, 0); o.scale.set(1, 1, 1); o.updateMatrix(); mast.setMatrixAt(i, o.matrix);
