@@ -2192,8 +2192,8 @@ function crowdShadows(dt) { if ((shT -= dt) > 0) return; shT = 0.25; const all =
    fall in one cell of a grid AND hang on the same bone become one vertex (so an arm never welds to the body and the skeleton moves the copy exactly as it moves the original),
    and the triangles that collapse are dropped. Size and outline stay; only small bumps go. LODN nearest fighters keep the full model, the rest draw the middle copy, far ones the
    light copy. The knight is never touched. ?lod=0 turns it off, ?lod=1 or ?lod=2 forces a level on everyone else (to look at a copy up close), ?lodn=N sets how many stay full */
-const LODC = new WeakMap(), LODQ = [], LODX = Q.has('lod') ? +Q.get('lod') : -1, LODN = Q.has('lodn') ? +Q.get('lodn') : 3, LODR = [1, Q.has('near') && +Q.get('near') < 100 ? Math.max(0.1, Math.min(0.28, +Q.get('near') / 100)) : 0.12, 0.08], NEARP = Q.has('near') ? +Q.get('near') : 12, NEARL = NEARP >= 100 ? 0 : NEARP <= 28 ? 1 : 3;   /* 2026-12-15: nearest and middle fighters both on the 12% copy, about 3 thousand triangles for a 25 thousand fighter */ LODR[3] = Math.max(0.3, Math.min(0.95, NEARP / 100)); let lodT = 0.1;   /* v2optimum: the nearest fighters draw a half-detail copy (?near=28 gives them the middle copy, ?near=100 the full model) */
-function lodBuild(g, RR) {
+const LODC = new WeakMap(), LODQ = [], LODX = Q.has('lod') ? +Q.get('lod') : -1, LODN = Q.has('lodn') ? +Q.get('lodn') : 3, LODR = [1, Q.has('near') && +Q.get('near') < 100 ? Math.max(0.1, Math.min(0.28, +Q.get('near') / 100)) : 0.19, 0.08], NEARP = Q.has('near') ? +Q.get('near') : 19, NEARL = NEARP >= 100 ? 0 : NEARP <= 28 ? 1 : 3;   /* 2026-12-15: nearest and middle fighters both on the 12% copy, about 3 thousand triangles for a 25 thousand fighter */ LODR[3] = Math.max(0.3, Math.min(0.95, NEARP / 100)); let lodT = 0.1;   /* v2optimum: the nearest fighters draw a half-detail copy (?near=28 gives them the middle copy, ?near=100 the full model) */
+function lodBuild(g, RR, FB) {
   const P = g.attributes.position, I = g.index, nV = P.count, nT = (I ? I.count : nV) / 3 | 0, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, UV = g.attributes.uv, NR = g.attributes.normal;
   if (nT < 200) return RR ? [g, ...RR.map(() => g)] : [g, g, g, g];
   if (!g.boundingBox) g.computeBoundingBox(); if (!g.boundingSphere) g.computeBoundingSphere();
@@ -2201,9 +2201,10 @@ function lodBuild(g, RR) {
   const bone = new Uint16Array(nV), px = new Float32Array(nV * 3), cl = new Int32Array(nV);
   if (SI && SW) for (let i = 0; i < nV; i++) { let b = SI.getX(i), w = SW.getX(i), v; if ((v = SW.getY(i)) > w) { w = v; b = SI.getY(i); } if ((v = SW.getZ(i)) > w) { w = v; b = SI.getZ(i); } if ((v = SW.getW(i)) > w) b = SI.getW(i); bone[i] = b; }
   for (let i = 0; i < nV; i++) { px[i * 3] = P.getX(i) - mn.x; px[i * 3 + 1] = P.getY(i) - mn.y; px[i * 3 + 2] = P.getZ(i) - mn.z; }
-  const cluster = s => { const M = new Map(), k = 1 / s; let n = 0; for (let i = 0; i < nV; i++) { const key = (px[i * 3] * k | 0) + (px[i * 3 + 1] * k | 0) * 2048 + (px[i * 3 + 2] * k | 0) * 4194304 + bone[i] * 8589934592; let c = M.get(key); if (c === undefined) M.set(key, c = n++); cl[i] = c; } return n; };
+  const cluster = s => { const M = new Map(), k = 1 / s; let n = 0; for (let i = 0; i < nV; i++) { const kk = FB && FB[bone[i]] ? k * 2.5 : k, key = (px[i * 3] * kk | 0) + (px[i * 3 + 1] * kk | 0) * 2048 + (px[i * 3 + 2] * kk | 0) * 4194304 + bone[i] * 8589934592; let c = M.get(key); if (c === undefined) M.set(key, c = n++); cl[i] = c; } return n; };
   const left = () => { let t = 0; for (let j = 0; j < nT; j++) { const a = cl[vi(j * 3)], b = cl[vi(j * 3 + 1)], c = cl[vi(j * 3 + 2)]; if (a !== b && b !== c && a !== c) t++; } return t; };
-  const make = ratio => { let lo = size / 600, hi = size / 3; for (let i = 0; i < 8; i++) { const s = Math.sqrt(lo * hi); cluster(s); if (left() > nT * ratio) lo = s; else hi = s; }
+  const make = ratio => { if (!SI && !RR && nT > 1500) ratio = Math.min(ratio, 400 / nT);   /* a fighter's weapon keeps about 400 triangles in its copies */
+    let lo = size / 600, hi = size / 3; for (let i = 0; i < 8; i++) { const s = Math.sqrt(lo * hi); cluster(s); if (left() > nT * ratio) lo = s; else hi = s; }
     const nC = cluster(hi), cx = new Float32Array(nC * 4), rep = new Int32Array(nC).fill(-1), rd = new Float32Array(nC);
     for (let i = 0; i < nV; i++) { const q = cl[i] * 4; cx[q] += px[i * 3]; cx[q + 1] += px[i * 3 + 1]; cx[q + 2] += px[i * 3 + 2]; cx[q + 3]++; }
     /* a cluster is drawn at the real vertex nearest to its middle: a real vertex keeps the outline where it was, an average would shrink it */
@@ -2221,13 +2222,15 @@ function lodBuild(g, RR) {
     o.boundingBox = g.boundingBox.clone(); o.boundingSphere = g.boundingSphere.clone(); o.userData.keep = true; o.userData.lod0 = g; o.userData.tris = idx.length / 3; return o; };
   return RR ? [g, ...RR.map(make)] : [g, make(LODR[1]), make(LODR[2]), NEARL === 3 ? make(LODR[3]) : g]; }
 /* 2026-12-15: TRIANGLE CAPS. The knight was about 20 thousand triangles (body 11 thousand, the weapon in hand 7-8 thousand): every part of him is now a lighter copy made the same way,
-   about 2.5 thousand in all. The arena's big pieces (the stands' bowl, the walls, the gates) go to about half. ?fullknight and ?fullarena turn either off */
+   about 2.5 thousand in all. Same day, later: the arms and hands looked broken at that size, so the body keeps 4 thousand (arm and hand bones get a finer grid) and the weapon 700, under 6 thousand in all. The arena's big pieces (the stands' bowl, the walls, the gates) go to about half, the sand floor to 7.5 thousand. ?fullknight and ?fullarena turn either off */
 const DEC = new Map(), triOf = g => ((g.index ? g.index.count : g.attributes.position.count) / 3) | 0;
-function decTo(g, tgt) { const nT = triOf(g); if (tgt >= nT * 0.9 || nT < 200) return g; const key = g.uuid + ':' + tgt; let o = DEC.get(key); if (!o) { try { o = lodBuild(g, [tgt / nT])[1]; } catch (e) { o = g; } o.userData.capped = true; DEC.set(key, o); } return o; }
+function decTo(g, tgt, FB) { const nT = triOf(g); if (tgt >= nT * 0.9 || nT < 200) return g; const key = g.uuid + ':' + tgt; let o = DEC.get(key); if (!o) { try { o = lodBuild(g, [tgt / nT], FB)[1]; } catch (e) { o = g; } o.userData.capped = true; DEC.set(key, o); } return o; }
 const okMesh = m => m.isMesh && m.geometry && m.geometry.attributes && m.geometry.attributes.position && !(m.geometry.morphAttributes && m.geometry.morphAttributes.position) && !m.geometry.userData.capped;
 const CAPK = !Q.has('fullknight'), CAPW = !Q.has('fullarena');
-function knightCap() { if (!CAPK || !player.g) return; player.g.traverse(m => { if (!okMesh(m) || m.isInstancedMesh) return; const nT = triOf(m.geometry), t = nT > 9000 ? 1200 : nT > 2000 ? 450 : nT > 400 ? 250 : nT; if (t < nT) { const g = decTo(m.geometry, t); if (g !== m.geometry) m.geometry = g; } }); }
-function worldCap() { if (!CAPW) return; world.traverse(m => { if (!okMesh(m) || m.isInstancedMesh || m.isSkinnedMesh || m.userData.wcap === m.geometry) return; const nT = triOf(m.geometry); if (nT > 2000) { const g = decTo(m.geometry, Math.round(nT * 0.5)); m.geometry = g; } m.userData.wcap = m.geometry; }); }
+function knightCap() { if (!CAPK || !player.g) return; player.g.traverse(m => { if (!okMesh(m) || m.isInstancedMesh) return; const nT = triOf(m.geometry), t = nT > 9000 ? 2900 : nT > 2000 ? 700 : nT; if (t < nT) { const g = decTo(m.geometry, t, m.isSkinnedMesh && m.skeleton ? Uint8Array.from(m.skeleton.bones, b => /arm|hand|wrist|finger|thumb|index|middle|ring|pinky|elbow|shoulder/i.test(b.name) ? 1 : 0) : null); if (g !== m.geometry) m.geometry = g; } }); }
+function worldCap() { if (!CAPW) return; world.traverse(m => { if (!okMesh(m) || m.isInstancedMesh || m.isSkinnedMesh || m.userData.wcap === m.geometry) return; const nT = triOf(m.geometry); if (nT > 2000) { const g = decTo(m.geometry, nT > 10000 ? 7500 : Math.round(nT * 0.5)); m.geometry = g; } m.userData.wcap = m.geometry; }); }
+/* fighters' weapons were full detail, 7.7 to 8.5 thousand each: any other plain piece over 1.5 thousand goes to about 550 */
+function fightCap() { if (!CAPW) return; scene.traverse(m => { if (!okMesh(m) || m.isInstancedMesh || m.isSkinnedMesh || m.userData.wcap === m.geometry || m.userData.fc === m.geometry) return; const nT = triOf(m.geometry); if (nT > 1500) m.geometry = decTo(m.geometry, 550); m.userData.fc = m.geometry; }); }
 /* 2026-12-14 MAX LIGHT: a fighter's meshes are skinned and never culled by three.js, so every warrior in the arena was drawn, ten to fourteen draws each, also the ones behind the camera.
    A fighter wholly outside the view is now left out (its meshes go to layer 1, which no camera draws); the knight is always drawn. ?nocull turns it off */
 const CULLF = !Q.has('nocull'), _cfF = new THREE.Frustum(), _cfM = new THREE.Matrix4(), _cfS = new THREE.Sphere();
@@ -2239,7 +2242,7 @@ function lodQueue(F) { if (LODX === 0 || !F || !F.g) return; shared(); F.g.trave
 function crowdLod(dt) { if (LODX === 0) return;
   /* 2026-12-14 CROWDS: one copy of a big armour took 5-25 ms, and a crowd of new kinds walking in made a run of long frames. The copies are now made only when nobody is fighting (between waves, behind the menu), for the next wave's fighters as they are readied; a fighter whose copy is not ready yet is drawn full until then. ?lodfight: also in a fight, as before */
   const calm = true;   /* v3limit: copies are built during fights too, so no fighter stays at full detail */ if (calm) for (const t0 = performance.now(); LODQ.length && performance.now() - t0 < 6;) { const g = LODQ.pop(); try { LODC.set(g, lodBuild(g)); } catch (e) { LODC.set(g, [g, g, g, g]); } }
-  if ((lodT -= dt) > 0) return; lodT = 0.25; if (calm) { knightCap(); worldCap(); } capAll();
+  if ((lodT -= dt) > 0) return; lodT = 0.25; knightCap(); worldCap(); fightCap(); capAll();
   const all = [...enemies, ...ALLIES].filter(F => F && F.g && F !== player); shared();
   for (const F of all) F.lodD = Math.min(F.pos.distanceTo(camera.position), F.pos.distanceTo(player.pos) + 1) - (F.lod === 0 || F.lod === 3 ? 2 : 0);
   const near = new Set(all.filter(F => F.lodD < 9).sort((x, y) => x.lodD - y.lodD).slice(0, LODN));
