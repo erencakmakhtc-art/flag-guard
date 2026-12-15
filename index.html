@@ -2238,8 +2238,8 @@ function cullF(all) { if (!CULLF) return; camera.updateMatrixWorld(); _cfM.multi
 function lodQueue(F) { if (LODX === 0 || !F || !F.g) return; shared(); F.g.traverse(m => { if (!m.isMesh || m.isInstancedMesh || !m.geometry) return; const g0 = m.userData.g0 || m.geometry.userData.lod0 || m.geometry; if (!g0.attributes.position || g0.morphAttributes.position || !(m.isSkinnedMesh || SHG.has(g0)) || g0.userData.cut) return; const k = g0.userData.armT || g0; if (!LODC.has(k)) { LODC.set(k, null); LODQ.push(k); } }); }
 function crowdLod(dt) { if (LODX === 0) return;
   /* 2026-12-14 CROWDS: one copy of a big armour took 5-25 ms, and a crowd of new kinds walking in made a run of long frames. The copies are now made only when nobody is fighting (between waves, behind the menu), for the next wave's fighters as they are readied; a fighter whose copy is not ready yet is drawn full until then. ?lodfight: also in a fight, as before */
-  const calm = !started || game.phase === 'rest' || game.over || Q.has('lodfight'); if (calm) for (const t0 = performance.now(); LODQ.length && performance.now() - t0 < 6;) { const g = LODQ.pop(); try { LODC.set(g, lodBuild(g)); } catch (e) { LODC.set(g, [g, g, g, g]); } }
-  if ((lodT -= dt) > 0) return; lodT = 0.25; if (calm) { knightCap(); worldCap(); }
+  const calm = true;   /* v3limit: copies are built during fights too, so no fighter stays at full detail */ if (calm) for (const t0 = performance.now(); LODQ.length && performance.now() - t0 < 6;) { const g = LODQ.pop(); try { LODC.set(g, lodBuild(g)); } catch (e) { LODC.set(g, [g, g, g, g]); } }
+  if ((lodT -= dt) > 0) return; lodT = 0.25; if (calm) { knightCap(); worldCap(); } capAll();
   const all = [...enemies, ...ALLIES].filter(F => F && F.g && F !== player); shared();
   for (const F of all) F.lodD = Math.min(F.pos.distanceTo(camera.position), F.pos.distanceTo(player.pos) + 1) - (F.lod === 0 || F.lod === 3 ? 2 : 0);
   const near = new Set(all.filter(F => F.lodD < 9).sort((x, y) => x.lodD - y.lodD).slice(0, LODN));
@@ -2656,6 +2656,8 @@ function applyLook(id) { const R = REG[id] || REG.arena, L = Object.assign({}, L
   else { const on = R.neon.map(c => Math.pow(c, 1.5)); u.uOn.value.set(...on); u.uDim.value.set(...on.map(c => c * 0.07)); u.uBg.value.set(...on.map(c => c * 0.012 + 0.002)); u.uSw.value.set(...on.map(c => c * 0.25)); }
   if (L.env !== envNow) { envNow = L.env; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.envMap && !ENVS.has(m)) { if (m.userData.e0 === undefined) m.userData.e0 = m.envMapIntensity; ENVS.add(m); m.addEventListener('dispose', envDrop); } });
     for (const m of ENVS) m.envMapIntensity = m.userData.e0 * envNow; if (envNow === 1) { for (const m of ENVS) m.removeEventListener('dispose', envDrop); ENVS.clear(); } } }
+/* v3limit: no single model above 3 thousand triangles (fighters go through their own copies) */
+function capAll() { scene.traverse(m => { if (!m.isMesh || m.isSkinnedMesh || m.morphTargetInfluences || !m.geometry || !m.geometry.attributes || !m.geometry.attributes.position || m.userData.c3 === m.geometry) return; const nT = triOf(m.geometry); if (nT > 3000) { const g = lodBuild(m.geometry, [Math.min(2900, nT * 0.85) / nT])[1]; g.userData.capped = true; m.geometry = g; } m.userData.c3 = m.geometry; }); }
 function setMap(id) { buildMap(id); applyLook(mapId); worldCap(); }
 const ARENAS = (() => { const L = []; Object.keys(REG).filter(k => !REG[k].x).forEach((id, i) => { L.push(id); L.push(...XQS.slice(i * 5, i * 5 + 5)); }); return L; })(), arenaOf = w => ARENAS[(((Math.max(1, w) - 1) / CH) | 0) % ARENAS.length];   // the arena a stage is fought in: eight stages in each, in the order of the menu, round again after the last
 // the arenas menu, on the right of the opening screen: a land is walked alone, with no enemy and no stage
