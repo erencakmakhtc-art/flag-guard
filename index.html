@@ -2242,8 +2242,9 @@ function lodQueue(F) { if (LODX === 0 || !F || !F.g) return; shared(); F.g.trave
 function crowdLod(dt) { if (LODX === 0) return;
   /* 2026-12-14 CROWDS: one copy of a big armour took 5-25 ms, and a crowd of new kinds walking in made a run of long frames. The copies are now made only when nobody is fighting (between waves, behind the menu), for the next wave's fighters as they are readied; a fighter whose copy is not ready yet is drawn full until then. ?lodfight: also in a fight, as before */
   const calm = true;   /* v3limit: copies are built during fights too, so no fighter stays at full detail */ if (calm) for (const t0 = performance.now(); LODQ.length && performance.now() - t0 < 6;) { const g = LODQ.pop(); try { LODC.set(g, lodBuild(g)); } catch (e) { LODC.set(g, [g, g, g, g]); } }
+  if (enemies.some(F => F.lod === undefined && F.lodM === undefined && F.g) || DROPS.some(d => d.E && d.E.lod === undefined)) lodT = 0;   /* a fighter just made gets its light copy on its first frame, not a quarter second later */
   if ((lodT -= dt) > 0) return; lodT = 0.25; knightCap(); worldCap(); fightCap(); capAll();
-  const all = [...enemies, ...ALLIES].filter(F => F && F.g && F !== player); shared();
+  const all = [...new Set([...enemies, ...ALLIES, ...DROPS.map(d => d.E), ...dying.map(D => D.F)])].filter(F => F && F.g && F !== player); shared();   /* fighters still dropping in and ones falling dead use their light copies too */
   for (const F of all) F.lodD = Math.min(F.pos.distanceTo(camera.position), F.pos.distanceTo(player.pos) + 1) - (F.lod === 0 || F.lod === 3 ? 2 : 0);
   const near = new Set(all.filter(F => F.lodD < 9).sort((x, y) => x.lodD - y.lodD).slice(0, LODN));
   for (const F of all) { const lv = LODX > 0 ? Math.min(2, LODX) : near.has(F) || F.boss ? NEARL : F.lodD < (F.lod === 2 ? 15 : 17) ? 1 : 2;
