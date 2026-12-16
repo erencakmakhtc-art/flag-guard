@@ -441,21 +441,24 @@
 <link rel="preload" as="fetch" crossorigin href="assets/Soldier.glb">
 </head>
 <body>
-<script>/* 2026-12-16 TRAINING screen, put up at once on a first visit (see TRAINING in the module) */ (() => { const Q = new URLSearchParams(location.search); let done = '1'; try { done = localStorage.getItem('ka_tut'); } catch (e) {} if (+Q.get('demo') || Q.has('notut') || Q.has('wave') || (done && !Q.has('tut'))) return;
+<script>/* 2026-12-16 BOOT screen, put up at once so the menu never shows first (see BOOT AND TRAINING in the module) */ (() => { const Q = new URLSearchParams(location.search); let menu = false; try { menu = sessionStorage.getItem('ka_menu') === '1'; sessionStorage.removeItem('ka_menu'); } catch (e) {} if (+Q.get('demo') || Q.has('wave') || Q.has('menu') || menu) return;
     const css = document.createElement('style'); css.textContent = `
-      #tutgo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(10,18,40,.72), rgba(4,8,20,.94)); color: #fff; cursor: pointer; font-family: var(--qfont, sans-serif); text-align: center; }
-      #tutgo h1 { margin: 0; font-size: clamp(38px, 7vw, 74px); font-weight: 900; letter-spacing: .16em; text-indent: .16em; text-shadow: 0 4px 0 rgba(0,0,0,.45); }
-      #tutgo p { margin: .7em 0 0; font-size: clamp(13px, 1.6vw, 17px); font-weight: 700; letter-spacing: .22em; text-indent: .22em; opacity: .8; }
+      #tutgo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(10,18,40,.6), rgba(4,8,20,.92)); color: #fff; cursor: pointer; font-family: var(--qfont, sans-serif); text-align: center; }
+      #tutgo h1 { margin: 0; font-size: clamp(38px, 7vw, 76px); font-weight: 900; letter-spacing: .12em; text-indent: .12em; text-shadow: 0 4px 0 rgba(0,0,0,.45); }
+      #tutgo p { margin: .7em 0 0; font-size: clamp(13px, 1.6vw, 17px); font-weight: 700; letter-spacing: .22em; text-indent: .22em; opacity: .85; }
       #tutgo b { display: inline-block; margin-top: 2.2em; padding: .75em 1.8em; font-size: clamp(14px, 1.8vw, 19px); font-weight: 900; letter-spacing: .26em; text-indent: .26em; color: #0b1430; background: linear-gradient(#ffe27a, #ffbf1f); border-radius: 12px; box-shadow: 0 5px 0 #a8730a; }
-      #tutgo.wait b { color: #fff; background: rgba(255,255,255,.12); box-shadow: none; }
-      #tut { position: fixed; left: 50%; bottom: 19%; z-index: 30; transform: translateX(-50%); pointer-events: none; opacity: 0; transition: opacity .25s; padding: 14px 26px 12px; min-width: 250px; border-radius: 14px; background: rgba(8,14,32,.8); border: 1px solid rgba(255,255,255,.18); color: #fff; text-align: center; font-family: var(--qfont, sans-serif); }
-      #tut.on { opacity: 1; } #tut.ok { border-color: #5be37d; }
-      #tut .tt { font-size: 13px; font-weight: 900; letter-spacing: .3em; text-indent: .3em; color: #ffd23f; }
-      #tut .tk { margin: 9px 0 6px; display: flex; gap: 6px; justify-content: center; }
-      #tut kbd { display: inline-grid; place-items: center; min-width: 36px; height: 36px; padding: 0 9px; box-sizing: border-box; font: 900 15px var(--qfont, sans-serif); letter-spacing: 1px; color: #0b1430; background: linear-gradient(#ffffff, #cdd9f3); border-radius: 8px; box-shadow: 0 3px 0 #7f93c2; }
-      #tut .td { font-size: 12px; font-weight: 700; letter-spacing: .14em; opacity: .85; } #tut .tn { margin-top: 7px; font-size: 10px; letter-spacing: .3em; opacity: .5; }`;
+      #tutgo.wait { cursor: default; } #tutgo.wait b { color: #fff; background: rgba(255,255,255,.12); box-shadow: none; }
+      #tut { position: fixed; left: 18px; top: max(92px, 20vh); z-index: 30; pointer-events: none; opacity: 0; transition: opacity .25s; padding: 12px 18px 10px; width: min(320px, 42vw); box-sizing: border-box; border-radius: 14px; background: rgba(8,14,32,.84); border: 2px solid rgba(255,255,255,.16); color: #fff; text-align: left; font-family: var(--qfont, sans-serif); transition: opacity .25s, border-color .2s; }
+      #tut.on { opacity: 1; } #tut.ok { border-color: #5be37d; } #tut.ok .tt::after { content: '  ✓'; color: #5be37d; }
+      #tut .th { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: .3em; opacity: .55; }
+      #tut .tt { margin-top: 4px; font-size: 19px; font-weight: 900; letter-spacing: .14em; color: #ffd23f; }
+      #tut .td { margin-top: 5px; font-size: 14px; font-weight: 600; line-height: 1.35; opacity: .92; }
+      #tut .tk { margin: 10px 0 4px; display: flex; flex-wrap: wrap; gap: 6px; }
+      #tut kbd { display: inline-grid; place-items: center; min-width: 36px; height: 34px; padding: 0 10px; box-sizing: border-box; font: 900 14px var(--qfont, sans-serif); letter-spacing: 1px; color: #0b1430; background: linear-gradient(#ffffff, #cdd9f3); border-radius: 8px; box-shadow: 0 3px 0 #7f93c2; }
+      #tut .tc { margin-top: 6px; display: flex; gap: 6px; } #tut .tc i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.2); } #tut .tc i.on { background: #5be37d; }
+      #tut .tn { margin-top: 8px; font-size: 10px; font-weight: 700; letter-spacing: .25em; opacity: .45; }`;
     document.head.appendChild(css);
-    const G = document.createElement('div'); G.id = 'tutgo'; G.className = 'wait'; G.innerHTML = '<div><h1>TRAINING</h1><p>A FEW MOVES AND THE ARENA IS YOURS</p><b>LOADING…</b></div>'; document.body.appendChild(G); })();
+    const G = document.createElement('div'); G.id = 'tutgo'; G.className = 'wait'; G.innerHTML = '<div><h1>ABSURD ARENA</h1><p>&nbsp;</p><b>LOADING…</b></div>'; document.body.appendChild(G); })();
 </script>
 <div id="load" class="qbg"><div class="lr"></div><div class="lr b"></div><h1>ABSURD<br>ARENA</h1><div class="lb"><i></i></div><p class="lp">0%</p><p class="lh"></p></div>
 <canvas id="c"></canvas>
@@ -1379,7 +1382,9 @@ function ldProg(k, e) { if (e && e.loaded) { LDB.a[k] = e.loaded; if (e.total) L
   requestAnimationFrame(step); }
 const OPT = Object.assign({ vol: 1, mus: 1, sfx: 1, mute: false, sens: 1, inv: false, q: 'auto', fps: false }, (() => { try { return JSON.parse(localStorage.getItem('ka_opt') || '{}'); } catch (e) { return {}; } })()), CG = { on: false, mute: false, sdk: null, pl: null };
 { const D = { vol: 1, mus: 1, sfx: 1, sens: 1 }; for (const k in D) { const v = typeof OPT[k] === 'number' ? OPT[k] : NaN; OPT[k] = Number.isFinite(v) ? Math.max(k === 'sens' ? 0.3 : 0, Math.min(k === 'sens' ? 2.5 : 1, v)) : D[k]; } for (const k of ['mute', 'inv', 'fps']) OPT[k] = OPT[k] === true; if (!['auto', 'fast', 'sharp'].includes(OPT.q)) OPT.q = 'auto'; }   /* 2026-12-15: a spoilt settings record falls back to the plain values instead of handing the sound a word for a number */
-function optSave() { try { localStorage.setItem('ka_opt', JSON.stringify(OPT)); } catch (e) {} }
+/* 2026-12-16 kvSave: every save goes to this browser and, on CrazyGames, to the player's account there too (SDK data module), so progress follows the player (see SAVES ON CRAZYGAMES) */
+function kvSave(k, v) { try { localStorage.setItem(k, v); } catch (e) {} try { if (CG.on && CG.sdk && CG.sdk.data) CG.sdk.data.setItem(k, v); } catch (e) {} }
+function optSave() { kvSave('ka_opt', JSON.stringify(OPT)); }
 function applyAudio() { muted = OPT.mute || CG.mute; if (!AC) return; const t = AC.currentTime; master.gain.setTargetAtTime(muted ? 0 : 0.55 * OPT.vol, t, 0.03); fxB.gain.setTargetAtTime(OPT.sfx, t, 0.03); if (musG && (muted || OPT.mus <= 0)) musG.gain.setTargetAtTime(0.0001, t, 0.05); }
 let fxB = null, AC = null, master = null, noiseBuf = null, muted = false, standsG = null, excite = 0;
 function audioOn() { if (AC) return; muted = OPT.mute || CG.mute; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = muted ? 0 : 0.55 * OPT.vol; fxB = AC.createGain(); fxB.gain.value = OPT.sfx; fxB.connect(master); { const c = AC.createDynamicsCompressor(); c.threshold.value = -10; c.knee.value = 8; c.ratio.value = 6; c.attack.value = 0.002; c.release.value = 0.18; master.connect(c); c.connect(AC.destination); }   /* many blows at once must not clip */ noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -3849,12 +3854,17 @@ function setOpen(on) { document.body.classList.toggle('seton', on); if (on) setD
 // CRAZYGAMES: when the game is played on their site, its SDK is loaded; their sound switch mutes the game, and they are told when play starts and stops
 (() => { let anc = ''; try { anc = [...(location.ancestorOrigins || [])].join(' '); } catch (e) {} if (!Q.has('cg') && !/crazygames/i.test(document.referrer + ' ' + anc + ' ' + location.hostname)) return;   /* their pages hold the game in a frame served from an address of their own: that address tells it too, should the browser hide the page above */
   const sc = document.createElement('script'); sc.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js'; sc.onload = async () => { try { const SDK = window.CrazyGames.SDK; await SDK.init(); CG.sdk = SDK; CG.on = true;
+    /* 2026-12-16 SAVES ON CRAZYGAMES: the account's data (SDK data module) wins over this browser's; a save only this browser has is sent up. The climb is taken in at once if the fight has not begun; cards are merged */
+    try { const D = SDK.data; if (D) for (const k of [SAVE.key, 'aa_cards', 'ka_opt', 'ka_tut']) { let cv = null, lv = null; try { cv = D.getItem(k); } catch (e) {} try { lv = localStorage.getItem(k); } catch (e) {}
+      if (cv == null) { if (lv != null) D.setItem(k, lv); continue; } if (cv === lv) continue;
+      if (k === 'aa_cards') { try { const o = JSON.parse(cv); for (const c of (o && Array.isArray(o.own) ? o.own : [])) if (CARDS[c]) COL.own.add(c); if (o && typeof o.day === 'string' && o.day > COL.day) COL.day = o.day; } catch (e) {} COL.save(); continue; }
+      try { localStorage.setItem(k, cv); } catch (e) {} if (k === SAVE.key && SAVE.on && !started) SAVE.take(cv); if (k === 'ka_opt') { try { Object.assign(OPT, JSON.parse(cv)); applyAudio(); setDraw(); } catch (e) {} } } } catch (e) {}
     const ap = st => { CG.mute = !!(st && st.muteAudio); applyAudio(); setDraw(); }; ap(SDK.game.settings); SDK.game.addSettingsChangeListener(ap);
     if (!WAR.ok) { SDK.game.loadingStart(); const w = setInterval(() => { if (WAR.ok) { clearInterval(w); SDK.game.loadingStop(); } }, 300); }
     setInterval(() => { const pl = started && !game.over && el('start').style.display === 'none' && !game.chap; if (pl !== CG.pl) { CG.pl = pl; try { pl ? SDK.game.gameplayStart() : SDK.game.gameplayStop(); } catch (e) {} } }, 300); } catch (e) {} }; document.head.appendChild(sc); })();
-el('ctlb').addEventListener('click', e => { e.stopPropagation(); el('start').classList.toggle('showk'); }); el('quitb').addEventListener('click', e => { e.stopPropagation(); location.reload(); });   /* the stage reached is already kept: the page comes back on the menu */ el('start').addEventListener('click', e => { if (document.body.classList.contains('seton') && !e.target.closest('#setp')) { e.stopImmediatePropagation(); setOpen(false); return; } }, true);   /* 2026-12-15: a click beside the open settings closes them; it no longer starts the fight with the panel left open */ el('start').addEventListener('click', e => { if (el('start').classList.contains('showk') && !e.target.closest('#ctlb')) { e.stopImmediatePropagation(); el('start').classList.remove('showk'); } }, true);   /* with the controls open, a click anywhere only closes them */
+el('ctlb').addEventListener('click', e => { e.stopPropagation(); el('start').classList.toggle('showk'); }); el('quitb').addEventListener('click', e => { e.stopPropagation(); try { sessionStorage.setItem('ka_menu', '1'); } catch (e2) {} location.reload(); });   /* 2026-12-16: quitting comes back on the menu, not on the CLICK TO PLAY screen */   /* the stage reached is already kept: the page comes back on the menu */ el('start').addEventListener('click', e => { if (document.body.classList.contains('seton') && !e.target.closest('#setp')) { e.stopImmediatePropagation(); setOpen(false); return; } }, true);   /* 2026-12-15: a click beside the open settings closes them; it no longer starts the fight with the panel left open */ el('start').addEventListener('click', e => { if (el('start').classList.contains('showk') && !e.target.closest('#ctlb')) { e.stopImmediatePropagation(); el('start').classList.remove('showk'); } }, true);   /* with the controls open, a click anywhere only closes them */
 const KT = { orig: null, was: false, foe: null };
-const COL = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem('aa_cards') || '{}'); } catch (e) {} if (!d || typeof d !== 'object') d = {}; const own = new Set((Array.isArray(d.own) ? d.own : []).filter(k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(CARDS, k)));   /* 2026-12-15: a spoilt or old record (null, a number, a card that is gone) starts an empty collection instead of stopping the game */ own.add('whirl'); return { own, day: typeof d.day === 'string' ? d.day : '', save() { try { localStorage.setItem('aa_cards', JSON.stringify({ own: [...this.own], day: this.day })); } catch (e) {} }, add(k) { if (k && CARDS[k] && !this.own.has(k)) { this.own.add(k); this.save(); } }, today() { const t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); } }; })();   /* 2026-12-15: the cards the player has ever won, and the day the free pack was last opened; kept apart from the climb's save */
+const COL = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem('aa_cards') || '{}'); } catch (e) {} if (!d || typeof d !== 'object') d = {}; const own = new Set((Array.isArray(d.own) ? d.own : []).filter(k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(CARDS, k)));   /* 2026-12-15: a spoilt or old record (null, a number, a card that is gone) starts an empty collection instead of stopping the game */ own.add('whirl'); return { own, day: typeof d.day === 'string' ? d.day : '', save() { kvSave('aa_cards', JSON.stringify({ own: [...this.own], day: this.day })); }, add(k) { if (k && CARDS[k] && !this.own.has(k)) { this.own.add(k); this.save(); } }, today() { const t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); } }; })();   /* 2026-12-15: the cards the player has ever won, and the day the free pack was last opened; kept apart from the climb's save */
 try { for (const k of (SAVE.d.cards || [])) COL.add(k); } catch (e) {}
 function ktOpen() { try { for (const k of ((KT.orig || SAVE.d).cards || [])) COL.add(k); } catch (e) {} if (!KT.orig) { KT.orig = JSON.parse(JSON.stringify(SAVE.d)); KT.was = SAVE.on; SAVE.on = false; } fire = blockHeld = false; if (!NOLOCK && document.exitPointerLock) document.exitPointerLock(); ktDraw(); el('ktest').style.display = 'flex'; }
 const KTT = { atk: ['edge', 'swift', 'duel', 'storm'], def: ['heart', 'plate', 'guard', 'wind'], skl: ['recruit', 'warcry', 'veteran', 'thirst', 'moon', 'whet'], spc: ['greataxe', 'scythe', 'beam'], spl: ['colossus', 'phoenix', 'cinder', 'frostnova', 'icelance', 'sandstorm', 'gale', 'blink', 'fear', 'shrink'] }; KT.tab = 'all'; KT.pg = 0; KTT.spl.unshift('whirl');
@@ -3889,7 +3899,7 @@ const SAVE = { key: 'knight-arena-climb-1', on: (!DEMO || Q.has('save')) && !Q.h
   back: w => Math.max(1, Math.floor(w * 0.7)), cont: () => SAVE.on && SAVE.d.at > 0 ? SAVE.back(SAVE.d.at) : 1,
   take(raw) { try { const o = typeof raw === 'string' ? JSON.parse(raw) : raw; if (!o || typeof o !== 'object' || Array.isArray(o)) return false; const n = v => Number.isFinite(+v) ? Math.max(0, Math.min(9999, Math.floor(+v))) : 0, at = n(o.at), cards = []; for (const k of Array.isArray(o.cards) ? o.cards.slice(0, 200) : []) if (typeof k === 'string' && Object.prototype.hasOwnProperty.call(CARDS, k) && cards.filter(c => c === k).length < CARDS[k][5]) cards.push(k);   /* a save from before the cards has neither field: an empty hand */ SAVE.d = { best: Math.max(n(o.best), at), at, mile: n(o.mile), cards: cards.filter(k => k !== 'whirl').slice(-1) }; return true; } catch (e) { return false; } },   /* a save that cannot be read is no save: the first stage, and not a word about it */
   load() { if (!SAVE.on) return; try { const raw = localStorage.getItem(SAVE.key); if (raw) SAVE.take(raw); } catch (e) {} },
-  write() { if (!SAVE.on) return; try { localStorage.setItem(SAVE.key, JSON.stringify(SAVE.d)); } catch (e) {} },   /* storage shut (a private window, a full disk): the climb goes on, it is just not remembered */
+  write() { if (!SAVE.on) return; kvSave(SAVE.key, JSON.stringify(SAVE.d)); },   /* storage shut (a private window, a full disk): the climb goes on, it is just not remembered */
   reach(w) { if (!SAVE.on || game.explore) return; const d = SAVE.d; let ch = false; if (w > d.best) { d.best = w; ch = true; } if (w > game.s0 && d.at !== w) { d.at = w; ch = true; } if (ch) SAVE.write(); },   /* a stage begun: the furthest ever, and, once one stage of this climb is behind him, where this climb stands */
   fell(w) { if (!SAVE.on || game.explore) return; SAVE.d.at = w; if (w > SAVE.d.best) SAVE.d.best = w; SAVE.write(); },
   over() { SAVE.d.at = 0; SAVE.d.mile = 0; SAVE.d.cards = []; upCalc(); SAVE.write(); } };   /* start over: the place is given up and the cards with it (a new knight); the best stays */
@@ -4569,29 +4579,65 @@ scene.traverse(o => { if (o.isInstancedMesh && !o.customDepthMaterial) o.customD
 SAVE.load(); SAVE.d.cards.push(...CARDS0); upCalc(); { const id = arenaOf(+Q.get('wave') || SAVE.cont()); if (id !== mapId) setMap(id); }   /* a kept climb opens in its own arena */ reset(); startUI();
 if (Q.has('dbg')) window.__sx = { sxCirc, sxRing, SXR, sxKd };
 if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return LITE; }, get DRv() { return DR; }, get SXR() { return SXR; }, SXW, get WALLW() { return WALLW; }, KT, ktFight, note, BEASTS, beastCut, beastDie, bladeSeg, beastSpawn, get LDv() { return LD; }, toast, get TQ() { return TQ; }, get toastT() { return toastT; }, get NOTES() { return NOTES; }, get foes() { return enemies.map(e => e.kind); }, SAVE, begin, ladder, startUI, overUI, kit, setMap, explore, leaveExplore, REG, CH, arenaOf, get mapId() { return mapId; }, CARDS, UP, upCalc, cardOffer, chapOpen, chapPick, chapGo, travel, get envNow() { return envNow; }, ENVS, get LD() { return LD; }, get START() { return START; }, get started() { return started; }, gear, marks, callAlly, get magicN() { return MAGIC.n; }, set ts(v) { TS = v; }, POST, drawFrame, set aa(m) { POST.auto = false; POST.mode = m; postBuild(true); }, GPU, MAGIC, SPELLFX, castSpell, allyCmd, revive, die, dying, world, CAGES, shedBit, shedPad, sever, disarm, dropW, unArm, DR, MAG, equip, wear, props, PERF, PORTAL, PME, ALLIES, DROPS, puff, wreck, get hs() { return hitStop; }, get snd() { return { AC, SND, sndAt, log: sndLog }; }, THREE, renderer, scene, camera, game, player, enemies, WAR, playOne, rigStep, spawnEnemy, attack, atkPhase, MOVES, die, kill: e => die(e, player, fwdOf(player, V()), {}), set cam(v) { [camYaw, camPitch] = v; }, key: keys, tap: k => { if (k === 'fire') fireTap = true; if (k === 'heavy') heavyTap = true; if (k === 'kick') kickTap = true; if (k === 'dodge') dodgeTap = true; }, block: v => { blockHeld = v; }, hold: v => { keys.KeyC = v; if (v) chgTap = true; } };
-/* 2026-12-16 TRAINING (Eren: "oyuna girişte çok kısa bir eğitim modu, tıklamayı, F butonunu tanıtsın" and "menüye değil direk eğitim kısmıyla başlasın").
-   A first visit (no ka_tut in localStorage) skips the menu: one screen says TRAINING and CLICK TO START, the click starts stage 1 as the menu's own start does, and four short
-   prompts at the bottom show the moves (walk, attack, heavy cut, block). Each goes when the player does it (after at least a second on screen) or by itself after 7 s, so the whole
-   thing is over in under half a minute; it never stops the fight. Done once, ka_tut is kept and the menu comes back from the next visit on. ?tut shows it again, ?notut never. */
-{ if (el('tutgo')) {   /* the training screen itself is put up by the small script at the top of <body>, before this module has loaded, so the menu never shows first */
-    const G = el('tutgo');
+/* 2026-12-16 BOOT AND TRAINING (Eren: "oyuna girdiğimizde direk oyun başlasın, ana menüde değil; oyundan çıkınca ana menü gelebilir", "eğitim çok dandik olmuş, daha iyi eğitici bir eğitim modu yap").
+   Every visit opens on one screen, CLICK TO PLAY (a click is what lets the browser give the game the mouse and the sound), and the click starts the climb where the save says, as the
+   menu's own start does. QUIT on the pause screen reloads onto the menu (sessionStorage ka_menu). A first visit (no ka_tut) fights a TRAINING first: the stages wait, one soldier
+   drops in beside the knight, and eight steps are done for real: walk into the ring, run, three blows, a heavy cut, two blocks, a dodge, the spell, then he is finished for real and
+   stage 1 begins. Until the last step the soldier cannot fall and the knight cannot drop below half his life. ENTER skips it. ka_tut is kept (on CrazyGames in its account data too).
+   ?tut trains again, ?notut never, ?menu opens on the menu as before; ?demo and ?wave skip all of it. */
+{ const G = el('tutgo');
+  if (G) {
     const H = document.createElement('div'); H.id = 'tut'; document.body.appendChild(H);
-    const STEPS = [['MOVE', ['W', 'A', 'S', 'D'], 'WALK · HOLD SHIFT TO RUN', 'move'], ['ATTACK', ['LEFT CLICK'], 'SWING YOUR SWORD', 'atk'], ['HEAVY CUT', ['F'], 'A STRONG BLOW', 'heavy'], ['BLOCK', ['RIGHT CLICK'], 'HOLD IT TO GUARD', 'block']];
-    const T = { i: -1, t: 0, ok: 0, go: 0, did: {} };
-    const show = () => { const S = STEPS[T.i]; H.classList.remove('ok'); H.innerHTML = `<div class="tt">${S[0]}</div><div class="tk">${S[1].map(k => `<kbd>${k}</kbd>`).join('')}</div><div class="td">${S[2]}</div><div class="tn">${T.i + 1} / ${STEPS.length}</div>`; T.t = 0; T.ok = 0; T.did = {}; };
-    const end = () => { T.i = STEPS.length; H.classList.remove('on'); if (!Q.has('nosave')) try { localStorage.setItem('ka_tut', '1'); } catch (e) {} };
-    addEventListener('keydown', e => { if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) T.did.move = 1; if (e.code === 'KeyF') T.did.heavy = 1; });
-    document.addEventListener('mousedown', e => { if (!locked) return; if (e.button === 0) T.did.atk = 1; if (e.button === 2) T.did.block = 1; });
-    G.addEventListener('click', () => { if (!WAR.ok || T.go) return; T.go = performance.now(); G.remove(); el('start').click(); });
-    setInterval(() => {
-      if (!T.go) { if (WAR.ok && G.classList.contains('wait')) { G.classList.remove('wait'); G.querySelector('b').textContent = 'CLICK TO START'; } return; }
-      if (T.i >= STEPS.length) return;
-      const live = started && locked && !game.over && !game.chap && !game.explore && player && !player.dead && performance.now() - T.go > 2600;
-      H.classList.toggle('on', live && T.i >= 0); if (!live) return;
-      if (T.i < 0) { T.i = 0; show(); return; }
-      T.t += 0.2; if (T.ok) { if ((T.ok -= 0.2) <= 0) { if (++T.i >= STEPS.length) end(); else show(); } return; }
-      if ((T.did[STEPS[T.i][3]] && T.t >= 1) || T.t >= 7) { T.ok = 0.6; H.classList.add('ok'); }
-    }, 200);
+    const done0 = () => { try { return !!localStorage.getItem('ka_tut') && !Q.has('tut'); } catch (e) { return true; } };
+    const STEPS = [
+      ['MOVE', 'Walk into the golden ring. The mouse turns you.', ['W', 'A', 'S', 'D'], 'ring', 1],
+      ['RUN', 'Hold SHIFT while you walk forward.', ['SHIFT', 'W'], 'run', 1],
+      ['ATTACK', 'A soldier is here. Hit him three times.', ['LEFT CLICK'], 'hit', 3],
+      ['HEAVY CUT', 'A slow, strong blow. Land one on him.', ['F'], 'heavy', 1],
+      ['BLOCK', 'Now he strikes back. Hold your guard and stop two blows. Raise it just as he swings to throw him off balance.', ['RIGHT CLICK'], 'block', 2],
+      ['DODGE', 'Roll out of the way. Use it when a blow is coming.', ['SPACE'], 'dodge', 1],
+      ['SPELL', 'Hits fill the magic bar. It is full now: cast your spell.', ['G'], 'spell', 1],
+      ['FINISH', 'Put everything together and take him down.', ['LEFT CLICK', 'F', 'RIGHT CLICK'], 'kill', 1]];
+    const T = { on: false, i: -1, n: 0, ok: 0, go: 0, did: {}, E: null, hp: 0, ring: null, run: 0, blk: 0, par: 0, sw: 0, last: 0 };
+    const draw = () => { const S = STEPS[T.i]; H.classList.remove('ok'); H.innerHTML = `<div class="th"><span>TRAINING</span><span>${T.i + 1} / ${STEPS.length}</span></div><div class="tt">${S[0]}</div><div class="td">${S[1]}</div><div class="tk">${S[2].map(k => `<kbd>${k}</kbd>`).join('')}</div>${S[4] > 1 ? `<div class="tc">${'<i></i>'.repeat(S[4])}</div>` : ''}<div class="tn">ENTER: SKIP TRAINING</div>`; };
+    const count = () => { const c = H.querySelectorAll('.tc i'); c.forEach((x, k) => x.classList.toggle('on', k < T.n)); };
+    const foe = () => { const kind = ladder(1).list[0]; const E = spawnEnemy(kind, 0); const f = fwdOf(player, V()); E.pos.copy(player.pos).addScaledVector(f, 4.5); E.pos.x = Math.max(-ARENA + 3, Math.min(ARENA - 3, E.pos.x)); E.pos.z = Math.max(-ARENA + 3, Math.min(ARENA - 3, E.pos.z)); E.yaw = Math.atan2(player.pos.x - E.pos.x, player.pos.z - E.pos.z); E.hp0 = E.hpMax; E.hp = E.hpMax = 5000; E.K0 = E.K; E.K = Object.assign({}, E.K, { guard: 0, hop: 0 });   /* a training soldier who takes the blows: no guard raised, no springing away (his own ways come back for the last step) */ puff(E.pos.x, E.pos.z, 1, 1.2); sfx('fall', 0.6); return E; };
+    const ringAt = () => { const c = player.pos, d = Math.hypot(c.x, c.z), a = d > 2 ? Math.atan2(-c.x, -c.z) : player.yaw, p = V(c.x + Math.sin(a) * 6, 0.06, c.z + Math.cos(a) * 6);
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.25, 40), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.copy(p); m.renderOrder = 5; scene.add(m); return m; };
+    const step = () => { T.n = 0; T.did = {}; T.sw = 0; const k = STEPS[T.i][3];
+      if (k === 'ring') T.ring = ringAt();
+      if (k === 'hit' && (!T.E || T.E.dead)) { T.E = foe(); T.hp = T.E.hp; }
+      if (T.E && !T.E.dead) { const st = k === 'hit' || k === 'heavy' || k === 'spell'; if (T.E.statue && !st) { T.E.cd = 0.8; T.E.leapCd = 4; T.E.sigCd = 2; } T.E.statue = st; }   /* a post to strike at first: he stands in his idle (as in the ALL FIGHTERS test) and only fights from the block step on */
+      if (k === 'block') { T.blk = player.blkT || 0; T.par = game.parries; }
+      if (k === 'spell') { MAGIC.v = MAGIC.max; if (T.E && !T.E.dead) T.E.hp = T.E.hpMax = 50000; }   /* the spell hits harder than the guard on his life can catch between two looks: he gets a great deal more of it */
+      if (k === 'kill' && T.E && !T.E.dead) { T.E.K = T.E.K0; T.E.hpMax = T.E.hp0; T.E.hp = Math.min(T.E.hp0, T.E.hp0 * 0.6); }
+      draw(); sfx('swap', 0.35); };
+    const bare = () => { reset(); for (const e of enemies) { scene.remove(e.g); freeRig(e.R); freeMark(e); } enemies.length = 0; PORTAL.armed = false; const p = player, k = UP.weapon || 'sword'; p.slots = [{ k, d: PW[k].max }, null]; p.slot = 0; equip(); p.pos.set(0, 0, 0); Object.assign(game, { wave: 0, phase: 'rest', restT: 99 }); };   /* reset() lays out stage 1's race for the weapons (three soldiers, the knight empty-handed, the portal held): the training wants the sand empty and a sword in hand */
+    const clear = () => { if (T.ring) { scene.remove(T.ring); T.ring.geometry.dispose(); T.ring = null; } };
+    const finish = skip => { T.on = false; T.i = STEPS.length; clear(); H.classList.remove('on'); if (T.E && !T.E.dead) { if (skip) { T.E.hpMax = T.E.hp0; T.E.hp = 1; } die(T.E, player, fwdOf(player, V()), {}); }
+      if (!Q.has('nosave')) kvSave('ka_tut', '1'); game.phase = 'rest'; game.restT = 99; setTimeout(() => { if (started && !game.over) reset(); }, 2400); toast('TRAINING COMPLETE', 'STAGE 1 IS NEXT', '#ffd23f', 2.2, 'big'); sfx('horn', 0.6); };
+    addEventListener('keydown', e => { if (!T.on) return; if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) T.did.move = 1; if (e.code === 'KeyF') T.last = performance.now(); if (e.code === 'Space') T.did.dodge = 1; if (e.code === 'Enter') finish(true); });
+    document.addEventListener('mousedown', e => { if (T.on && locked && e.button === 0) T.sw++; });
+    G.addEventListener('click', () => { if (!WAR.ok || T.go) return; T.go = performance.now(); T.on = !done0() && !Q.has('notut'); G.remove(); el('start').click(); if (T.on) bare(); });   /* the menu keeps stage 1 going behind it: the training clears that sand first */
+    const tick = () => {
+      if (!T.go) { if (WAR.ok && G.classList.contains('wait')) { G.classList.remove('wait'); G.querySelector('b').textContent = 'CLICK TO PLAY'; const c = SAVE.cont(); G.querySelector('p').textContent = !done0() && !Q.has('notut') ? 'A SHORT TRAINING FIRST' : c > 1 ? 'YOUR CLIMB GOES ON AT STAGE ' + c : 'STAGE 1'; } return; }
+      if (!T.on) return;
+      game.phase = 'rest'; game.restT = 99; player.hp = Math.max(player.hp, player.hpMax * 0.5);   /* no stage starts and the knight cannot fall while he trains */
+      const live = started && locked && !game.over && !game.chap && !player.dead && performance.now() - T.go > 2400; H.classList.toggle('on', live && T.i >= 0); if (!live) return;
+      if (T.i < 0) { T.i = 0; step(); return; }
+      if (T.ok) { if ((T.ok -= 0.1) <= 0.001) { T.ok = 0; if (++T.i >= STEPS.length) finish(false); else step(); } return; }
+      const S = STEPS[T.i], k = S[3], E = T.E, p = player;
+      if (E && !E.dead && k !== 'kill') { if (k !== 'block' && k !== 'dodge') { game.gap = Math.max(game.gap, 0.5); E.cd = Math.max(E.cd || 0, 0.5); } E.sigCd = Math.max(E.sigCd || 0, 2); E.hp = Math.max(E.hp, 2500); }
+      if (E && !E.dead && !E.statue && E.tokCd <= 0) E.tok = true; if (k === 'block' || k === 'dodge' || k === 'kill') game.gap = Math.max(0, game.gap - 0.1); if (E && (k === 'block' || k === 'dodge')) { E.cd = Math.min(E.cd, 1.2); E.tokCd = Math.min(E.tokCd, 0); E.back = Math.min(E.back, 0); }   /* and while the knight learns to stop and slip his blows, they come one after the other */   /* ...and the pause between blows runs down there too */   /* the stage director hands out the turns to strike, and it rests while he trains: the soldier takes his own */   /* no charge or rush from him either: a charge kept back makes him step away from the knight */   /* the soldier only stands his ground until the block step, and cannot fall before the last */
+      if (k === 'ring' && T.ring) { T.ring.material.opacity = 0.55 + 0.35 * Math.sin(performance.now() / 180); if (Math.hypot(p.pos.x - T.ring.position.x, p.pos.z - T.ring.position.z) < 1.3) { T.n = 1; clear(); } }
+      if (k === 'run' && (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.ArrowUp) && Math.hypot(p.vel.x, p.vel.z) > 4) { if ((T.run += 0.1) > 1.2) T.n = 1; }
+      if ((k === 'hit' || k === 'heavy') && E) { const hit = E.hp < T.hp - 0.5; T.hp = E.hp; if (hit) { if (k === 'hit') T.n++; else if (performance.now() - T.last < 1800) T.n = 1; } if (k === 'hit' && T.sw >= 8) T.n = S[4]; }   /* a soldier who keeps his guard up does not hold it up for ever: eight swings will do */
+      if (k === 'block') { const b = p.blkT || 0; if (b !== T.blk || game.parries !== T.par) { T.blk = b; T.par = game.parries; T.n++; } }
+      if (k === 'dodge' && (p.dodge || (T.did.dodge && p.dodgeCd > 0))) T.n = 1;
+      if (k === 'spell' && MAGIC.v < MAGIC.max * 0.5) T.n = 1;
+      if (k === 'kill' && (!E || E.dead)) T.n = 1;
+      count(); if (T.n >= S[4]) { T.ok = 0.7; H.classList.add('ok'); sfx('swap', 0.5); } };
+    setInterval(tick, 100);
   } }
 requestAnimationFrame(frame);
 </script>
