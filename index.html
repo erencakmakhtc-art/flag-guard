@@ -380,7 +380,7 @@
   #tl .st.now::after { width: 14px; height: 14px; margin-right: 3px; background: #ffd23f; border-color: #fff3b8; box-shadow: 0 0 12px #ffd23f, 0 0 30px #ff9a18; animation: tlP 1.6s ease-in-out infinite; }
   @keyframes tlP { 50% { box-shadow: 0 0 18px #ffe27a, 0 0 44px #ffa318; transform: scale(1.2); } }
   /* settings: the kept place and the arenas, only from the opening menu */
-  body:not(.menu3d) #setp .mo { display: none !important; }
+  body:not(.menu3d) #setp .mo { display: none !important; } #setp .tst { display: none !important; }   /* 2026-12-16: the TEST rows are out of the settings for the release; the card room is still on the menu's CARDS button */
   #setp .sbt { margin: 0; padding: 8px 14px; border-radius: 9px; border: 1px solid rgba(255,210,63,.55); background: rgba(255,210,63,.08); color: #ffd23f; font: 800 12px var(--qfont); letter-spacing: 1.5px; cursor: pointer; white-space: nowrap; } #setp .sbt:hover { background: rgba(255,210,63,.18); }
   #setp select { padding: 7px 10px; border-radius: 9px; border: 1px solid rgba(120,160,255,.35); background: #13224a; color: #fff; font: 800 12px var(--qfont); letter-spacing: 1.5px; cursor: pointer; }
   /* 2026-12-14, on the user's word: the screen after a fall is drawn like the menu (the blue gate background, the slanted gold button, a dark slanted second button) */
@@ -494,10 +494,10 @@
   <div class="sr"><span>LANGUAGE</span><select id="setlang"></select></div>
   <div class="sg mo">PROGRESS</div>
   <div class="sr mo"><span id="setpl"></span><button class="sbt" id="newg2">START OVER FROM STAGE 1</button></div>
-  <div class="sg mo">TEST</div>
-  <div class="sr mo" style="display:none"><span>WALK AN ARENA</span><select id="setar"></select><button class="sbt" id="setgo">GO</button></div>
-  <div class="sr mo"><span>CARDS</span><small style="opacity:.6;letter-spacing:1px">YOUR CARDS, THE DAILY PACK, TRY ONE IN A FIGHT</small><button class="sbt" id="setkt">OPEN</button></div>
-  <div class="sr mo"><span>TEST 2</span><small style="opacity:.6;letter-spacing:1px">WORDS AND ARENA CHANGES, ON A LOOP</small><button class="sbt" id="sett2">START</button></div>
+  <div class="sg mo tst">TEST</div>
+  <div class="sr mo tst" style="display:none"><span>WALK AN ARENA</span><select id="setar"></select><button class="sbt" id="setgo">GO</button></div>
+  <div class="sr mo tst"><span>CARDS</span><small style="opacity:.6;letter-spacing:1px">YOUR CARDS, THE DAILY PACK, TRY ONE IN A FIGHT</small><button class="sbt" id="setkt">OPEN</button></div>
+  <div class="sr mo tst"><span>TEST 2</span><small style="opacity:.6;letter-spacing:1px">WORDS AND ARENA CHANGES, ON A LOOP</small><button class="sbt" id="sett2">START</button></div>
   <p class="sn" id="setn"></p><button id="setx" class="qbt gd sm"><span><b>DONE</b></span></button></div>
 <div id="fpsv" class="hud"></div>
 <div id="over" class="ov qbg"><p id="overs"></p><h1>YOU FELL</h1><p id="overp"></p><div id="overc"></div><div class="maps" id="maps1"></div><div id="againw"><button id="again">FIGHT AGAIN</button></div><button id="newo" class="lite">START OVER FROM STAGE 1</button></div>
