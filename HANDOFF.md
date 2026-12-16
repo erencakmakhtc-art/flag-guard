@@ -262,3 +262,13 @@ Eren: "eğitim direk normal raundumuzda başlasın, ilk round 3 kişi; W click'e
 - Each step is done the moment its keys are pressed (keydown / mousedown listeners; touch buttons send the same events). Presses made before the first hint shows still count.
 - Nothing in the fight is changed during training (no rest phase, no hp floor). Finish saves ka_tut and shows a short TRAINING COMPLETE toast. ENTER or SKIP TRAINING skips.
 - Check: /home/user/tools/tut5.mjs (arg m for phone), both pass with no page errors.
+
+## 2026-12-16, seventh round: CrazyGames ads and release check
+
+Eren: "genel bir bug ve yayına hazırlık yapabilir misin, crazy games sdk'sını kurabiliyorsan bir bak."
+
+- SDK v3 was already in (loaded only on CrazyGames or with ?cg): init, data module saves, their mute switch, loadingStart/Stop, gameplayStart/Stop.
+- Added midgame video ads at the two natural breaks: when a stage is cleared (cgGate before chapOpen) and when the death screen shows (cgAd). From the request until adFinished/adError the frame loop stands still, body.cgad blocks clicks, sound goes off only after adStarted. A 10 s watchdog lets the game go on if an ad never starts. gameplayStop is sent during an ad. No rewarded ads yet.
+- body CSS now has all user-select prefixes and -webkit-touch-callout: none (CrazyGames mobile rule).
+- Checks: tools/cgad.mjs on the dev machine (fake SDK) shows the stage ad freezing the game and both ads finishing; bug.mjs 90 s demo and over.mjs death/again run with no page errors.
+- Upload zip: sh tools/cg_zip.sh -> dist/absurd-arena-crazygames.zip (about 5.8 MB, 138 files, 9.8 MB unpacked, relative paths only). Limits are 50 MB initial download (20 MB for the mobile homepage) and 1500 files.
