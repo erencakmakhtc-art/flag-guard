@@ -464,7 +464,6 @@
   <div class="sr"><span>INVERT MOUSE Y</span><button class="tg" data-o="inv"></button></div>
   <div class="sg">PICTURE</div>
   <div class="sr"><span>QUALITY</span><div class="seg" data-o="q"><button data-v="auto">AUTO</button><button data-v="sharp">SHARP</button><button data-v="fast">FAST</button></div></div>
-  <div class="sr"><span>FRAME RATE</span><div class="seg" data-o="lim"><button data-v="auto">AUTO</button><button data-v="30">30</button><button data-v="40">40</button><button data-v="60">60</button></div></div>
   <div class="sr"><span>SHOW FPS</span><button class="tg" data-o="fps"></button></div>
   <div class="sr"><span>FULL SCREEN</span><button class="tg" id="fsb"></button></div>
   <div class="sg mo">PROGRESS</div>
@@ -1362,8 +1361,8 @@ function ldProg(k, e) { if (e && e.loaded) { LDB.a[k] = e.loaded; if (e.total) L
     if (WAR.ok && shown > 0.985 && (MENU.on || started || now - t0 > 30000 || !el('start') || el('start').style.display === 'none' || el('start').classList.contains('fight'))) { ldShow(1); setTimeout(() => L.classList.add('done'), 200); return; } requestAnimationFrame(step); };
   tip.innerHTML = LDB.tips[LDB.i++]; const tv = setInterval(() => { if (L.classList.contains('done')) return clearInterval(tv); tip.style.opacity = 0; setTimeout(() => { tip.innerHTML = LDB.tips[LDB.i++ % LDB.tips.length]; tip.style.opacity = 1; }, 400); }, 2800);
   requestAnimationFrame(step); }
-const OPT = Object.assign({ vol: 1, mus: 1, sfx: 1, mute: false, sens: 1, inv: false, q: 'auto', fps: false, lim: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('ka_opt') || '{}'); } catch (e) { return {}; } })()), CG = { on: false, mute: false, sdk: null, pl: null };
-{ const D = { vol: 1, mus: 1, sfx: 1, sens: 1 }; for (const k in D) { const v = typeof OPT[k] === 'number' ? OPT[k] : NaN; OPT[k] = Number.isFinite(v) ? Math.max(k === 'sens' ? 0.3 : 0, Math.min(k === 'sens' ? 2.5 : 1, v)) : D[k]; } for (const k of ['mute', 'inv', 'fps']) OPT[k] = OPT[k] === true; if (!['auto', 'fast', 'sharp'].includes(OPT.q)) OPT.q = 'auto'; if (!['auto', '30', '40', '60'].includes(OPT.lim)) OPT.lim = 'auto'; }   /* 2026-12-15: a spoilt settings record falls back to the plain values instead of handing the sound a word for a number */
+const OPT = Object.assign({ vol: 1, mus: 1, sfx: 1, mute: false, sens: 1, inv: false, q: 'auto', fps: false }, (() => { try { return JSON.parse(localStorage.getItem('ka_opt') || '{}'); } catch (e) { return {}; } })()), CG = { on: false, mute: false, sdk: null, pl: null };
+{ const D = { vol: 1, mus: 1, sfx: 1, sens: 1 }; for (const k in D) { const v = typeof OPT[k] === 'number' ? OPT[k] : NaN; OPT[k] = Number.isFinite(v) ? Math.max(k === 'sens' ? 0.3 : 0, Math.min(k === 'sens' ? 2.5 : 1, v)) : D[k]; } for (const k of ['mute', 'inv', 'fps']) OPT[k] = OPT[k] === true; if (!['auto', 'fast', 'sharp'].includes(OPT.q)) OPT.q = 'auto'; }   /* 2026-12-15: a spoilt settings record falls back to the plain values instead of handing the sound a word for a number */
 function optSave() { try { localStorage.setItem('ka_opt', JSON.stringify(OPT)); } catch (e) {} }
 function applyAudio() { muted = OPT.mute || CG.mute; if (!AC) return; const t = AC.currentTime; master.gain.setTargetAtTime(muted ? 0 : 0.55 * OPT.vol, t, 0.03); fxB.gain.setTargetAtTime(OPT.sfx, t, 0.03); if (musG && (muted || OPT.mus <= 0)) musG.gain.setTargetAtTime(0.0001, t, 0.05); }
 let fxB = null, AC = null, master = null, noiseBuf = null, muted = false, standsG = null, excite = 0;
@@ -3823,7 +3822,7 @@ function setOpen(on) { document.body.classList.toggle('seton', on); if (on) setD
 { const P = el('setp'); P.addEventListener('click', e => e.stopPropagation()); P.addEventListener('pointerdown', e => e.stopPropagation());
   P.querySelectorAll('input[data-o]').forEach(i => i.addEventListener('input', () => { OPT[i.dataset.o] = i.value / 100; optSave(); setDraw(); applyAudio(); }));
   P.querySelectorAll('.tg[data-o]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.o; OPT[k] = !OPT[k]; optSave(); setDraw(); applyAudio(); }));
-  P.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { const k = b.parentNode.dataset.o || 'q'; OPT[k] = b.dataset.v; optSave(); setDraw(); if (k === 'q') applyQ(); }));   /* FRAME RATE (lim) is read by fpsCap each frame */
+  P.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { const k = b.parentNode.dataset.o || 'q'; OPT[k] = b.dataset.v; optSave(); setDraw(); if (k === 'q') applyQ(); }));
   el('fsb').addEventListener('click', () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} setTimeout(setDraw, 300); });
   el('setx').addEventListener('click', () => setOpen(false)); el('setb').addEventListener('click', e => { e.stopPropagation(); setOpen(true); });
   addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyM') { OPT.mute = !OPT.mute; optSave(); applyAudio(); setDraw(); note(OPT.mute ? 'mute' : 'sound', OPT.mute ? 'SOUND OFF' : 'SOUND ON', '#ffd23f', '', 'snd'); } if (e.code === 'Escape' && document.body.classList.contains('seton')) setOpen(false); });
@@ -4008,9 +4007,9 @@ let PZ = 0; const HITCH = Q.has('dbg');
 /* 2026-12-14 HEAT: a screen faster than about 115 Hz is drawn every second refresh (every third or fourth on the fastest), so the card and the processor do half the work for the same game; told once from the screen's own rhythm. ?fullfps: every refresh, as before */
 const FC = { t: 0, a: [], div: 1, i: 0, hz: 0, acc: 0, n: 0 };
 /* 2026-12-16 FRAME LIMIT. The note of 2026-12-14 said 30 a second on any screen, but the cap only came with ?fps30: a 60 Hz screen drew 60 frames a second and the fan ran from the menu on.
-   Now a target from the settings (FRAME RATE: AUTO / 30 / 40 / 60; AUTO = 30 on a built-in card (Eren chose 30), 60 on any other), held on any screen by a time budget: at 40 on a 60 Hz screen two frames are drawn and one is skipped.
-   FC.div is the target's interval over the screen's (1.5 at 40 on 60 Hz), so dynRes still sees the card's own pace.  ?fullfps: no limit.  ?fps30: 30 */
-function fpsTarget() { if (Q.has('fps30')) return 30; const v = OPT.lim; return v === '30' ? 30 : v === '40' ? 40 : v === '60' ? 60 : GPU.low ? 30 : 60; }
+   Now 30 frames a second on every computer and every screen (Eren: "sadece 30 olsun", no setting), held by a time budget, so a 144 Hz screen is capped too.
+   FC.div is the target's interval over the screen's (2 on 60 Hz), so dynRes still sees the card's own pace.  ?fullfps: no limit. */
+function fpsTarget() { return 30; }   /* Eren: 30 on every computer, no setting */
 function fpsCap(now) { const d = now - FC.t; FC.t = now; if (!FC.hz && d > 2 && d < 50) { FC.a.push(d); if (FC.a.length >= 50) { FC.a.sort((x, y) => x - y); FC.hz = 1000 / FC.a[12]; } }
   if (Q.has('fullfps') || !FC.hz || d <= 0 || d > 250) { FC.acc = 0; FC.div = 1; return false; }
   const T = 1000 / fpsTarget(), R = 1000 / FC.hz; FC.div = Math.max(1, T / R); if (T <= R * 1.05) { FC.acc = 0; return false; }
