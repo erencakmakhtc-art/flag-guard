@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Absurd Arena</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1d22; font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
   canvas { display: block; width: 100%; height: 100%; }
@@ -441,13 +441,14 @@
 <link rel="preload" as="fetch" crossorigin href="assets/Soldier.glb">
 </head>
 <body>
-<script>/* 2026-12-16 BOOT screen, put up at once so the menu never shows first (see BOOT AND TRAINING in the module) */ (() => { const Q = new URLSearchParams(location.search); let menu = false; try { menu = sessionStorage.getItem('ka_menu') === '1'; sessionStorage.removeItem('ka_menu'); } catch (e) {} if (+Q.get('demo') || Q.has('wave') || Q.has('menu') || menu) return;
+<script>/* 2026-12-16 BOOT screen, put up at once so the menu never shows first (see BOOT AND TRAINING in the module) */ (() => { const Q = new URLSearchParams(location.search); let menu = false; try { menu = sessionStorage.getItem('ka_menu') === '1'; sessionStorage.removeItem('ka_menu'); } catch (e) {} let done = false; try { done = !!localStorage.getItem('ka_tut') && !Q.has('tut'); } catch (e) {} if (+Q.get('demo') || Q.has('wave') || Q.has('menu') || menu || done || Q.has('notut')) return;   /* 2026-12-16 later: only a first visit is covered (it goes straight into the training); a player who has trained opens on the menu */
     const css = document.createElement('style'); css.textContent = `
       #tutgo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(10,18,40,.6), rgba(4,8,20,.92)); color: #fff; cursor: pointer; font-family: var(--qfont, sans-serif); text-align: center; }
       #tutgo h1 { margin: 0; font-size: clamp(38px, 7vw, 76px); font-weight: 900; letter-spacing: .12em; text-indent: .12em; text-shadow: 0 4px 0 rgba(0,0,0,.45); }
       #tutgo p { margin: .7em 0 0; font-size: clamp(13px, 1.6vw, 17px); font-weight: 700; letter-spacing: .22em; text-indent: .22em; opacity: .85; }
       #tutgo b { display: inline-block; margin-top: 2.2em; padding: .75em 1.8em; font-size: clamp(14px, 1.8vw, 19px); font-weight: 900; letter-spacing: .26em; text-indent: .26em; color: #0b1430; background: linear-gradient(#ffe27a, #ffbf1f); border-radius: 12px; box-shadow: 0 5px 0 #a8730a; }
-      #tutgo.wait { cursor: default; } #tutgo.wait b { color: #fff; background: rgba(255,255,255,.12); box-shadow: none; }
+      #mh { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 6; padding: 9px 18px; border-radius: 10px; background: rgba(0,0,0,.5); color: #fff; font: 800 13px/1 var(--qfont, sans-serif); letter-spacing: .18em; pointer-events: none; opacity: 0; transition: opacity .3s; } #mh.on { opacity: 1; animation: mhp 1.6s ease-in-out infinite; } @keyframes mhp { 50% { opacity: .55; } }
+      #tutgo, #tutgo.wait { cursor: default; } #tutgo.wait b { color: #fff; background: rgba(255,255,255,.12); box-shadow: none; }
       #tut { position: fixed; left: 18px; top: max(92px, 20vh); z-index: 30; pointer-events: none; opacity: 0; transition: opacity .25s; padding: 12px 18px 10px; width: min(320px, 42vw); box-sizing: border-box; border-radius: 14px; background: rgba(8,14,32,.84); border: 2px solid rgba(255,255,255,.16); color: #fff; text-align: left; font-family: var(--qfont, sans-serif); transition: opacity .25s, border-color .2s; }
       #tut.on { opacity: 1; } #tut.ok { border-color: #5be37d; } #tut.ok .tt::after { content: '  ✓'; color: #5be37d; }
       #tut .th { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: .3em; opacity: .55; }
@@ -505,7 +506,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // ABSURD ARENA: one knight with a sword and an axe against waves of armoured warriors. Everything here serves the fight:
 // combos, a held block, a timed parry, blades that clash, a dodge, stamina.
-const Q = new URLSearchParams(location.search), PERF = Q.has('dbg') ? [] : null, DEMO = +Q.get('demo') || 0, NOLOCK = Q.has('nolock') || !!DEMO;
+const Q = new URLSearchParams(location.search), PERF = Q.has('dbg') ? [] : null, DEMO = +Q.get('demo') || 0, NOLOCK = Q.has('nolock') || !!DEMO, TOUCH = Q.has('touch') || (!Q.has('notouch') && !!window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);   /* 2026-12-16: a phone or tablet with no mouse gets the thumb controls (see TOUCH CONTROLS) */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
@@ -515,7 +516,7 @@ const el = id => document.getElementById(id), txt = (id, v) => { const e = el(id
 
 const GPU = (() => { let s = ''; const ck = 'ka_gpu'; try { const m = JSON.parse(localStorage.getItem(ck) || 'null'); if (m && m.ua === navigator.userAgent && typeof m.s === 'string' && m.s) s = m.s; } catch (e) { }   /* 2026-12-16: the card's name is kept from the first visit; a second WebGL context only to read it costs a moment at every start */
   if (!s) { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'), e = g && g.getExtension('WEBGL_debug_renderer_info'); s = g ? String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)) : ''; const lx = g && g.getExtension('WEBGL_lose_context'); if (lx) lx.loseContext(); } catch (e) { } try { if (s) localStorage.setItem(ck, JSON.stringify({ ua: navigator.userAgent, s })); } catch (e) { } }
-  const low = Q.has('lq') || (!Q.has('hq') && /intel|uhd|iris|hd graphics|mali|adreno|powervr|swiftshader|llvmpipe|basic render|radeon\(tm\)( vega)?( [0-9]+)? graphics|amd radeon graphics|vega [0-9]+ graphics/i.test(s) && !/nvidia|geforce|rtx|gtx|quadro|radeon rx|radeon pro|apple/i.test(s)); return { s, low }; })();   // a laptop's built-in card: no edge smoothing, no extra pixels, a thinner crowd
+  const low = TOUCH || Q.has('lq') || (!Q.has('hq') && /intel|uhd|iris|hd graphics|mali|adreno|powervr|swiftshader|llvmpipe|basic render|radeon\(tm\)( vega)?( [0-9]+)? graphics|amd radeon graphics|vega [0-9]+ graphics/i.test(s) && !/nvidia|geforce|rtx|gtx|quadro|radeon rx|radeon pro|apple/i.test(s)); return { s, low }; })();   // a laptop's built-in card: no edge smoothing, no extra pixels, a thinner crowd
 // The picture is not drawn on the canvas itself: the scene goes into a buffer of our own and one last pass lays it on a plain, opaque canvas, smoothing the edges as it does (FXAA).
 // Measured on an M1 in a stage-8 fight (20 enemies, 7 friends, a 2240x941 window on a retina screen): four samples a pixel (MSAA) cost a third of the frame at any size, on the canvas or in a buffer
 // alike (18.3 ms at 4480x1882, 9.0 at 2800x1176), while smoothing afterwards costs next to nothing (12.4 and 6.4). ?aa=fxaa|msaa|none chooses, ?aa=canvas is the old way (for comparison), ?aa=direct draws straight on a plain canvas.
@@ -1377,7 +1378,7 @@ function ldProg(k, e) { if (e && e.loaded) { LDB.a[k] = e.loaded; if (e.total) L
 { const L = document.getElementById('load'), tip = L.querySelector('.lh'); let shown = 0, t0 = performance.now();   /* the bar follows the two models' bytes to 90%, the last tenth is the game getting its shaders ready; it goes when the menu is up */
   const step = () => { if (LDB.stop) return; const f = Math.min(1, (LDB.a[0] + LDB.a[1]) / (LDB.t[0] + LDB.t[1])), want = WAR.ok ? 1 : 0.9 * f; shown += (want - shown) * 0.12; ldShow(shown);
     const now = performance.now();
-    if (WAR.ok && shown > 0.985 && (MENU.on || started || now - t0 > 30000 || !el('start') || el('start').style.display === 'none' || el('start').classList.contains('fight'))) { ldShow(1); setTimeout(() => L.classList.add('done'), 200); return; } requestAnimationFrame(step); };
+    if (WAR.ok && shown > 0.985 && (MENU.on || started || el('tutgo') || now - t0 > 30000 || !el('start') || el('start').style.display === 'none' || el('start').classList.contains('fight'))) { ldShow(1); setTimeout(() => L.classList.add('done'), 200); return; } requestAnimationFrame(step); };
   tip.innerHTML = LDB.tips[LDB.i++]; const tv = setInterval(() => { if (L.classList.contains('done')) return clearInterval(tv); tip.style.opacity = 0; setTimeout(() => { tip.innerHTML = LDB.tips[LDB.i++ % LDB.tips.length]; tip.style.opacity = 1; }, 400); }, 2800);
   requestAnimationFrame(step); }
 const OPT = Object.assign({ vol: 1, mus: 1, sfx: 1, mute: false, sens: 1, inv: false, q: 'auto', fps: false }, (() => { try { return JSON.parse(localStorage.getItem('ka_opt') || '{}'); } catch (e) { return {}; } })()), CG = { on: false, mute: false, sdk: null, pl: null };
@@ -2666,13 +2667,13 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; fire = blockHeld = false; });
 document.addEventListener('mousedown', e => { if (!locked) return; if (e.button === 0) { fire = true; if (blockHeld) heavyTap = true; else fireTap = true; } if (e.button === 2) blockHeld = true; if (e.button === 1) { heavyTap = true; e.preventDefault(); } });
 addEventListener('mouseup', e => { if (e.button === 0) fire = false; if (e.button === 2) blockHeld = false; });
-addEventListener('mousemove', e => { if (!locked || game.over || NOLOCK) return; camYaw -= e.movementX * 0.0023 * OPT.sens; camPitch = clamp(camPitch - e.movementY * 0.002 * OPT.sens * (OPT.inv ? -1 : 1), -0.7, 0.45); });
+addEventListener('mousemove', e => { if (!locked || game.over || NOLOCK || SOFT) return; camYaw -= e.movementX * 0.0023 * OPT.sens; camPitch = clamp(camPitch - e.movementY * 0.002 * OPT.sens * (OPT.inv ? -1 : 1), -0.7, 0.45); });
 
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (/^(Space|Arrow(Up|Down|Left|Right)|Tab|Backspace)$/.test(e.code) && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) e.preventDefault(); }, { passive: false });   // inside a portal's frame these keys would scroll the page around the game
 addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });   // no sound from a tab no one is looking at
-let lockWait = 0; function grab() { lockWait = performance.now() + 450; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }   // the mouse is asked for; until the browser answers (a moment), the fight is not called paused
+let lockWait = 0, SOFT = false; function grab() { if (TOUCH) { locked = true; lockWait = 0; return; } lockWait = performance.now() + 450; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }   // the mouse is asked for; until the browser answers (a moment), the fight is not called paused
 // the music belongs to the opening screen too: the sound is set up as the page opens, and where the browser will not let a page
 // play before it has been touched, the first touch, click or key anywhere starts it
 audioOn(); { const wake = () => { audioOn(); if (AC && AC.state === 'suspended') AC.resume(); }; for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, true); }
@@ -3018,7 +3019,7 @@ for (const row of document.querySelectorAll('.maps')) row.style.display = 'none'
 setMap('arena');
 el('start').addEventListener('click', () => { if (!WAR.ok) return; if (!started && !game.explore) { const c = SAVE.cont(); if (c !== START) begin(c); }   /* the first click: the climb starts where the kept place says */ document.body.classList.remove('cont0'); el('maps0').style.display = 'none'; audioOn(); if (AC && AC.state === 'suspended') AC.resume(); const fromMenu = MENU.on; setOpen(false); warp(); started = true; el('start').style.display = 'none'; if (NOLOCK) locked = true; else grab(); if (fromMenu) { const la = (+Q.get('landat') || 1000) / 1000; setTimeout(() => landIn(Math.max(0, la - 0.08)), 80); } });   /* 2026-12-14: the land is laid again 0.08 s after the click, while the gate still covers the screen with its picture of the menu (the 0.2 s it takes on a laptop was a stall 1.1 s in, in the open); it starts to turn at 1.1 s as before */   /* as the portal opens, the arena of the stage is raised through the change of land */
 canvas.addEventListener('click', () => { if (!locked && started && !game.over && !game.chap) grab(); });
-document.addEventListener('pointerlockchange', () => { if (NOLOCK) return; locked = document.pointerLockElement === canvas; if (!locked) fire = blockHeld = false;
+document.addEventListener('pointerlockchange', () => { if (NOLOCK || TOUCH) return; if (SOFT) { if (document.pointerLockElement !== canvas) return; SOFT = false; const m = el('mh'); if (m) m.classList.remove('on'); } locked = document.pointerLockElement === canvas; if (!locked) fire = blockHeld = false;
   if (!locked && started && !game.over && !game.chap) { el('startp').textContent = game.explore ? 'CLICK TO KEEP WALKING' : 'CONTINUE'; el('start').classList.toggle('fight', !game.explore); el('start').style.display = 'flex'; }   /* Esc lets the mouse go first: the pause screen must be the pause screen from here too */ else if (locked) el('start').style.display = 'none'; });
 // ---------- THE CARDS AND THE ROAD: every eighth stage is the last of an arena. The first time it is cleared, one card of three is chosen and stays for the whole climb, through every fall
 // (only starting over from stage 1 gives the cards up); then the road goes on to the next arena. The same eighth stage cleared again after a fall deals nothing: a card pays for a new arena, not for a repeat.
@@ -4581,7 +4582,7 @@ function warmLazy(ks) { ks = ks.filter(k => WARM.lazy.has(k)); if (!ks.length) r
 scene.traverse(o => { if (o.isInstancedMesh && !o.customDepthMaterial) o.customDepthMaterial = DEPTH_IN; });
 SAVE.load(); SAVE.d.cards.push(...CARDS0); upCalc(); { const id = arenaOf(+Q.get('wave') || SAVE.cont()); if (id !== mapId) setMap(id); }   /* a kept climb opens in its own arena */ reset(); startUI();
 if (Q.has('dbg')) window.__sx = { sxCirc, sxRing, SXR, sxKd };
-if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return LITE; }, get DRv() { return DR; }, get SXR() { return SXR; }, SXW, get WALLW() { return WALLW; }, KT, ktFight, note, BEASTS, beastCut, beastDie, bladeSeg, beastSpawn, get LDv() { return LD; }, toast, get TQ() { return TQ; }, get toastT() { return toastT; }, get NOTES() { return NOTES; }, get foes() { return enemies.map(e => e.kind); }, SAVE, begin, ladder, startUI, overUI, kit, setMap, explore, leaveExplore, REG, CH, arenaOf, get mapId() { return mapId; }, CARDS, UP, upCalc, cardOffer, chapOpen, chapPick, chapGo, travel, get envNow() { return envNow; }, ENVS, get LD() { return LD; }, get START() { return START; }, get started() { return started; }, gear, marks, callAlly, get magicN() { return MAGIC.n; }, set ts(v) { TS = v; }, POST, drawFrame, set aa(m) { POST.auto = false; POST.mode = m; postBuild(true); }, GPU, MAGIC, SPELLFX, castSpell, allyCmd, revive, die, dying, world, CAGES, shedBit, shedPad, sever, disarm, dropW, unArm, DR, MAG, equip, wear, props, PERF, PORTAL, PME, ALLIES, DROPS, puff, wreck, get hs() { return hitStop; }, get snd() { return { AC, SND, sndAt, log: sndLog }; }, THREE, renderer, scene, camera, game, player, enemies, WAR, playOne, rigStep, spawnEnemy, attack, atkPhase, MOVES, die, kill: e => die(e, player, fwdOf(player, V()), {}), set cam(v) { [camYaw, camPitch] = v; }, key: keys, tap: k => { if (k === 'fire') fireTap = true; if (k === 'heavy') heavyTap = true; if (k === 'kick') kickTap = true; if (k === 'dodge') dodgeTap = true; }, block: v => { blockHeld = v; }, hold: v => { keys.KeyC = v; if (v) chgTap = true; } };
+if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return LITE; }, get DRv() { return DR; }, get SXR() { return SXR; }, SXW, get WALLW() { return WALLW; }, KT, ktFight, note, BEASTS, beastCut, beastDie, bladeSeg, beastSpawn, get LDv() { return LD; }, toast, get TQ() { return TQ; }, get toastT() { return toastT; }, get NOTES() { return NOTES; }, get foes() { return enemies.map(e => e.kind); }, SAVE, begin, ladder, startUI, overUI, kit, setMap, explore, leaveExplore, REG, CH, arenaOf, get mapId() { return mapId; }, CARDS, UP, upCalc, cardOffer, chapOpen, chapPick, chapGo, travel, get envNow() { return envNow; }, ENVS, get LD() { return LD; }, get START() { return START; }, get started() { return started; }, gear, marks, callAlly, get magicN() { return MAGIC.n; }, set ts(v) { TS = v; }, POST, drawFrame, set aa(m) { POST.auto = false; POST.mode = m; postBuild(true); }, GPU, MAGIC, SPELLFX, castSpell, allyCmd, revive, die, dying, world, CAGES, shedBit, shedPad, sever, disarm, dropW, unArm, DR, MAG, equip, wear, props, PERF, PORTAL, PME, ALLIES, DROPS, puff, wreck, get hs() { return hitStop; }, get snd() { return { AC, SND, sndAt, log: sndLog }; }, THREE, renderer, scene, camera, game, player, enemies, WAR, playOne, rigStep, spawnEnemy, attack, atkPhase, MOVES, die, kill: e => die(e, player, fwdOf(player, V()), {}), set cam(v) { [camYaw, camPitch] = v; }, get camv() { return [camYaw, camPitch]; }, get lockedv() { return locked; }, key: keys, tap: k => { if (k === 'fire') fireTap = true; if (k === 'heavy') heavyTap = true; if (k === 'kick') kickTap = true; if (k === 'dodge') dodgeTap = true; }, block: v => { blockHeld = v; }, hold: v => { keys.KeyC = v; if (v) chgTap = true; } };
 /* 2026-12-16 BOOT AND TRAINING (Eren: "oyuna girdiğimizde direk oyun başlasın, ana menüde değil; oyundan çıkınca ana menü gelebilir", "eğitim çok dandik olmuş, daha iyi eğitici bir eğitim modu yap").
    Every visit opens on one screen, CLICK TO PLAY (a click is what lets the browser give the game the mouse and the sound), and the click starts the climb where the save says, as the
    menu's own start does. QUIT on the pause screen reloads onto the menu (sessionStorage ka_menu). A first visit (no ka_tut) fights a TRAINING first: the stages wait, one soldier
@@ -4593,37 +4594,42 @@ if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return 
     const H = document.createElement('div'); H.id = 'tut'; document.body.appendChild(H);
     const done0 = () => { try { return !!localStorage.getItem('ka_tut') && !Q.has('tut'); } catch (e) { return true; } };
     const STEPS = [
-      ['MOVE', 'Walk into the golden ring. The mouse turns you.', ['W', 'A', 'S', 'D'], 'ring', 1],
-      ['RUN', 'Hold SHIFT while you walk forward.', ['SHIFT', 'W'], 'run', 1],
-      ['ATTACK', 'A soldier is here. Hit him three times.', ['LEFT CLICK'], 'hit', 3],
-      ['HEAVY CUT', 'A slow, strong blow. Land one on him.', ['F'], 'heavy', 1],
-      ['BLOCK', 'Now he strikes back. Hold your guard and stop two blows. Raise it just as he swings to throw him off balance.', ['RIGHT CLICK'], 'block', 2],
-      ['DODGE', 'Roll out of the way. Use it when a blow is coming.', ['SPACE'], 'dodge', 1],
-      ['SPELL', 'Hits fill the magic bar. It is full now: cast your spell.', ['G'], 'spell', 1],
-      ['FINISH', 'Put everything together and take him down.', ['LEFT CLICK', 'F', 'RIGHT CLICK'], 'kill', 1]];
-    const T = { on: false, i: -1, n: 0, ok: 0, go: 0, did: {}, E: null, hp: 0, ring: null, run: 0, blk: 0, par: 0, sw: 0, last: 0 };
-    const draw = () => { const S = STEPS[T.i]; H.classList.remove('ok'); H.innerHTML = `<div class="th"><span>TRAINING</span><span>${T.i + 1} / ${STEPS.length}</span></div><div class="tt">${S[0]}</div><div class="td">${S[1]}</div><div class="tk">${S[2].map(k => `<kbd>${k}</kbd>`).join('')}</div>${S[4] > 1 ? `<div class="tc">${'<i></i>'.repeat(S[4])}</div>` : ''}<div class="tn">ENTER: SKIP TRAINING</div>`; };
+      ['MOVE', TOUCH ? 'Walk into the golden ring with the left stick. Drag on the right side to turn.' : 'Walk into the golden ring. The mouse turns you.', TOUCH ? ['LEFT STICK'] : ['W', 'A', 'S', 'D'], 'ring', 1],
+      ['RUN', TOUCH ? 'Push the stick all the way forward.' : 'Hold SHIFT while you walk forward.', TOUCH ? ['STICK FULL FORWARD'] : ['SHIFT', 'W'], 'run', 1],
+      ['ATTACK', 'A soldier is here. Hit him three times.', [TOUCH ? 'ATTACK' : 'LEFT CLICK'], 'hit', 3],
+      ['HEAVY CUT', 'A slow, strong blow. Land one on him.', [TOUCH ? 'HEAVY' : 'F'], 'heavy', 1],
+      ['BLOCK', 'Now he strikes back. Hold your guard and stop two blows. Raise it just as he swings to throw him off balance.', [TOUCH ? 'HOLD BLOCK' : 'RIGHT CLICK'], 'block', 2],
+      ['DODGE', 'Roll out of the way. Use it when a blow is coming.', [TOUCH ? 'DODGE' : 'SPACE'], 'dodge', 1],
+      ['SPELL', 'Hits fill the magic bar. It is full now: cast your spell.', [TOUCH ? 'SPELL' : 'G'], 'spell', 1],
+      ['FINISH', 'Put everything together and take him down.', TOUCH ? ['ATTACK', 'HEAVY', 'BLOCK'] : ['LEFT CLICK', 'F', 'RIGHT CLICK'], 'kill', 1]];
+    const T = { on: false, i: -1, n: 0, ok: 0, go: 0, did: {}, E: null, hp: 0, ring: null, run: 0, blk: 0, par: 0, sw: 0, last: -9 };
+    const draw = () => { const S = STEPS[T.i]; H.classList.remove('ok'); H.innerHTML = `<div class="th"><span>TRAINING</span><span>${T.i + 1} / ${STEPS.length}</span></div><div class="tt">${S[0]}</div><div class="td">${S[1]}</div><div class="tk">${S[2].map(k => `<kbd>${k}</kbd>`).join('')}</div>${S[4] > 1 ? `<div class="tc">${'<i></i>'.repeat(S[4])}</div>` : ''}<div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SKIP TRAINING'}</div>`; };
     const count = () => { const c = H.querySelectorAll('.tc i'); c.forEach((x, k) => x.classList.toggle('on', k < T.n)); };
     const foe = () => { const kind = ladder(1).list[0]; const E = spawnEnemy(kind, 0); const f = fwdOf(player, V()); E.pos.copy(player.pos).addScaledVector(f, 4.5); E.pos.x = Math.max(-ARENA + 3, Math.min(ARENA - 3, E.pos.x)); E.pos.z = Math.max(-ARENA + 3, Math.min(ARENA - 3, E.pos.z)); E.yaw = Math.atan2(player.pos.x - E.pos.x, player.pos.z - E.pos.z); E.hp0 = E.hpMax; E.hp = E.hpMax = 5000; E.K0 = E.K; E.K = Object.assign({}, E.K, { guard: 0, hop: 0 });   /* a training soldier who takes the blows: no guard raised, no springing away (his own ways come back for the last step) */ puff(E.pos.x, E.pos.z, 1, 1.2); sfx('fall', 0.6); return E; };
     const ringAt = () => { const c = player.pos, d = Math.hypot(c.x, c.z), a = d > 2 ? Math.atan2(-c.x, -c.z) : player.yaw, p = V(c.x + Math.sin(a) * 6, 0.06, c.z + Math.cos(a) * 6);
       const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.25, 40), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.copy(p); m.renderOrder = 5; scene.add(m); return m; };
-    const step = () => { T.n = 0; T.did = {}; T.sw = 0; const k = STEPS[T.i][3];
+    const step = () => { T.n = 0; T.did = {}; T.sw = 0; T.bh = 0; T.hs = 0; T.ha = null; T.t0 = performance.now(); const k = STEPS[T.i][3];
       if (k === 'ring') T.ring = ringAt();
       if (k === 'hit' && (!T.E || T.E.dead)) { T.E = foe(); T.hp = T.E.hp; }
       if (T.E && !T.E.dead) { const st = k === 'hit' || k === 'heavy' || k === 'spell'; if (T.E.statue && !st) { T.E.cd = 0.8; T.E.leapCd = 4; T.E.sigCd = 2; } T.E.statue = st; }   /* a post to strike at first: he stands in his idle (as in the ALL FIGHTERS test) and only fights from the block step on */
       if (k === 'block') { T.blk = player.blkT || 0; T.par = game.parries; }
       if (k === 'spell') { MAGIC.v = MAGIC.max; if (T.E && !T.E.dead) T.E.hp = T.E.hpMax = 50000; }   /* the spell hits harder than the guard on his life can catch between two looks: he gets a great deal more of it */
-      if (k === 'kill' && T.E && !T.E.dead) { T.E.K = T.E.K0; T.E.hpMax = T.E.hp0; T.E.hp = Math.min(T.E.hp0, T.E.hp0 * 0.6); }
+      T.kd = k === 'kill';   /* the soldier gets his own life back for the last step only once the spell has done its work (see tick) */
       draw(); sfx('swap', 0.35); };
     const bare = () => { reset(); for (const e of enemies) { scene.remove(e.g); freeRig(e.R); freeMark(e); } enemies.length = 0; PORTAL.armed = false; const p = player, k = UP.weapon || 'sword'; p.slots = [{ k, d: PW[k].max }, null]; p.slot = 0; equip(); p.pos.set(0, 0, 0); Object.assign(game, { wave: 0, phase: 'rest', restT: 99 }); };   /* reset() lays out stage 1's race for the weapons (three soldiers, the knight empty-handed, the portal held): the training wants the sand empty and a sword in hand */
     const clear = () => { if (T.ring) { scene.remove(T.ring); T.ring.geometry.dispose(); T.ring = null; } };
     const finish = skip => { T.on = false; T.i = STEPS.length; clear(); H.classList.remove('on'); if (T.E && !T.E.dead) { if (skip) { T.E.hpMax = T.E.hp0; T.E.hp = 1; } die(T.E, player, fwdOf(player, V()), {}); }
       if (!Q.has('nosave')) kvSave('ka_tut', '1'); game.phase = 'rest'; game.restT = 99; setTimeout(() => { if (started && !game.over) reset(); }, 2400); toast('TRAINING COMPLETE', 'STAGE 1 IS NEXT', '#ffd23f', 2.2, 'big'); sfx('horn', 0.6); };
-    addEventListener('keydown', e => { if (!T.on) return; if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) T.did.move = 1; if (e.code === 'KeyF') T.last = performance.now(); if (e.code === 'Space') T.did.dodge = 1; if (e.code === 'Enter') finish(true); });
+    addEventListener('keydown', e => { if (!T.on) return; if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) T.did.move = 1; if (e.code === 'KeyF') T.last = game.time; if (e.code === 'Space') T.did.dodge = 1; if (e.code === 'Enter') finish(true); });
     document.addEventListener('mousedown', e => { if (T.on && locked && e.button === 0) T.sw++; });
-    G.addEventListener('click', () => { if (!WAR.ok || T.go) return; T.go = performance.now(); T.on = !done0() && !Q.has('notut'); G.remove(); el('start').click(); if (T.on) bare(); });   /* the menu keeps stage 1 going behind it: the training clears that sand first */
+    const go = () => { T.go = performance.now(); T.on = true; G.remove(); el('start').click(); if (!TOUCH && !NOLOCK) { SOFT = true; locked = true; el('mh').classList.add('on'); } bare(); };   /* the menu keeps stage 1 going behind it: the training clears that sand first */
+    /* 2026-12-16 later: no CLICK TO PLAY. A browser gives a page the mouse and the sound only after a click or a key, so the game runs at once with the
+       keys (SOFT: counted as holding the mouse, the mouse does not turn him yet) and the first click or key takes the mouse and wakes the sound */
+    const mh = document.createElement('div'); mh.id = 'mh'; mh.textContent = 'CLICK TO USE THE MOUSE'; document.body.appendChild(mh);
+    const wake = e => { if (e && e.code === 'Escape') return; if (AC && AC.state === 'suspended') try { AC.resume(); } catch (e2) {} if (!SOFT || performance.now() < lockWait) return; grab(); };   /* SOFT ends only when the browser has really given the mouse (pointerlockchange) */
+    addEventListener('mousedown', wake, true); addEventListener('keydown', wake, true); addEventListener('touchstart', () => wake(), { capture: true, passive: true });
     const tick = () => {
-      if (!T.go) { if (WAR.ok && G.classList.contains('wait')) { G.classList.remove('wait'); G.querySelector('b').textContent = 'CLICK TO PLAY'; const c = SAVE.cont(); G.querySelector('p').textContent = !done0() && !Q.has('notut') ? 'A SHORT TRAINING FIRST' : c > 1 ? 'YOUR CLIMB GOES ON AT STAGE ' + c : 'STAGE 1'; } return; }
+      if (!T.go) { if (WAR.ok) { if (!done0()) go(); else { T.go = 1; G.remove(); } } return; }   /* trained already (the account's save came from CrazyGames after the page opened): the menu */
       if (!T.on) return;
       game.phase = 'rest'; game.restT = 99; player.hp = Math.max(player.hp, player.hpMax * 0.5);   /* no stage starts and the knight cannot fall while he trains */
       const live = started && locked && !game.over && !game.chap && !player.dead && performance.now() - T.go > 2400; H.classList.toggle('on', live && T.i >= 0); if (!live) return;
@@ -4632,16 +4638,100 @@ if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return 
       const S = STEPS[T.i], k = S[3], E = T.E, p = player;
       if (E && !E.dead && k !== 'kill') { if (k !== 'block' && k !== 'dodge') { game.gap = Math.max(game.gap, 0.5); E.cd = Math.max(E.cd || 0, 0.5); } E.sigCd = Math.max(E.sigCd || 0, 2); E.hp = Math.max(E.hp, 2500); }
       if (E && !E.dead && !E.statue && E.tokCd <= 0) E.tok = true; if (k === 'block' || k === 'dodge' || k === 'kill') game.gap = Math.max(0, game.gap - 0.1); if (E && (k === 'block' || k === 'dodge')) { E.cd = Math.min(E.cd, 1.2); E.tokCd = Math.min(E.tokCd, 0); E.back = Math.min(E.back, 0); }   /* and while the knight learns to stop and slip his blows, they come one after the other */   /* ...and the pause between blows runs down there too */   /* the stage director hands out the turns to strike, and it rests while he trains: the soldier takes his own */   /* no charge or rush from him either: a charge kept back makes him step away from the knight */   /* the soldier only stands his ground until the block step, and cannot fall before the last */
+      if (T.kd && E && !E.dead) { if (performance.now() - T.t0 < 2500) E.hp = Math.max(E.hp, 2500); else { T.kd = false; E.K = E.K0; E.hpMax = E.hp0; E.hp = Math.min(E.hp0, E.hp0 * 0.6); } }   /* the spell's last blows must not take him down before the knight does */
+      if (k === 'heavy' || k === 'block' || k === 'dodge') p.st = Math.max(p.st, 45);   /* a heavy cut, a guard and a roll need breath: while they are learnt the run and the blows before have not spent it */
       if (k === 'ring' && T.ring) { T.ring.material.opacity = 0.55 + 0.35 * Math.sin(performance.now() / 180); if (Math.hypot(p.pos.x - T.ring.position.x, p.pos.z - T.ring.position.z) < 1.3) { T.n = 1; clear(); } }
       if (k === 'run' && (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.ArrowUp) && Math.hypot(p.vel.x, p.vel.z) > 4) { if ((T.run += 0.1) > 1.2) T.n = 1; }
-      if ((k === 'hit' || k === 'heavy') && E) { const hit = E.hp < T.hp - 0.5; T.hp = E.hp; if (hit) { if (k === 'hit') T.n++; else if (performance.now() - T.last < 1800) T.n = 1; } if (k === 'hit' && T.sw >= 8) T.n = S[4]; }   /* a soldier who keeps his guard up does not hold it up for ever: eight swings will do */
-      if (k === 'block') { const b = p.blkT || 0; if (b !== T.blk || game.parries !== T.par) { T.blk = b; T.par = game.parries; T.n++; } }
+      if ((k === 'hit' || k === 'heavy') && E) { const hit = E.hp < T.hp - 0.5; T.hp = E.hp; if (hit) { if (k === 'hit') T.n++; else if (game.time - T.last < 1.8) T.n = 1;   /* game time: on a slow machine the blow takes longer in real seconds */ } if (k === 'hit' && T.sw >= 8) T.n = S[4]; if (k === 'heavy' && p.atk && p.atk.heavy && p.atk !== T.ha) { T.ha = p.atk; if (++T.hs >= 3) T.n = 1; } }   /* a soldier who keeps his guard up does not hold it up for ever: eight swings will do */
+      if (k === 'block') { const b = p.blkT || 0; if (b !== T.blk || game.parries !== T.par) { T.blk = b; T.par = game.parries; T.n++; } if (blockHeld && E && E.atk && (T.bh = (T.bh || 0) + 0.1) > 4) T.n = S[4]; }   /* guard held through four seconds of his swings counts too, as eight swings do for the blows */
       if (k === 'dodge' && (p.dodge || (T.did.dodge && p.dodgeCd > 0))) T.n = 1;
       if (k === 'spell' && MAGIC.v < MAGIC.max * 0.5) T.n = 1;
       if (k === 'kill' && (!E || E.dead)) T.n = 1;
       count(); if (T.n >= S[4]) { T.ok = 0.7; H.classList.add('ok'); sfx('swap', 0.5); } };
     setInterval(tick, 100);
   } }
+/* ---------- TOUCH CONTROLS (2026-12-16): a phone or tablet with no mouse plays with its thumbs. The left thumb moves (a stick that sits where the
+   thumb lands; pushed all the way forward the knight runs), the right thumb turns the view by dragging, and six round buttons at the bottom right
+   do the rest. Each button sends the same key or mouse press the keyboard would, so the fight, the training and the hints need no second path.
+   ?touch forces it on a desktop for testing, ?notouch keeps it off. */
+if (TOUCH) {
+  document.documentElement.classList.add('touch');
+  const css = document.createElement('style'); css.textContent = `
+  html.touch, html.touch body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  #tc { position: fixed; inset: 0; z-index: 4; display: none; touch-action: none; }
+  #tc.on { display: block; }
+  #tc .tb { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; box-sizing: border-box; color: #fff;
+    font: 800 10px/1 system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 2px rgba(0,0,0,.7); background: rgba(10,14,30,.38);
+    border: 2px solid rgba(255,255,255,.42); box-shadow: 0 2px 10px rgba(0,0,0,.35); transition: transform .06s, background .06s; }
+  #tc .tb.dn { transform: scale(.9); background: rgba(255,210,63,.42); border-color: #ffd23f; }
+  #tc .tb[data-k=atk] { width: 86px; height: 86px; right: 26px; bottom: 26px; font-size: 12px; background: rgba(200,60,40,.42); }
+  #tc .tb[data-k=blk] { width: 62px; height: 62px; right: 124px; bottom: 18px; }
+  #tc .tb[data-k=hvy] { width: 62px; height: 62px; right: 112px; bottom: 92px; }
+  #tc .tb[data-k=ddg] { width: 62px; height: 62px; right: 38px; bottom: 124px; }
+  #tc .tb[data-k=spl] { width: 54px; height: 54px; right: 186px; bottom: 76px; opacity: .55; }
+  #tc .tb[data-k=spl].rdy { opacity: 1; background: rgba(122,44,255,.5); border-color: #c9a2ff; }
+  #tc .tb[data-k=pz] { width: 40px; height: 40px; right: 14px; top: 12px; font-size: 13px; }
+  #tst { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35);
+    background: rgba(10,14,30,.25); left: 96px; bottom: auto; top: calc(100% - 96px); opacity: .45; pointer-events: none; }
+  #tst.on { opacity: .9; } #tst i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%;
+    background: rgba(255,255,255,.55); box-shadow: 0 2px 8px rgba(0,0,0,.4); } #tst.run i { background: rgba(255,210,63,.85); }
+  html.touch #notes { top: 60px; }
+  html.touch #weap { right: auto; left: 50%; bottom: 6px; transform: translateX(-50%) scale(.85); transform-origin: 50% 100%; display: flex; gap: 8px; }
+  html.touch #weap div { margin-top: 0; }
+  html.touch #hslots { left: auto; right: 250px; bottom: 10px; transform: scale(.55); transform-origin: 100% 100%; } html.touch #hslots .hsk { display: none; }
+  html.touch #pick { bottom: 40%; font-size: 15px; padding: 10px 16px; border-radius: 10px; background: rgba(10,14,30,.55); }
+  html.touch #rais { bottom: 40%; }
+  html.touch #tut { z-index: 6; pointer-events: none; top: 64px; width: min(290px, 36vw); padding: 9px 14px 8px; } html.touch #tut .tt { font-size: 16px; } html.touch #tut .td { font-size: 12px; } html.touch #tut .tn { pointer-events: auto; display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.35); }
+  html.touch #ctlb { display: none !important; }
+  #trot { position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: #0a1030; color: #fff; font: 800 18px/1.3 system-ui, sans-serif; letter-spacing: .12em; text-align: center; padding: 24px; }
+  #trot b { font-size: 46px; } @media (orientation: portrait) { html.touch #trot { display: flex; } }
+  @media (max-height: 420px) { html.touch #bars { transform: scale(.8); transform-origin: 0 0; } html.touch #hot { transform: translateX(-50%) scale(.8); transform-origin: 50% 0; } }`;
+  document.head.appendChild(css);
+  const C = document.createElement('div'); C.id = 'tc';
+  C.innerHTML = '<div id="tst"><i></i></div>' + [['atk', 'ATTACK'], ['blk', 'BLOCK'], ['hvy', 'HEAVY'], ['ddg', 'DODGE'], ['spl', 'SPELL'], ['pz', 'II']].map(([k, t]) => `<b class="tb" data-k="${k}">${t}</b>`).join('');
+  document.body.appendChild(C);
+  const R = document.createElement('div'); R.id = 'trot'; R.innerHTML = '<b>⟳</b>TURN YOUR PHONE SIDEWAYS'; document.body.appendChild(R);
+  const ST = el('tst'), KN = ST.firstChild, kd = c => dispatchEvent(new KeyboardEvent('keydown', { code: c })), ku = c => dispatchEvent(new KeyboardEvent('keyup', { code: c })),
+    md = b => document.dispatchEvent(new MouseEvent('mousedown', { button: b })), mu = b => dispatchEvent(new MouseEvent('mouseup', { button: b }));
+  const BT = { atk: [() => md(0), () => mu(0)], blk: [() => md(2), () => mu(2)], hvy: [() => kd('KeyF'), () => ku('KeyF')], ddg: [() => kd('Space'), () => ku('Space')], spl: [() => kd('KeyG'), () => ku('KeyG')],
+    pz: [() => { locked = false; fire = blockHeld = false; lockWait = 0; }, () => {}] };
+  const held = new Set(), setK = (c, on) => { if (on === held.has(c)) return; if (on) { held.add(c); kd(c); } else { held.delete(c); ku(c); } };
+  const T = new Map(); let stick = null, look = null;
+  const hit = (x, y, id) => { const e = el(id); if (!e || getComputedStyle(e).opacity < 0.3) return false; const r = e.getBoundingClientRect(); return r.width > 0 && x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8; };
+  const stickSet = (dx, dy) => { const m = Math.hypot(dx, dy), R0 = 46, k = m > R0 ? R0 / m : 1; KN.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    const nx = dx / R0, ny = dy / R0, d = Math.min(1, m / R0); setK('KeyW', ny < -0.38); setK('KeyS', ny > 0.38); setK('KeyA', nx < -0.38); setK('KeyD', nx > 0.38);
+    const run = d > 0.92 && ny < -0.6; setK('ShiftLeft', run); ST.classList.toggle('run', run); };
+  const stickOff = () => { stick = null; ST.classList.remove('on', 'run'); ST.style.left = '96px'; ST.style.top = 'calc(100% - 96px)'; KN.style.transform = ''; for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft']) setK(c, false); };
+  const allOff = () => { stickOff(); look = null; for (const [, t] of T) if (t.b) { t.b.classList.remove('dn'); BT[t.b.dataset.k][1](); } T.clear(); };
+  C.addEventListener('touchstart', ev => { ev.preventDefault();
+    for (const t of ev.changedTouches) { const x = t.clientX, y = t.clientY, b = t.target.closest && t.target.closest('.tb');
+      if (b) { b.classList.add('dn'); T.set(t.identifier, { b }); BT[b.dataset.k][0](); continue; }
+      if (hit(x, y, 'pick')) { pickTap = true; continue; } if (hit(x, y, 'rais')) { reviveTap = true; continue; }
+      if (x < innerWidth * 0.42 && !stick) { stick = { id: t.identifier, x, y }; ST.style.left = x + 'px'; ST.style.top = y + 'px'; ST.classList.add('on'); T.set(t.identifier, { s: 1 }); continue; }
+      if (!look) { look = { id: t.identifier, x, y }; T.set(t.identifier, { l: 1 }); } } }, { passive: false });
+  C.addEventListener('touchmove', ev => { ev.preventDefault();
+    for (const t of ev.changedTouches) { const o = T.get(t.identifier); if (!o) continue;
+      if (o.s && stick) stickSet(t.clientX - stick.x, t.clientY - stick.y);
+      else if (o.l && look) { const dx = t.clientX - look.x, dy = t.clientY - look.y; look.x = t.clientX; look.y = t.clientY; if (locked && !game.over) { camYaw -= dx * 0.0062 * OPT.sens; camPitch = clamp(camPitch - dy * 0.0045 * OPT.sens * (OPT.inv ? -1 : 1), -0.7, 0.45); } } } }, { passive: false });
+  const end = ev => { ev.preventDefault(); for (const t of ev.changedTouches) { const o = T.get(t.identifier); if (!o) continue; T.delete(t.identifier);
+    if (o.b) { o.b.classList.remove('dn'); BT[o.b.dataset.k][1](); } else if (o.s) stickOff(); else if (o.l) look = null; } };
+  C.addEventListener('touchend', end, { passive: false }); C.addEventListener('touchcancel', end, { passive: false });
+  document.addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#tut .tn')) { e.preventDefault(); kd('Enter'); } }, { passive: false });
+  addEventListener('blur', () => allOff());
+  const SPB = C.querySelector('[data-k=spl]'), port = matchMedia('(orientation: portrait)');
+  const ROOTS = ['start', 'chap', 'notes', 'tutgo', 'pick'].map(el).filter(Boolean);
+  const fix = () => { for (const r of ROOTS) { const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/\bCLICK\b/.test(n.data)) n.data = n.data.replace(/\bCLICK\b/g, 'TAP'); }   /* every CLICK a phone shows reads TAP: the menu, the pause screen, the card pack, the notes */
+    const k = el('pick'); if (k && /^R &nbsp;|^R\s/.test(k.innerHTML)) k.innerHTML = k.innerHTML.replace(/^R(\s|&nbsp;)+/, 'TAP: '); };
+  const MO = new MutationObserver(fix); for (const e of ROOTS) MO.observe(e, { childList: true, subtree: true, characterData: true }); fix();
+  setInterval(() => { const play = started && locked && !game.over && !game.chap && el('start').style.display === 'none' && !port.matches;
+    if (started && locked && port.matches && !game.over) { locked = false; fire = blockHeld = false; }
+    if (C.classList.contains('on') !== play) { C.classList.toggle('on', play); if (!play) allOff(); }
+    const hs = el('hslots'); SPB.classList.toggle('rdy', !!hs && hs.classList.contains('rdy')); }, 120);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && started && !game.over) { locked = false; fire = blockHeld = false; allOff(); } });
+}
+
 requestAnimationFrame(frame);
 </script>
 </body>
