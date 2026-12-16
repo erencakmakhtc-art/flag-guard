@@ -28,10 +28,15 @@
   const NUM = /\d+(?:\.\d+)?/g;
   const norm = s => s.replace(/&nbsp;/g, ' ').replace(/[ \s]+/g, ' ').trim();
   const fill = (t, nums) => { let i = 0; return t.replace(/\{(\d)\}/g, (m, k) => nums[+k - 1] != null ? nums[+k - 1] : m).replace(/#/g, () => nums[i] != null ? nums[i++] : '#'); };
+  const PAT = [[/^<b>(.+)<\/b> IS YOURS · FILL THE CARD, <b>G<\/b> USES IT$/, '<b>{n}</b> IS YOURS · FILL THE CARD, <b>G</b> USES IT'], [/^YOUR CARD: <b>(.+)<\/b> · THE ONE YOU PICK TAKES ITS PLACE$/, 'YOUR CARD: <b>{n}</b> · THE ONE YOU PICK TAKES ITS PLACE'],
+    [/^(.+)<small>ON<\/small>$/, '{n}<small>ON</small>'], [/^(.+) <small>LV#<\/small>$/, '{n} <small>LV#</small>'], [/^<em>G<\/em> (.+)$/, '<em>G</em> {n}'], [/^G: (.+)$/, 'G: {n}'], [/^R TAKE (.+)$/, 'R TAKE {n}'],
+    [/^(.+) IS YOURS$/, '{n} IS YOURS'], [/^(.+) IS ON$/, '{n} IS ON'], [/^(.+) FADES$/, '{n} FADES'], [/^(.+) ON$/, '{n} ON']];
   // a line of words: its key and its numbers
   function look(core) {
     const nums = core.match(NUM) || [], k = core.replace(NUM, '#');
-    const t = D ? D[k] : null;
+    let t = D ? D[k] : null;
+    if (t == null && D && /\bTAP\b/.test(k)) t = D[k.replace(/\bTAP\b/g, 'CLICK')];   // a phone's line with no words of its own: the mouse's line
+    if (t == null && D) for (const [re, tp] of PAT) { const m = D[tp] != null && k.match(re); if (m) { t = D[tp].replace('{n}', D[m[1]] != null ? D[m[1]] : m[1]); break; } }   // a line built round a card's or a weapon's name: the name and the line are looked up apart
     if (LOG && t == null && /[A-Za-z]{2}/.test(k)) LOG.add(k);   // with a language on, only the lines it has no word for
     return t == null ? null : fill(t, nums);
   }
@@ -72,6 +77,8 @@
     for (let c = n.firstChild; c; c = c.nextSibling) walk(c);
   }
   if (!D && !LOG) return;
+  if (D) { const q = s => '"' + String(window.TR(s)).replace(/["\\]/g, '') + '"', st = document.createElement('style');   // the two words the page draws from its style sheet
+    st.textContent = '#start.fight h1::after{content:' + q('PAUSED') + ' !important}#ktg .kc.kfsel::after{content:' + q('SELECTED') + ' !important}'; document.head.appendChild(st); }
   const mo = new MutationObserver(recs => {
     for (const r of recs) {
       if (r.type === 'characterData') walk(r.target);
