@@ -4589,35 +4589,30 @@ if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return 
 /* 2026-12-16 BOOT AND TRAINING (Eren: "oyuna girdiğimizde direk oyun başlasın, ana menüde değil; oyundan çıkınca ana menü gelebilir", "eğitim çok dandik olmuş, daha iyi eğitici bir eğitim modu yap").
    Every visit opens on one screen, CLICK TO PLAY (a click is what lets the browser give the game the mouse and the sound), and the click starts the climb where the save says, as the
    menu's own start does. QUIT on the pause screen reloads onto the menu (sessionStorage ka_menu). A first visit (no ka_tut) fights a TRAINING first: the stages wait, one soldier
-   drops in beside the knight, and eight steps are done for real: walk into the ring, run, three blows, a heavy cut, two blocks, a dodge, the spell, then he is finished for real and
-   stage 1 begins. Until the last step the soldier cannot fall and the knight cannot drop below half his life. ENTER skips it. ka_tut is kept (on CrazyGames in its account data too).
+   stands a few steps ahead, and three steps are done for real: walk to him and land two blows, stop his blow with the guard, then finish him (with a heavy cut on a
+   computer, in a short fight on a phone) and stage 1 begins. Until the last step the soldier cannot fall and the knight cannot drop below half his life. ENTER skips it. ka_tut is kept (on CrazyGames in its account data too).
    ?tut trains again, ?notut never, ?menu opens on the menu as before; ?demo and ?wave skip all of it. */
 { const G = el('tutgo');
   if (G) {
     const H = document.createElement('div'); H.id = 'tut'; document.body.appendChild(H);
     const done0 = () => { try { return !!localStorage.getItem('ka_tut') && !Q.has('tut'); } catch (e) { return true; } };
-    const STEPS = [
-      ['MOVE', TOUCH ? 'Walk into the golden ring.' : 'Walk into the golden ring.', TOUCH ? ['STICK'] : ['W', 'A', 'S', 'D'], 'ring', 1],
-      ['RUN', TOUCH ? 'Push the stick all the way.' : 'Hold SHIFT and walk.', TOUCH ? ['STICK'] : ['SHIFT', 'W'], 'run', 1],
-      ['ATTACK', 'Hit the soldier three times.', [TOUCH ? 'ATTACK' : 'CLICK'], 'hit', 3],
-      ['HEAVY CUT', 'Land one heavy blow.', [TOUCH ? 'HEAVY' : 'F'], 'heavy', 1],
-      ['BLOCK', 'Hold your guard and stop two blows.', [TOUCH ? 'HOLD BLOCK' : 'RIGHT CLICK'], 'block', 2],
-      ['DODGE', 'Roll away from a blow.', [TOUCH ? 'DODGE' : 'SPACE'], 'dodge', 1],
-      ['SPELL', 'Your magic is full. Cast it.', [TOUCH ? 'SPELL' : 'G'], 'spell', 1],
-      ['FINISH', 'Take him down.', TOUCH ? ['ATTACK', 'HEAVY', 'BLOCK'] : ['CLICK', 'F', 'RIGHT CLICK'], 'kill', 1]];
+    const STEPS = [   /* 2026-12-16 later (Eren: "8 adım çok fazla"): one soldier ahead, walk to him and hit him, he strikes back and the guard stops him, then he is finished (with F on a computer) */
+      ['ATTACK', 'Walk to the soldier and hit him.', TOUCH ? ['STICK', 'ATTACK'] : ['W', 'CLICK'], 'hit', 2],
+      ['BLOCK', 'He strikes back. Hold your guard.', [TOUCH ? 'HOLD BLOCK' : 'RIGHT CLICK'], 'block', 1],
+      TOUCH ? ['FINISH', 'Take him down.', ['ATTACK'], 'kill', 1] : ['FINISH', 'Finish him with a heavy cut.', ['F'], 'fkill', 1]];
     const T = { on: false, i: -1, n: 0, ok: 0, go: 0, did: {}, E: null, hp: 0, ring: null, run: 0, blk: 0, par: 0, sw: 0, last: -9 };
     const draw = () => { const S = STEPS[T.i]; H.classList.remove('ok'); H.innerHTML = `<div class="tb"><div class="th">TRAINING &nbsp;${T.i + 1} / ${STEPS.length}</div><div class="tt">${S[0]}</div><div class="td">${S[1]}</div><div class="tk">${S[2].map(k => `<kbd>${k}</kbd>`).join('')}</div>${S[4] > 1 ? `<div class="tc">${'<i></i>'.repeat(S[4])}</div>` : ''}</div><div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SKIP TRAINING'}</div>`; };
     const count = () => { const c = H.querySelectorAll('.tc i'); c.forEach((x, k) => x.classList.toggle('on', k < T.n)); };
-    const foe = () => { const kind = ladder(1).list[0]; const E = spawnEnemy(kind, 0); const f = fwdOf(player, V()); E.pos.copy(player.pos).addScaledVector(f, 4.5); E.pos.x = Math.max(-ARENA + 3, Math.min(ARENA - 3, E.pos.x)); E.pos.z = Math.max(-ARENA + 3, Math.min(ARENA - 3, E.pos.z)); E.yaw = Math.atan2(player.pos.x - E.pos.x, player.pos.z - E.pos.z); E.hp0 = E.hpMax; E.hp = E.hpMax = 5000; E.K0 = E.K; E.K = Object.assign({}, E.K, { guard: 0, hop: 0 });   /* a training soldier who takes the blows: no guard raised, no springing away (his own ways come back for the last step) */ puff(E.pos.x, E.pos.z, 1, 1.2); sfx('fall', 0.6); return E; };
+    const foe = () => { const kind = ladder(1).list[0]; const E = spawnEnemy(kind, 0); const f = fwdOf(player, V()); E.pos.copy(player.pos).addScaledVector(f, 7.5); E.pos.x = Math.max(-ARENA + 3, Math.min(ARENA - 3, E.pos.x)); E.pos.z = Math.max(-ARENA + 3, Math.min(ARENA - 3, E.pos.z)); E.yaw = Math.atan2(player.pos.x - E.pos.x, player.pos.z - E.pos.z); E.hp0 = E.hpMax; E.hp = E.hpMax = 5000; E.K0 = E.K; E.K = Object.assign({}, E.K, { guard: 0, hop: 0 });   /* a training soldier who takes the blows: no guard raised, no springing away (his own ways come back for the last step) */ puff(E.pos.x, E.pos.z, 1, 1.2); sfx('fall', 0.6); return E; };
     const ringAt = () => { const c = player.pos, d = Math.hypot(c.x, c.z), a = d > 2 ? Math.atan2(-c.x, -c.z) : player.yaw, p = V(c.x + Math.sin(a) * 6, 0.06, c.z + Math.cos(a) * 6);
       const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.25, 40), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.copy(p); m.renderOrder = 5; scene.add(m); return m; };
     const step = () => { T.n = 0; T.did = {}; T.sw = 0; T.bh = 0; T.hs = 0; T.ha = null; T.t0 = performance.now(); const k = STEPS[T.i][3];
       if (k === 'ring') T.ring = ringAt();
       if (k === 'hit' && (!T.E || T.E.dead)) { T.E = foe(); T.hp = T.E.hp; }
-      if (T.E && !T.E.dead) { const st = k === 'hit' || k === 'heavy' || k === 'spell'; if (T.E.statue && !st) { T.E.cd = 0.8; T.E.leapCd = 4; T.E.sigCd = 2; } T.E.statue = st; }   /* a post to strike at first: he stands in his idle (as in the ALL FIGHTERS test) and only fights from the block step on */
+      if (T.E && !T.E.dead) { const st = k === 'hit' || k === 'fkill'; if (T.E.statue && !st) { T.E.cd = 0.8; T.E.leapCd = 4; T.E.sigCd = 2; } T.E.statue = st; }   /* a post to strike at first: he stands in his idle (as in the ALL FIGHTERS test) and only fights from the block step on */
       if (k === 'block') { T.blk = player.blkT || 0; T.par = game.parries; }
-      if (k === 'spell') { MAGIC.v = MAGIC.max; if (T.E && !T.E.dead) T.E.hp = T.E.hpMax = 50000; }   /* the spell hits harder than the guard on his life can catch between two looks: he gets a great deal more of it */
-      T.kd = k === 'kill';   /* the soldier gets his own life back for the last step only once the spell has done its work (see tick) */
+      if (T.E && !T.E.dead) T.hp = T.E.hp;
+      if (k === 'kill' && T.E && !T.E.dead) { T.E.K = T.E.K0; T.E.hpMax = T.E.hp0; T.E.hp = Math.ceil(T.E.hp0 * 0.35); }   /* on a phone the last step is a short fight: his own ways back and a third of his life */
       draw(); sfx('swap', 0.35); };
     const bare = () => { reset(); for (const e of enemies) { scene.remove(e.g); freeRig(e.R); freeMark(e); } enemies.length = 0; PORTAL.armed = false; const p = player, k = UP.weapon || 'sword'; p.slots = [{ k, d: PW[k].max }, null]; p.slot = 0; equip(); p.pos.set(0, 0, 0); Object.assign(game, { wave: 0, phase: 'rest', restT: 99 }); };   /* reset() lays out stage 1's race for the weapons (three soldiers, the knight empty-handed, the portal held): the training wants the sand empty and a sword in hand */
     const clear = () => { if (T.ring) { scene.remove(T.ring); T.ring.geometry.dispose(); T.ring = null; } };
@@ -4635,14 +4630,13 @@ if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return 
       if (!T.go) { if (WAR.ok) { if (!done0()) go(); else { T.go = 1; G.remove(); } } return; }   /* trained already (the account's save came from CrazyGames after the page opened): the menu */
       if (!T.on) return;
       game.phase = 'rest'; game.restT = 99; player.hp = Math.max(player.hp, player.hpMax * 0.5);   /* no stage starts and the knight cannot fall while he trains */
-      const live = started && locked && !game.over && !game.chap && !player.dead && performance.now() - T.go > 2400; H.classList.toggle('on', live && T.i >= 0); if (!live) return;
+      const live = started && locked && !game.over && !game.chap && !player.dead && performance.now() - T.go > 2400 && !(el('load') && !el('load').classList.contains('done'));   /* not under the loading screen on a slow machine */ H.classList.toggle('on', live && T.i >= 0); if (!live) return;
       if (T.i < 0) { T.i = 0; step(); return; }
       if (T.ok) { if ((T.ok -= 0.1) <= 0.001) { T.ok = 0; if (++T.i >= STEPS.length) finish(false); else step(); } return; }
       const S = STEPS[T.i], k = S[3], E = T.E, p = player;
       if (E && !E.dead && k !== 'kill') { if (k !== 'block' && k !== 'dodge') { game.gap = Math.max(game.gap, 0.5); E.cd = Math.max(E.cd || 0, 0.5); } E.sigCd = Math.max(E.sigCd || 0, 2); E.hp = Math.max(E.hp, 2500); }
       if (E && !E.dead && !E.statue && E.tokCd <= 0) E.tok = true; if (k === 'block' || k === 'dodge' || k === 'kill') game.gap = Math.max(0, game.gap - 0.1); if (E && (k === 'block' || k === 'dodge')) { E.cd = Math.min(E.cd, 1.2); E.tokCd = Math.min(E.tokCd, 0); E.back = Math.min(E.back, 0); }   /* and while the knight learns to stop and slip his blows, they come one after the other */   /* ...and the pause between blows runs down there too */   /* the stage director hands out the turns to strike, and it rests while he trains: the soldier takes his own */   /* no charge or rush from him either: a charge kept back makes him step away from the knight */   /* the soldier only stands his ground until the block step, and cannot fall before the last */
-      if (T.kd && E && !E.dead) { if (performance.now() - T.t0 < 2500) E.hp = Math.max(E.hp, 2500); else { T.kd = false; E.K = E.K0; E.hpMax = E.hp0; E.hp = Math.min(E.hp0, E.hp0 * 0.6); } }   /* the spell's last blows must not take him down before the knight does */
-      if (k === 'heavy' || k === 'block' || k === 'dodge') p.st = Math.max(p.st, 45);   /* a heavy cut, a guard and a roll need breath: while they are learnt the run and the blows before have not spent it */
+      if (k === 'fkill' || k === 'block') p.st = Math.max(p.st, 45);   /* a heavy cut, a guard and a roll need breath: while they are learnt the run and the blows before have not spent it */
       if (k === 'ring' && T.ring) { T.ring.material.opacity = 0.55 + 0.35 * Math.sin(performance.now() / 180); if (Math.hypot(p.pos.x - T.ring.position.x, p.pos.z - T.ring.position.z) < 1.3) { T.n = 1; clear(); } }
       if (k === 'run' && (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.ArrowUp) && Math.hypot(p.vel.x, p.vel.z) > 4) { if ((T.run += 0.1) > 1.2) T.n = 1; }
       if ((k === 'hit' || k === 'heavy') && E) { const hit = E.hp < T.hp - 0.5; T.hp = E.hp; if (hit) { if (k === 'hit') T.n++; else if (game.time - T.last < 1.8) T.n = 1;   /* game time: on a slow machine the blow takes longer in real seconds */ } if (k === 'hit' && T.sw >= 8) T.n = S[4]; if (k === 'heavy' && p.atk && p.atk.heavy && p.atk !== T.ha) { T.ha = p.atk; if (++T.hs >= 3) T.n = 1; } }   /* a soldier who keeps his guard up does not hold it up for ever: eight swings will do */
@@ -4650,6 +4644,9 @@ if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return 
       if (k === 'dodge' && (p.dodge || (T.did.dodge && p.dodgeCd > 0))) T.n = 1;
       if (k === 'spell' && MAGIC.v < MAGIC.max * 0.5) T.n = 1;
       if (k === 'kill' && (!E || E.dead)) T.n = 1;
+      if (k === 'fkill' && E && !E.dead) { const hit = E.hp < T.hp - 0.5, hv = (p.atk && p.atk.heavy) || game.time - T.last < 1.8; T.hp = E.hp; if (p.atk && p.atk.heavy && p.atk !== T.ha) { T.ha = p.atk; T.hs++; }
+        if ((hit && hv) || (T.hs >= 4 && Math.hypot(E.pos.x - p.pos.x, E.pos.z - p.pos.z) < 3.5)) { E.hpMax = E.hp0; die(E, player, fwdOf(player, V()), { heavy: true }); T.n = 1; } }   /* only the heavy cut takes him down; four heavy swings close by will do */
+      if (k === 'fkill' && (!E || E.dead)) T.n = 1;
       count(); if (T.n >= S[4]) { T.ok = 0.7; H.classList.add('ok'); sfx('swap', 0.5); } };
     setInterval(tick, 100);
   } }
