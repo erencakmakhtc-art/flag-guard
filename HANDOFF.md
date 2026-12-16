@@ -274,3 +274,12 @@ Eren: "genel bir bug ve yayına hazırlık yapabilir misin, crazy games sdk'sın
 - Upload zip: sh tools/cg_zip.sh -> dist/absurd-arena-crazygames.zip (about 5.8 MB, 138 files, 9.8 MB unpacked, relative paths only). Limits are 50 MB initial download (20 MB for the mobile homepage) and 1500 files.
 
 Later the same day (Eren: "reklamlara gerek yok, zaten basic launch'a kabul edilirsek reklam gösteremeyeceğiz"): the midgame ad code (cgAd, cgGate, body.cgad, CG.ad) was taken out again. The game asks CrazyGames for no ads; the SDK is still used for saves, their mute switch and the gameplay/loading events. The user-select CSS stays.
+
+## 2026-12-16, eighth round: the game in six languages
+
+Eren: "varsayılan dilimiz İngilizce, ama yerelleştirme yapabiliyor muyuz?" then "olur tamam öyle yap".
+
+- English stays the language of the code. assets/l10n.js swaps the words once they are on the page (a MutationObserver over the whole document), from the tables in assets/l10n-data.js: TR, ES, PT, DE, FR.
+- Numbers count as '#' in a key ('STAGE 12' is looked up as 'STAGE #'). A line with bold words ('CHOOSE <b>ONE</b> CARD') is looked up whole with bare tags, and if it is missing its pieces are looked up one by one.
+- Language: ?lang=xx, else the settings choice (LANGUAGE row, saved as ka_lang, the page loads again), else the browser's language, else English. window.TR(s) translates a string for the two canvas texts (the LED board in the stands and the LEVEL badge).
+- A new word in the game shows in English until it gets a line in the tables. ?l10nlog collects the lines that have no word in window.__l10nSeen; /home/user/tools/harv.mjs walks the game (training, card screen, menu, settings, cards, pack, death) and writes them to /tmp/seen_*.json.

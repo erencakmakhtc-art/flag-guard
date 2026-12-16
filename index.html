@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Absurd Arena</title>
+<script src="assets/l10n-data.js"></script><script src="assets/l10n.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1d22; font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; -webkit-touch-callout: none; }
@@ -489,6 +490,7 @@
   <div class="sr"><span>QUALITY</span><div class="seg" data-o="q"><button data-v="auto">AUTO</button><button data-v="sharp">SHARP</button><button data-v="fast">FAST</button></div></div>
   <div class="sr"><span>SHOW FPS</span><button class="tg" data-o="fps"></button></div>
   <div class="sr"><span>FULL SCREEN</span><button class="tg" id="fsb"></button></div>
+  <div class="sr"><span>LANGUAGE</span><select id="setlang"></select></div>
   <div class="sg mo">PROGRESS</div>
   <div class="sr mo"><span id="setpl"></span><button class="sbt" id="newg2">START OVER FROM STAGE 1</button></div>
   <div class="sg mo">TEST</div>
@@ -626,7 +628,7 @@ const BOARD = (() => { const cv = document.createElement('canvas'); cv.width = 9
         #include <colorspace_fragment>
       }` });
   let key = -1, head = 'DEFEATED'; const draw = (kills) => { const k2 = head + '|' + kills; if (k2 === key) return; key = k2; cx.fillStyle = '#000'; cx.fillRect(0, 0, 96, 32); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    cx.font = 'bold 10px monospace'; cx.fillText(head, 48, 6); cx.fillRect(30, 12, 36, 1); cx.font = 'bold 19px monospace'; const s = String(kills), w = cx.measureText(s).width; if (w > 92) cx.font = 'bold ' + Math.floor(19 * 92 / w) + 'px monospace'; cx.fillText(s, 48, 23); tex.needsUpdate = true; };
+    cx.font = 'bold 10px monospace'; { const hd = window.TR ? TR(head) : head, hw = cx.measureText(hd).width; if (hw > 94) cx.font = 'bold ' + Math.floor(10 * 94 / hw) + 'px monospace'; cx.fillText(hd, 48, 6); } cx.fillRect(30, 12, 36, 1); cx.font = 'bold 19px monospace'; const s = window.TR ? TR(String(kills)) : String(kills), w = cx.measureText(s).width; if (w > 92) cx.font = 'bold ' + Math.floor(19 * 92 / w) + 'px monospace'; cx.fillText(s, 48, 23); tex.needsUpdate = true; };
   draw(0); return { mat, draw, head: h => { head = h; } }; })();   // the lord's LED board
 const PORTAL = (() => { const R = 1.5, VS = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', DS = THREE.DoubleSide, ADD = THREE.AdditiveBlending;
   const NZ = `float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -1517,7 +1519,7 @@ function note(ic, txt, color = '#8cc0ff', tag = '', key = '') { const box = el('
 function notesTop() { const T = el('team'), r = T.firstChild ? T.getBoundingClientRect() : null; el('notes').style.top = (r && r.height ? Math.round(r.bottom + 10) : 16) + 'px'; }
 function notesStep(dt) { if (!NOTES.length) return; if ((notesTopT -= dt) < 0) { notesTopT = 0.3; notesTop(); } for (let i = NOTES.length - 1; i >= 0; i--) { const N = NOTES[i]; N.t -= dt; if (N.t < 0.3 && !N.d.classList.contains('out')) N.d.classList.add('out'); if (N.t <= 0) { N.d.remove(); NOTES.splice(i, 1); } } }
 const TQ = []; let toastT = 0; function toast(...a) { if (toastT > 0.5) { if (!TQ.some(q => q[0] === a[0])) TQ.push(a); if (TQ.length > 2) TQ.shift(); return; } toastNow(...a); }   /* one stage word at a time: a second waits its turn instead of cutting the first off */
-function toastNow(big, small = '', color = '#fff', dur = 1.3, cls = '') { const t = el('toast'); t.className = 'hud ' + cls; const ic = /ALLY|ALLIES|JOINS YOU/.test(big) ? TOAST_ALLY : ''; t.innerHTML = '<div class="tp' + (ic ? ' ic' : '') + '">' + TOAST_DECO + ic + '<div class="tx"><span class="tw"><span class="tb" data-t="' + big.replace(/"/g, '') + '">' + big + '</span></span>' + (small ? '<small>' + small + '</small>' : '') + '</div></div><div class="sm"></div>'; void t.offsetWidth; t.classList.add('pin');   /* every call draws the words in again: a line of light climbs and leaves them behind it, as the portal does */ document.body.classList.add('tban'); t.style.setProperty('--tc', color === '#fff' ? 'rgba(60,140,255,.7)' : color); toastT = dur; }   /* the colour given is the glow now: the words themselves stay white */
+function toastNow(big, small = '', color = '#fff', dur = 1.3, cls = '') { const t = el('toast'); t.className = 'hud ' + cls; const ic = /ALLY|ALLIES|JOINS YOU/.test(big) ? TOAST_ALLY : ''; if (window.TR) { big = TR(big); small = small ? TR(small) : small; }   /* 2026-12-16: the banner's glow layer copies the words from data-t, so they are put in the player's language before it is built */ t.innerHTML = '<div class="tp' + (ic ? ' ic' : '') + '">' + TOAST_DECO + ic + '<div class="tx"><span class="tw"><span class="tb" data-t="' + big.replace(/"/g, '') + '">' + big + '</span></span>' + (small ? '<small>' + small + '</small>' : '') + '</div></div><div class="sm"></div>'; void t.offsetWidth; t.classList.add('pin');   /* every call draws the words in again: a line of light climbs and leaves them behind it, as the portal does */ document.body.classList.add('tban'); t.style.setProperty('--tc', color === '#fff' ? 'rgba(60,140,255,.7)' : color); toastT = dur; }   /* the colour given is the glow now: the words themselves stay white */
 
 const ENVT = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 let envNow = 1; const ENVS = new Set(), envDrop = e => { const m = e.target; m.envMapIntensity = m.userData.e0; ENVS.delete(m); m.removeEventListener('dispose', envDrop); },
@@ -3735,7 +3737,7 @@ function badge(lv, foe = false) { const c = document.createElement('canvas'); c.
   { const y = lv === 5 ? 48 : 46, w = 92; g.save(); g.translate(80, y);   // the LEVEL ribbon over the shield
     if (lv >= 3) { g.fillStyle = '#8a5a08'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * (w / 2 - 6), -8); g.lineTo(s * (w / 2 + 14), -8); g.lineTo(s * (w / 2 + 6), 2); g.lineTo(s * (w / 2 + 14), 12); g.lineTo(s * (w / 2 - 6), 12); g.fill(); } }
     g.fillStyle = lv >= 3 ? GOLD(g, -13, 13) : lv === 2 ? '#d9dde8' : foe ? 'rgba(60,10,8,0.85)' : 'rgba(30,14,54,0.85)'; g.beginPath(); g.roundRect(-w / 2, -13, w, 26, 6); g.fill(); g.lineWidth = 2; g.strokeStyle = lv >= 3 ? '#fff4c0' : 'rgba(255,255,255,0.6)'; g.stroke();
-    g.font = '900 17px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = lv >= 2 ? '#2a1450' : '#fff'; g.fillText('LEVEL', 0, 1); g.restore(); }
+    g.font = '900 17px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = lv >= 2 ? '#2a1450' : '#fff'; g.fillText(window.TR ? TR('LEVEL') : 'LEVEL', 0, 1); g.restore(); }
   return c; }
 // top right: the friends in the field, each with a life bar that turns red when it runs low (a third left)
 const TMN = ['KNIGHT', 'AXEMAN', 'GIANT']; let tmKey = '';
@@ -3855,6 +3857,8 @@ function setOpen(on) { document.body.classList.toggle('seton', on); if (on) setD
   el('setx').addEventListener('click', () => setOpen(false)); el('setb').addEventListener('click', e => { e.stopPropagation(); setOpen(true); });
   addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyM') { OPT.mute = !OPT.mute; optSave(); applyAudio(); setDraw(); note(OPT.mute ? 'mute' : 'sound', OPT.mute ? 'SOUND OFF' : 'SOUND ON', '#ffd23f', '', 'snd'); } if (e.code === 'Escape' && document.body.classList.contains('seton')) setOpen(false); });
   { let n = 0, t0 = performance.now(); const tick = () => { const t = performance.now(); if (t - t0 >= 500) { const k = FC.n - n; if (OPT.fps) el('fpsv').textContent = Math.round(k * 1000 / (t - t0)) + ' FPS'; n = FC.n; t0 = t; } requestAnimationFrame(tick); };   /* 2026-12-16: the frames drawn, not the screen's refreshes (which read 60 under any limit) */ requestAnimationFrame(tick); }
+  { const S = el('setlang'); for (const [k, n] of (window.LANGS || [['en', 'ENGLISH']])) { const o = document.createElement('option'); o.value = k; o.textContent = n; S.append(o); } S.value = window.LANG || 'en';   /* 2026-12-16: the language, kept in ka_lang; the page loads again in it (the run is saved) */
+    S.addEventListener('click', e => e.stopPropagation()); S.addEventListener('change', e => { e.stopPropagation(); if (window.setLang) setLang(S.value); location.reload(); }); }
   { const S = el('setar'); for (const id of ARENAS) { const o = document.createElement('option'); o.value = id; o.textContent = REG[id].name; S.append(o); } S.value = ARENAS.includes(mapId) ? mapId : 'arena';
     el('setgo').addEventListener('click', () => { if (!WAR.ok) return; setOpen(false); explore(S.value); }); el('sett2').addEventListener('click', () => { if (!WAR.ok) return; setOpen(false); T2.start(); }); el('setkt').addEventListener('click', e => { e.stopPropagation(); setOpen(false); ktOpen(); }); sure(el('newg2'), 'START OVER FROM STAGE 1', () => { SAVE.over(); startUI(); setDraw(); }); }
   setDraw(); if (OPT.q !== 'auto') applyQ(); }
