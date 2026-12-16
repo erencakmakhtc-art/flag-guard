@@ -252,3 +252,13 @@ Kullanıcı test bölümünü denedi, neyin kalacağını kendisi seçti ve "can
   - **Hata ayıklama:** `?dbg=1` ile `__fg.camv` ([yaw, pitch]) ve `__fg.lockedv`.
   - **Denenen (başsız Chrome):** telefon boyutunda (844x390, dokunmatik) eğitimin 8 adımı dokunuşlarla geçti, bakış, duraklatma, devam, dikey uyarı çalıştı; 5. bölüm dokunmatikte hatasız; ölüm ekranında tuşlar gizli; bilgisayarda 8 adım geçti; dönen oyuncu iki cihazda da menüyle açıldı; sayfa hatası yok. Gerçek telefonda ve CrazyGames sitesinde denenmedi.
 - **Beşinci tur, sade eğitim (16 Aralık 2026):** kullanıcı "eğitimi beğenmedim, tasarımı menüye yakın ve çok sade olsun", "8 adım çok fazla" dedi. Eğitim üç adım: ATTACK (önde 7,5 m'de duran tek askere yürü, iki isabet), BLOCK (o saldırır, bir darbe karşıla), FINISH (bilgisayarda yalnız F'li ağır vuruş öldürür, `fkill`; telefonda kısa bir dövüş, `kill`, askerin canı yüzde 35). Panel menüdeki koyu düğmeler gibi eğik, altın kenarlı (`#tut .tb`), her adımda tek cümle ve altın tuş. Eğitim yükleme ekranı kalkmadan başlamaz. Telefon algılama artık tarayıcının cihaz adına da bakıyor (Android, iPhone, iPad): bazı Android telefonlar ince imleç bildirdiği için bilgisayar sanılıyordu.
+
+## 2026-12-16, sixth round: training inside stage 1
+
+Eren: "eğitim direk normal raundumuzda başlasın, ilk round 3 kişi; W click'e bastığım an ikinci adıma geçsin, tek kişiye gerek yok."
+
+- No training soldier any more. A first visit (no ka_tut) starts the menu's normal stage 1 (three soldiers, the weapon race) and the TRAINING panel sits over it.
+- Steps: FIGHT (W + click, phone: stick + ATTACK), BLOCK (right click / hold block), and on a computer HEAVY CUT (F). Phone has 2 steps, computer 3.
+- Each step is done the moment its keys are pressed (keydown / mousedown listeners; touch buttons send the same events). Presses made before the first hint shows still count.
+- Nothing in the fight is changed during training (no rest phase, no hp floor). Finish saves ka_tut and shows a short TRAINING COMPLETE toast. ENTER or SKIP TRAINING skips.
+- Check: /home/user/tools/tut5.mjs (arg m for phone), both pass with no page errors.
