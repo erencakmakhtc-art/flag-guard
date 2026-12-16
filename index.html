@@ -441,6 +441,22 @@
 <link rel="preload" as="fetch" crossorigin href="assets/Soldier.glb">
 </head>
 <body>
+<script>/* 2026-12-16 TRAINING screen, put up at once on a first visit (see TRAINING in the module) */ (() => { const Q = new URLSearchParams(location.search); let done = '1'; try { done = localStorage.getItem('ka_tut'); } catch (e) {} if (+Q.get('demo') || Q.has('notut') || Q.has('wave') || (done && !Q.has('tut'))) return;
+    const css = document.createElement('style'); css.textContent = `
+      #tutgo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(10,18,40,.72), rgba(4,8,20,.94)); color: #fff; cursor: pointer; font-family: var(--qfont, sans-serif); text-align: center; }
+      #tutgo h1 { margin: 0; font-size: clamp(38px, 7vw, 74px); font-weight: 900; letter-spacing: .16em; text-indent: .16em; text-shadow: 0 4px 0 rgba(0,0,0,.45); }
+      #tutgo p { margin: .7em 0 0; font-size: clamp(13px, 1.6vw, 17px); font-weight: 700; letter-spacing: .22em; text-indent: .22em; opacity: .8; }
+      #tutgo b { display: inline-block; margin-top: 2.2em; padding: .75em 1.8em; font-size: clamp(14px, 1.8vw, 19px); font-weight: 900; letter-spacing: .26em; text-indent: .26em; color: #0b1430; background: linear-gradient(#ffe27a, #ffbf1f); border-radius: 12px; box-shadow: 0 5px 0 #a8730a; }
+      #tutgo.wait b { color: #fff; background: rgba(255,255,255,.12); box-shadow: none; }
+      #tut { position: fixed; left: 50%; bottom: 19%; z-index: 30; transform: translateX(-50%); pointer-events: none; opacity: 0; transition: opacity .25s; padding: 14px 26px 12px; min-width: 250px; border-radius: 14px; background: rgba(8,14,32,.8); border: 1px solid rgba(255,255,255,.18); color: #fff; text-align: center; font-family: var(--qfont, sans-serif); }
+      #tut.on { opacity: 1; } #tut.ok { border-color: #5be37d; }
+      #tut .tt { font-size: 13px; font-weight: 900; letter-spacing: .3em; text-indent: .3em; color: #ffd23f; }
+      #tut .tk { margin: 9px 0 6px; display: flex; gap: 6px; justify-content: center; }
+      #tut kbd { display: inline-grid; place-items: center; min-width: 36px; height: 36px; padding: 0 9px; box-sizing: border-box; font: 900 15px var(--qfont, sans-serif); letter-spacing: 1px; color: #0b1430; background: linear-gradient(#ffffff, #cdd9f3); border-radius: 8px; box-shadow: 0 3px 0 #7f93c2; }
+      #tut .td { font-size: 12px; font-weight: 700; letter-spacing: .14em; opacity: .85; } #tut .tn { margin-top: 7px; font-size: 10px; letter-spacing: .3em; opacity: .5; }`;
+    document.head.appendChild(css);
+    const G = document.createElement('div'); G.id = 'tutgo'; G.className = 'wait'; G.innerHTML = '<div><h1>TRAINING</h1><p>A FEW MOVES AND THE ARENA IS YOURS</p><b>LOADING…</b></div>'; document.body.appendChild(G); })();
+</script>
 <div id="load" class="qbg"><div class="lr"></div><div class="lr b"></div><h1>ABSURD<br>ARENA</h1><div class="lb"><i></i></div><p class="lp">0%</p><p class="lh"></p></div>
 <canvas id="c"></canvas>
 <div id="vig" class="hud"></div><div id="moonv"></div><div id="cfly"></div><div id="hit" class="hud"></div><div id="hurt" class="hud"></div>
@@ -2194,7 +2210,7 @@ function crowdShadows(dt) { if ((shT -= dt) > 0) return; shT = 0.25; const all =
    fall in one cell of a grid AND hang on the same bone become one vertex (so an arm never welds to the body and the skeleton moves the copy exactly as it moves the original),
    and the triangles that collapse are dropped. Size and outline stay; only small bumps go. LODN nearest fighters keep the full model, the rest draw the middle copy, far ones the
    light copy. The knight is never touched. ?lod=0 turns it off, ?lod=1 or ?lod=2 forces a level on everyone else (to look at a copy up close), ?lodn=N sets how many stay full */
-const LODC = new WeakMap(), LODQ = [], LODX = Q.has('lod') ? +Q.get('lod') : -1, LODN = Q.has('lodn') ? +Q.get('lodn') : 3, LODR = [1, Q.has('near') && +Q.get('near') < 100 ? Math.max(0.1, Math.min(0.28, +Q.get('near') / 100)) : 0.19, 0.08], NEARP = Q.has('near') ? +Q.get('near') : 19, NEARL = NEARP >= 100 ? 0 : NEARP <= 28 ? 1 : 3;   /* 2026-12-15: nearest and middle fighters both on the 12% copy, about 3 thousand triangles for a 25 thousand fighter */ LODR[3] = Math.max(0.3, Math.min(0.95, NEARP / 100)); let lodT = 0.1;   /* v2optimum: the nearest fighters draw a half-detail copy (?near=28 gives them the middle copy, ?near=100 the full model) */
+const LODC = new WeakMap(), LODQ = [], LODX = Q.has('lod') ? +Q.get('lod') : -1, LODN = Q.has('lodn') ? +Q.get('lodn') : 3, LODR = [1, Q.has('near') && +Q.get('near') < 100 ? Math.max(0.1, Math.min(0.28, +Q.get('near') / 100)) : 0.19, 0.08], NEARP = Q.has('near') ? +Q.get('near') : 35,   /* 2026-12-16 (Eren: more detail on the men, within reason): the nearest fighters and the boss draw a 35% copy (was the 19% one), the middle and far ones stay as they were */ NEARL = NEARP >= 100 ? 0 : NEARP <= 28 ? 1 : 3;   /* 2026-12-15: nearest and middle fighters both on the 12% copy, about 3 thousand triangles for a 25 thousand fighter */ LODR[3] = Math.max(0.3, Math.min(0.95, NEARP / 100)); let lodT = 0.1;   /* v2optimum: the nearest fighters draw a half-detail copy (?near=28 gives them the middle copy, ?near=100 the full model) */
 function lodBuild(g, RR, FB) {
   const P = g.attributes.position, I = g.index, nV = P.count, nT = (I ? I.count : nV) / 3 | 0, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, UV = g.attributes.uv, NR = g.attributes.normal;
   if (nT < 200) return RR ? [g, ...RR.map(() => g)] : [g, g, g, g];
@@ -2230,7 +2246,7 @@ const CAPM = new WeakMap(), CAP3M = new WeakMap(), DEC = new Map(), triOf = g =>
 function decTo(g, tgt, FB) { const nT = triOf(g); if (tgt >= nT * 0.9 || nT < 200) return g; const key = g.uuid + ':' + tgt; let o = DEC.get(key); if (!o) { try { o = lodBuild(g, [tgt / nT], FB)[1]; } catch (e) { o = g; } o.userData.capped = true; DEC.set(key, o); } return o; }
 const okMesh = m => m.isMesh && m.geometry && m.geometry.attributes && m.geometry.attributes.position && !(m.geometry.morphAttributes && m.geometry.morphAttributes.position) && !m.geometry.userData.capped;
 const CAPK = !Q.has('fullknight'), CAPW = !Q.has('fullarena');
-function knightCap() { if (!CAPK || !player.g) return; player.g.traverse(m => { if (!okMesh(m) || m.isInstancedMesh) return; const nT = triOf(m.geometry), t = nT > 9000 ? 2900 : nT > 2000 ? 700 : nT; if (t < nT) { const g = decTo(m.geometry, t, m.isSkinnedMesh && m.skeleton ? Uint8Array.from(m.skeleton.bones, b => /arm|hand|wrist|finger|thumb|index|middle|ring|pinky|elbow|shoulder/i.test(b.name) ? 1 : 0) : null); if (g !== m.geometry) m.geometry = g; } }); }
+function knightCap() { if (!CAPK || !player.g) return; player.g.traverse(m => { if (!okMesh(m) || m.isInstancedMesh) return; const nT = triOf(m.geometry), t = nT > 9000 ? 6000 : nT > 2000 ? 1500 : nT;   /* 2026-12-16: body 6 thousand (was 2.9), weapon and big parts 1.5 thousand (was 700) */ if (t < nT) { const g = decTo(m.geometry, t, m.isSkinnedMesh && m.skeleton ? Uint8Array.from(m.skeleton.bones, b => /arm|hand|wrist|finger|thumb|index|middle|ring|pinky|elbow|shoulder/i.test(b.name) ? 1 : 0) : null); if (g !== m.geometry) m.geometry = g; } }); }
 function worldCap() { if (!CAPW) return; world.traverse(m => { if (!okMesh(m) || m.isInstancedMesh || m.isSkinnedMesh || CAPM.get(m) === m.geometry) return; const nT = triOf(m.geometry); if (nT > 2000) { const g = decTo(m.geometry, nT > 10000 ? 7500 : Math.round(nT * 0.5)); m.geometry = g; } CAPM.set(m, m.geometry); }); }
 /* fighters' weapons were full detail, 7.7 to 8.5 thousand each: any other plain piece over 1.5 thousand goes to about 550 */
 function fightCap() { if (!CAPW) return; scene.traverse(m => { if (!okMesh(m) || m.isInstancedMesh || m.isSkinnedMesh || CAPM.get(m) === m.geometry) return; const nT = triOf(m.geometry); if (nT > 1500) m.geometry = decTo(m.geometry, 550); CAPM.set(m, m.geometry); }); }
@@ -4069,7 +4085,7 @@ function frame(now) {
   if (toastT > 0) { toastT -= raw; const t = el('toast'); if (toastT < 0.36 && !t.classList.contains('out')) t.classList.add('out'); t.style.opacity = toastT > 0 ? 1 : 0; if (toastT <= 0) document.body.classList.remove('tban'); if (toastT <= 0 && TQ.length) { toastT = -0.22; } } else if (toastT < 0) { toastT = Math.min(0, toastT + raw); if (toastT === 0 && TQ.length) toastNow(...TQ.shift()); } notesStep(raw);   /* the last third of a second folds the plate away */
   numsStep(raw); musicStep(); if (mapTick) mapTick(raw); excite = Math.max(0, excite - raw * 0.22); if (standsG && AC) standsG.gain.setTargetAtTime(0, AC.currentTime, 0.25);   /* the stands are silent: the crowd was taken out */
   if (game.over) { game.overT += raw; if ((game.goneT >= 0 ? game.overT > game.goneT + 0.9 : game.overT > 5) && el('over').style.display !== 'flex') { overUI(); el('over').style.display = 'flex'; overShown = true; if (document.exitPointerLock && !NOLOCK) document.exitPointerLock(); locked = false; } }
-  cullFighters(); const _pf1 = PERF ? performance.now() : 0; if (started) cullF([...enemies, ...ALLIES]); if (!(MENU.on && !started && ((MENU.sk = (MENU.sk | 0) + 1) & 1))) drawFrame();   /* 2026-12-14: the opening screen is drawn every other frame, so the fan does not start before the fight */ DR.cl = performance.now() - _pf0; if (PERF) { const t = performance.now() - _pf0; (PERF.js = PERF.js || []).push(_pf1 - _pf0); if (PERF.js.length > 600) PERF.js.shift(); PERF.push(t); if (PERF.length > 600) PERF.shift(); if (t > 25) (PERF.spikes = PERF.spikes || []).push([+t.toFixed(0), 'w' + game.wave, game.phase, +game.time.toFixed(2), 'portal:' + PORTAL.on, 'drops:' + DROPS.length, 'allies:' + ALLIES.length, 'dying:' + dying.length, 'prog:' + renderer.info.programs.length]); }
+  cullFighters(); const _pf1 = PERF ? performance.now() : 0; if (started) cullF([...enemies, ...ALLIES]); drawFrame();   /* 2026-12-16: the opening screen is drawn on every frame again (it drew every other one, 15 a second under the 30 cap, and the idle men stuttered); the 30 cap and the frozen menu shadow keep the fan down */ DR.cl = performance.now() - _pf0; if (PERF) { const t = performance.now() - _pf0; (PERF.js = PERF.js || []).push(_pf1 - _pf0); if (PERF.js.length > 600) PERF.js.shift(); PERF.push(t); if (PERF.length > 600) PERF.shift(); if (t > 25) (PERF.spikes = PERF.spikes || []).push([+t.toFixed(0), 'w' + game.wave, game.phase, +game.time.toFixed(2), 'portal:' + PORTAL.on, 'drops:' + DROPS.length, 'allies:' + ALLIES.length, 'dying:' + dying.length, 'prog:' + renderer.info.programs.length]); }
 }
 // every kind of warrior is built once while the page loads and its shaders compiled then, so the first brute or captain to walk in does not stall the fight; they stay hidden and keep those shaders alive
 // THE PURPLE WHIRL: fallen ninjas fill the small bar (four of them), and with it full F turns the knight three times on the spot
@@ -4553,6 +4569,30 @@ scene.traverse(o => { if (o.isInstancedMesh && !o.customDepthMaterial) o.customD
 SAVE.load(); SAVE.d.cards.push(...CARDS0); upCalc(); { const id = arenaOf(+Q.get('wave') || SAVE.cont()); if (id !== mapId) setMap(id); }   /* a kept climb opens in its own arena */ reset(); startUI();
 if (Q.has('dbg')) window.__sx = { sxCirc, sxRing, SXR, sxKd };
 if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return LITE; }, get DRv() { return DR; }, get SXR() { return SXR; }, SXW, get WALLW() { return WALLW; }, KT, ktFight, note, BEASTS, beastCut, beastDie, bladeSeg, beastSpawn, get LDv() { return LD; }, toast, get TQ() { return TQ; }, get toastT() { return toastT; }, get NOTES() { return NOTES; }, get foes() { return enemies.map(e => e.kind); }, SAVE, begin, ladder, startUI, overUI, kit, setMap, explore, leaveExplore, REG, CH, arenaOf, get mapId() { return mapId; }, CARDS, UP, upCalc, cardOffer, chapOpen, chapPick, chapGo, travel, get envNow() { return envNow; }, ENVS, get LD() { return LD; }, get START() { return START; }, get started() { return started; }, gear, marks, callAlly, get magicN() { return MAGIC.n; }, set ts(v) { TS = v; }, POST, drawFrame, set aa(m) { POST.auto = false; POST.mode = m; postBuild(true); }, GPU, MAGIC, SPELLFX, castSpell, allyCmd, revive, die, dying, world, CAGES, shedBit, shedPad, sever, disarm, dropW, unArm, DR, MAG, equip, wear, props, PERF, PORTAL, PME, ALLIES, DROPS, puff, wreck, get hs() { return hitStop; }, get snd() { return { AC, SND, sndAt, log: sndLog }; }, THREE, renderer, scene, camera, game, player, enemies, WAR, playOne, rigStep, spawnEnemy, attack, atkPhase, MOVES, die, kill: e => die(e, player, fwdOf(player, V()), {}), set cam(v) { [camYaw, camPitch] = v; }, key: keys, tap: k => { if (k === 'fire') fireTap = true; if (k === 'heavy') heavyTap = true; if (k === 'kick') kickTap = true; if (k === 'dodge') dodgeTap = true; }, block: v => { blockHeld = v; }, hold: v => { keys.KeyC = v; if (v) chgTap = true; } };
+/* 2026-12-16 TRAINING (Eren: "oyuna girişte çok kısa bir eğitim modu, tıklamayı, F butonunu tanıtsın" and "menüye değil direk eğitim kısmıyla başlasın").
+   A first visit (no ka_tut in localStorage) skips the menu: one screen says TRAINING and CLICK TO START, the click starts stage 1 as the menu's own start does, and four short
+   prompts at the bottom show the moves (walk, attack, heavy cut, block). Each goes when the player does it (after at least a second on screen) or by itself after 7 s, so the whole
+   thing is over in under half a minute; it never stops the fight. Done once, ka_tut is kept and the menu comes back from the next visit on. ?tut shows it again, ?notut never. */
+{ if (el('tutgo')) {   /* the training screen itself is put up by the small script at the top of <body>, before this module has loaded, so the menu never shows first */
+    const G = el('tutgo');
+    const H = document.createElement('div'); H.id = 'tut'; document.body.appendChild(H);
+    const STEPS = [['MOVE', ['W', 'A', 'S', 'D'], 'WALK · HOLD SHIFT TO RUN', 'move'], ['ATTACK', ['LEFT CLICK'], 'SWING YOUR SWORD', 'atk'], ['HEAVY CUT', ['F'], 'A STRONG BLOW', 'heavy'], ['BLOCK', ['RIGHT CLICK'], 'HOLD IT TO GUARD', 'block']];
+    const T = { i: -1, t: 0, ok: 0, go: 0, did: {} };
+    const show = () => { const S = STEPS[T.i]; H.classList.remove('ok'); H.innerHTML = `<div class="tt">${S[0]}</div><div class="tk">${S[1].map(k => `<kbd>${k}</kbd>`).join('')}</div><div class="td">${S[2]}</div><div class="tn">${T.i + 1} / ${STEPS.length}</div>`; T.t = 0; T.ok = 0; T.did = {}; };
+    const end = () => { T.i = STEPS.length; H.classList.remove('on'); if (!Q.has('nosave')) try { localStorage.setItem('ka_tut', '1'); } catch (e) {} };
+    addEventListener('keydown', e => { if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) T.did.move = 1; if (e.code === 'KeyF') T.did.heavy = 1; });
+    document.addEventListener('mousedown', e => { if (!locked) return; if (e.button === 0) T.did.atk = 1; if (e.button === 2) T.did.block = 1; });
+    G.addEventListener('click', () => { if (!WAR.ok || T.go) return; T.go = performance.now(); G.remove(); el('start').click(); });
+    setInterval(() => {
+      if (!T.go) { if (WAR.ok && G.classList.contains('wait')) { G.classList.remove('wait'); G.querySelector('b').textContent = 'CLICK TO START'; } return; }
+      if (T.i >= STEPS.length) return;
+      const live = started && locked && !game.over && !game.chap && !game.explore && player && !player.dead && performance.now() - T.go > 2600;
+      H.classList.toggle('on', live && T.i >= 0); if (!live) return;
+      if (T.i < 0) { T.i = 0; show(); return; }
+      T.t += 0.2; if (T.ok) { if ((T.ok -= 0.2) <= 0) { if (++T.i >= STEPS.length) end(); else show(); } return; }
+      if ((T.did[STEPS[T.i][3]] && T.t >= 1) || T.t >= 7) { T.ok = 0.6; H.classList.add('ok'); }
+    }, 200);
+  } }
 requestAnimationFrame(frame);
 </script>
 </body>
