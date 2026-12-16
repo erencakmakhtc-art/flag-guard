@@ -28,6 +28,8 @@
   const NUM = /\d+(?:\.\d+)?/g;
   const norm = s => s.replace(/&nbsp;/g, ' ').replace(/[ \s]+/g, ' ').trim();
   const fill = (t, nums) => { let i = 0; return t.replace(/\{(\d)\}/g, (m, k) => nums[+k - 1] != null ? nums[+k - 1] : m).replace(/#/g, () => nums[i] != null ? nums[i++] : '#'); };
+  let PHONE = false; try { PHONE = Q.has('touch') || (!Q.has('notouch') && (/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (!!window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches))); } catch (e) {}   // as the game itself tells a phone
+  const TAPW = { tr: ['TIKLA', 'DOKUN'], es: ['CLIC', 'TOCA'], pt: ['CLIQUE', 'TOQUE'], de: ['KLICKEN', 'TIPPEN'], fr: ['CLIQUEZ', 'TOUCHEZ'] };
   const PAT = [[/^<b>(.+)<\/b> IS YOURS · FILL THE CARD, <b>G<\/b> USES IT$/, '<b>{n}</b> IS YOURS · FILL THE CARD, <b>G</b> USES IT'], [/^YOUR CARD: <b>(.+)<\/b> · THE ONE YOU PICK TAKES ITS PLACE$/, 'YOUR CARD: <b>{n}</b> · THE ONE YOU PICK TAKES ITS PLACE'],
     [/^(.+)<small>ON<\/small>$/, '{n}<small>ON</small>'], [/^(.+) <small>LV#<\/small>$/, '{n} <small>LV#</small>'], [/^<em>G<\/em> (.+)$/, '<em>G</em> {n}'], [/^G: (.+)$/, 'G: {n}'], [/^R TAKE (.+)$/, 'R TAKE {n}'],
     [/^(.+) IS YOURS$/, '{n} IS YOURS'], [/^(.+) IS ON$/, '{n} IS ON'], [/^(.+) FADES$/, '{n} FADES'], [/^(.+) ON$/, '{n} ON']];
@@ -35,6 +37,7 @@
   function look(core) {
     const nums = core.match(NUM) || [], k = core.replace(NUM, '#');
     let t = D ? D[k] : null;
+    if (D && PHONE && /\bCLICK\b/.test(k) && !/RIGHT CLICK/.test(k)) { const u = D[k.replace(/\bCLICK\b/g, 'TAP')]; if (u != null) t = u; else if (t != null && TAPW[lang]) t = t.split(TAPW[lang][0]).join(TAPW[lang][1]); }   // a phone taps where a mouse clicks
     if (t == null && D && /\bTAP\b/.test(k)) t = D[k.replace(/\bTAP\b/g, 'CLICK')];   // a phone's line with no words of its own: the mouse's line
     if (t == null && D) for (const [re, tp] of PAT) { const m = D[tp] != null && k.match(re); if (m) { t = D[tp].replace('{n}', D[m[1]] != null ? D[m[1]] : m[1]); break; } }   // a line built round a card's or a weapon's name: the name and the line are looked up apart
     if (LOG && t == null && /[A-Za-z]{2}/.test(k)) LOG.add(k);   // with a language on, only the lines it has no word for
