@@ -272,3 +272,5 @@ Eren: "genel bir bug ve yayına hazırlık yapabilir misin, crazy games sdk'sın
 - body CSS now has all user-select prefixes and -webkit-touch-callout: none (CrazyGames mobile rule).
 - Checks: tools/cgad.mjs on the dev machine (fake SDK) shows the stage ad freezing the game and both ads finishing; bug.mjs 90 s demo and over.mjs death/again run with no page errors.
 - Upload zip: sh tools/cg_zip.sh -> dist/absurd-arena-crazygames.zip (about 5.8 MB, 138 files, 9.8 MB unpacked, relative paths only). Limits are 50 MB initial download (20 MB for the mobile homepage) and 1500 files.
+
+Later the same day (Eren: "reklamlara gerek yok, zaten basic launch'a kabul edilirsek reklam gösteremeyeceğiz"): the midgame ad code (cgAd, cgGate, body.cgad, CG.ad) was taken out again. The game asks CrazyGames for no ads; the SDK is still used for saves, their mute switch and the gameplay/loading events. The user-select CSS stays.
