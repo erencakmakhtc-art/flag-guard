@@ -303,3 +303,6 @@ The soldiers wait (TUT.hold), the training panel asks for a run (W + SHIFT, half
 ENTER skips, `ka_tut3` keeps it done; `?dev&wave=3&tut3` shows it again. It is its own block just before TOUCH CONTROLS and does not need the first-visit boot screen, so the
 `#tut` panel's CSS moved from the boot script into the page's main style. "Stage 3" was read as the game's third stage, not the training's third step; if he meant the
 latter, move the two steps into STEPS of the first training.
+
+Later still (Eren: "8. stage'den sonra bir de hızlı koşu ve sol clicki gösterelim"): the stage 3 block became LATER LESSONS, a table by stage. Stage 9 (the first after the
+eighth) asks for the running blow, W + SHIFT + LEFT CLICK, known by `leapCd` going to 1.5. `ka_tut9`; test with `?dev&wave=9&tut9`.

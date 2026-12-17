@@ -4668,24 +4668,29 @@ if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return 
       if (T.i === 0 && T.did.mv && T.did.at) { TUT.hold = false; done(); } };
     setInterval(tick, 100);
   } }
-/* 2026-12-17 STAGE 3 LESSON (Eren: "3. stage'in başında da shift ile hızlı koşmayı ve boşluk tuşuna basmayı gösterelim"). The first time stage 3 begins, the soldiers wait
-   as in the first training (TUT.hold) and the same panel asks for two things: a run (W + SHIFT held a moment) and a dodge (SPACE). Then the fight goes on. The knight cannot die meanwhile,
-   ENTER skips it, ka_tut3 keeps it done. ?tut3 shows it again, ?notut never. */
+/* 2026-12-17 LATER LESSONS (Eren: "3. stage'in başında da shift ile hızlı koşmayı ve boşluk tuşuna basmayı gösterelim"; then "8. stage'den sonra bir de hızlı koşu ve sol clicki
+   gösterelim"). The first time stage 3 begins the panel asks for a run (W + SHIFT held a moment) and a dodge (SPACE); the first time stage 9 begins (the first after the eighth) it asks
+   for the running blow (a left click at a run). The soldiers wait meanwhile as in the first training (TUT.hold) and the knight cannot die; then the fight goes on. ENTER skips,
+   ka_tut3 / ka_tut9 keep each done. ?tut3 and ?tut9 show them again, ?notut never. */
 if (!DEMO && !Q.has('notut')) {
-  const seen = () => { try { return !!localStorage.getItem('ka_tut3') && !Q.has('tut3'); } catch (e) { return true; } };
-  const S3 = [['RUN', TOUCH ? 'Push the stick all the way forward.' : 'Hold to run fast.', TOUCH ? ['STICK'] : ['W', 'SHIFT']], ['DODGE', "Leap out of a blow's way.", [TOUCH ? 'DODGE' : 'SPACE']]];
-  const R = { on: false, i: 0, ok: 0, run: 0, w: 0, off: seen() }; let H = null;
+  const RUN = ['RUN', TOUCH ? 'Push the stick all the way forward.' : 'Hold to run fast.', TOUCH ? ['STICK'] : ['W', 'SHIFT'], 'run'];
+  const LES = { 3: [RUN, ['DODGE', "Leap out of a blow's way.", [TOUCH ? 'DODGE' : 'SPACE'], 'ddg']], 9: [['RUNNING BLOW', 'Hit while you run.', TOUCH ? ['STICK', 'ATTACK'] : ['W', 'SHIFT', 'LEFT CLICK'], 'rh']] };
+  const seen = w => { try { return !!localStorage.getItem('ka_tut' + w) && !Q.has('tut' + w); } catch (e) { return true; } };
+  const R = { on: 0, i: 0, ok: 0, run: 0, w: 0, off: {} }; for (const w in LES) R.off[w] = seen(w); let H = null, S3 = null;
   const draw = () => { const S = S3[R.i]; H.classList.remove('ok'); H.classList.add('on', 'wait'); H.innerHTML = `<div class="tb"><div class="th">TRAINING &nbsp;${R.i + 1} / ${S3.length}</div><div class="tt">${S[0]}</div><div class="td">${S[1]}</div><div class="tk">${S[2].map(k => `<kbd>${k}</kbd>`).join('')}</div></div><div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SKIP TRAINING'}</div>`; };
-  const end = skip => { R.on = false; R.off = true; TUT.on = TUT.hold = false; H.classList.remove('on', 'wait', 'ok'); if (!Q.has('nosave')) kvSave('ka_tut3', '1'); if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); } };
+  const end = skip => { const w = R.on; R.on = 0; R.off[w] = true; TUT.on = TUT.hold = false; H.classList.remove('on', 'wait', 'ok'); if (!Q.has('nosave')) kvSave('ka_tut' + w, '1'); if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); } };
   const ok = () => { R.ok = 0.5; H.classList.remove('wait'); H.classList.add('ok'); sfx('swap', 0.5); };
-  addEventListener('keydown', e => { if (!R.on) return; if (e.code === 'Enter') end(true); else if (e.code === 'Space' && R.i === 1 && !R.ok) ok(); });
-  setInterval(() => { if (R.off) return; const w = game.wave, fresh = w === 3 && R.w !== 3; R.w = w;
-    if (!R.on) { if (!fresh || TUT.on || !started || game.explore || game.over || game.phase !== 'fight' || document.body.classList.contains('ktrun')) return;   /* only at the moment stage 3 begins, and never over the first training */
-      H = el('tut') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tut' })); R.on = true; R.i = 0; R.ok = 0; R.run = 0; TUT.on = TUT.hold = true; draw(); sfx('swap', 0.35); return; }
-    if (game.over || game.wave !== 3) { end(true); return; }
+  addEventListener('keydown', e => { if (!R.on) return; if (e.code === 'Enter') end(true); else if (e.code === 'Space' && S3[R.i][3] === 'ddg' && !R.ok) ok(); });
+  setInterval(() => { const w = game.wave, fresh = w !== R.w; R.w = w;
+    if (!R.on) { if (!fresh || !LES[w] || R.off[w] || TUT.on || !started || game.explore || game.over || game.phase !== 'fight' || document.body.classList.contains('ktrun')) return;   /* only at the moment the stage begins, and never over the first training */
+      H = el('tut') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tut' })); S3 = LES[w]; R.on = w; R.i = 0; R.ok = 0; R.run = 0; TUT.on = TUT.hold = true; draw(); sfx('swap', 0.35); return; }
+    if (game.over || w !== R.on) { end(true); return; }
     H.classList.toggle('on', locked && !game.chap);
-    if (R.ok) { if ((R.ok -= 0.1) <= 0.001) { R.ok = 0; if (++R.i >= S3.length) end(false); else { player.st = Math.max(player.st, 45); player.dodgeCd = 0; draw(); } } return; }   /* the run has cost breath: enough is given back for the dodge */
-    if (R.i === 0) { const p = player, fast = (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.ArrowUp) && Math.hypot(p.vel.x, p.vel.z) > 4.2; R.run = fast ? R.run + 1 : 0; if (R.run >= 5) ok(); }   /* half a second of real running */
+    const p = player; if (p.st < 45) p.st = 45;   /* the lesson never waits for breath */
+    if (R.ok) { if ((R.ok -= 0.1) <= 0.001) { R.ok = 0; if (++R.i >= S3.length) end(false); else { p.dodgeCd = 0; draw(); } } return; }
+    const k = S3[R.i][3];
+    if (k === 'run') { const fast = (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.ArrowUp) && Math.hypot(p.vel.x, p.vel.z) > 4.2; R.run = fast ? R.run + 1 : 0; if (R.run >= 5) ok(); }   /* half a second of real running */
+    else if (k === 'rh' && p.atk && p.leapCd > 1.25) ok();   /* only the blow thrown at a run sets leapCd to 1.5 */
   }, 100);
 }
 /* ---------- TOUCH CONTROLS (2026-12-16): a phone or tablet with no mouse plays with its thumbs. The left thumb moves (a stick that sits where the
