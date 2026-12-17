@@ -4648,7 +4648,7 @@ if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return 
       for (const e of enemies) { if (e.dead || e.ally || (e.foe && !e.foe.dead)) continue; const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z); if (d >= bd) continue;
         if (k === 'blk') { const a = e.atk, ph = atkPhase(e); if (!a || a.kick || a.low || a.spell || ph < -0.34 || ph > -0.15) continue; } else if (e.fly > 0 || e.y > 0 || p.atk || p.stag > 0) continue;
         E = e; bd = d; }
-      if (!E) return false; if (k === 'blk' && p.guard) { met(); return false; }   /* he raised it himself in time: learnt, no need to stop the fight */ if (!face(E)) return false; T.foe = E; freeze(k); return true; };
+      if (!E) return false; if (k === 'blk' && p.guard) { met(); return false; }   /* he raised it himself in time: learnt, no need to stop the fight */ if (!face(E) && game.time < T.t1 + 4) return false;   /* out of view: left for a better chance, but only for four seconds, or a knight with his back to them would never get the lesson (the view still does not turn) */ T.foe = E; freeze(k); return true; };
     const go = () => { T.go = performance.now(); T.on = TUT.on = TUT.hold = true; G.remove(); el('start').click(); if (!TOUCH && !NOLOCK) { SOFT = true; locked = true; el('mh').classList.add('on'); } };   /* the menu's own start: stage 1 as always, three soldiers and the race for the weapons */
     /* 2026-12-16 later: no CLICK TO PLAY. A browser gives a page the mouse and the sound only after a click or a key, so the game runs at once with the
        keys (SOFT: counted as holding the mouse, the mouse does not turn him yet) and the first click or key takes the mouse and wakes the sound */
