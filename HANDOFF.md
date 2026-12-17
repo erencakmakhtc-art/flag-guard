@@ -343,3 +343,4 @@ Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and
 ## 2026-12-17: ice-break sound replaced with armor-break
 - assets/sfx/shatter0-2.m4a now hold three armor-break hits Eren generated in ElevenLabs (trimmed to the hit, 0.7-0.9 s, 120 ms fade, AAC 128k). They play where the old ice-break played: frost nova and ice lance (sfx('shatter', v, 9)). The hit "break" sound and the weapon/player "xshat" sound are unchanged.
 - Sources and trimmed copies: project files flag-guard/zirh-sesleri/.
+- Same day: the big axe hit (axbig) is now one armor-break recording, 1.3 s from the hit (Eren's ElevenLabs take), replacing axbig0-3. SNDN.axbig = 1, SV.axbig 1 -> 1.2 so it sits as loud as the old ones.
