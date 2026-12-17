@@ -283,3 +283,15 @@ Eren: "varsayılan dilimiz İngilizce, ama yerelleştirme yapabiliyor muyuz?" th
 - Numbers count as '#' in a key ('STAGE 12' is looked up as 'STAGE #'). A line with bold words ('CHOOSE <b>ONE</b> CARD') is looked up whole with bare tags, and if it is missing its pieces are looked up one by one.
 - Language: ?lang=xx, else the settings choice (LANGUAGE row, saved as ka_lang, the page loads again), else the browser's language, else English. window.TR(s) translates a string for the two canvas texts (the LED board in the stands and the LEVEL badge).
 - A new word in the game shows in English until it gets a line in the tables. ?l10nlog collects the lines that have no word in window.__l10nSeen; /home/user/tools/harv.mjs walks the game (training, card screen, menu, settings, cards, pack, death) and writes them to /tmp/seen_*.json.
+
+## 2026-12-17: lighter arena (branch arena-hafiflet)
+
+Eren asked for the arena to be as light as possible: the crowd matters least, the menu least of all, and the arena shadow drawn once.
+
+- Arena materials: inside buildMap every `new THREE.MeshStandardMaterial(` goes through `arenaMat()`, which makes a MeshLambertMaterial and drops roughness, metalness and bump maps. Metal (metalness > 0.5) keeps the full light. Fighters, weapons and effects are untouched.
+- Crowd: a third of the seats (a fifth on a small card), was all of them (0.6 on a small card).
+- Stands bowl: drawn from one side only (BackSide: the lathe's inside is its back face), was both sides.
+- Static arena shadow (STSH, next to the sun): one pass per map draws only the arena's casters into STSH.rt; their castShadow is then switched off. Every later shadow pass replaces its clear with one blitFramebuffer of STSH.rt (colour and depth) and draws only what moves on top (fighters, spinning mills and wheels, gate bars, anything marked noMerge). setMap asks for a new bake; a change of shadow map size bakes again. WebGL2 only; otherwise the old live shadow.
+- Menu: the arena and its veil are drawn into MENU.rt at half size and kept still (drawn again 1.5 s and 4 s after the menu opens, on a size change and on a map change). Each menu frame copies that picture and draws the two knights, every other frame only (about 15 a second).
+- `?dev&oldarena` brings back the old arena, crowd, shadow and menu for comparison.
+- Measured in the software renderer at 640x360 (main vs this branch, two runs each): menu frame 130 → 24 ms, arena alone 85 → 46 ms, full fight frame 98 → 67 ms (medians). Pictures checked: no shader errors, the arena and the fighters' shadows look the same.
