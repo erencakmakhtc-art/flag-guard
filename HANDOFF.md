@@ -323,3 +323,13 @@ Eren asked for the arena to be as light as possible: the crowd matters least, th
 - Menu: the arena and its veil are drawn into MENU.rt at half size and kept still (drawn again 1.5 s and 4 s after the menu opens, on a size change and on a map change). Each menu frame copies that picture and draws the two knights, every other frame only (about 15 a second).
 - `?dev&oldarena` brings back the old arena, crowd, shadow and menu for comparison.
 - Measured in the software renderer at 640x360 (main vs this branch, two runs each): menu frame 130 → 24 ms, arena alone 85 → 46 ms, full fight frame 98 → 67 ms (medians). Pictures checked: no shader errors, the arena and the fighters' shadows look the same.
+
+## 2026-12-17: phone pass (branch mobil-inceleme)
+This branch is the one test build: c-vurusu-kaldir (C blow out, new training) plus arena-hafiflet (lighter arena).
+Phone-only changes (all under `html.touch`, desktop unchanged):
+- In-game stage line (`#hot`): full opacity, the current stage sits on a dark pill so it reads over the royal box.
+- Big STAGE banner (`#toast`): smaller (scale .58, .5 on screens under 420 px tall) and higher, so it no longer runs into the training card.
+- Menu stage ladder (`#tl`): only the current stage's name, 15 px on a dark pill at the right edge, so it no longer lies across the right knight; the title above it is hidden.
+- Menu card slot (`#hslots`): moved to the bottom right corner, off the knights' feet.
+- Pixel budget on touch devices: 1.2 million pixels instead of 2 (`?mp=` still overrides).
+Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and stage banner.
