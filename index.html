@@ -3564,8 +3564,8 @@ function botStep(p, dt) {
   if (mode === 'clash') { for (const e of enemies) { const ph = atkPhase(e); if (!e.dead && e.atk && ph > -0.24 && ph < -0.18 && !p.atk) fireTap = true; } return; }
   if (threat && (mode === 'block' || Math.random() < 0.9)) { if (mode === 'block' || p.botB) blockHeld = true; if (!p.atk) return; }
   p.botT = (p.botT || 0) - dt; if (p.botT <= 0) { p.botT = 0.5; p.botB = Math.random() < 0.6; }
-  if (mode === 'block') return; if (bd > 2.0) keys.KeyW = true; if (bd < 2.5 && !p.atk) { if (near >= 3 && MAGIC.v >= MAGIC.cost) spellTap = true; else if (near >= 3 && p.heavyCd <= 0 && p.st > 40) heavyTap = true; else if (Math.random() < 0.3 && p.st > 45 && !(p.botH > 0)) { p.botH = rnd(0.6, 1.1); chgTap = true; } else if (!(p.botH > 0)) fireTap = true; } keys.KeyF = near >= 2 && !!p.atk && p.atk.spin; if (bd > 3.2 && bd < 5.5 && !p.atk && !threat && p.st > 60 && Math.random() < dt * 0.8) { dodgeTap = true; fireTap = true; }
-  if (p.botH > 0) { p.botH -= dt; if (threat) p.botH = 0; } keys.KeyC = p.botH > 0;
+  if (mode === 'block') return; if (bd > 2.0) keys.KeyW = true; if (bd < 2.5 && !p.atk) { if (near >= 3 && MAGIC.v >= MAGIC.cost) spellTap = true; else if (near >= 3 && p.heavyCd <= 0 && p.st > 40) heavyTap = true; else if (Math.random() < 0.2 && p.st > 30) kickTap = true; else fireTap = true; }   /* 2026-12-17: the held C blow is gone for the player, so the demo knight mixes kicks into his cuts instead */ keys.KeyF = near >= 2 && !!p.atk && p.atk.spin; if (bd > 3.2 && bd < 5.5 && !p.atk && !threat && p.st > 60 && Math.random() < dt * 0.8) { dodgeTap = true; fireTap = true; }
+  keys.KeyC = false;
 }
 
 // =====================================================================================================================
