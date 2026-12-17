@@ -306,3 +306,9 @@ latter, move the two steps into STEPS of the first training.
 
 Later still (Eren: "8. stage'den sonra bir de hızlı koşu ve sol clicki gösterelim"): the stage 3 block became LATER LESSONS, a table by stage. Stage 9 (the first after the
 eighth) asks for the running blow, W + SHIFT + LEFT CLICK, known by `leapCd` going to 1.5. `ka_tut9`; test with `?dev&wave=9&tut9`.
+
+## 2026-12-17: the held C blow is out
+
+Eren: "c tuşumuydu böyle basıp bekleyip sonra çok sert vurduğumuz tuş, onu kaldırabilirsin, gerek yok".
+- C no longer starts the charged blow (the keydown line); the C row of the controls card and the loading tip about it are gone. The charge code itself stays, unreachable, so a later return is one line.
+- Branch `c-vurusu-kaldir`, made on top of `egitim-yonlendirme` (so it carries the training work too); not on main.
