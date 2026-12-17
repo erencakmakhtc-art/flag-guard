@@ -333,3 +333,9 @@ Phone-only changes (all under `html.touch`, desktop unchanged):
 - Menu card slot (`#hslots`): moved to the bottom right corner, off the knights' feet.
 - Pixel budget on touch devices: 1.2 million pixels instead of 2 (`?mp=` still overrides).
 Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and stage banner.
+
+## 2026-12-17: gate bars baked, menu knights every frame, menu freed after start (live: 0a6fb62, 7bf3f8e)
+- Gate portcullises (CAGES) fall during the first 0.55 s, so the static shadow (STSH) skipped them; `STSH.cg` now re-bakes once every gate reaches k=0.
+- Menu knights are drawn every frame again (the every-other-frame skip made their idle choppy, Eren). The arena behind them stays a cached half-size picture (MENU.rt).
+- `menuFree()` runs when the menu turns off after the game has started (the menu never returns; `started` is never reset). It disposes MENU.rt, the copy quad (MENU.cs), the veil scene (MENU.vs) and the menu scene's own geometries, materials, textures and light shadow maps, keeping anything the game scene also uses. In-game: 529 -> 484 geometries, 62 -> 54 textures.
+- Hit "dağılma" sound is `assets/sfx/break0-2.m4a` (sfx 'break': sever, die, guard break). An ElevenLabs alternative exists in the user's ElevenLabs history; not wired in.
