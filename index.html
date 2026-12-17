@@ -450,6 +450,16 @@
   #tut kbd { display: inline-grid; place-items: center; min-width: 30px; height: 27px; padding: 0 9px; box-sizing: border-box; font: 800 13px var(--qfont, sans-serif); letter-spacing: .5px; color: #2e1c02; background: linear-gradient(180deg, #ffe07a, #f8b934 52%, #efa41c); border-radius: 5px; }
   #tut .tc { margin-top: 8px; display: flex; gap: 5px; } #tut .tc i { width: 18px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); } #tut .tc i.on { background: #ffd23f; }
   #tut .tn { margin: 7px 0 0 12px; font-size: 10px; font-weight: 700; letter-spacing: .22em; color: rgba(255,255,255,.42); }
+  /* 2026-12-17 (Eren: "bölüm 1 başladı uyarısı geldi, sonra yukarıdaki stage barı neredeyse eğitim o alanda olsun, en tepede, kullanıcı daha iyi anlasın; biraz büyüt, yanıp sönsün, kırmızı stroke"):
+     the panel stands where the stage line is, a little bigger, with a blinking red rim, and the line steps aside while it shows. It waits for the stage word to fold away (body.tban) so the two never stand together. */
+  #tut { left: 50%; top: 12px; width: clamp(260px, calc(100vw - 660px), 400px); transform: translate(-50%, -12px); text-align: center; }
+  #tut.on { transform: translateX(-50%); } body.tban #tut.on { opacity: 0; transform: translate(-50%, -12px); }
+  body:has(#tut.on) #hot { opacity: 0 !important; }
+  #tut .tb { position: relative; padding: 13px 24px 14px; background: linear-gradient(180deg, rgba(48,54,68,.95) 0%, rgba(22,26,35,.95) 55%, rgba(29,33,44,.95) 100%) padding-box, linear-gradient(180deg, #ff5a4a, #8a1a12 45%, #d8392c) border-box; }
+  #tut .tb::before { content: ''; position: absolute; inset: -5px; border: 3px solid #ff2d22; border-radius: 15px; box-shadow: 0 0 18px rgba(255,40,30,.85), inset 0 0 10px rgba(255,40,30,.45); pointer-events: none; animation: tutR .5s ease-in-out infinite alternate; }
+  @keyframes tutR { from { opacity: 1; } to { opacity: .12; } }
+  #tut.ok .tb::before { display: none; }
+  #tut .th { font-size: 12px; } #tut .tt { font-size: 30px; } #tut .td { font-size: 17px; } #tut .tk, #tut .tc { justify-content: center; } #tut kbd { min-width: 36px; height: 32px; padding: 0 11px; font-size: 15px; } #tut .tn { margin: 8px 0 0; font-size: 11px; color: rgba(255,255,255,.7); text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.7); }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
 <!-- 2026-12-13: asked for as the page arrives. Before, three waited for the whole page and the two models for three and the script: the loading screen stood for all of it, one after the other -->
@@ -4696,7 +4706,7 @@ if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, STSH, MENU, CAGES, ge
       if (!T.go) { if (WAR.ok) { if (!done0()) go(); else { T.go = 1; G.remove(); } } return; }   /* trained already (the account's save came from CrazyGames after the page opened): the menu */
       if (!T.on) return;
       const live = T.live = started && locked && !game.over && !game.chap && !player.dead && performance.now() - T.go > 800 && !(el('load') && !el('load').classList.contains('done'));   /* not under the loading screen on a slow machine */
-      T.vis = live && T.i === 0 && !portalHold() && !T.ok;   /* the first step counts its keys only once the weapons are in the hands and the panel is up */
+      T.vis = live && T.i === 0 && !portalHold() && !T.ok && !document.body.classList.contains('tban');   /* 2026-12-17: the panel waits for the stage word to fold away, and keys count only once it is seen */   /* the first step counts its keys only once the weapons are in the hands and the panel is up */
       H.classList.toggle('on', live && T.i >= 0 && (T.i === 0 ? !portalHold() : !!(T.frz || T.ok || T.fl > 0))); if (!live) return;   /* after the first step the panel comes only with the still moment of its lesson */
       if (T.i < 0) { T.i = 0; step(); return; }
       if (T.fl > 0 && (T.fl -= 0.1) <= 0.001) { T.fl = 0; if (!T.ok && !T.frz) H.classList.remove('ok'); }
@@ -4761,7 +4771,7 @@ if (TOUCH) {
   html.touch #hslots { left: auto; right: 250px; bottom: 10px; transform: scale(.55); transform-origin: 100% 100%; } html.touch #hslots .hsk { display: none; }
   html.touch #pick { bottom: 40%; font-size: 15px; padding: 10px 16px; border-radius: 10px; background: rgba(10,14,30,.55); }
   html.touch #rais { bottom: 40%; }
-  html.touch #tut { z-index: 6; pointer-events: none; left: 16px; top: 64px; width: min(240px, 33vw); } html.touch #tut .tb { padding: 7px 14px 8px 16px; } html.touch #tut .tt { font-size: 18px; } html.touch #tut .td { font-size: 12px; } html.touch #tut .th { font-size: 9px; } html.touch #tut kbd { height: 24px; font-size: 11px; } html.touch #tut .tn { pointer-events: auto; display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 8px;
+  html.touch #tut { z-index: 6; pointer-events: none; left: 50%; top: 8px; width: clamp(200px, calc(100vw - 560px), 300px); } html.touch #tut .tb { padding: 9px 16px 10px; } html.touch #tut .tt { font-size: 21px; } html.touch #tut .td { font-size: 13px; } html.touch #tut .th { font-size: 10px; } html.touch #tut kbd { height: 26px; font-size: 12px; } html.touch #tut .tn { pointer-events: auto; display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 8px;
     border: 1px solid rgba(224,187,98,.5); background: rgba(22,26,35,.85); color: rgba(255,255,255,.75); }
   html.touch #ctlb { display: none !important; }
   #trot { position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
