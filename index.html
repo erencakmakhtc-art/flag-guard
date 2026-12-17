@@ -458,6 +458,7 @@
       #tutgo, #tutgo.wait { cursor: default; } #tutgo.wait b { color: #fff; background: rgba(255,255,255,.12); box-shadow: none; }
       #tut { position: fixed; left: 28px; top: max(96px, 19vh); z-index: 30; pointer-events: none; opacity: 0; transform: translateX(-10px); transition: opacity .25s, transform .25s; width: min(290px, 34vw); box-sizing: border-box; color: #fff; text-align: left; font-family: var(--qfont, sans-serif); }
       #tut.on { opacity: 1; transform: none; }
+      #tut.wait kbd { animation: tutk .7s ease-in-out infinite alternate; } @keyframes tutk { from { transform: scale(1); filter: brightness(1); } to { transform: scale(1.14); filter: brightness(1.35); } }
       #tut .tb { padding: 11px 20px 12px 22px; border: 2px solid transparent; border-radius: 12px; transform: skewX(-10deg); background: linear-gradient(180deg, rgba(48,54,68,.95) 0%, rgba(22,26,35,.95) 55%, rgba(29,33,44,.95) 100%) padding-box, linear-gradient(180deg, #e0bb62, #6a5528 45%, #b8944a) border-box; box-shadow: 0 0 14px rgba(255,190,70,.28), inset 0 1px 0 rgba(255,255,255,.14); transition: background .2s; }
       #tut .tb > * { transform: skewX(10deg); }
       #tut.ok .tb { background: linear-gradient(180deg, rgba(48,54,68,.95) 0%, rgba(22,26,35,.95) 55%, rgba(29,33,44,.95) 100%) padding-box, linear-gradient(180deg, #a6f2b9, #2f8a4a 45%, #6fd88d) border-box; } #tut.ok .tt::after { content: '  ✓'; color: #6fe08e; font-style: normal; }
@@ -2337,6 +2338,7 @@ function makeFighter(look, size, hp) {
 const fwdOf = (F, o) => o.set(Math.sin(F.yaw), 0, Math.cos(F.yaw));
 const player = Object.assign(makeFighter(HERO, 1, 140), { isPlayer: true, W: WEAP.sword, cmb: 0, cmbT: 9, swQ: 0, swQT: 0, heavyCd: 0, dodgeCd: 0, dodge: null, stDelay: 0, armQ: null, slot: 0, un: false, slots: [{ k: 'sword', d: PW.sword.max }, null] }); player.R.weapons[3].scale.multiplyScalar(1.08); player.R.weapons[4].scale.multiplyScalar(1.12);
 const game = { gap: 0, wave: 0, kills: 0, phase: 'rest', restT: 2.5, toSpawn: [], spawnT: 0, over: false, overT: 0, time: 0, parries: 0, clashes: 0 };
+const TUT = { on: false, hold: false, f: null, n: 0 };   /* 2026-12-17 the training's hand on the fight: on = no death, hold = the soldiers wait, f() = true while everything stands still for a key */
 let shake = 0, hitStop = 0, hsOn = false, hsCool = 0, slowT = 0, hurtFx = 0, hitFx = 0, started = false, locked = false;
 
 // start a swing. Each cut ends where the next begins, so a run of blows is one unbroken figure:
@@ -2653,7 +2655,7 @@ const DIEQ = []; let dieN = 0;
 function dieFx(fn, at) { if (at || (dieN < 2 && !DIEQ.length)) { dieN++; fn(); } else DIEQ.push(fn); }
 function dieQStep() { dieN = 0; while (dieN < 2 && DIEQ.length) { dieN++; DIEQ.shift()(); } }
 function flop(D, s) { for (const l of D.L) { l.vx += rnd(-1, 1) * s * l.gn; l.vz += rnd(-1, 1) * s * l.gn; } }
-function die(T, A, dir, a) { if (T.smC || T.off) { T.smC = 0; T.off = false; if (T.smM) for (const [m] of T.smM) m.layers.set(0); if (T.offM) for (const m of T.offM) m.layers.set(0); }   /* every part is drawn again before the body falls apart */
+function die(T, A, dir, a) { if (T.isPlayer && TUT.on) { T.hp = Math.max(T.hp, T.hpMax * 0.35); return; }   /* 2026-12-17 (Eren: "eğitim devam ederken ölmeyeyim") */ if (T.smC || T.off) { T.smC = 0; T.off = false; if (T.smM) for (const [m] of T.smM) m.layers.set(0); if (T.offM) for (const m of T.offM) m.layers.set(0); }   /* every part is drawn again before the body falls apart */
   if (T.dead || (T.isPlayer && game.won)) return; T.dead = true; T.hp = 0; if (T.mark && !T.ally && !T.isPlayer) T.mark.visible = false; if (!T.isPlayer) CROWD.cheer.value = 1; sfx('die', T.isPlayer ? 1 : 0.8, T.isPlayer ? 1 : 0); T.atk = null; T.guard = false; T.R.guard = false; const big = a && a.heavy;
   if (dir) { T.vel.addScaledVector(dir, big ? 4.5 : 2); const c = Math.cos(T.yaw), sn = Math.sin(T.yaw); T.fall = { x: dir.x * c - dir.z * sn, z: dir.x * sn + dir.z * c }; } else T.fall = { x: 0, z: -1 };   // it falls the way it was struck
   { const poise = T.K && T.K.poise; T.vy = Math.max(T.vy || 0, (big ? 4.6 : 3.5) * (poise ? 0.8 : 1)); T.y = Math.max(T.y || 0, 0.02); { const v = Math.hypot(T.vel.x, T.vel.z), lo = poise ? 3.5 : 5.5, hi = poise ? 6 : 8.5; if (v < lo && v > 1e-3) T.vel.multiplyScalar(lo / v); else if (v > hi) T.vel.multiplyScalar(hi / v); } }   // the last blow throws the body: it is in the air before it knows it is dead
@@ -3645,14 +3647,15 @@ function foeSig(E, dt, p, d, want) {
 function enemyStep(E, dt) {
   if (E.mark) { if (E.ally) drawMark(E.mark, E.hp / E.hpMax, E.lvl || 1); else drawMark(E.mark, E.hp / E.hpMax, 1, true); }   /* 2026-12-14 night: a friend fights through this step too, and his badge was redrawn as a red foe's LEVEL 1; now it keeps his own level and colour */
   const p = E.foe && !E.foe.dead ? E.foe : player; E.stag = Math.max(0, E.stag - dt); E.open = Math.max(0, E.open - dt); E.cd -= dt; E.tokCd -= dt; E.back -= dt;
-  _d.subVectors(p.pos, E.pos).setY(0); const d = _d.length() || 1e-3; _d.multiplyScalar(1 / d); const want = Math.atan2(_d.x, _d.z); if ((E.K.sig || E.rl) && !E.statue) foeSig(E, dt, p, d, want); const ph = atkPhase(E), busy = !!E.atk;
+  _d.subVectors(p.pos, E.pos).setY(0); const d = _d.length() || 1e-3; _d.multiplyScalar(1 / d); const want = Math.atan2(_d.x, _d.z); if ((E.K.sig || E.rl) && !E.statue && !TUT.hold) foeSig(E, dt, p, d, want); const ph = atkPhase(E), busy = !!E.atk;
   if (E.guard && (E.guardT -= dt) <= 0) E.guard = false; if (E.stag > 0 || busy || E.drop || E.un) E.guard = false; E.R.guard = E.guard;
   let vx = 0, vz = 0; E.leapCd -= dt;
   if (E.K.boss && !E.statue && !E.rage && !E.kd && E.hp < E.hpMax * 0.5 && !p.dead) {   // half beaten, the captain throws his head back and comes on harder
     sfx('shout', 1, 0.62); E.rage = true; E.roar = 1.25; E.plan = null; if (E.atk) cut(E); E.stag = 0; E.guard = false; E.speed *= 1.18; E.W = { ...E.W, speed: E.W.speed * 1.12 }; E.cd = 0.3; E.R.visor.emissiveIntensity = 4.2; playOne(E.R, 'taunt', { at: 0.6, pre: 0.5, post: 1.25, speed: 1.15, full: true });
     aura(E, 0xff5a14, 26, 1.0); _mid.copy(E.pos).setY(1.5 * E.size); flashAt(_mid, 2.2, 0xff7a30); sfx('horn', 0.7); sfx('heavy', 0.9); shake = Math.max(shake, 0.6); note('rage', 'CAPTAIN RAGES', '#ff8a4a'); if (d < 3.2) { p.vel.addScaledVector(_d, 7); p.kbT = 0.3; p.leanV.addScaledVector(_d, 5); } }
   if (E.roar > 0) { E.roar -= dt; E.stag = 0; E.yaw += clamp(angDiff(want, E.yaw), -3 * dt, 3 * dt); }
-  else if (E.statue) { E.plan = null; E.tok = false; E.guard = false; E.cd = 99; E.leapCd = 99; }   // the ALL FIGHTERS test: stands where it was set, in its idle
+  else if (E.statue) { E.plan = null; E.tok = false; E.guard = false; E.cd = 99; E.leapCd = 99; }
+  else if (TUT.hold && !busy && E.stag <= 0) { E.plan = null; E.tok = false; E.guard = false; E.cd = Math.max(E.cd, 0.5); E.yaw += clamp(angDiff(want, E.yaw), -4 * dt, 4 * dt); }   /* 2026-12-17 training, first step: nobody moves until the player has pressed W and the left button */   // the ALL FIGHTERS test: stands where it was set, in its idle
   else if (E.stag > 0 || p.dead) { E.plan = null; if (p.dead && E.stag <= 0 && !busy && !E.R.one && Math.random() < dt * 0.4) playOne(E.R, 'taunt', { at: 0.6, pre: 0.5, post: 1.4, speed: 1, full: true }); }
   else if (E.race) { E.tok = false; E.yaw += clamp(angDiff(Math.atan2(-E.pos.x, -E.pos.z), E.yaw), -6 * dt, 6 * dt); }   // waits on its mark: no one moves until the weapons are down
   else if (E.un && !busy && (E.tgt = seekW(E))) { const D = E.tgt; E.tok = false; E.guard = false; _mw.subVectors(D.o.position, E.pos).setY(0); const dl = _mw.length() || 1e-3; E.yaw += clamp(angDiff(Math.atan2(_mw.x, _mw.z), E.yaw), -8 * dt, 8 * dt); const sp = E.speed * (E.race ? 1.75 : 1.4); vx = _mw.x / dl * sp; vz = _mw.z / dl * sp;
@@ -4068,6 +4071,7 @@ function frame(now) {
   if (game.chap) { spellTap = heavyTap = dodgeTap = kickTap = chgTap = fireTap = pickTap = reviveTap = false; if (!game.chap.drawn || POST.dirty) { game.chap.drawn = true; POST.dirty = false; drawFrame(); } return; }   // the card table: the arena behind it is drawn once, as a still picture, and the GPU is left free for the cards   // the card table: the arena waits behind it as a still picture, like a pause
   if (started && !locked && !game.over && !NOLOCK && now > lockWait) { if (el('start').style.display !== 'flex') { el('startp').textContent = game.explore ? 'CLICK TO KEEP WALKING' : 'CONTINUE'; el('start').classList.toggle('fight', !game.explore); el('start').style.display = 'flex'; } if (PZ === 0 && musG && AC) musG.gain.setTargetAtTime(0.0001, AC.currentTime, 0.08); spellTap = heavyTap = dodgeTap = kickTap = chgTap = fireTap = pickTap = reviveTap = false; if (++PZ % 6 === 1 || POST.dirty) { POST.dirty = false; drawFrame(); } return; }   /* paused: the music stops too */   // paused: the fight waits, and the still picture is redrawn only ten times a second (or at once when the window changes)
   PZ = 0;
+  if (TUT.f && TUT.f()) { spellTap = heavyTap = dodgeTap = kickTap = chgTap = fireTap = pickTap = reviveTap = false; if (++TUT.n % 6 === 1 || POST.dirty) { POST.dirty = false; drawFrame(); } return; } TUT.n = 0;   /* 2026-12-17 training: the fight stands still, as a picture, until the key of the step is pressed */
   let dt = raw * TS; if (hsCool > 0) hsCool -= raw; if (hitStop > 0) { if (!hsOn && hsCool > 0) hitStop = 0; else { hsOn = true; const hs = Math.min(hitStop, 0.045); dt *= 1 - 0.65 * Math.min(1, hs / Math.max(raw, 1e-4)); hitStop = hs - raw; if (hitStop <= 0) { hitStop = 0; hsOn = false; hsCool = 0.25; } } }   /* a heavy blow lands with a brief drag, never a freeze: a stop on every hit read as the game catching */ game.time += dt; game.frame = (game.frame || 0) + 1;
   const p = player; playerStep(p, dt); stepDust(p, dt); for (const e of enemies) stepDust(e, dt); for (const a of ALLIES) stepDust(a, dt); dustStep(dt); for (const e of enemies) if (!e.dead) { if (e.foe && e.foe.ally) { if (!e.tok && e.tokCd <= 0) e.tok = true; e.gap = (e.gap || 0) - dt; const g = game.gap; game.gap = e.gap; enemyStep(e, dt); e.gap = game.gap; game.gap = g; } else enemyStep(e, dt); }   /* a fight with a friend keeps its own pace, apart from the knight's */ for (const a of ALLIES) if (!a.dead) allyStep(a, dt); wavesStep(dt); beastsStep(dt);
   // bodies do not pass through each other
@@ -4612,17 +4616,38 @@ if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return 
     const H = document.createElement('div'); H.id = 'tut'; document.body.appendChild(H);
     const done0 = () => { try { return !!localStorage.getItem('ka_tut') && !Q.has('tut'); } catch (e) { return true; } };
     const STEPS = [   /* 2026-12-16 later (Eren: "eğitim direk normal raundumuzda başlasın, 3 kişi; W click'e bastığım an ikinci adıma geçsin, tek kişiye gerek yok"): no soldier of its own,
-       the hints sit over stage 1 as it is and each one is done the moment its keys are pressed */
-      ['FIGHT', 'Move and hit the soldiers.', TOUCH ? ['STICK', 'ATTACK'] : ['W', 'CLICK'], 'mv'],
+       the hints sit over stage 1 as it is.
+       2026-12-17 (Eren: "eğitim devam ederken ölmeyeyim; left click yazsın; ilk görevde kimse hareket etmesin, W click bitince hareket etsinler; düşman tam bize geldiğinde herkes donsun,
+       sağ click'e basalım; sonra düşman yakınsa herkes dursun, F'e basalım"): the training leads by the hand. 1 the soldiers wait until W and the left button are pressed. 2 they come on,
+       and the moment a blow is about to land the whole fight stands still until the right button is pressed (the guard is then held through the blow). 3 with a soldier in reach it stands
+       still again until F is pressed. The knight cannot die while it runs. */
+      ['FIGHT', 'Move and hit the soldiers.', TOUCH ? ['STICK', 'ATTACK'] : ['W', 'LEFT CLICK'], 'mv'],
       ['BLOCK', 'Hold your guard against a blow.', [TOUCH ? 'HOLD BLOCK' : 'RIGHT CLICK'], 'blk'],
       ...(TOUCH ? [] : [['HEAVY CUT', 'A slow, strong blow.', ['F'], 'hv']])];   /* on a phone attack and guard are enough */
-    const T = { on: false, i: -1, ok: 0, go: 0, did: {} };
+    const T = { on: false, i: -1, ok: 0, go: 0, did: {}, live: false, vis: false, frz: null, arm: 0, foe: null, gh: 0, rb: 0, t1: 0 };
     const draw = () => { const S = STEPS[T.i]; H.classList.remove('ok'); H.innerHTML = `<div class="tb"><div class="th">TRAINING &nbsp;${T.i + 1} / ${STEPS.length}</div><div class="tt">${S[0]}</div><div class="td">${S[1]}</div><div class="tk">${S[2].map(k => `<kbd>${k}</kbd>`).join('')}</div></div><div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SKIP TRAINING'}</div>`; };
-    const step = () => { if (T.i) T.did = {}; draw(); sfx('swap', 0.35); };
-    const finish = skip => { T.on = false; T.i = STEPS.length; H.classList.remove('on'); if (!Q.has('nosave')) kvSave('ka_tut', '1'); if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); } };
-    addEventListener('keydown', e => { if (!T.on) return; if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) T.did.mv = 1; if (e.code === 'KeyF') T.did.hv = 1; if (e.code === 'Enter') finish(true); });
-    document.addEventListener('mousedown', e => { if (!T.on) return; if (e.button === 0) T.did.at = 1; if (e.button === 2) T.did.blk = 1; });
-    const go = () => { T.go = performance.now(); T.on = true; G.remove(); el('start').click(); if (!TOUCH && !NOLOCK) { SOFT = true; locked = true; el('mh').classList.add('on'); } };   /* the menu's own start: stage 1 as always, three soldiers and the race for the weapons */
+    const step = () => { T.did = {}; T.t1 = game.time + 0.5; draw(); if (!T.i) sfx('swap', 0.35); };
+    const done = () => { T.ok = 0.5; H.classList.remove('wait'); H.classList.add('ok'); sfx('swap', 0.5); };
+    const finish = skip => { T.on = TUT.on = TUT.hold = false; T.frz = null; T.arm = 0; if (T.gh) { T.gh = 0; blockHeld = !!T.rb; } T.i = STEPS.length; H.classList.remove('on', 'wait'); if (!Q.has('nosave')) kvSave('ka_tut', '1'); if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); } };
+    const thaw = () => { T.frz = null; T.foe = null; done(); };   /* the key of the step was pressed: the fight goes on */
+    addEventListener('keydown', e => { if (!T.on) return; if (e.code === 'Enter') { finish(true); return; } if (T.i === 0 && T.vis && /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) T.did.mv = 1; if (e.code === 'KeyF' && T.frz === 'hv') { thaw(); heavyTap = true; } });
+    document.addEventListener('mousedown', e => { if (e.button === 2) T.rb = 1; if (!T.on) return; if (e.button === 0 && T.i === 0 && T.vis) T.did.at = 1; if (e.button === 2 && T.frz === 'blk') { thaw(); blockHeld = true; T.gh = game.time + 0.7; } });   /* the guard stays up through the blow even if the button is let go at once */
+    addEventListener('mouseup', e => { if (e.button === 2) T.rb = 0; });
+    const freeze = k => { const p = player; T.frz = k; T.arm = 0; p.st = Math.max(p.st, 45); if (k === 'blk') { if (p.atk) cut(p); p.stag = 0; } else p.heavyCd = 0; H.classList.add('on', 'wait'); sfx('swap', 0.5); };
+    const face = e => { const p = player, w = Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z); if (Math.abs(angDiff(w, camYaw)) < 0.6) return true; camYaw = w; return false; };   /* a soldier out of view: the knight is turned to him first, so the lesson is seen */
+    TUT.f = () => { if (!T.on) return false; const p = player; if (!p.dead && p.hp < p.hpMax * 0.35) p.hp = p.hpMax * 0.35;
+      if (T.frz) return true;
+      if (T.gh) { if (game.time < T.gh) blockHeld = true; else { T.gh = 0; blockHeld = !!T.rb; } }
+      if (!T.live || T.ok || T.i < 1 || T.i >= STEPS.length || p.dead || p.un || p.W.bow || p.dodge || p.spell || portalHold()) { T.arm = 0; return false; }
+      const k = STEPS[T.i][3];
+      if (T.arm) { if (--T.arm > 0) return false; if (T.foe && !T.foe.dead && (k !== 'blk' || (T.foe.atk && atkPhase(T.foe) < -0.13))) { freeze(k); return true; } T.foe = null; return false; }
+      if (game.time < T.t1) return false;
+      let E = null, bd = k === 'blk' ? 3.2 : 2.5;
+      for (const e of enemies) { if (e.dead || e.ally || (e.foe && !e.foe.dead)) continue; const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z); if (d >= bd) continue;
+        if (k === 'blk') { const a = e.atk, ph = atkPhase(e); if (!a || a.kick || a.low || a.spell || ph < -0.34 || ph > -0.15) continue; } else if (e.fly > 0 || e.y > 0 || p.atk || p.stag > 0) continue;
+        E = e; bd = d; }
+      if (!E) return false; if (k === 'blk' && p.guard) { done(); return false; }   /* he raised it himself in time: learnt, no need to stop the fight */ T.foe = E; if (face(E)) { freeze(k); return true; } T.arm = 2; return false; };
+    const go = () => { T.go = performance.now(); T.on = TUT.on = TUT.hold = true; G.remove(); el('start').click(); if (!TOUCH && !NOLOCK) { SOFT = true; locked = true; el('mh').classList.add('on'); } };   /* the menu's own start: stage 1 as always, three soldiers and the race for the weapons */
     /* 2026-12-16 later: no CLICK TO PLAY. A browser gives a page the mouse and the sound only after a click or a key, so the game runs at once with the
        keys (SOFT: counted as holding the mouse, the mouse does not turn him yet) and the first click or key takes the mouse and wakes the sound */
     const mh = document.createElement('div'); mh.id = 'mh'; mh.textContent = 'CLICK TO USE THE MOUSE'; document.body.appendChild(mh);
@@ -4631,11 +4656,13 @@ if (Q.has('dbg')) window.__fg = { get FC() { return FC; }, get LITEv() { return 
     const tick = () => {
       if (!T.go) { if (WAR.ok) { if (!done0()) go(); else { T.go = 1; G.remove(); } } return; }   /* trained already (the account's save came from CrazyGames after the page opened): the menu */
       if (!T.on) return;
-      const live = started && locked && !game.over && !game.chap && !player.dead && performance.now() - T.go > 800 && !(el('load') && !el('load').classList.contains('done'));   /* not under the loading screen on a slow machine */ H.classList.toggle('on', live && T.i >= 0); if (!live) return;
+      const live = T.live = started && locked && !game.over && !game.chap && !player.dead && performance.now() - T.go > 800 && !(el('load') && !el('load').classList.contains('done'));   /* not under the loading screen on a slow machine */
+      T.vis = live && T.i === 0 && !portalHold() && !T.ok;   /* the first step counts its keys only once the weapons are in the hands and the panel is up */
+      H.classList.toggle('on', live && T.i >= 0 && (T.i === 0 ? !portalHold() : !!(T.frz || T.ok))); if (!live) return;   /* after the first step the panel comes only with the still moment of its lesson */
       if (T.i < 0) { T.i = 0; step(); return; }
       if (T.ok) { if ((T.ok -= 0.1) <= 0.001) { T.ok = 0; if (++T.i >= STEPS.length) finish(false); else step(); } return; }
-      const k = STEPS[T.i][3], d = T.did;
-      if ((k === 'mv' && d.mv && d.at) || (k === 'blk' && (d.blk || blockHeld)) || (k === 'hv' && d.hv)) { T.ok = 0.5; H.classList.add('ok'); sfx('swap', 0.5); } };
+      if (T.vis && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight)) T.did.mv = 1;   /* a key or the stick held since before the panel came */
+      if (T.i === 0 && T.did.mv && T.did.at) { TUT.hold = false; done(); } };
     setInterval(tick, 100);
   } }
 /* ---------- TOUCH CONTROLS (2026-12-16): a phone or tablet with no mouse plays with its thumbs. The left thumb moves (a stick that sits where the

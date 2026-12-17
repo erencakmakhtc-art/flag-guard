@@ -283,3 +283,15 @@ Eren: "varsayılan dilimiz İngilizce, ama yerelleştirme yapabiliyor muyuz?" th
 - Numbers count as '#' in a key ('STAGE 12' is looked up as 'STAGE #'). A line with bold words ('CHOOSE <b>ONE</b> CARD') is looked up whole with bare tags, and if it is missing its pieces are looked up one by one.
 - Language: ?lang=xx, else the settings choice (LANGUAGE row, saved as ka_lang, the page loads again), else the browser's language, else English. window.TR(s) translates a string for the two canvas texts (the LED board in the stands and the LEVEL badge).
 - A new word in the game shows in English until it gets a line in the tables. ?l10nlog collects the lines that have no word in window.__l10nSeen; /home/user/tools/harv.mjs walks the game (training, card screen, menu, settings, cards, pack, death) and writes them to /tmp/seen_*.json.
+
+## 2026-12-17: training that leads by the hand
+
+Eren: "eğitim devam ederken ölmeyeyim; W click'de left click yazsın; ilk görevde kimse hareket etmesin, W click bitirir bitirmez hareket etsinler; düşman tam bize geldiğinde savunma eğitimi için herkes donsun, sağ click'e basalım; sonra düşman yakınsa herkes dursun, F'e basalım."
+
+- `TUT` (declared beside `hitStop`) is the training's hand on the fight: `TUT.on` no death (`die()` returns for the knight, life is kept at 35% or more), `TUT.hold` the soldiers wait (a branch in `enemyStep`), `TUT.f()` is asked every frame and while it answers true the frame is not stepped, only drawn (like the pause).
+- Step 1 FIGHT (W + LEFT CLICK): after the weapons are caught the soldiers stand until both are pressed; keys count only once the panel is up.
+- Step 2 BLOCK (RIGHT CLICK): the panel is away until a soldier's blow at the knight is about to land (phase -0.34 to -0.15, within 3.2 m). Then the fight stands still, the panel comes with a pulsing key, and the right button lets it go on; the guard is held 0.7 s so the blow is met even on a short press. If the knight already has his guard up, the step is counted without a stop.
+- Step 3 HEAVY CUT (F, computer only): with a soldier within 2.5 m the fight stands still until F; the heavy cut is then thrown.
+- A soldier out of view: the camera is turned to him two frames before the stop.
+- The key reads LEFT CLICK; `assets/l10n-data.js` has it in the five languages (TR "SOL TIK").
+- Not run in a browser from the build machine (no browser there); syntax checked with node.
