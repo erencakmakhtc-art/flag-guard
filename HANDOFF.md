@@ -297,3 +297,9 @@ Eren: "eğitim devam ederken ölmeyeyim; W click'de left click yazsın; ilk gör
 - Not run in a browser from the build machine (no browser there); syntax checked with node.
 
 Later the same day (Eren: "bir anda ekran değişiyor gibi, ona gerek yok; savunmayı 2-3 defa yapalım; ekran oynamasın birden yerinden"): the camera is no longer turned to a soldier out of view (the stop only comes when he is in view: within 1.2 rad for the block, 0.9 for the heavy cut). The BLOCK step now asks for three blows met (`T.bn`, three pips on the panel); each one stops the fight and waits for the right button.
+
+Later again the same day (Eren: "3. stage'in başında da shift ile hızlı koşmayı ve boşluk tuşuna basmayı gösterelim"): a second, short lesson the first time stage 3 begins.
+The soldiers wait (TUT.hold), the training panel asks for a run (W + SHIFT, half a second of real running) and then a dodge (SPACE), and the fight goes on. No death meanwhile,
+ENTER skips, `ka_tut3` keeps it done; `?dev&wave=3&tut3` shows it again. It is its own block just before TOUCH CONTROLS and does not need the first-visit boot screen, so the
+`#tut` panel's CSS moved from the boot script into the page's main style. "Stage 3" was read as the game's third stage, not the training's third step; if he meant the
+latter, move the two steps into STEPS of the first training.
