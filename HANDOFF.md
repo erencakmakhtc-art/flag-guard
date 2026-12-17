@@ -339,3 +339,7 @@ Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and
 - Menu knights are drawn every frame again (the every-other-frame skip made their idle choppy, Eren). The arena behind them stays a cached half-size picture (MENU.rt).
 - `menuFree()` runs when the menu turns off after the game has started (the menu never returns; `started` is never reset). It disposes MENU.rt, the copy quad (MENU.cs), the veil scene (MENU.vs) and the menu scene's own geometries, materials, textures and light shadow maps, keeping anything the game scene also uses. In-game: 529 -> 484 geometries, 62 -> 54 textures.
 - Hit "dağılma" sound is `assets/sfx/break0-2.m4a` (sfx 'break': sever, die, guard break). An ElevenLabs alternative exists in the user's ElevenLabs history; not wired in.
+
+## 2026-12-17: ice-break sound replaced with armor-break
+- assets/sfx/shatter0-2.m4a now hold three armor-break hits Eren generated in ElevenLabs (trimmed to the hit, 0.7-0.9 s, 120 ms fade, AAC 128k). They play where the old ice-break played: frost nova and ice lance (sfx('shatter', v, 9)). The hit "break" sound and the weapon/player "xshat" sound are unchanged.
+- Sources and trimmed copies: project files flag-guard/zirh-sesleri/.
