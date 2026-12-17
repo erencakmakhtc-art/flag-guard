@@ -4684,7 +4684,7 @@ if (!DEMO && !Q.has('notut')) {
       H = el('tut') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tut' })); R.on = true; R.i = 0; R.ok = 0; R.run = 0; TUT.on = TUT.hold = true; draw(); sfx('swap', 0.35); return; }
     if (game.over || game.wave !== 3) { end(true); return; }
     H.classList.toggle('on', locked && !game.chap);
-    if (R.ok) { if ((R.ok -= 0.1) <= 0.001) { R.ok = 0; if (++R.i >= S3.length) end(false); else draw(); } return; }
+    if (R.ok) { if ((R.ok -= 0.1) <= 0.001) { R.ok = 0; if (++R.i >= S3.length) end(false); else { player.st = Math.max(player.st, 45); player.dodgeCd = 0; draw(); } } return; }   /* the run has cost breath: enough is given back for the dodge */
     if (R.i === 0) { const p = player, fast = (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.ArrowUp) && Math.hypot(p.vel.x, p.vel.z) > 4.2; R.run = fast ? R.run + 1 : 0; if (R.run >= 5) ok(); }   /* half a second of real running */
   }, 100);
 }
