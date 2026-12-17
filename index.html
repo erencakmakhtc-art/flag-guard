@@ -4676,13 +4676,13 @@ if (!DEMO && !Q.has('notut')) {
   const RUN = ['RUN', TOUCH ? 'Push the stick all the way forward.' : 'Hold to run fast.', TOUCH ? ['STICK'] : ['W', 'SHIFT'], 'run'];
   const LES = { 3: [RUN, ['DODGE', "Leap out of a blow's way.", [TOUCH ? 'DODGE' : 'SPACE'], 'ddg']], 9: [['RUNNING BLOW', 'Hit while you run.', TOUCH ? ['STICK', 'ATTACK'] : ['W', 'SHIFT', 'LEFT CLICK'], 'rh']] };
   const seen = w => { try { return !!localStorage.getItem('ka_tut' + w) && !Q.has('tut' + w); } catch (e) { return true; } };
-  const R = { on: 0, i: 0, ok: 0, run: 0, w: 0, off: {} }; for (const w in LES) R.off[w] = seen(w); let H = null, S3 = null;
+  const R = { on: 0, i: 0, ok: 0, run: 0, w: 0, pt: -1e9, off: {} }; for (const w in LES) R.off[w] = seen(w); let H = null, S3 = null;
   const draw = () => { const S = S3[R.i]; H.classList.remove('ok'); H.classList.add('on', 'wait'); H.innerHTML = `<div class="tb"><div class="th">TRAINING &nbsp;${R.i + 1} / ${S3.length}</div><div class="tt">${S[0]}</div><div class="td">${S[1]}</div><div class="tk">${S[2].map(k => `<kbd>${k}</kbd>`).join('')}</div></div><div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SKIP TRAINING'}</div>`; };
   const end = skip => { const w = R.on; R.on = 0; R.off[w] = true; TUT.on = TUT.hold = false; H.classList.remove('on', 'wait', 'ok'); if (!Q.has('nosave')) kvSave('ka_tut' + w, '1'); if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); } };
   const ok = () => { R.ok = 0.5; H.classList.remove('wait'); H.classList.add('ok'); sfx('swap', 0.5); };
   addEventListener('keydown', e => { if (!R.on) return; if (e.code === 'Enter') end(true); else if (e.code === 'Space' && S3[R.i][3] === 'ddg' && !R.ok) ok(); });
-  setInterval(() => { const w = game.wave, fresh = w !== R.w; R.w = w;
-    if (!R.on) { if (!fresh || !LES[w] || R.off[w] || TUT.on || !started || game.explore || game.over || game.phase !== 'fight' || document.body.classList.contains('ktrun')) return;   /* only at the moment the stage begins, and never over the first training */
+  setInterval(() => { const w = game.wave; if (w !== R.w) { R.w = w; R.pt = performance.now(); } const fresh = performance.now() - R.pt < 8000;   /* the stage has just begun; the few seconds leave room for the weapons flying in at the opening, when nobody can move yet */
+    if (!R.on) { if (!fresh || portalHold() || !locked || !LES[w] || R.off[w] || TUT.on || !started || game.explore || game.over || game.phase !== 'fight' || document.body.classList.contains('ktrun')) return;   /* only at the moment the stage begins, and never over the first training */
       H = el('tut') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tut' })); S3 = LES[w]; R.on = w; R.i = 0; R.ok = 0; R.run = 0; TUT.on = TUT.hold = true; draw(); sfx('swap', 0.35); return; }
     if (game.over || w !== R.on) { end(true); return; }
     H.classList.toggle('on', locked && !game.chap);
