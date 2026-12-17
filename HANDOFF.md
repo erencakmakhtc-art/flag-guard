@@ -295,3 +295,5 @@ Eren: "eğitim devam ederken ölmeyeyim; W click'de left click yazsın; ilk gör
 - A soldier out of view: the camera is turned to him two frames before the stop.
 - The key reads LEFT CLICK; `assets/l10n-data.js` has it in the five languages (TR "SOL TIK").
 - Not run in a browser from the build machine (no browser there); syntax checked with node.
+
+Later the same day (Eren: "bir anda ekran değişiyor gibi, ona gerek yok; savunmayı 2-3 defa yapalım; ekran oynamasın birden yerinden"): the camera is no longer turned to a soldier out of view (the stop only comes when he is in view: within 1.2 rad for the block, 0.9 for the heavy cut). The BLOCK step now asks for three blows met (`T.bn`, three pips on the panel); each one stops the fight and waits for the right button.
