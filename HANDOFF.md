@@ -387,3 +387,8 @@ Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and
 - Kızıl bar yalnızca ninjalardan doluyor; 14, 16, 18, 20, 21, 23... bölümlerde ninja yok, bu yüzden bir kez kullanılan kart o bölüm boyunca boş kalıyordu. Artık 2. bölümden itibaren her bölüm kart dolu başlıyor (startWave). Deneme: 13, 14 (ölümle), 15, 16, 16'daki masada seçilen kart (İkinci Nefes) ve 17 (ölümle): her bölüm başında dolu, G ile kullanıldı.
 - Tablet (yatay 1024-1280): Türkçe ve Portekizce sekmeler kart odasındaki bilgi düğmesini ekranın dışına itiyordu; dar sekmeler artık 1320'de başlıyor.
 - Dikey uyarı "TELEFONU YAN ÇEVİR" yerine "EKRANI YAN ÇEVİR" (tablette de doğru okunsun diye, 6 dilde).
+
+## 2026-12-18 (öğle): 60 fps deneme linki
+- Eren ayrı bir linkte 60 fps görmek istedi. `60fps/index.html`, canlı index.html'in kopyası: tek fark `fpsTarget()` 60 döndürüyor ve başta `<base href="../">` var (assets ve vendor ana klasörden yüklenir, kayıt aynı). `sh tools/make_60fps.sh` ile canlıdan yeniden üretilir.
+- Paket dışında: cg_zip.sh yalnız index.html, assets ve vendor'u alır. Canlı oyun 30 fps'te kaldı.
+- Ölçüm (kare sınırı hesabı): 60 fps kopyası 60/90/120/144 Hz ekranda saniyede 60 kare, canlı 30 kare çiziyor. Telefon gibi zayıf cihazda 60'ı tutamazsa dinamik çözünürlük daha erken düşebilir.
