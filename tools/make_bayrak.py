@@ -48,7 +48,7 @@ out = rep(out, "if (+Q.get('demo') || Q.has('wave') || Q.has('menu') || menu || 
 out = rep(out, "const done0 = () => { try {", "const done0 = () => { if (CTF.on) return true; try {")
 out = rep(out, "if (!R.on) { if (!fresh || portalHold()", "if (!R.on) { if (CTF.on || !fresh || portalHold()")
 # the mode's state, first thing in the module
-out = rep(out, '<script type="module">', '<script type="module">\nconst CTF = { on: !!window.CTF_MODE };   /* capture the flag (bayrak/): see the CTF block at the end */')
+out = rep(out, '<script type="module">', "<script type=\"module\">\nconst CTF = { on: !!window.CTF_MODE, R: 4.2, CAP: 10, WIN: 100, LV: 7, ALV: 3, BZ: 16, RESP: { p: 5, a: 7, e: 6 }, TEAM: ['soldier', 'brute', 'ninja', 'soldier'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null };   /* capture the flag (bayrak/): the match's code is the CTF block at the end of this script; it is set up here because the first reset() runs before that block is reached */")
 # the waves give way to the match
 out = rep(out, "if (game.over || !started || Q.has('solo') || game.explore) return; preStep(dt);",
           "if (game.over || !started || Q.has('solo') || game.explore) return; preStep(dt); if (CTF.on) { ctfStep(dt); return; }")
@@ -61,6 +61,7 @@ out = rep(out, "  else { game.kills++; T.tok = false;", "  else { if (CTF.on) ct
 out = rep(out, "function begin(from) { START = Math.max(1, from ?? SAVE.cont());", "function begin(from) { START = CTF.on ? 1 : Math.max(1, from ?? SAVE.cont());")
 out = rep(out, "if (PORTAL_ON && game.wave === 0 && !game.explore", "if (!CTF.on && PORTAL_ON && game.wave === 0 && !game.explore")
 out = rep(out, "if (START > 1 && !Q.has('wave') && !game.explore) kit(START);", "if (START > 1 && !CTF.on && !Q.has('wave') && !game.explore) kit(START); if (CTF.on) ctfStart();")
+out = rep(out, "{ const id = arenaOf(+Q.get('wave') || SAVE.cont()); if (id !== mapId) setMap(id); }   /* a kept climb", "{ const id = arenaOf(CTF.on ? 1 : +Q.get('wave') || SAVE.cont()); if (id !== mapId) setMap(id); }   /* a kept climb")
 # foes walk to the flag before they fight; friends fight near the flag or near themselves
 out = rep(out, "  const p = E.foe && !E.foe.dead ? E.foe : player; E.stag = Math.max(0, E.stag - dt);",
           "  if (CTF.on && !E.ally && ctfWalk(E, dt)) return;\n  const p = E.foe && !E.foe.dead ? E.foe : player; E.stag = Math.max(0, E.stag - dt);")

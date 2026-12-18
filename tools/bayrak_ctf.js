@@ -9,8 +9,7 @@
 // when it is theirs, one of them hunts the knight, they pick on the weakest near them, they wait for a second man before
 // walking into a crowd, and never more than two press the knight at once.
 // =====================================================================================================================
-Object.assign(CTF, { R: 4.2, CAP: 10, WIN: 100, LV: 7, ALV: 3, BZ: 16, RESP: { p: 5, a: 7, e: 6 }, TEAM: ['soldier', 'brute', 'ninja', 'soldier'],
-  own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null });
+// (its settings are in the CTF object at the top of the script)
 function ctfFlagBuild() { if (CTF.g) return; const C = CTF, g = new THREE.Group();
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 4.4, 10), new THREE.MeshStandardMaterial({ color: 0xd9d9d9, metalness: 0.6, roughness: 0.35 })); pole.position.y = 2.2; pole.castShadow = true; g.add(pole);
   const top = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8), new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: 0.7, roughness: 0.3 })); top.position.y = 4.45; g.add(top);
@@ -19,9 +18,9 @@ function ctfFlagBuild() { if (CTF.g) return; const C = CTF, g = new THREE.Group(
   const fill = new THREE.Mesh(new THREE.CircleGeometry(C.R - 0.2, 72), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false })); fill.rotation.x = -Math.PI / 2; fill.position.y = 0.035; g.add(fill); C.fill = fill;
   for (const [z, c] of [[C.BZ, 0x3c8cff], [-C.BZ, 0xff4a3a]]) { const b = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.9, 48), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.set(0, 0.03, z); scene.add(b); }   // where each side comes back
   scene.add(g); C.g = g; }
-const CTFCOL = { 0: 0xf2f2f2, 1: 0x3c8cff, '-1': 0xff4a3a };
-function ctfFlagDraw(dt) { const C = CTF; if (!C.g) return; const col = CTFCOL[C.own];
-  C.cloth.material.color.setHex(col); C.ring.material.color.setHex(C.cap ? CTFCOL[C.cap] : col); C.fill.material.color.setHex(C.cap ? CTFCOL[C.cap] : col);
+function ctfCol(k) { return k === 1 ? 0x3c8cff : k === -1 ? 0xff4a3a : 0xf2f2f2; }
+function ctfFlagDraw(dt) { const C = CTF; if (!C.g) return; const col = ctfCol(C.own);
+  C.cloth.material.color.setHex(col); C.ring.material.color.setHex(C.cap ? ctfCol(C.cap) : col); C.fill.material.color.setHex(C.cap ? ctfCol(C.cap) : col);
   const k = C.cap ? Math.max(0.02, C.prog) : C.own ? 1 : 0.02; C.fill.scale.setScalar(k); C.fill.material.opacity = C.cap ? 0.32 : 0.16;
   const a = C.cloth.geometry.attributes.position, t = game.time; for (let i = 0; i < a.count; i++) { const x = C.cx[i * 3]; a.array[i * 3 + 2] = Math.sin(x * 3.2 - t * 6) * 0.13 * (x / 1.7); } a.needsUpdate = true;
   C.cloth.rotation.y = Math.sin(t * 0.7) * 0.35; }
@@ -40,7 +39,7 @@ function ctfUp() { const C = CTF, p = player; const i = dying.findIndex(D => D.F
   if (p.D) { for (const l of p.D.L) if (l.has) l.b.quaternion.copy(l.base); p.D = null; } p.g.visible = true; p.y = p.vy = 0; p.g.position.y = 0; p.R.mat.emissive.setScalar(0); p.R.bendV = 0; p.leanV.set(0, 0, 0); p.tw = p.twV = 0;
   Object.assign(p, { hp: p.hpMax, st: 100, dead: false, stag: 0, inv: 2.5, kbT: 0, leapCd: 0, atk: null, guard: false, dodge: null, cmb: 0, swQ: 0, burn: 0, spell: null, rise: null }); p.pos.set(rnd(-1.5, 1.5), 0, C.BZ); p.vel.set(0, 0, 0); p.R.one = p.R.fade = null; p.R.air = false; p.R.guard = false; p.lean.set(0, 0, 0); p.R.hold.rotation.set(0, 0, 0); p.R.hold.position.y = 0;
   for (const w of p.lost || []) w.visible = true; p.lost = null; for (const d of props) if (d.rev === p) d.gone = true; p.yaw = Math.PI; camYaw = Math.PI; MAGIC.v = MAGIC.max; equip(); flashAt(_mid.copy(p.pos).setY(1.2), 1.6, 0x6aa8ff); sfx('horn', 0.5); }
-const ctfIn = F => Math.hypot(F.pos.x, F.pos.z) < CTF.R;
+function ctfIn(F) { return Math.hypot(F.pos.x, F.pos.z) < CTF.R; }
 function ctfStep(dt) { const C = CTF; if (C.end) return; game.gap -= dt; game.phase = 'fight';
   // the fallen come back
   if (C.pT > 0 && (C.pT -= dt) <= 0) ctfUp();
