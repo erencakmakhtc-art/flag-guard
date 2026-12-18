@@ -376,3 +376,4 @@ Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and
 - Güvenli alan: --sat/--sar/--sab/--sal değişkenleri env() ve SDK'nın --safe-area-inset-* değerlerinin büyüğü; HUD, dokunmatik kontroller ve kart yuvası kullanıyor.
 - iOS ses: AudioContext 'running' değilse dokunuşta resume. Fare tekerleği sayfayı kaydırmıyor (kaydırılabilir listeler hariç).
 - Eksik çeviriler eklendi (CLICK TO CONTINUE · STAGE #, YOU START AT <b>STAGE #</b>); es/pt SHARP = NÍTIDO. Günlük paket tarihi 2 haneli. Tam ekran satırı CrazyGames algılanınca gizli. sky_1k.jpg ve ?skyimg silindi. Küçük çerçevede kart sekmeleri küçülüp sarıyor.
+- 18 Aralık 08:50 UTC: Eren'in sözüyle telefon çözünürlüğü bir tık yükseldi: 0,8 yerine 1,0 (sayfanın kendi pikseli). 780x360 telefonda 624x288 yerine 780x360 çiziliyor (%56 fazla piksel); takılan 17 Aralık sürümü 1170x540 idi. Kare yavaşlarsa dynRes yine düşürür.
