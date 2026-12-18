@@ -367,3 +367,5 @@ Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and
 - Her yeni bölümde dostlar tam kadroya (3) tamamlanıyor ve hayatta kalanlar tam cana dönüyor (eskiden en az 2'ye tamamlanıyor, %35/%25 iyileşiyordu).
 - 12. bölümden sonra oyuncu düşmanla birlikte büyüyor (pScale): vuruşu düşman canı kadar, canı düşman vuruşu kadar, 12. bölüme göre. Düşmanınki durunca duruyor. Dostlar hariç (zaten her bölüm seviye atlıyorlar). ?noscale kapatır. Örnek: 20. bölüm can 182 (154 idi), vuruş %19 fazla.
 - Öldürmeden gelen can düşmanın tam canının %13,5'i, en az 12 (sıradan asker 10'dan 12'ye, kaptan 50'den 57'ye; 21. bölümde kaptan 85).
+- **Kartlar:** ilk iki kart masasında (8. ve 16. bölüm sonu) hasar veren kartlar (Kızıl Fırtına, büyü kartlarından hasar verenler, Keskin Ağız; DMGK) 3 kat olası. Üç kartta en az bir hasar kartı çıkma olasılığı %67'den %92'ye.
+- **Koca dev (dost):** 16, 32, 48 yerine 12, 28, 44'te geliyor. Kadro tamamlanmadan önce iniyor. Ölürse yerine yenisi gelmez, bir sonraki dev bölümünü bekler.
