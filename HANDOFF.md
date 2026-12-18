@@ -370,3 +370,9 @@ Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and
 - **Kartlar:** ilk iki kart masasında (8. ve 16. bölüm sonu) hasar veren kartlar (Kızıl Fırtına, büyü kartlarından hasar verenler, Keskin Ağız; DMGK) 3 kat olası. Üç kartta en az bir hasar kartı çıkma olasılığı %67'den %92'ye.
 - **Koca dev (dost):** 16, 32, 48 yerine 12, 28, 44'te geliyor. Kadro tamamlanmadan önce iniyor. Ölürse yerine yenisi gelmez, bir sonraki dev bölümünü bekler.
 - **Ayarlardan seçilen kart:** iki sebep vardı. (1) Kart odasından seçilen kart oyuna boş kart çubuğuyla giriyordu, sol altta gri (pasif) görünüyordu; artık kart odasında bir kart seçilince oyuna bir kerelik dolu çubukla giriliyor (KT.fresh). (2) Elinde silah yokken (tırmanışın başında, kapıdan silah alınmadan) hiçbir kart kullanılamıyordu; artık yalnızca kılıç isteyen Girdap ve Kızıl Fırtına silah bekliyor.
+
+## 18 Aralık, ikinci inceleme düzeltmeleri
+- CrazyGames SDK artık modeller yüklenmeden önce başlıyor (CG.boot); loadingStart hemen çağrılıyor. İlk eğitim, hesabın bulut kaydı gelene kadar (en fazla 10 sn) başlamıyor. Kayıt oyun başladıktan sonra gelirse o oturumda o anahtar buluta yazılmıyor (CG.hold).
+- Güvenli alan: --sat/--sar/--sab/--sal değişkenleri env() ve SDK'nın --safe-area-inset-* değerlerinin büyüğü; HUD, dokunmatik kontroller ve kart yuvası kullanıyor.
+- iOS ses: AudioContext 'running' değilse dokunuşta resume. Fare tekerleği sayfayı kaydırmıyor (kaydırılabilir listeler hariç).
+- Eksik çeviriler eklendi (CLICK TO CONTINUE · STAGE #, YOU START AT <b>STAGE #</b>); es/pt SHARP = NÍTIDO. Günlük paket tarihi 2 haneli. Tam ekran satırı CrazyGames algılanınca gizli. sky_1k.jpg ve ?skyimg silindi. Küçük çerçevede kart sekmeleri küçülüp sarıyor.
