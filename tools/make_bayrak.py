@@ -75,6 +75,16 @@ out = rep(out, "el('newg').style.display = c > 1 ? '' : 'none';", "el('newg').st
 out = rep(out, "document.body.classList.toggle('cont0', !started && c > 1);", "document.body.classList.toggle('cont0', !started && c > 1 && !CTF.on);")
 # the scoreboard is drawn with the rest of the screen
 out = rep(out, "  txt('wave', 'STAGE ' + Math.max(1, game.wave)); hudS();", "  if (CTF.on) ctfHud(); txt('wave', 'STAGE ' + Math.max(1, game.wave)); hudS();")
+# the match's own ground: one plain field, used for every match and nowhere else (2026-12-18 Eren: "Tek bir Map olsun mapi ayrı çalış")
+out = rep(out, "['li', 2], ['strings', 0x9ab8ff, 0xfff0c0]]);\n}",
+          "['li', 2], ['strings', 0x9ab8ff, 0xfff0c0]]);\n"
+          "  if (window.CTF_MODE) { X('FLAG FIELD', 'ONE FLAG, TWO SIDES', [0xe9e5da, 0x2e3a52, 0x3a4256, 0xe0b840, 0xffd23a, 0xe6dfcc, 0xcfc4ac], 'star', "
+          "{ hs: 0xe6f0ff, hg: 0x8f9a7a, hi: 1.6, sc: 0xfff4e2, si: 3.3, fog: 0xc6d8ec, fn: 90, ff: 600, bg: 0xc6d8ec, ex: 1.06, dome: 0xffffff }, null, "
+          "[['ring', 0x6f9a44, 37, 1], ['far', 'hill', 0x5a8a3a, 0x7aa050, 0x9ab870, 20, 190], ['clouds', 9, 0xffffff, 70, 120, 190, 300, 311], ['bunting', 0x2c6ae0, 0xf2efe6, 0xe0402e, 0xf2efe6]]); "
+          "REG.bayrak = REG['xq' + String(n).padStart(2, '0')]; delete REG['xq' + String(n).padStart(2, '0')]; }\n}")
+out = rep(out, "const XQS = Object.keys(REG).filter(k => REG[k].x);", "const XQS = Object.keys(REG).filter(k => REG[k].x && k !== 'bayrak');")
+out = rep(out, "arenaOf = w => ARENAS[", "arenaOf = w => CTF.on ? 'bayrak' : ARENAS[")
+out = rep(out, "\nsetMap('arena');", "\nsetMap(window.CTF_MODE ? 'bayrak' : 'arena');")
 # the match's own code, at the end of the module
 i = out.rindex('</script>')
 out = out[:i] + '\n' + ctf_js + '\n' + out[i:]
