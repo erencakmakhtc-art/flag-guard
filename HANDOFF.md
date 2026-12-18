@@ -392,3 +392,4 @@ Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and
 - Eren ayrı bir linkte 60 fps görmek istedi. `60fps/index.html`, canlı index.html'in kopyası: tek fark `fpsTarget()` 60 döndürüyor ve başta `<base href="../">` var (assets ve vendor ana klasörden yüklenir, kayıt aynı). `sh tools/make_60fps.sh` ile canlıdan yeniden üretilir.
 - Paket dışında: cg_zip.sh yalnız index.html, assets ve vendor'u alır. Canlı oyun 30 fps'te kaldı.
 - Ölçüm (kare sınırı hesabı): 60 fps kopyası 60/90/120/144 Hz ekranda saniyede 60 kare, canlı 30 kare çiziyor. Telefon gibi zayıf cihazda 60'ı tutamazsa dinamik çözünürlük daha erken düşebilir.
+- 12:05 UTC: Eren "60 fps'i yayınlayalım" dedi. Canlı index.html'de `fpsTarget()` artık 60 (144 Hz ekran da 60'ta tutulur). /60fps/ kopyası canlıyla aynı oyunu oynatıyor; paket yeni canlıdan kuruldu.

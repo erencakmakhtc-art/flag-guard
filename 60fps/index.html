@@ -3763,7 +3763,7 @@ const FC = { t: 0, a: [], div: 1, i: 0, hz: 0, acc: 0, n: 0 };
 /* 2026-12-16 FRAME LIMIT. The note of 2026-12-14 said 30 a second on any screen, but the cap only came with ?fps30: a 60 Hz screen drew 60 frames a second and the fan ran from the menu on.
    Now 30 frames a second on every computer and every screen (Eren: "sadece 30 olsun", no setting), held by a time budget, so a 144 Hz screen is capped too.
    FC.div is the target's interval over the screen's (2 on 60 Hz), so dynRes still sees the card's own pace.  ?fullfps: no limit. */
-function fpsTarget() { return 60; }   /* 60fps test copy, made by tools/make_60fps.sh */
+function fpsTarget() { return 60; }   /* 2026-12-18 Eren: "60 fps'i yayınlayalım" (was 30 since 12-16); a faster screen is still capped at 60 */
 function fpsCap(now) { const d = now - FC.t; FC.t = now; if (!FC.hz && d > 2 && d < 50) { FC.a.push(d); if (FC.a.length >= 50) { FC.a.sort((x, y) => x - y); FC.hz = 1000 / FC.a[12]; } }
   if (Q.has('fullfps') || !FC.hz || d <= 0 || d > 250) { FC.acc = 0; FC.div = 1; return false; }
   const T = 1000 / fpsTarget(), R = 1000 / FC.hz; FC.div = Math.max(1, T / R); if (T <= R * 1.05) { FC.acc = 0; return false; }
