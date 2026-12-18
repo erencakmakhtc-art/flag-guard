@@ -353,3 +353,10 @@ Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and
 - **18 Aralık 2026 sabah (canlıda):** Eren'in sözüyle ("mobilde bir önceki çözünürlük okey sen iyileştirince takılmaya başladı") telefon çözünürlüğü dünkü haline döndü: `prFor` telefonda yine 0,8 (GPU.low). Dost canı listesi gizli kalmaya devam ediyor. Yükleme ölçümü (telefon taklidi, 6x yavaş işlemci): dosyalar ~7 sn'de iniyor (~9 MB), kalan süre gölgelendirici derleme (`warmUp`, ilk `menuDraw`); hata yok. Yarım ekran taklitte görülmedi.
 - 18 Aralık: telefonda yerdeki silah uyarısı (TAP: ...) ekranın ortasından alta, silah adının hemen üstüne taşındı, biraz küçüldü (Eren'in isteği). Dokununca almak aynen çalışıyor.
 - 18 Aralık: telefonda alttaki silah adı yazısı (SWORD) kaldırıldı, silah alma uyarısı onun yerine, en alta geldi. Bilgisayar görünümü aynı (Eren'in isteği).
+
+## 18 Aralık 2026, sabah: nefes, denge, öldürmeden can, dosya temizliği
+- **Nefes:** düşman darbesi kalkana gelince ya da tekme yiyince nefesten giden miktar yüzde 60 azaldı (`PBLK = 0.4`, `?pblk=` ile denenebilir). Eren: "çok az alsın".
+- **Denge (Eren üçünü de seçti):** düşman canı bölüm başı yüzde 5 yerine yüzde 3 artar (1,5 kata 14 yerine 21. bölümde varır); dost seviye sınırı 5'ten 8'e çıktı (6-8. seviye 5'in kalkanını kendi numarasıyla taşır); düşman vuruş gücü artışı 11 yerine 15. bölümde başlar, 1,6 kata 34. bölümde varır.
+- **Öldürmeden gelen can:** yüzde 25 arttı: sıradan düşman 8 → 10, ağır düşman 14 → 18, kaptan 40 → 50.
+- **Silinen dosyalar:** `assets/map2/sky.jpg` (kod hiç çağırmıyordu, Eren "silebilirsin" dedi) ve `vendor/three/build/three.module.js` (importmap yalnız `.min.js` dosyasını gösteriyor). Paket bir sonraki yapılışta yaklaşık 1,75 MB küçülür.
+- **Kullanılmayan ama silinmeyen:** `assets/sfx/` altındaki 20 büyü sesi (`xcast`, `xice`, `xfire`, `xwind`, `xdark`, `xblink`, `xshrink`, `xblade`; toplam ~0,49 MB). `SNDX` içinde olmadıkları için hiç indirilmez ve çalmaz; Eren karar verene kadar duruyor.
