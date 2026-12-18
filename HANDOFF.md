@@ -362,3 +362,8 @@ Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and
 - **Silinen büyü sesleri (Eren: "hiç çalmayan büyü seslerini silsene"):** `assets/sfx/` altındaki 20 dosya (`xcast`, `xice`, `xfire`, `xwind`, `xdark`, `xblink`, `xshrink`, `xblade`; ~0,49 MB). `SNDX` içinde olmadıkları için hiç indirilmiyor ve çalmıyordu; `sfxX()` onlar için zaten sentez sese düşüyordu, oyunda duyulan bir şey değişmedi. Dosyalar git geçmişinde (381b1eb).
 - **Zemin resimleri (Eren: "512'ye küçült ... sana bırakıyorum"):** `assets/map2/ground_diff.jpg` 1024 → 512, kalite 85 (263 KB → 56 KB); `ground_nor.jpg` 1024 → 512, kalite 92 ve renk alt örneklemesiz (287 KB → 60 KB). Arenada eski ve yeni yan yana bakıldı, fark görünmüyor. Ekran kartında ikisi ~11 MB'tan ~2,8 MB'a iner. Asıllar git geçmişinde (97a4b93).
 - **Sıyrıl (Eren: "yarı yarıya daha az nefes harcasın"):** kaçış adımı 20 yerine 10 nefes harcıyor (nefes çarpanıyla ekranda ~18,2 yerine ~9,1).
+
+**Dostlar, oyuncu gücü, öldürmeden can (18 Aralık, Eren'in istekleri):**
+- Her yeni bölümde dostlar tam kadroya (3) tamamlanıyor ve hayatta kalanlar tam cana dönüyor (eskiden en az 2'ye tamamlanıyor, %35/%25 iyileşiyordu).
+- 12. bölümden sonra oyuncu düşmanla birlikte büyüyor (pScale): vuruşu düşman canı kadar, canı düşman vuruşu kadar, 12. bölüme göre. Düşmanınki durunca duruyor. Dostlar hariç (zaten her bölüm seviye atlıyorlar). ?noscale kapatır. Örnek: 20. bölüm can 182 (154 idi), vuruş %19 fazla.
+- Öldürmeden gelen can düşmanın tam canının %13,5'i, en az 12 (sıradan asker 10'dan 12'ye, kaptan 50'den 57'ye; 21. bölümde kaptan 85).
