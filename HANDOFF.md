@@ -382,3 +382,8 @@ Checked with an emulated iPhone at 844x390 and 667x375: menu, tutorial start and
 - 2026-12-18 (Eren: "öldüğümde kart pasif oluyor"): ölüp aynı bölümü tekrar başlatınca reset() kart çubuğunu sıfırlıyordu. Artık ölümden sonra, ve 1. bölümden ileride kaldığı yerden devam edilen tırmanışta kart dolu başlıyor; yalnızca 1. bölümden yeni tırmanışta savaşarak dolar. Denendi: bölüm 14'te 4 kez ölüp yeniden başlama, menüden dönüş; eski sürümde ölümden sonra çubuk 0, yenisinde hep dolu.
 
 - 2026-12-18 (Eren: "12'de 3 arkadaşım olsa bile dev hakkım mutlaka olsun ... 12'den sonra her ana stage'de gelsin"): dev 12'de gelmiyordu çünkü önceki bölümden 3 arkadaş sağ çıkınca 3 kişilik sınır doluydu. Artık dev bu sınıra sayılmıyor: 3 arkadaş + dev = 4. Dev 12'de ve sonra her arenanın son bölümünde (16, 24, 32, 40...) gelir; sağ kalan dev yeni bir dev çağırmaz, sadece canı dolar; ölen dev bir sonraki ana bölümde geri gelir. Denendi: 11'de 3 arkadaş, 12'de 3 + dev, 13'te yeni dev yok, 16'da 3 + dev.
+
+## 2026-12-18 (öğle): kart her bölümde hazır, tablet düzeltmeleri
+- Kızıl bar yalnızca ninjalardan doluyor; 14, 16, 18, 20, 21, 23... bölümlerde ninja yok, bu yüzden bir kez kullanılan kart o bölüm boyunca boş kalıyordu. Artık 2. bölümden itibaren her bölüm kart dolu başlıyor (startWave). Deneme: 13, 14 (ölümle), 15, 16, 16'daki masada seçilen kart (İkinci Nefes) ve 17 (ölümle): her bölüm başında dolu, G ile kullanıldı.
+- Tablet (yatay 1024-1280): Türkçe ve Portekizce sekmeler kart odasındaki bilgi düğmesini ekranın dışına itiyordu; dar sekmeler artık 1320'de başlıyor.
+- Dikey uyarı "TELEFONU YAN ÇEVİR" yerine "EKRANI YAN ÇEVİR" (tablette de doğru okunsun diye, 6 dilde).
