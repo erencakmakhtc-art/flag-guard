@@ -4430,7 +4430,7 @@ if (TOUCH) {
   html.touch #weap { right: auto; left: 50%; bottom: 6px; transform: translateX(-50%) scale(.85); transform-origin: 50% 100%; display: flex; gap: 8px; }
   html.touch #weap div { margin-top: 0; } @media (max-width: 720px) { html.touch #weap { left: 43%; } }   /* a small phone: keep the weapon name clear of the spell card */
   html.touch #hslots { left: auto; right: 250px; bottom: 10px; transform: scale(.55); transform-origin: 100% 100%; } html.touch #hslots .hsk { display: none; }
-  html.touch #pick { left: 42%; bottom: 46px; font-size: 12px; letter-spacing: 1.5px; padding: 6px 12px; border-radius: 8px; background: rgba(10,14,30,.55); white-space: nowrap; }   /* 2026-12-18 (Eren: kılıç uyarısı ortada yer kaplıyor): sits low, just above the weapon name, between the stick and the spell card */
+  html.touch #pick { left: 42%; bottom: 12px; font-size: 12px; letter-spacing: 1.5px; padding: 6px 12px; border-radius: 8px; background: rgba(10,14,30,.55); white-space: nowrap; }   /* 2026-12-18 (Eren: kılıç uyarısı ortada yer kaplıyor): sits low, just above the weapon name, between the stick and the spell card */
   html.touch #rais { bottom: 40%; }
   html.touch #tut { z-index: 6; pointer-events: none; left: max(50%, calc(272px + clamp(200px, calc(100vw - 560px), 300px) / 2)); top: 8px;   /* on a narrow phone the panel moves right, clear of the health bars */ width: clamp(200px, calc(100vw - 560px), 300px); } html.touch #tut .tb { padding: 9px 16px 10px; } html.touch #tut .tt { font-size: 21px; } html.touch #tut .td { font-size: 13px; } html.touch #tut .th { font-size: 10px; } html.touch #tut kbd { height: 26px; font-size: 12px; } html.touch #tut .tn { pointer-events: auto; display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 8px;
     border: 1px solid rgba(224,187,98,.5); background: rgba(22,26,35,.85); color: rgba(255,255,255,.75); }
@@ -4438,6 +4438,7 @@ if (TOUCH) {
   #trot { position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     background: #0a1030; color: #fff; font: 800 18px/1.3 system-ui, sans-serif; letter-spacing: .12em; text-align: center; padding: 24px; }
   #trot b { font-size: 46px; } @media (orientation: portrait) { html.touch #trot { display: flex; } }
+  html.touch #weap { display: none !important; }   /* 2026-12-18 (Eren: 'sowd'u kaldır mobile özel. Onun yerine gelsin.'): no weapon name on phones, the pickup prompt takes its place */
   html.touch #team { display: none !important; }   /* 2026-12-17 (Eren: 'mobilde sağ yukarıda arkadaşlarımın canlarının yazmasına gerek yok') */ html.touch #rais .rk { font-size: 20px; } html:not([lang=en]) #tc .tb { font-size: 9px; letter-spacing: 0; }
   @media (max-height: 420px) { html.touch #bars { transform: scale(.8); transform-origin: 0 0; } html.touch #hot { transform: translateX(-50%) scale(.8); transform-origin: 50% 0; } }
   /* 2026-12-17, phone pass: the stage words were too faint, too big or on top of something */
