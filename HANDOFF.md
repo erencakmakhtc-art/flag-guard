@@ -405,3 +405,8 @@ Eren: "bunun bayrak kapma versiyonunu çıkaralım; 10 saniye bayrak alanında b
 - Eren: "Tek bir Map olsun mapi ayrı çalış". Bayrak sürümü artık yalnız kendi haritasında oynanır: BAYRAK MEYDANI (`REG.bayrak`, sadece `window.CTF_MODE` açıkken tanımlanır; test diyarları listesine ve arena sırasına girmez).
 - Görünüm: açık gökyüzü, hava efekti yok; ringin dışında yeşil çayır, uzakta yumuşak tepeler, birkaç bulut, stadın üstünde mavi-beyaz-kırmızı flama. Sahanın mavi yarısı ve kırmızı yarısı hafif renkli, ortada beyaz orta çizgi (tools/bayrak_ctf.js, ctfFlagBuild).
 - Bayrak sürümünde `arenaOf` hep 'bayrak' döner, açılış haritası da 'bayrak'. Canlı oyun (index.html) değişmedi; yeniden üretmek için: `python3 tools/make_bayrak.py`.
+
+### Poki paketi (2026-12-19)
+- Eren: "bizim oyunumuzu crazy gamese yüklediğimiz oyunu pokiye gönderir misin". `python3 tools/make_poki.py` CrazyGames paketinden (flag-guard/absurd-arena-crazygames.zip) Poki kopyasını üretir: flag-guard/absurd-arena-poki.zip. Canlı oyun ve CrazyGames paketi değişmez.
+- Farklar: CrazyGames SDK'sı hiç yüklenmez; Poki SDK'sı (game-cdn.poki.com) başta; init, gameLoadingFinished (savaşçılar yüklenince), gameplayStart/Stop (CrazyGames'teki kuralla), düşüp TEKRAR SAVAŞ'a basınca commercialBreak (reklam süresince ses kapalı). Sahte SDK ile yerelde denendi: olaylar doğru sırada, dış istek yalnız Poki SDK'sı.
+- Poki kare kapağı yazısız: flag-guard/absurd-arena-poki-kare-kapak-yazisiz-800x800.png.
