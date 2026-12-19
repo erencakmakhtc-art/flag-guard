@@ -47,8 +47,20 @@ TR = {
     'BLUE': 'MAVİ', 'RED': 'KIRMIZI', 'CONTESTED': 'ÇEKİŞME VAR', 'CAPTURING THE FLAG': 'BAYRAĞI ALIYORUZ', 'THEY ARE TAKING THE FLAG': 'BAYRAĞI ALIYORLAR',
     'THE FLAG IS OURS': 'BAYRAK BİZDE', 'THE FLAG IS THEIRS': 'BAYRAK ONLARDA', 'TAKE THE FLAG': 'BAYRAĞI AL', 'FIRST TO # WINS': '# PUANA İLK ULAŞAN KAZANIR',
     'BACK IN #': '# SANİYE SONRA DÖNÜYORSUN', 'WE TOOK THE FLAG': 'BAYRAĞI ALDIK', 'THEY TOOK THE FLAG': 'BAYRAĞI ALDILAR', 'VICTORY': 'ZAFER', 'DEFEAT': 'YENİLGİ', 'PLAY AGAIN': 'TEKRAR OYNA',
-    'BLUE <b>#</b> · RED <b>#</b>': 'MAVİ <b>#</b> · KIRMIZI <b>#</b>', 'DEFEATED <b>#</b>': 'YENİLEN <b>#</b>',
+    'BLUE <b>#</b> · RED <b>#</b>': 'MAVİ <b>#</b> · KIRMIZI <b>#</b>', 'DEFEATED <b>#</b>': 'YENİLEN <b>#</b>', 'DEFEATED <b>#</b> · FLAG TAKEN <b>#</b> · FALLEN <b>#</b>': 'YENİLEN <b>#</b> · BAYRAK ALMA <b>#</b> · DÜŞME <b>#</b>',
+    'THE CAMP FIRE MENDS YOU': 'KAMP ATEŞİ SENİ İYİLEŞTİRİYOR', 'HEALING DRAUGHT': 'ŞİFA İKSİRİ', 'THE MOUNTAIN': 'DAĞ',
 }
+
+# THE MOUNTAIN is put on in the vertex shader (see bkH in tools/bayrak_kapma.js; BK_GLSL is its twin and the two must stay the same): every vertex of everything is lifted by the
+# height of the ground under it, in three's own shaders (project_vertex, worldpos_vertex, the sprite) and in the arena game's own (every modelViewMatrix * vec4(...) is rewritten as it is compiled).
+# The camera is really up on the mountain while everything's own bounds are still on flat ground, so three's "is it in view" test would throw away what is in view: it is switched off (the scene is small).
+BK_GLSL = "float bkSm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); } float bkH(vec2 p) { float r = length(p); float t = r > 0.001 ? atan(p.x, p.y) : 0.0; float q = r / (1.0 + 0.07 * sin(3.0 * t + 0.6) + 0.04 * sin(5.0 * t + 2.1)); return 6.0 * (1.0 - bkSm(9.0, 24.0, q)) + 5.0 * (1.0 - bkSm(28.0, 41.0, q)) + (11.0 + 6.0 * sin(3.0 * t + 1.0) + 4.0 * sin(7.0 * t + 2.3) + 2.5 * sin(13.0 * t + 0.7)) * bkSm(64.0, 124.0, r) * (1.0 + 0.9 * bkSm(124.0, 300.0, r)); } vec4 bkW(vec4 w) { w.y += bkH(w.xz); return w; }"
+WARP = """if (BK.on) { const G = '""" + BK_GLSL + """\\n', C = THREE.ShaderChunk, one = (k, a, b) => { if (!C[k].includes(a)) console.warn('bk: shader piece not found', k); C[k] = C[k].replace(a, b); };
+  C.common = G + C.common; one('project_vertex', 'mvPosition = modelViewMatrix * mvPosition;', 'mvPosition = viewMatrix * bkW(modelMatrix * mvPosition);'); one('worldpos_vertex', 'worldPosition = modelMatrix * worldPosition;', 'worldPosition = bkW(modelMatrix * worldPosition);');
+  { const S = THREE.ShaderLib.sprite, a = 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );'; if (!S.vertexShader.includes(a)) console.warn('bk: sprite shader piece not found'); S.vertexShader = S.vertexShader.replace(a, 'vec4 mvPosition = viewMatrix * bkW(modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ));'); }
+  const fix = src => { if (src.includes('bkW(')) return src; const re = /modelViewMatrix\\s*\\*\\s*(instanceMatrix\\s*\\*\\s*)?vec4\\s*\\(/g; let out = '', i = 0, m; while ((m = re.exec(src))) { let d = 1, j = re.lastIndex; while (j < src.length && d) { const c = src[j++]; if (c === '(') d++; else if (c === ')') d--; } out += src.slice(i, m.index) + 'viewMatrix * bkW(modelMatrix * ' + (m[1] || '') + 'vec4(' + src.slice(re.lastIndex, j) + ')'; i = j; re.lastIndex = j; } if (!i) return src; out += src.slice(i); return out.includes('#include <common>') ? out : G + out; };
+  THREE.ShaderMaterial.prototype.onBeforeCompile = function (sh) { if (!this.isRawShaderMaterial) sh.vertexShader = fix(sh.vertexShader); };
+  THREE.Frustum.prototype.intersectsObject = THREE.Frustum.prototype.intersectsSprite = THREE.Frustum.prototype.intersectsSphere = THREE.Frustum.prototype.intersectsBox = () => true; }"""
 
 out = src
 # its own page: files from the root, its own name, its own words, and the game switched on before anything runs
@@ -71,13 +83,13 @@ out = rep(out, "if (+Q.get('demo') || Q.has('wave') || Q.has('menu') || menu || 
 out = rep(out, "const done0 = () => { try {", "const done0 = () => { if (BK.on) return true; try {")
 out = rep(out, "if (!R.on) { if (!fresh || portalHold()", "if (!R.on) { if (BK.on || !fresh || portalHold()")
 # the game's settings, first thing in the module (the first reset() runs before the code at the end of the script is reached)
-out = rep(out, '<script type="module">', "<script type=\"module\">\nconst BK = { on: !!window.BK_MODE, R: 5, CAP: 10, WIN: 100, LV: 7, ALV: 1, AHP: 0.7, ADM: 0.45, FHP: 1.4, FDM: 1.4, BZ: 46, ALLIES: 4, RESP: { p: 6, a: 8, e: 8 }, TEAM: ['soldier', 'brute', 'ninja', 'soldier', 'soldier'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null, col: null, tN: new Map(), tm: {} };   /* BAYRAK KAPMA: the match and its land are the block at the end of this script */")
+out = rep(out, '<script type="module">', "<script type=\"module\">\nconst BK = { on: !!window.BK_MODE, R: 5, CAP: 10, WIN: 100, LV: 7, ALV: 1, AHP: 0.7, ADM: 0.45, FHP: 1.5, FDM: 1.4, BZ: 46, ALLIES: 4, RESP: { p: 6, a: 8, e: 8 }, TEAM: ['soldier', 'brute', 'ninja', 'soldier', 'soldier'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null, col: null, tN: new Map(), tm: {} };   /* BAYRAK KAPMA: the match and its land are the block at the end of this script */\n" + WARP)
 # the land: a valley 62 m to its edge in place of the 24 m ring, built by bkMapBuild; nothing of the arena (walls, stands, gates, crowd) is built
 out = rep(out, "const ARENA = 24,", "const ARENA = window.BK_MODE ? 62 : 24,")
 out = rep(out, "B.arena(); if (DRESS[id]) DRESS[id](); else if (TH.x) DRESSX(); if (TH.wx) weather(TH.wx);",
           "if (BK.on) bkMapBuild(); else { B.arena(); if (DRESS[id]) DRESS[id](); else if (TH.x) DRESSX(); if (TH.wx) weather(TH.wx); }")
 out = rep(out, "const XQS = Object.keys(REG).filter(k => REG[k].x);",
-          "if (window.BK_MODE) REG.vadi = Object.assign({}, REG.arena, { name: 'THE VALLEY', sub: 'ONE FLAG, TWO CAMPS', dust: 0x9a8a62, look: { hs: 0xe6f0ff, hg: 0x7f9a62, hi: 1.55, sc: 0xfff2dc, si: 3.2, fog: 0xcfe0ee, fn: 80, ff: 520, bg: 0xcfe0ee, ex: 1.05, dome: 0xffffff, env: 1 } });\n"
+          "if (window.BK_MODE) REG.vadi = Object.assign({}, REG.arena, { name: 'THE MOUNTAIN', sub: 'ONE FLAG, TWO CAMPS', dust: 0x9a8a62, look: { hs: 0xe6f0ff, hg: 0x7f9a62, hi: 1.55, sc: 0xfff2dc, si: 3.2, fog: 0xcfe0ee, fn: 80, ff: 520, bg: 0xcfe0ee, ex: 1.05, dome: 0xffffff, env: 1 } });\n"
           "const XQS = Object.keys(REG).filter(k => REG[k].x);")
 out = rep(out, "arenaOf = w => ARENAS[", "arenaOf = w => BK.on ? 'vadi' : ARENAS[")
 out = rep(out, "\nsetMap('arena');", "\nsetMap(window.BK_MODE ? 'vadi' : 'arena');")
@@ -86,6 +98,9 @@ out = rep(out, "if (!m.isMesh || m.isBatchedMesh", "if (!m.isMesh || m.userData.
 out = rep(out, "okMesh = m => m.isMesh && !m.isBatchedMesh", "okMesh = m => m.isMesh && !m.userData.bk && !m.isBatchedMesh")
 # the arena's change-of-land show (columns of light, the ground turning) has no place here
 out = rep(out, "function landIn(wait = 0) { if (!started ||", "function landIn(wait = 0) { if (BK.on || !started ||")
+# the opening menu's two cameras (the knights, and the land behind them) stand on the mountain top
+out = rep(out, "C.position.set(sx + 0.15 * Math.sin(MENU.t * 0.25), 1.05, 5.5); C.lookAt(sx, 0.78, 0);", "C.position.set(sx + 0.15 * Math.sin(MENU.t * 0.25), 1.05, 5.5); C.lookAt(sx, 0.78, 0); if (BK.on) { const hh = bkH(0, 0); C.position.y += hh; C.lookAt(sx, 0.78 + hh, 0); }")
+out = rep(out, "B.position.set(Math.sin(an) * MENU.rad, MENU.hgt, Math.cos(an) * MENU.rad); B.lookAt(0, MENU.look, 0);", "B.position.set(Math.sin(an) * MENU.rad, MENU.hgt, Math.cos(an) * MENU.rad); B.lookAt(0, MENU.look, 0); if (BK.on) { const hh = bkH(0, 0); B.position.y += hh; B.lookAt(0, MENU.look + hh, 0); }", 2)
 # nothing is kept between visits and nothing of the arena game's kept climb is read or written
 out = rep(out, "on: (!DEMO || Q.has('save')) && !Q.has('wave') && !Q.has('nosave')", "on: !window.BK_MODE && (!DEMO || Q.has('save')) && !Q.has('wave') && !Q.has('nosave')")
 # the waves give way to the match
