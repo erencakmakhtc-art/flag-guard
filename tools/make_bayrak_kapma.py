@@ -17,7 +17,7 @@ def rep(s, old, new, count=1):
     return s.replace(old, new)
 
 CSS = '''<style>/* BAYRAK KAPMA: what the arena game shows and this game does not need is taken off the screen (cards, stages, weapon names, the friends' list, raising the fallen) */
-  body.bk #hot, body.bk #stg, body.bk #top, body.bk #hslots, body.bk #mpw, body.bk #team, body.bk #weap, body.bk #nowpn, body.bk #pick, body.bk #rais, body.bk #raisv, body.bk #tl, body.bk #savel, body.bk #ktb, body.bk #newg, body.bk #rvp, body.bk .tb[data-k=spl], body.bk #start .k .kg .kb:nth-child(3) { display: none !important; }
+  body.bk #hot, body.bk #stg, body.bk #top, body.bk #hslots, body.bk #mpw, body.bk #team, body.bk #weap, body.bk #nowpn, body.bk #pick, body.bk #rais, body.bk #raisv, body.bk #tl, body.bk #savel, body.bk #ktb, body.bk #newg, body.bk #rvp, body.bk .tb[data-k=spl], body.bk #start .k .kg .kb:nth-child(3), body.bk #start .k .kg .kb:nth-child(4) p:nth-of-type(1) { display: none !important; }
   #bkb { left: 50%; top: 10px; transform: translateX(-50%); text-align: center; display: none; min-width: 300px; }
   body.bk.playing #bkb, body.bk #bkb.on { display: block; }
   #bkb .sc { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 15px; letter-spacing: 2px; }

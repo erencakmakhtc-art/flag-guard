@@ -474,7 +474,7 @@
 <link rel="preload" as="fetch" crossorigin href="assets/war/moves.glb?v=2">
 <link rel="preload" as="fetch" crossorigin href="assets/Soldier.glb">
 <style>/* BAYRAK KAPMA: what the arena game shows and this game does not need is taken off the screen (cards, stages, weapon names, the friends' list, raising the fallen) */
-  body.bk #hot, body.bk #stg, body.bk #top, body.bk #hslots, body.bk #mpw, body.bk #team, body.bk #weap, body.bk #nowpn, body.bk #pick, body.bk #rais, body.bk #raisv, body.bk #tl, body.bk #savel, body.bk #ktb, body.bk #newg, body.bk #rvp, body.bk .tb[data-k=spl], body.bk #start .k .kg .kb:nth-child(3) { display: none !important; }
+  body.bk #hot, body.bk #stg, body.bk #top, body.bk #hslots, body.bk #mpw, body.bk #team, body.bk #weap, body.bk #nowpn, body.bk #pick, body.bk #rais, body.bk #raisv, body.bk #tl, body.bk #savel, body.bk #ktb, body.bk #newg, body.bk #rvp, body.bk .tb[data-k=spl], body.bk #start .k .kg .kb:nth-child(3), body.bk #start .k .kg .kb:nth-child(4) p:nth-of-type(1) { display: none !important; }
   #bkb { left: 50%; top: 10px; transform: translateX(-50%); text-align: center; display: none; min-width: 300px; }
   body.bk.playing #bkb, body.bk #bkb.on { display: block; }
   #bkb .sc { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 15px; letter-spacing: 2px; }
@@ -4613,7 +4613,7 @@ function bkMapBuild() { const B = BK; if (B.g) return; const g = B.g = new THREE
       for (let i = 0; i < 260; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * pr; x.fillStyle = R() < 0.5 ? 'rgba(60,56,48,0.16)' : 'rgba(240,236,220,0.18)'; x.fillRect(c0 + Math.cos(a) * d, c0 + Math.sin(a) * d, 2 + R() * 5, 2 + R() * 4); } }
     for (const [sx, sz, sr] of SH) { const cx = px(sx - 0.5 * sr), cy = px(sz - 0.36 * sr), q = x.createRadialGradient(cx, cy, 0, cx, cy, sr * k); q.addColorStop(0, 'rgba(18,30,14,0.5)'); q.addColorStop(0.6, 'rgba(18,30,14,0.32)'); q.addColorStop(1, 'rgba(18,30,14,0)'); x.fillStyle = q; x.beginPath(); x.arc(cx, cy, sr * k, 0, 6.3); x.fill(); }
     x.fillStyle = '#4c7634'; x.beginPath(); x.rect(0, 0, N, N); x.moveTo(N / 2 + 108 * k, N / 2); x.arc(N / 2, N / 2, 108 * k, 0, 6.2832, true); x.closePath(); x.fill('evenodd');
-    B.cv = cv; const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
     const dc = document.createElement('canvas'); dc.width = dc.height = 256; const d = dc.getContext('2d'); d.fillStyle = '#808080'; d.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const v = R() < 0.5 ? 255 : 0; d.fillStyle = `rgba(${v},${v},${v},${0.03 + R() * 0.09})`; const X = R() * 256, Y = R() * 256, w = 1 + R() * 3, h = 1 + R() * 3; d.fillRect(X, Y, w, h); d.fillRect(X - 256, Y, w, h); d.fillRect(X, Y - 256, w, h); }
     const det = new THREE.CanvasTexture(dc); det.wrapS = det.wrapT = THREE.RepeatWrapping; det.anisotropy = 4;
     const rad = [0, 12, 26, 40, 52, R0, R0 + 4, R0 + 9, R0 + 16, R0 + 25, R0 + 37, R0 + 52, R0 + 72, R0 + 100, R0 + 140, R0 + 200, R0 + 290], NS = 96, P = [0, 0, 0], U = [0.5, 0.5], I = [];
