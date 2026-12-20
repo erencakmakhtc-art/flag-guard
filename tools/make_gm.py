@@ -29,7 +29,10 @@ el('again').addEventListener('click', e => { if (GMX.ok) { GMX.ok = false; retur
 s = rep(s, "CG.boot.then(SDK => { if (!SDK) return; try {", gm + "CG.boot.then(SDK => { if (!SDK) return; try {")
 open(p, 'w', encoding='utf-8').write(s)
 with zipfile.ZipFile(Z, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-    for root, _, files in os.walk(OUT):
+    for root, dirs, files in os.walk(OUT):
+        dirs.sort()
+        rel = os.path.relpath(root, OUT)
+        if rel != '.': zf.write(root, rel + '/')   # folder entries too: GameMonetize's unpacker may need them
         for f in sorted(files):
             fp = os.path.join(root, f); zf.write(fp, os.path.relpath(fp, OUT))
 print('ok', os.path.getsize(Z))
