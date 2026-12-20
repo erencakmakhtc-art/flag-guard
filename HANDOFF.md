@@ -410,3 +410,8 @@ Eren: "bunun bayrak kapma versiyonunu çıkaralım; 10 saniye bayrak alanında b
 - Eren: "bizim oyunumuzu crazy gamese yüklediğimiz oyunu pokiye gönderir misin". `python3 tools/make_poki.py` CrazyGames paketinden (flag-guard/absurd-arena-crazygames.zip) Poki kopyasını üretir: flag-guard/absurd-arena-poki.zip. Canlı oyun ve CrazyGames paketi değişmez.
 - Farklar: CrazyGames SDK'sı hiç yüklenmez; Poki SDK'sı (game-cdn.poki.com) başta; init, gameLoadingFinished (savaşçılar yüklenince), gameplayStart/Stop (CrazyGames'teki kuralla), düşüp TEKRAR SAVAŞ'a basınca commercialBreak (reklam süresince ses kapalı). Sahte SDK ile yerelde denendi: olaylar doğru sırada, dış istek yalnız Poki SDK'sı.
 - Poki kare kapağı yazısız: flag-guard/absurd-arena-poki-kare-kapak-yazisiz-800x800.png.
+
+## GameDistribution (20 Aralık)
+- tools/make_gd.py, CrazyGames paketinden GameDistribution SDK'lı ayrı paket üretir: flag-guard/absurd-arena-gamedistribution.zip. CG SDK kapalı, GD gameId fc5473646c334d9bac6910f9661dc3cb.
+- Reklam yalnızca "FIGHT AGAIN" tıklamasında (gdsdk.showAd); SDK_GAME_PAUSE'da ses kapanır, SDK_GAME_START'ta açılır ve oyun yeniden başlar.
+- GD panelinde oyun 82931 olarak eklendi, bilgiler ve 5 görsel (gamedistribution-gorseller/) yüklendi. Zip yüklemesi ve Request Activation Eren'de.
