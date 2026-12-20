@@ -491,6 +491,7 @@
   #bkb .fl.me { transform: scale(1.3); box-shadow: 0 0 0 2px #ffd23f, 0 0 8px rgba(255,210,63,.7); }
   #bkb .fl.fight { animation: bkF .5s ease-in-out infinite alternate; } @keyframes bkF { to { box-shadow: 0 0 0 2px #ffd23f, 0 0 10px rgba(255,210,63,.9); } }
   #bkb .fl.pop { animation: bkP .6s ease-out; } @keyframes bkP { 0% { transform: scale(1.9); } 100% { transform: scale(1); } }
+  #bkdot { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(0,0,0,.45); pointer-events: none; z-index: 4; display: none; } body.bkfp #bkdot { display: block; }
   #bkr { left: 50%; top: 62%; transform: translate(-50%, -50%); width: 54px; height: 54px; line-height: 54px; border-radius: 50%; font-size: 26px; font-weight: 800; text-align: center; display: none; color: #fff; background: rgba(8,12,22,.45); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); text-shadow: 0 1px 3px rgba(0,0,0,.7); }
   #bkr.on { display: block; }
   #bkmm { position: fixed; right: 12px; top: 12px; width: 132px; height: 132px; z-index: 4; pointer-events: none; display: none; opacity: .92; }
@@ -516,7 +517,7 @@
 <canvas id="c"></canvas>
 <div id="vig" class="hud"></div><div id="moonv"></div><div id="cfly"></div><div id="hit" class="hud"></div><div id="hurt" class="hud"></div>
 <canvas id="fx2"></canvas><div id="tiredv"></div><div id="bars" class="hud"><div id="rvp"><i>✚</i><i>✚</i></div><div id="hp" class="bar"><i></i></div><div id="st" class="bar"><i></i></div><div id="mpw"><div id="mp" class="bar"><i></i></div><b id="mpk"></b></div></div><div id="hslots"></div>
-<div id="bkb" class="hud"><div class="row"><div class="sd bl"><b id="bksb">0</b><i class="pg"><i id="bkgb"></i></i></div><span id="bkfs"><i class="fl hill"></i><i class="fl hill"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i></span><div class="sd rd"><b id="bksr">0</b><i class="pg"><i id="bkgr"></i></i></div></div></div><div id="bkr" class="hud"></div><canvas id="bkmm" width="264" height="264"></canvas><button id="bkfull" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="o"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="x"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button>
+<div id="bkb" class="hud"><div class="row"><div class="sd bl"><b id="bksb">0</b><i class="pg"><i id="bkgb"></i></i></div><span id="bkfs"><i class="fl hill"></i><i class="fl hill"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i></span><div class="sd rd"><b id="bksr">0</b><i class="pg"><i id="bkgr"></i></i></div></div></div><div id="bkr" class="hud"></div><canvas id="bkmm" width="264" height="264"></canvas><i id="bkdot"></i><button id="bkfull" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="o"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="x"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button>
 <div id="top" class="hud"><span id="wave">WAVE 1</span><small id="left"></small></div>
 <div id="team" class="hud"></div><div id="nowpn" class="hud"><i>!</i>NO WEAPON</div>
 <div id="weap" class="hud"><div id="w0" class="on"><span>SWORD</span><i><b></b></i></div><div id="w1" style="display:none"><span></span><i><b></b></i></div></div><div id="hot" class="hud"></div><div id="pick" class="hud"></div>
@@ -551,7 +552,7 @@
 <div id="chap" class="ov qbg"><div id="chapk"></div><h1 id="chaph"></h1><p id="chapp"></p><div id="cards"></div><div id="chapo"></div><button id="chapgo"></button></div>
 <div id="rais"><div class="rk">E</div><div class="rt"><b>RAISE ALLY</b><small></small><div class="rb"><i></i></div></div></div><div id="raisv"></div><div id="revfx"></div>
 <script type="module">
-const BK = { on: !!window.BK_MODE, R: 4.5, CAP: 6, CAPR: 8, WIN: 100, RATE: 0.15, HX: 40, FL: [[-40, 0], [40, 0], [-30, 48], [30, 48], [-30, -48], [30, -48]], LV: 7, ALV: 1, AHP: 0.9, ADM: 0.7, FHP: 1.0, FDM: 1.0, BZ: 82, ALLIES: 7, RESP: { p: 6, a: 9, e: 9 }, TEAM: ['soldier', 'soldier', 'brute', 'ninja', 'soldier', 'brute', 'soldier', 'soldier'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null, col: null, tN: new Map(), tm: {} };   /* BAYRAK KAPMA: the match and its land are the block at the end of this script */
+const BK = { on: !!window.BK_MODE, R: 4.5, CAP: 6, CAPR: 8, WIN: 100, RATE: 0.15, HX: 40, FL: [[-40, 0], [40, 0], [-30, 48], [30, 48], [-30, -48], [30, -48]], LV: 7, ALV: 1, AHP: 0.9, ADM: 0.7, FHP: 1.0, FDM: 1.0, BZ: 82, ALLIES: 14, RESP: { p: 6, a: 9, e: 9 }, TEAM: ['soldier', 'soldier', 'brute', 'ninja', 'soldier', 'brute', 'soldier', 'soldier', 'soldier', 'ninja', 'soldier', 'brute', 'soldier', 'soldier', 'soldier', 'brute', 'soldier', 'soldier'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null, col: null, tN: new Map(), tm: {} };   /* BAYRAK KAPMA: the match and its land are the block at the end of this script */
 if (BK.on) { const G = 'float bkSm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); } float bkHill(vec2 p, float ph) { float d = length(p); float a = d > 0.001 ? atan(p.x, p.y) : 0.0; return 12.0 * (1.0 - bkSm(9.0, 30.0, d / (1.0 + 0.07 * sin(3.0 * a + ph)))); } float bkH(vec2 p) { float r = length(p); float t = r > 0.001 ? atan(p.x, p.y) : 0.0; return bkHill(p + vec2(40.0, 0.0), 0.6) + bkHill(p - vec2(40.0, 0.0), 2.1) + (4.5 + 3.0 * sin(4.0 * t + 1.3)) * bkSm(100.0, 150.0, r) + (40.0 + 24.0 * sin(3.0 * t + 1.0) + 14.0 * sin(7.0 * t + 2.3) + 34.0 * (1.0 - abs(sin(2.0 * t + 0.4)))) * bkSm(210.0, 470.0, r); } vec4 bkW(vec4 w) { w.y += bkH(w.xz); return w; }\n', C = THREE.ShaderChunk, one = (k, a, b) => { if (!C[k].includes(a)) console.warn('bk: shader piece not found', k); C[k] = C[k].replace(a, b); };
   C.common = G + C.common; one('project_vertex', 'mvPosition = modelViewMatrix * mvPosition;', 'mvPosition = viewMatrix * bkW(modelMatrix * mvPosition);'); one('worldpos_vertex', 'worldPosition = modelMatrix * worldPosition;', 'worldPosition = bkW(modelMatrix * worldPosition);');
   { const S = THREE.ShaderLib.sprite, a = 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );'; if (!S.vertexShader.includes(a)) console.warn('bk: sprite shader piece not found'); S.vertexShader = S.vertexShader.replace(a, 'vec4 mvPosition = viewMatrix * bkW(modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ));'); }
@@ -3851,7 +3852,7 @@ function frame(now) {
   { const r = Math.hypot(camPos.x, camPos.z), lim = ARENA + 0.4; if (r > lim) { const k = lim / r; camPos.x *= k; camPos.z *= k; } camPos.y = Math.max(0.35, camPos.y); }
   shake = Math.max(0, shake - raw * 2.6); camK.multiplyScalar(Math.exp(-11 * raw)); camera.position.copy(camPos);   /* the camera never shakes */ camera.lookAt(_mid.copy(_piv).addScaledVector(aim, 20));
   if (Q.has('cam')) { const [a, dd, h] = Q.get('cam').split(',').map(Number), T = Q.has('ce') && enemies[0] ? enemies[0] : p; camera.position.set(T.pos.x + Math.sin(T.yaw + a) * dd, h ?? 1.5, T.pos.z + Math.cos(T.yaw + a) * dd); camera.lookAt(T.pos.x, 1.1, T.pos.z); if (Q.has('ch')) { const hb = T.R.root.getObjectByName('mixamorigRightHand'); hb.getWorldPosition(_mid); camera.position.set(_mid.x + Math.sin(T.yaw + a) * dd, _mid.y + (h ?? 0), _mid.z + Math.cos(T.yaw + a) * dd); camera.lookAt(_mid); } }
-  const fovWant = (Math.hypot(p.vel.x, p.vel.z) > 5.5 ? 66 : 60) - 8 * bowK; fovNow = damp(fovNow, fovWant, 6, raw); if (Math.abs(camera.fov - fovNow) > 0.05) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
+  const fovWant = (Math.hypot(p.vel.x, p.vel.z) > 5.5 ? 66 : 60) + (BK.on && BK.fp && !p.dead ? 12 : 0) - 8 * bowK; fovNow = damp(fovNow, fovWant, 6, raw); if (Math.abs(camera.fov - fovNow) > 0.05) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
   
   for (const e of enemies) if (e.bar) { e.bar.visible = !e.dead && e.hp < e.hpMax && !e.mark; if (e.bar.visible) { e.bar.quaternion.copy(e.g.quaternion).invert().multiply(camera.quaternion); const k = clamp(e.hp / e.hpMax, 0, 1); e.barFg.scale.x = 0.88 * k; e.barFg.position.x = -0.44 * (1 - k); } }
   // HUD
@@ -4551,8 +4552,8 @@ requestAnimationFrame(frame);
 // arkamda dostlarım olsun, karşıdan gelenler olsun; haritayı daha da büyüt; çok daha profesyonel bir şey istiyorum".
 // The land, THE TWO HILLS: a green upland 98 m to its edge, rolling downs round it and far bare peaks. Two hills stand
 // west and east of the pass, each with a flat top. Blue camp in the south, red camp in the north, 164 m apart.
-// Six flags: one on each hill top, two on the plain before each camp. Two armies: the knight with BK.ALLIES soldiers who
-// follow him, against BK.TEAM.length foes who spread over the field for the flags.
+// Six flags: one on each hill top, two on the plain before each camp. Two armies: the knight with BK.ALLIES soldiers (ten follow
+// him, the rest go for flags), against BK.TEAM.length foes who spread over the field for the flags.
 // Standing in a flag's ring takes it (more men take it faster); both sides in it: nothing moves. Every flag held scores
 // BK.RATE points a second; first to BK.WIN wins. The fallen come back at their own camp.
 // Nothing written on the screen while you fight: the score and the six flags sit in one slim strip at the top.
@@ -4722,20 +4723,20 @@ function bkFlagDraw() { const C = BK; if (!C.F) return; const t = game.time, cx0
 // ---- the match
 function bkStart() { const C = BK; Object.assign(C, { sb: 0, sr: 0, hb: 0, hr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', pfl: -1, cb: 0, cr: 0, pf: 0, fireT: 0, w8: 0 }); bkFlagBuild(); for (const f of C.F) { f.own = 0; f.cap = 0; f.prog = 0; f.st = 'free'; } for (const P of C.pots) { P.t = 0; P.o.visible = true; }
   LD = ladder(C.LV); game.wave = C.LV; game.phase = 'fight'; game.toSpawn = []; game.restT = 0; game.gap = 0; el('bkr').classList.remove('on');
-  const p = player; p.pos.set(0, 0, C.BZ); p.yaw = Math.PI; camYaw = Math.PI; MAGIC.v = 0;
+  const p = player; p.pos.set(0, 0, C.BZ); p.yaw = Math.PI; camYaw = Math.PI; if (C.fp) camPitch = -0.06; MAGIC.v = 0;
   for (let i = 0; i < C.ALLIES; i++) bkAlly(i, true);
   C.TEAM.forEach((k, i) => bkFoe(k, i, true)); }
 function bkLane(F, i, s) { const C = BK, L = C.LANES[[0, 1, 2, 0, 2][i % 5]]; F.ci = i; F.bk = { goal: null, wp: L.map(([x, z]) => ({ x: x * (s > 0 ? 1 : -1), z: z * s })), face: s > 0 ? Math.PI : 0, lx: 0, lz: 0, stuck: 0, sideT: 0, side: 1 }; F.inside = true; }
-function bkAlly(i, first) { const C = BK, V0 = freeGate(); if (!V0) return false; const A = makeAlly(i === 1 || i === 3 ? 1 : 0); allyUp(A, C.ALV - 1); A.hp = A.hpMax = Math.round(A.hpMax * C.AHP); A.W = { ...A.W, dmg: A.W.dmg * C.ADM };   /* five against five: a friend here is a man like the others, not the arena's champion */ A.pos.set(((i % 4) - 1.5) * 2.4 + (first ? 0 : rnd(-0.6, 0.6)), 0, C.BZ + (first ? 2.4 + Math.floor(i / 4) * 2.2 : rnd(-1, 1.5))); A.yaw = Math.PI; bkLane(A, i, 1); openDrop(A, V0, 'p'); return true; }
+function bkAlly(i, first) { const C = BK, V0 = freeGate(); if (!V0) return false; const A = makeAlly(i === 1 || i === 3 ? 1 : 0); allyUp(A, C.ALV - 1); A.hp = A.hpMax = Math.round(A.hpMax * C.AHP); A.W = { ...A.W, dmg: A.W.dmg * C.ADM };   /* five against five: a friend here is a man like the others, not the arena's champion */ A.pos.set(((i % 6) - 2.5) * 2.4 + (first ? 0 : rnd(-0.6, 0.6)), 0, C.BZ + (first ? 2.4 + Math.floor(i / 6) * 2.2 : rnd(-1, 1.5))); A.yaw = Math.PI; bkLane(A, i, 1); openDrop(A, V0, 'p'); return true; }
 function bkFoe(kind, i, first) { const C = BK, V0 = freeGate(); if (!V0) return false; const E = spawnEnemy(kind, 0); enemies.splice(enemies.indexOf(E), 1); E.role = kind === 'ninja' ? 'hunt' : 'flag'; E.ring = rnd(2.3, 3.0); E.hp = E.hpMax = Math.round(E.hpMax * C.FHP); E.W = { ...E.W, dmg: E.W.dmg * C.FDM };
-  E.pos.set(((i % 4) - 1.5) * 2.6 + rnd(-0.4, 0.4), 0, -C.BZ - Math.floor(i / 4) * 2.2 + (first ? -1 : rnd(-1.5, 1))); E.yaw = 0; bkLane(E, i, -1); openDrop(E, V0, false); return true; }
+  E.pos.set(((i % 6) - 2.5) * 2.4 + rnd(-0.4, 0.4), 0, -C.BZ - Math.floor(i / 6) * 2.2 + (first ? -1 : rnd(-1.5, 1))); E.yaw = 0; bkLane(E, i, -1); openDrop(E, V0, false); return true; }
 // a fallen friend or foe: back at his own camp after a few seconds
 function bkQ(F) { const C = BK; if (C.end || F.ci == null) return; const lag = C.sb - C.sr;   /* the side 30 points behind is back on its feet 3 seconds sooner */ if (F.ally) C.q.push({ t: C.RESP.a - (lag <= -30 ? 3 : 0), a: 1, i: F.ci }); else { C.q.push({ t: C.RESP.e - (lag >= 30 ? 3 : 0), a: 0, i: F.ci, k: F.kind }); if (PRE && PRE.q && KINDS[F.kind]) PRE.q.push(F.kind); } }
 function bkDown(p) { const C = BK; C.pT = C.RESP.p - (C.sb - C.sr <= -30 ? 3 : 0); C.pf++; }
 function bkUp() { const C = BK, p = player; const i = dying.findIndex(D => D.F === p); if (i >= 0) { const D = dying[i]; for (const l of D.L || []) if (l.has) l.b.quaternion.copy(l.base); dying.splice(i, 1); }
   if (p.D) { for (const l of p.D.L) if (l.has) l.b.quaternion.copy(l.base); p.D = null; } p.g.visible = true; p.y = p.vy = 0; p.g.position.y = 0; p.R.mat.emissive.setScalar(0); p.R.bendV = 0; p.leanV.set(0, 0, 0); p.tw = p.twV = 0;
   Object.assign(p, { hp: p.hpMax, st: 100, dead: false, stag: 0, inv: 2.5, kbT: 0, leapCd: 0, atk: null, guard: false, dodge: null, cmb: 0, swQ: 0, burn: 0, spell: null, rise: null }); p.pos.set(rnd(-1.5, 1.5), 0, C.BZ); p.vel.set(0, 0, 0); p.R.one = p.R.fade = null; p.R.air = false; p.R.guard = false; p.lean.set(0, 0, 0); p.R.hold.rotation.set(0, 0, 0); p.R.hold.position.y = 0;
-  for (const w of p.lost || []) w.visible = true; p.lost = null; for (const d of props) if (d.rev === p) d.gone = true; p.yaw = Math.PI; camYaw = Math.PI; MAGIC.v = 0; equip(); flashAt(_mid.copy(p.pos).setY(1.2), 1.6, 0x6aa8ff); sfx('horn', 0.5); }
+  for (const w of p.lost || []) w.visible = true; p.lost = null; for (const d of props) if (d.rev === p) d.gone = true; p.yaw = Math.PI; camYaw = Math.PI; if (C.fp) camPitch = -0.06; MAGIC.v = 0; equip(); flashAt(_mid.copy(p.pos).setY(1.2), 1.6, 0x6aa8ff); sfx('horn', 0.5); }
 // which flag's ring a man stands in: 1 to 6, or 0 for none
 function bkIn(F) { const L = BK.F; if (!L) return 0; for (let i = 0; i < L.length; i++) if (Math.hypot(F.pos.x - L[i].x, F.pos.z - L[i].z) < BK.R) return i + 1; return 0; }
 function bkD(a, b) { return Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z); }
@@ -4770,7 +4771,7 @@ function bkStep(dt) { const C = BK, p = player; if (C.end) return; game.gap -= d
 // HOW A SIDE THINKS (s = 1 the knight's soldiers, -1 the foes)
 // - Whoever is close is fought, the ones standing in a ring first, and never more than two on one man.
 // - The knight's soldiers keep with him: in a wedge spread out behind him as he walks (so he sees them at his sides), round him in the ring when he takes a
-//   flag, and any foe who comes within 11 m of him is met; the last two run to save a flag of theirs that is being taken. With the knight down they go for the flags themselves.
+//   flag, and any foe who comes within 11 m of him is met; from the eleventh on they run to save a flag of theirs that is being taken, or go to take flags on their own. With the knight down they go for the flags themselves.
 // - The foes spread over the field: each goes for a flag that is not theirs, no more than three to one flag; a flag of
 //   theirs being taken is run for first, and a man nearly done taking one finishes it.
 // - A badly hurt man with nobody on him drinks a draught first, if one is near.
@@ -4782,10 +4783,10 @@ function bkTeam(mine, foes, s) { const C = BK, p = player, lead = s > 0 && !p.de
     if (best) { foe = best; tN.set(best, cnt(best) + 1); goal = V(best.pos.x, 0, best.pos.z); }
     else if (pot) goal = V(pot.x, 0, pot.z);
     else if (my && my.cap === s && my.prog > 0.3) { const a = k * 1.3; goal = V(my.x + Math.sin(a) * 1.8, 0, my.z + Math.cos(a) * 1.8); }
-    else if (lead && k >= 5 && (gd = C.F.find(f => f.own === s && f.cap === -s))) { const a = k * 1.7; goal = V(gd.x + Math.sin(a) * 1.8, 0, gd.z + Math.cos(a) * 1.8); }   /* the last two of his men run to save a flag of theirs that is being taken */
-    else if (lead && pf) { const f = C.F[pf - 1], a = k * 0.9 + 0.4; goal = V(f.x + Math.sin(a) * 2.6, 0, f.z + Math.cos(a) * 2.6); }
-    else if (lead) { const row = Math.floor(k / 2), sx = Math.sin(fy), cz = Math.cos(fy), back = 0.8 + row * 2.0, side = (k % 2 ? 1 : -1) * (2.2 + row * 1.5); goal = V(p.pos.x - sx * back + cz * side, 0, p.pos.z - cz * back - sx * side); }
-    else { let bi = -1, bs = 1e9; C.F.forEach((f, i) => { if (f.own === s && f.cap !== -s) return; const sc = Math.hypot(F.pos.x - f.x, F.pos.z - f.z) + (tg.get(i) || 0) * 16 + ((tg.get(i) || 0) >= 3 ? 999 : 0) - (f.cap === -s ? 28 : 0) - (f.cap === s ? 8 : 0); if (sc < bs) { bs = sc; bi = i; } });
+    else if (lead && k >= 10 && (gd = C.F.find(f => f.own === s && f.cap === -s))) { const a = k * 1.7; goal = V(gd.x + Math.sin(a) * 1.8, 0, gd.z + Math.cos(a) * 1.8); }   /* the last two of his men run to save a flag of theirs that is being taken */
+    else if (lead && k < 10 && pf) { const f = C.F[pf - 1], a = k * 0.9 + 0.4; goal = V(f.x + Math.sin(a) * 2.6, 0, f.z + Math.cos(a) * 2.6); }
+    else if (lead && k < 10) { const row = Math.floor(k / 2), sx = Math.sin(fy), cz = Math.cos(fy), back = 0.8 + row * 2.0, side = (k % 2 ? 1 : -1) * (2.2 + row * 1.5); goal = V(p.pos.x - sx * back + cz * side, 0, p.pos.z - cz * back - sx * side); }
+    else { let bi = -1, bs = 1e9; C.F.forEach((f, i) => { if (f.own === s && f.cap !== -s) return; const sc = Math.hypot(F.pos.x - f.x, F.pos.z - f.z) + (tg.get(i) || 0) * 16 + ((tg.get(i) || 0) >= 4 ? 999 : 0) - (f.cap === -s ? 28 : 0) - (f.cap === s ? 8 : 0); if (sc < bs) { bs = sc; bi = i; } });
       if (bi < 0) { let bd2 = 1e9; C.F.forEach((f, i) => { const d = Math.hypot(F.pos.x - f.x, F.pos.z - f.z) + (tg.get(i) || 0) * 20; if (d < bd2) { bd2 = d; bi = i; } }); }
       tg.set(bi, (tg.get(bi) || 0) + 1); const f = C.F[bi], a = k * 2.1; goal = V(f.x + Math.sin(a) * 1.6, 0, f.z + Math.cos(a) * 1.6); }
     b.goal = goal; b.face = foe ? Math.atan2(foe.pos.x - F.pos.x, foe.pos.z - F.pos.z) : lead ? fy : F.yaw; F.foe = foe; if (F.ally) { F.foeT = 1; F.post = goal; } }); }
@@ -4807,8 +4808,17 @@ function bkCollide(all) { const L = BK.col; if (!L) return; for (const F of all)
 function bkHud() { const C = BK, B = el('bkb'), p = player; B.classList.toggle('on', started && !game.explore); bkFlagDraw(); if (C.gt) C.gt.value = performance.now() / 1000;
   for (const A of ALLIES) if (A.mark) A.mark.visible = false;   // no badges over anyone's head
   // the camera never sits inside a pillar, a tent or a rock: it comes in toward the knight until it is clear
+  // FIRST PERSON (2026-12-20, Eren: "görüntüyü içten yapmayacak mıydık biz?"): the camera sits at the knight's eyes and looks where the mouse or the finger looks; his arms and his blade are seen in front. V switches back to the view over the shoulder (and is remembered). While he is down the old view shows his fall.
+  const fp = C.fp && started && !p.dead && !game.over && !game.explore; document.body.classList.toggle('bkfp', fp);
+  if (fp !== C.fpOn) { C.fpOn = fp; p.g.traverse(m => { if (m.isMesh || m.isSprite) m.layers.set(fp ? 1 : 0); }); }   /* his own body is not drawn from inside it: the blade in his hand is drawn below (bkVM) */
+  if (fp) { const R = p.R, hb = R.bkHead || (R.bkHead = R.root.getObjectByName('mixamorigHead') || null), cp = camPitch + PORTAL.lift, sx = Math.sin(camYaw), cz = Math.cos(camYaw); let ey = 1.66;
+    if (hb) { hb.updateWorldMatrix(true, false); hb.getWorldPosition(_mid); ey = Math.max(0.6, _mid.y + 0.1); }
+    camera.position.set(p.pos.x + sx * 0.26, ey + bkH(p.pos.x, p.pos.z), p.pos.z + cz * 0.26); camera.lookAt(camera.position.x + sx * Math.cos(cp) * 10, camera.position.y + Math.sin(cp) * 10, camera.position.z + cz * Math.cos(cp) * 10);
+    const hp = bkH(p.pos.x, p.pos.z); sun.position.set(p.pos.x + 30, 32 + hp, p.pos.z + 14); sun.target.position.set(p.pos.x, hp, p.pos.z); sun.target.updateMatrixWorld(); }
+  bkVM(fp);
+  if (!fp) {
   { const L = C.col || [], cx = camera.position.x, cz = camera.position.z, inside = (x, z) => { for (let i = 0; i < L.length; i++) { const c = L[i]; if (!c.low && c.r > 0.45 && Math.hypot(c.x - x, c.z - z) < c.r + 0.35) return true; } return false; }; if (inside(cx, cz)) for (let t = 0.85; t >= 0.2; t -= 0.13) { const x = p.pos.x + (cx - p.pos.x) * t, z = p.pos.z + (cz - p.pos.z) * t; if (!inside(x, z) || t < 0.3) { camera.position.x = x; camera.position.z = z; break; } } }
-  { const hp = bkH(p.pos.x, p.pos.z); camera.position.y += Math.max(hp, bkH(camera.position.x, camera.position.z) + 0.7 - camera.position.y); sun.position.set(p.pos.x + 30, 32 + hp, p.pos.z + 14); sun.target.position.set(p.pos.x, hp, p.pos.z); sun.target.updateMatrixWorld(); }
+  { const hp = bkH(p.pos.x, p.pos.z); camera.position.y += Math.max(hp, bkH(camera.position.x, camera.position.z) + 0.7 - camera.position.y); sun.position.set(p.pos.x + 30, 32 + hp, p.pos.z + 14); sun.target.position.set(p.pos.x, hp, p.pos.z); sun.target.updateMatrixWorld(); } }
   if (!started || !C.F) return; if ((C.mmN = (C.mmN || 0) + 1) % 5 === 0) bkMini();
   const sb = Math.floor(C.sb), sr = Math.floor(C.sr), rs = C.pT > 0 ? Math.ceil(C.pT) : 0, key = [sb, sr, rs, C.pfl].concat(C.F.map(q => q.own + ':' + q.cap + ':' + Math.round(q.prog * 40))).join('|'); if (key === C.hk) return; C.hk = key;
   el('bksb').textContent = sb; el('bksr').textContent = sr; el('bkgb').style.width = Math.min(100, C.sb / C.WIN * 100) + '%'; el('bkgr').style.width = Math.min(100, C.sr / C.WIN * 100) + '%';
@@ -4816,6 +4826,21 @@ function bkHud() { const C = BK, B = el('bkb'), p = player; B.classList.toggle('
   C.F.forEach((q, i) => { const d = D[i]; d.style.setProperty('--o', cs(q.own)); d.style.setProperty('--c', cs(q.cap)); d.style.setProperty('--p', q.cap ? q.prog.toFixed(3) : 0); d.classList.toggle('me', i === C.pfl); d.classList.toggle('fight', q.st === 'contest');
     if (q.hudOwn !== undefined && q.hudOwn !== q.own) { d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); } q.hudOwn = q.own; });
   const R = el('bkr'); R.classList.toggle('on', rs > 0 && !C.end); if (rs > 0) R.textContent = rs; }
+// the blade in his hand, seen from his eyes: a copy of the weapon he holds, low on the right, that swings with each blow, comes across for a block and sways as he walks
+function bkVM(fp) { const C = BK, p = player, now = performance.now() / 1000, dt = Math.min(0.1, now - (C.vmT || now)); C.vmT = now; let V = C.vm; const src = !p.un && p.R.weapons[p.arm];
+  if (!fp || !src) { if (V) V.g.visible = false; return; }
+  if (!V || V.src !== src) { if (V) scene.remove(V.g); const g = new THREE.Group(), w = src.clone(true), ws = new THREE.Vector3(); src.getWorldScale(ws); w.position.set(0, 0, 0); w.quaternion.identity(); w.scale.copy(ws); w.visible = true;
+    w.traverse(m => { m.visible = true; m.layers.set(0); m.castShadow = false; m.frustumCulled = false; if (m.material) { m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); } }); const h = new THREE.Group(); h.add(w);
+    const bb = new THREE.Box3().setFromObject(h), sz = bb.getSize(new THREE.Vector3()), ax = sz.x > sz.y && sz.x > sz.z ? 0 : sz.z > sz.y ? 2 : 1; if (ax === 0) h.rotation.z = Math.PI / 2; else if (ax === 2) h.rotation.x = -Math.PI / 2;
+    h.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(h), c2 = b2.getCenter(new THREE.Vector3()), L = b2.max.y - b2.min.y, k = 0.82 / Math.max(0.2, L); h.scale.setScalar(k); h.position.set(-c2.x * k, (-b2.min.y - L * 0.16) * k, -c2.z * k);
+    if (C.vmFlip) { h.rotation.z += Math.PI; h.position.y = (b2.max.y - L * 0.16) * k; }
+    g.add(h); g.traverse(o => { o.userData.bk = true; o.frustumCulled = false; o.renderOrder = 5; }); scene.add(g); V = C.vm = { g, src, a: null, t: 9, gu: 0, bob: 0 }; }
+  V.g.visible = true; if (p.atk && p.atk !== V.a) { V.a = p.atk; V.t = 0; V.h = p.atk.heavy || (p.atk.pow || 0) > 0.5 ? 1.35 : 1; V.side = -(V.side || 1); } V.t += dt;
+  const k = clamp(V.t / (0.36 * (V.h || 1)), 0, 1), sw = V.a && k < 1 ? Math.sin(k * Math.PI) : 0, wind = V.a && k < 0.25 ? Math.sin(k / 0.25 * Math.PI) : 0; V.gu = damp(V.gu, p.guard ? 1 : 0, 14, dt);
+  const sp = Math.hypot(p.vel.x, p.vel.z); V.bob += dt * (4 + sp * 1.4); const bx = Math.sin(V.bob) * 0.012 * Math.min(1, sp / 3), by = Math.abs(Math.cos(V.bob)) * 0.016 * Math.min(1, sp / 3), sd = V.side || 1;
+  _mid.set(0.42 - 0.36 * sw * sd - 0.2 * V.gu + bx, -0.44 + 0.12 * sw + 0.18 * V.gu + by - 0.04 * wind, -0.72 - 0.12 * sw); _mid.applyQuaternion(camera.quaternion);
+  V.g.position.copy(camera.position).add(_mid); V.g.position.y -= bkH(camera.position.x, camera.position.z);
+  V.g.quaternion.copy(camera.quaternion); V.g.rotateX(-0.42 - 1.0 * sw + 0.35 * wind + 0.15 * V.gu); V.g.rotateZ(-0.18 + sd * (0.9 * wind - 1.3 * sw) + 1.35 * V.gu); V.g.rotateY(-0.1); }
 function bkMini() { const C = BK, cv = el('bkmm'), x = cv.getContext('2d'); if (!x) return; const N = cv.width, h = N / 2, k = (h - 5) / ARENA, P = (X, Z) => [h + X * k, h + Z * k], p = player;
   x.clearRect(0, 0, N, N); x.fillStyle = 'rgba(16,24,14,0.62)'; x.beginPath(); x.arc(h, h, h - 2, 0, 6.3); x.fill(); x.strokeStyle = 'rgba(255,255,255,0.35)'; x.lineWidth = 2; x.stroke();
   for (const sx of [-C.HX, C.HX]) for (const [rm, al] of [[30, 0.14], [19, 0.14], [9, 0.18]]) { const [a, b] = P(sx, 0); x.fillStyle = `rgba(220,214,190,${al})`; x.beginPath(); x.arc(a, b, rm * k, 0, 6.3); x.fill(); }   /* the two hills */
@@ -4834,6 +4859,9 @@ function bkOver() { const C = BK, o = el('over'), win = C.end === 1; o.querySele
   const sync = () => { if (b) b.classList.toggle('on', !!fsEl()); if (typeof setDraw === 'function') setTimeout(setDraw, 250); }; document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync);
   if (b) { if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) b.style.display = 'none'; for (const ev of ['pointerdown', 'mousedown', 'touchstart']) b.addEventListener(ev, e => e.stopPropagation()); b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); if (fsEl()) { out(); keep(0); } else { go(); keep(1); } }); }
   el('start').addEventListener('click', () => { let want = false; try { want = localStorage.getItem('bk_fs') === '1'; } catch (e) { } if (want && !fsEl() && window.top === window) go(); }); }
+// the eyes or the shoulder: V switches, the choice is kept. Eyes are the default.
+{ try { BK.fp = localStorage.getItem('bk_view') !== 'tp'; } catch (e) { BK.fp = true; } addEventListener('keydown', e => { if (e.code !== 'KeyV' || e.repeat || !BK.on) return; BK.fp = !BK.fp; camPitch = BK.fp ? -0.06 : -0.34; try { localStorage.setItem('bk_view', BK.fp ? 'fp' : 'tp'); } catch (e2) { } }); }
+
 </script>
 </body>
 </html>

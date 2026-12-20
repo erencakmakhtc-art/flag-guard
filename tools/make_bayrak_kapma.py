@@ -34,6 +34,7 @@ CSS = '''<style>/* BAYRAK KAPMA: what the arena game shows and this game does no
   #bkb .fl.me { transform: scale(1.3); box-shadow: 0 0 0 2px #ffd23f, 0 0 8px rgba(255,210,63,.7); }
   #bkb .fl.fight { animation: bkF .5s ease-in-out infinite alternate; } @keyframes bkF { to { box-shadow: 0 0 0 2px #ffd23f, 0 0 10px rgba(255,210,63,.9); } }
   #bkb .fl.pop { animation: bkP .6s ease-out; } @keyframes bkP { 0% { transform: scale(1.9); } 100% { transform: scale(1); } }
+  #bkdot { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(0,0,0,.45); pointer-events: none; z-index: 4; display: none; } body.bkfp #bkdot { display: block; }
   #bkr { left: 50%; top: 62%; transform: translate(-50%, -50%); width: 54px; height: 54px; line-height: 54px; border-radius: 50%; font-size: 26px; font-weight: 800; text-align: center; display: none; color: #fff; background: rgba(8,12,22,.45); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); text-shadow: 0 1px 3px rgba(0,0,0,.7); }
   #bkr.on { display: block; }
   #bkmm { position: fixed; right: 12px; top: 12px; width: 132px; height: 132px; z-index: 4; pointer-events: none; display: none; opacity: .92; }
@@ -45,7 +46,7 @@ CSS = '''<style>/* BAYRAK KAPMA: what the arena game shows and this game does no
 
 HTML = ('<div id="bkb" class="hud"><div class="row"><div class="sd bl"><b id="bksb">0</b><i class="pg"><i id="bkgb"></i></i></div>'
         '<span id="bkfs"><i class="fl hill"></i><i class="fl hill"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i></span>'
-        '<div class="sd rd"><b id="bksr">0</b><i class="pg"><i id="bkgr"></i></i></div></div></div><div id="bkr" class="hud"></div><canvas id="bkmm" width="264" height="264"></canvas>'
+        '<div class="sd rd"><b id="bksr">0</b><i class="pg"><i id="bkgr"></i></i></div></div></div><div id="bkr" class="hud"></div><canvas id="bkmm" width="264" height="264"></canvas><i id="bkdot"></i>'
         '<button id="bkfull" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="o"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="x"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button>\n')
 
 TR = {
@@ -91,7 +92,7 @@ out = rep(out, "if (+Q.get('demo') || Q.has('wave') || Q.has('menu') || menu || 
 out = rep(out, "const done0 = () => { try {", "const done0 = () => { if (BK.on) return true; try {")
 out = rep(out, "if (!R.on) { if (!fresh || portalHold()", "if (!R.on) { if (BK.on || !fresh || portalHold()")
 # the game's settings, first thing in the module (the first reset() runs before the code at the end of the script is reached)
-out = rep(out, '<script type="module">', "<script type=\"module\">\nconst BK = { on: !!window.BK_MODE, R: 4.5, CAP: 6, CAPR: 8, WIN: 100, RATE: 0.15, HX: 40, FL: [[-40, 0], [40, 0], [-30, 48], [30, 48], [-30, -48], [30, -48]], LV: 7, ALV: 1, AHP: 0.9, ADM: 0.7, FHP: 1.0, FDM: 1.0, BZ: 82, ALLIES: 7, RESP: { p: 6, a: 9, e: 9 }, TEAM: ['soldier', 'soldier', 'brute', 'ninja', 'soldier', 'brute', 'soldier', 'soldier'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null, col: null, tN: new Map(), tm: {} };   /* BAYRAK KAPMA: the match and its land are the block at the end of this script */\n" + WARP)
+out = rep(out, '<script type="module">', "<script type=\"module\">\nconst BK = { on: !!window.BK_MODE, R: 4.5, CAP: 6, CAPR: 8, WIN: 100, RATE: 0.15, HX: 40, FL: [[-40, 0], [40, 0], [-30, 48], [30, 48], [-30, -48], [30, -48]], LV: 7, ALV: 1, AHP: 0.9, ADM: 0.7, FHP: 1.0, FDM: 1.0, BZ: 82, ALLIES: 14, RESP: { p: 6, a: 9, e: 9 }, TEAM: ['soldier', 'soldier', 'brute', 'ninja', 'soldier', 'brute', 'soldier', 'soldier', 'soldier', 'ninja', 'soldier', 'brute', 'soldier', 'soldier', 'soldier', 'brute', 'soldier', 'soldier'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null, col: null, tN: new Map(), tm: {} };   /* BAYRAK KAPMA: the match and its land are the block at the end of this script */\n" + WARP)
 # the land: a valley 62 m to its edge in place of the 24 m ring, built by bkMapBuild; nothing of the arena (walls, stands, gates, crowd) is built
 out = rep(out, "const ARENA = 24,", "const ARENA = window.BK_MODE ? 98 : 24,")
 out = rep(out, "B.arena(); if (DRESS[id]) DRESS[id](); else if (TH.x) DRESSX(); if (TH.wx) weather(TH.wx);",
@@ -142,6 +143,7 @@ out = rep(out, "el('startp').innerHTML = c > 1 ? 'CLICK TO CONTINUE · STAGE ' +
 out = rep(out, "el('newg').style.display = c > 1 ? '' : 'none';", "el('newg').style.display = c > 1 && !BK.on ? '' : 'none';")
 out = rep(out, "document.body.classList.toggle('cont0', !started && c > 1);", "document.body.classList.toggle('cont0', !started && c > 1 && !BK.on);")
 # the scoreboard and the little map are drawn with the rest of the screen
+out = rep(out, "const fovWant = (Math.hypot(p.vel.x, p.vel.z) > 5.5 ? 66 : 60) - 8 * bowK;", "const fovWant = (Math.hypot(p.vel.x, p.vel.z) > 5.5 ? 66 : 60) + (BK.on && BK.fp && !p.dead ? 12 : 0) - 8 * bowK;")
 out = rep(out, "  txt('wave', 'STAGE ' + Math.max(1, game.wave)); hudS();", "  if (BK.on) bkHud(); txt('wave', 'STAGE ' + Math.max(1, game.wave)); hudS();")
 # the game's own code, at the end of the module
 i = out.rindex('</script>')
