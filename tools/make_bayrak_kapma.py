@@ -18,33 +18,39 @@ def rep(s, old, new, count=1):
 
 CSS = '''<style>/* BAYRAK KAPMA: what the arena game shows and this game does not need is taken off the screen (cards, stages, weapon names, the friends' list, raising the fallen) */
   body.bk #hot, body.bk #stg, body.bk #top, body.bk #hslots, body.bk #mpw, body.bk #team, body.bk #weap, body.bk #nowpn, body.bk #pick, body.bk #rais, body.bk #raisv, body.bk #tl, body.bk #savel, body.bk #ktb, body.bk #newg, body.bk #rvp, body.bk .tb[data-k=spl], body.bk #start .k .kg .kb:nth-child(3), body.bk #start .k .kg .kb:nth-child(4) p:nth-of-type(1) { display: none !important; }
-  #bkb { left: 50%; top: 10px; transform: translateX(-50%); text-align: center; display: none; min-width: 300px; }
+  /* 2026-12-20 (Eren: "textleri kaldır, her yer dolu, oyuna odaklanmıyorum"): no words on the screen while you fight. The arena game's banners and side notes are off; the score is one slim strip at the top */
+  body.bk #toast, body.bk #notes { display: none !important; }
+  #bkb { left: 50%; top: 10px; transform: translateX(-50%); display: none; pointer-events: none; }
   body.bk.playing #bkb, body.bk #bkb.on { display: block; }
-  #bkb .sc { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 15px; letter-spacing: 2px; }
-  #bkb .sc b { font-size: 30px; min-width: 52px; display: inline-block; }
-  #bkb .sc .bl { color: #7db6ff; } #bkb .sc .rd { color: #ff8a7a; }
-  #bkfs { display: inline-flex; gap: 5px; align-items: center; } #bkb .fl.me { transform: scale(1.35); border-color: #ffd23f; }
-  #bkb .fl { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; background: #ddd; box-shadow: 0 2px 0 rgba(0,0,0,.45); }
-  #bkb .fl.b { background: #3c8cff; } #bkb .fl.r { background: #ff4a3a; }
-  #bkb .bar { margin: 6px auto 0; width: 260px; height: 9px; border-radius: 5px; background: rgba(0,0,0,.45); overflow: hidden; }
-  #bkb .bar i { display: block; height: 100%; width: 0; background: #fff; }
-  #bkb .bar i.b { background: #3c8cff; } #bkb .bar i.r { background: #ff4a3a; }
-  #bkb .st { margin-top: 5px; font-size: 14px; letter-spacing: 2px; min-height: 18px; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
-  #bkb .gl { font-size: 11px; letter-spacing: 2px; opacity: .8; margin-top: 2px; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
-  #bkr { left: 50%; top: 38%; transform: translate(-50%, -50%); font-size: 30px; letter-spacing: 3px; display: none; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+  #bkb .row { display: flex; align-items: center; gap: 14px; padding: 6px 14px; border-radius: 12px; background: linear-gradient(180deg, rgba(8,12,22,.52), rgba(8,12,22,.32)); box-shadow: 0 2px 10px rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter: blur(3px); }
+  #bkb .sd { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 56px; }
+  #bkb .sd b { font-size: 24px; line-height: 1; font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 2px rgba(0,0,0,.7); font-variant-numeric: tabular-nums; }
+  #bkb .sd.bl b { color: #8cc0ff; } #bkb .sd.rd b { color: #ff9a8c; }
+  #bkb .pg { display: block; width: 56px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; }
+  #bkb .pg i { display: block; height: 100%; width: 0; transition: width .4s; } #bkb .bl .pg i { background: #3c8cff; } #bkb .rd .pg i { background: #ff4a3a; margin-left: auto; }
+  #bkfs { display: inline-flex; gap: 7px; align-items: center; }
+  #bkb .fl { --o: rgba(255,255,255,.22); --c: rgba(255,255,255,.22); --p: 0; position: relative; width: 17px; height: 17px; border-radius: 50%; background: conic-gradient(var(--c) calc(var(--p) * 1turn), var(--o) 0); box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 1px 3px rgba(0,0,0,.5); transition: transform .2s; }
+  #bkb .fl.hill::after { content: ''; position: absolute; left: 50%; top: -8px; margin-left: -4px; border: 4px solid transparent; border-bottom: 5px solid rgba(255,255,255,.85); border-top: 0; }
+  #bkb .fl.me { transform: scale(1.3); box-shadow: 0 0 0 2px #ffd23f, 0 0 8px rgba(255,210,63,.7); }
+  #bkb .fl.fight { animation: bkF .5s ease-in-out infinite alternate; } @keyframes bkF { to { box-shadow: 0 0 0 2px #ffd23f, 0 0 10px rgba(255,210,63,.9); } }
+  #bkb .fl.pop { animation: bkP .6s ease-out; } @keyframes bkP { 0% { transform: scale(1.9); } 100% { transform: scale(1); } }
+  #bkr { left: 50%; top: 62%; transform: translate(-50%, -50%); width: 54px; height: 54px; line-height: 54px; border-radius: 50%; font-size: 26px; font-weight: 800; text-align: center; display: none; color: #fff; background: rgba(8,12,22,.45); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); text-shadow: 0 1px 3px rgba(0,0,0,.7); }
   #bkr.on { display: block; }
-  #bkmm { position: fixed; right: 12px; top: 12px; width: 132px; height: 132px; z-index: 4; pointer-events: none; display: none; }
+  #bkmm { position: fixed; right: 12px; top: 12px; width: 132px; height: 132px; z-index: 4; pointer-events: none; display: none; opacity: .92; }
   body.bk:has(#bkb.on) #bkmm { display: block; }
-  @media (max-width: 760px), (max-height: 480px) { #bkb { top: 4px; } #bkb .sc b { font-size: 22px; } #bkb .bar { width: 200px; } #bkb .st { font-size: 12px; } #bkmm { width: 96px; height: 96px; right: 6px; top: 6px; } }
+  #bkfull { position: fixed; left: 12px; top: 12px; z-index: 70; width: 40px; height: 40px; padding: 8px; border: 0; border-radius: 10px; background: rgba(8,12,22,.45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); cursor: pointer; pointer-events: auto; display: none; }
+  body.bk #bkfull { display: block; } #bkfull svg { width: 100%; height: 100%; display: block; } #bkfull .x { display: none; } #bkfull.on .o { display: none; } #bkfull.on .x { display: inline; } #bkfull:hover { background: rgba(8,12,22,.7); }
+  @media (max-width: 760px), (max-height: 480px) { #bkb { top: 4px; } #bkb .row { gap: 9px; padding: 4px 10px; } #bkb .sd b { font-size: 18px; } #bkb .sd, #bkb .pg { min-width: 40px; width: 40px; } #bkb .fl { width: 13px; height: 13px; } #bkfs { gap: 5px; } #bkmm { width: 96px; height: 96px; right: 6px; top: 6px; } #bkfull { left: 6px; top: 6px; width: 34px; height: 34px; padding: 7px; } }
 </style>'''
 
-HTML = ('<div id="bkb" class="hud"><div class="sc"><span class="bl">BLUE</span><b class="bl" id="bksb">0</b><span id="bkfs"><i class="fl"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i></span>'
-        '<b class="rd" id="bksr">0</b><span class="rd">RED</span></div><div class="bar"><i id="bkpb"></i></div>'
-        '<div class="st" id="bkst"></div><div class="gl" id="bkgl"></div></div><div id="bkr" class="hud"></div><canvas id="bkmm" width="264" height="264"></canvas>\n')
+HTML = ('<div id="bkb" class="hud"><div class="row"><div class="sd bl"><b id="bksb">0</b><i class="pg"><i id="bkgb"></i></i></div>'
+        '<span id="bkfs"><i class="fl hill"></i><i class="fl hill"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i></span>'
+        '<div class="sd rd"><b id="bksr">0</b><i class="pg"><i id="bkgr"></i></i></div></div></div><div id="bkr" class="hud"></div><canvas id="bkmm" width="264" height="264"></canvas>'
+        '<button id="bkfull" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="o"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="x"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button>\n')
 
 TR = {
-    'CAPTURE THE FLAG': 'BAYRAK KAPMA', 'SIX FLAGS. TWO HILLS.': 'ALTI BAYRAK. İKİ TEPE.',
-    "Six flags stand on the field, two of them on the hill tops. Stand in a flag's ring for 5 seconds to take it. Every flag you hold scores: first to 100 wins.": 'Sahada altı bayrak var, ikisi tepelerin üstünde. Bir bayrağın halkasında 5 saniye dur, bayrak senin olsun. Elindeki her bayrak puan kazandırır: 100 puana ilk ulaşan kazanır.',
+    'CAPTURE THE FLAG': 'BAYRAK KAPMA', 'TWO ARMIES. SIX FLAGS.': 'İKİ ORDU. ALTI BAYRAK.',
+    "Two armies, six flags, two hills. Your soldiers follow you: stand in a flag's ring to take it, and the more of you in it, the faster it falls. Every flag you hold scores: first to 100 wins.": 'İki ordu, altı bayrak, iki tepe. Askerlerin peşinden gelir: bir bayrağın halkasına gir ve al, halkada ne kadar çok kişi olursanız o kadar çabuk düşer. Elindeki her bayrak puan kazandırır: 100 puana ilk ulaşan kazanır.',
     'BLUE': 'MAVİ', 'RED': 'KIRMIZI', 'CONTESTED': 'ÇEKİŞME VAR', 'CAPTURING THE FLAG': 'BAYRAĞI ALIYORUZ', 'THEY ARE TAKING THE FLAG': 'BAYRAĞI ALIYORLAR',
     'THE FLAG IS OURS': 'BAYRAK BİZDE', 'THE FLAG IS THEIRS': 'BAYRAK ONLARDA', 'TAKE THE FLAG': 'BAYRAĞI AL', 'FIRST TO # WINS': '# PUANA İLK ULAŞAN KAZANIR',
     'BACK IN #': '# SANİYE SONRA DÖNÜYORSUN', 'WE TOOK THE FLAG': 'BAYRAĞI ALDIK', 'THEY TOOK THE FLAG': 'BAYRAĞI ALDILAR', 'VICTORY': 'ZAFER', 'DEFEAT': 'YENİLGİ', 'PLAY AGAIN': 'TEKRAR OYNA',
@@ -56,7 +62,7 @@ TR = {
 # THE MOUNTAIN is put on in the vertex shader (see bkH in tools/bayrak_kapma.js; BK_GLSL is its twin and the two must stay the same): every vertex of everything is lifted by the
 # height of the ground under it, in three's own shaders (project_vertex, worldpos_vertex, the sprite) and in the arena game's own (every modelViewMatrix * vec4(...) is rewritten as it is compiled).
 # The camera is really up on the mountain while everything's own bounds are still on flat ground, so three's "is it in view" test would throw away what is in view: it is switched off (the scene is small).
-BK_GLSL = "float bkSm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); } float bkHill(vec2 p, float ph) { float d = length(p); float a = d > 0.001 ? atan(p.x, p.y) : 0.0; return 9.0 * (1.0 - bkSm(7.0, 22.0, d / (1.0 + 0.07 * sin(3.0 * a + ph)))); } float bkH(vec2 p) { float r = length(p); float t = r > 0.001 ? atan(p.x, p.y) : 0.0; return bkHill(p + vec2(26.0, 0.0), 0.6) + bkHill(p - vec2(26.0, 0.0), 2.1) + (3.5 + 2.5 * sin(4.0 * t + 1.3)) * bkSm(64.0, 100.0, r) + (34.0 + 20.0 * sin(3.0 * t + 1.0) + 12.0 * sin(7.0 * t + 2.3) + 30.0 * (1.0 - abs(sin(2.0 * t + 0.4)))) * bkSm(140.0, 330.0, r); } vec4 bkW(vec4 w) { w.y += bkH(w.xz); return w; }"
+BK_GLSL = "float bkSm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); } float bkHill(vec2 p, float ph) { float d = length(p); float a = d > 0.001 ? atan(p.x, p.y) : 0.0; return 12.0 * (1.0 - bkSm(9.0, 30.0, d / (1.0 + 0.07 * sin(3.0 * a + ph)))); } float bkH(vec2 p) { float r = length(p); float t = r > 0.001 ? atan(p.x, p.y) : 0.0; return bkHill(p + vec2(40.0, 0.0), 0.6) + bkHill(p - vec2(40.0, 0.0), 2.1) + (4.5 + 3.0 * sin(4.0 * t + 1.3)) * bkSm(100.0, 150.0, r) + (40.0 + 24.0 * sin(3.0 * t + 1.0) + 14.0 * sin(7.0 * t + 2.3) + 34.0 * (1.0 - abs(sin(2.0 * t + 0.4)))) * bkSm(210.0, 470.0, r); } vec4 bkW(vec4 w) { w.y += bkH(w.xz); return w; }"
 WARP = """if (BK.on) { const G = '""" + BK_GLSL + """\\n', C = THREE.ShaderChunk, one = (k, a, b) => { if (!C[k].includes(a)) console.warn('bk: shader piece not found', k); C[k] = C[k].replace(a, b); };
   C.common = G + C.common; one('project_vertex', 'mvPosition = modelViewMatrix * mvPosition;', 'mvPosition = viewMatrix * bkW(modelMatrix * mvPosition);'); one('worldpos_vertex', 'worldPosition = modelMatrix * worldPosition;', 'worldPosition = bkW(modelMatrix * worldPosition);');
   { const S = THREE.ShaderLib.sprite, a = 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );'; if (!S.vertexShader.includes(a)) console.warn('bk: sprite shader piece not found'); S.vertexShader = S.vertexShader.replace(a, 'vec4 mvPosition = viewMatrix * bkW(modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ));'); }
@@ -75,9 +81,9 @@ out = rep(out, '</head>', CSS + '\n</head>')
 out = rep(out, '<body>', '<body class="bk">')
 out = rep(out, '<h1>ABSURD ARENA</h1>', '<h1>CAPTURE THE FLAG</h1>', 2)
 out = rep(out, '<h1>ABSURD<br>ARENA</h1>', '<h1>CAPTURE<br>THE FLAG</h1>')
-out = rep(out, 'THE CROWD WANTS A SHOW.', 'SIX FLAGS. TWO HILLS.')
+out = rep(out, 'THE CROWD WANTS A SHOW.', 'TWO ARMIES. SIX FLAGS.')
 out = rep(out, 'One knight, one weapon. Climb as far as you can: a fall takes you back to the start of that stage.',
-          "Six flags stand on the field, two of them on the hill tops. Stand in a flag's ring for 5 seconds to take it. Every flag you hold scores: first to 100 wins.")
+          "Two armies, six flags, two hills. Your soldiers follow you: stand in a flag's ring to take it, and the more of you in it, the faster it falls. Every flag you hold scores: first to 100 wins.")
 out = rep(out, '<div id="top" class="hud">', HTML + '<div id="top" class="hud">')
 # no first-visit training and no stage lessons: the match starts from the menu
 out = rep(out, "if (+Q.get('demo') || Q.has('wave') || Q.has('menu') || menu || done || Q.has('notut')) return;",
@@ -85,13 +91,13 @@ out = rep(out, "if (+Q.get('demo') || Q.has('wave') || Q.has('menu') || menu || 
 out = rep(out, "const done0 = () => { try {", "const done0 = () => { if (BK.on) return true; try {")
 out = rep(out, "if (!R.on) { if (!fresh || portalHold()", "if (!R.on) { if (BK.on || !fresh || portalHold()")
 # the game's settings, first thing in the module (the first reset() runs before the code at the end of the script is reached)
-out = rep(out, '<script type="module">', "<script type=\"module\">\nconst BK = { on: !!window.BK_MODE, R: 4, CAP: 5, CAPR: 9, WIN: 100, RATE: 0.15, FL: [[-26, 0], [26, 0], [-20, 30], [20, 30], [-20, -30], [20, -30]], LV: 7, ALV: 1, AHP: 0.7, ADM: 0.45, FHP: 1.3, FDM: 1.2, BZ: 46, ALLIES: 0, RESP: { p: 5, a: 8, e: 8 }, TEAM: ['soldier', 'brute', 'ninja'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null, col: null, tN: new Map(), tm: {} };   /* BAYRAK KAPMA: the match and its land are the block at the end of this script */\n" + WARP)
+out = rep(out, '<script type="module">', "<script type=\"module\">\nconst BK = { on: !!window.BK_MODE, R: 4.5, CAP: 6, CAPR: 8, WIN: 100, RATE: 0.15, HX: 40, FL: [[-40, 0], [40, 0], [-30, 48], [30, 48], [-30, -48], [30, -48]], LV: 7, ALV: 1, AHP: 0.9, ADM: 0.7, FHP: 1.0, FDM: 1.0, BZ: 82, ALLIES: 7, RESP: { p: 6, a: 9, e: 9 }, TEAM: ['soldier', 'soldier', 'brute', 'ninja', 'soldier', 'brute', 'soldier', 'soldier'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null, col: null, tN: new Map(), tm: {} };   /* BAYRAK KAPMA: the match and its land are the block at the end of this script */\n" + WARP)
 # the land: a valley 62 m to its edge in place of the 24 m ring, built by bkMapBuild; nothing of the arena (walls, stands, gates, crowd) is built
-out = rep(out, "const ARENA = 24,", "const ARENA = window.BK_MODE ? 62 : 24,")
+out = rep(out, "const ARENA = 24,", "const ARENA = window.BK_MODE ? 98 : 24,")
 out = rep(out, "B.arena(); if (DRESS[id]) DRESS[id](); else if (TH.x) DRESSX(); if (TH.wx) weather(TH.wx);",
           "if (BK.on) bkMapBuild(); else { B.arena(); if (DRESS[id]) DRESS[id](); else if (TH.x) DRESSX(); if (TH.wx) weather(TH.wx); }")
 out = rep(out, "const XQS = Object.keys(REG).filter(k => REG[k].x);",
-          "if (window.BK_MODE) REG.vadi = Object.assign({}, REG.arena, { name: 'THE TWO HILLS', sub: 'SIX FLAGS, TWO CAMPS', dust: 0x9a8a5a, look: { hs: 0xcfe2ff, hg: 0x74834a, hi: 1.0, sc: 0xffe6bc, si: 2.9, fog: 0xcfe0ee, fn: 80, ff: 560, bg: 0xcfe0ee, ex: 1.0, dome: 0xffffff, env: 1 } });\n"
+          "if (window.BK_MODE) REG.vadi = Object.assign({}, REG.arena, { name: 'THE TWO HILLS', sub: 'SIX FLAGS, TWO CAMPS', dust: 0x9a8a5a, look: { hs: 0xcfe2ff, hg: 0x74834a, hi: 1.0, sc: 0xffe6bc, si: 2.9, fog: 0xcfe0ee, fn: 110, ff: 720, bg: 0xcfe0ee, ex: 1.0, dome: 0xffffff, env: 1 } });\n"
           "const XQS = Object.keys(REG).filter(k => REG[k].x);")
 out = rep(out, "arenaOf = w => ARENAS[", "arenaOf = w => BK.on ? 'vadi' : ARENAS[")
 out = rep(out, "\nsetMap('arena');", "\nsetMap(window.BK_MODE ? 'vadi' : 'arena');")
