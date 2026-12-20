@@ -23,7 +23,8 @@ CSS = '''<style>/* BAYRAK KAPMA: what the arena game shows and this game does no
   #bkb .sc { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 15px; letter-spacing: 2px; }
   #bkb .sc b { font-size: 30px; min-width: 52px; display: inline-block; }
   #bkb .sc .bl { color: #7db6ff; } #bkb .sc .rd { color: #ff8a7a; }
-  #bkb .fl { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff; background: #ddd; box-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  #bkfs { display: inline-flex; gap: 5px; align-items: center; } #bkb .fl.me { transform: scale(1.35); border-color: #ffd23f; }
+  #bkb .fl { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; background: #ddd; box-shadow: 0 2px 0 rgba(0,0,0,.45); }
   #bkb .fl.b { background: #3c8cff; } #bkb .fl.r { background: #ff4a3a; }
   #bkb .bar { margin: 6px auto 0; width: 260px; height: 9px; border-radius: 5px; background: rgba(0,0,0,.45); overflow: hidden; }
   #bkb .bar i { display: block; height: 100%; width: 0; background: #fff; }
@@ -37,24 +38,25 @@ CSS = '''<style>/* BAYRAK KAPMA: what the arena game shows and this game does no
   @media (max-width: 760px), (max-height: 480px) { #bkb { top: 4px; } #bkb .sc b { font-size: 22px; } #bkb .bar { width: 200px; } #bkb .st { font-size: 12px; } #bkmm { width: 96px; height: 96px; right: 6px; top: 6px; } }
 </style>'''
 
-HTML = ('<div id="bkb" class="hud"><div class="sc"><span class="bl">BLUE</span><b class="bl" id="bksb">0</b><i class="fl" id="bkfl"></i>'
+HTML = ('<div id="bkb" class="hud"><div class="sc"><span class="bl">BLUE</span><b class="bl" id="bksb">0</b><span id="bkfs"><i class="fl"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i><i class="fl"></i></span>'
         '<b class="rd" id="bksr">0</b><span class="rd">RED</span></div><div class="bar"><i id="bkpb"></i></div>'
         '<div class="st" id="bkst"></div><div class="gl" id="bkgl"></div></div><div id="bkr" class="hud"></div><canvas id="bkmm" width="264" height="264"></canvas>\n')
 
 TR = {
-    'CAPTURE THE FLAG': 'BAYRAK KAPMA', 'ONE FLAG. TWO CAMPS.': 'TEK BAYRAK. İKİ KAMP.',
-    'Stand in the ring by the flag for 10 seconds to take it. The side that holds the flag scores every second: first to 100 wins.': 'Bayrağın yanındaki halkada 10 saniye dur, bayrak senin olsun. Bayrağı tutan taraf her saniye puan alır: 100 puana ilk ulaşan kazanır.',
+    'CAPTURE THE FLAG': 'BAYRAK KAPMA', 'SIX FLAGS. TWO HILLS.': 'ALTI BAYRAK. İKİ TEPE.',
+    "Six flags stand on the field, two of them on the hill tops. Stand in a flag's ring for 5 seconds to take it. Every flag you hold scores: first to 100 wins.": 'Sahada altı bayrak var, ikisi tepelerin üstünde. Bir bayrağın halkasında 5 saniye dur, bayrak senin olsun. Elindeki her bayrak puan kazandırır: 100 puana ilk ulaşan kazanır.',
     'BLUE': 'MAVİ', 'RED': 'KIRMIZI', 'CONTESTED': 'ÇEKİŞME VAR', 'CAPTURING THE FLAG': 'BAYRAĞI ALIYORUZ', 'THEY ARE TAKING THE FLAG': 'BAYRAĞI ALIYORLAR',
     'THE FLAG IS OURS': 'BAYRAK BİZDE', 'THE FLAG IS THEIRS': 'BAYRAK ONLARDA', 'TAKE THE FLAG': 'BAYRAĞI AL', 'FIRST TO # WINS': '# PUANA İLK ULAŞAN KAZANIR',
     'BACK IN #': '# SANİYE SONRA DÖNÜYORSUN', 'WE TOOK THE FLAG': 'BAYRAĞI ALDIK', 'THEY TOOK THE FLAG': 'BAYRAĞI ALDILAR', 'VICTORY': 'ZAFER', 'DEFEAT': 'YENİLGİ', 'PLAY AGAIN': 'TEKRAR OYNA',
     'BLUE <b>#</b> · RED <b>#</b>': 'MAVİ <b>#</b> · KIRMIZI <b>#</b>', 'DEFEATED <b>#</b>': 'YENİLEN <b>#</b>', 'DEFEATED <b>#</b> · FLAG TAKEN <b>#</b> · FALLEN <b>#</b>': 'YENİLEN <b>#</b> · BAYRAK ALMA <b>#</b> · DÜŞME <b>#</b>',
+    'FLAG TAKEN': 'BAYRAK ALINDI', 'THEY TOOK A FLAG': 'BİR BAYRAĞI ALDILAR', 'THEY NEED 20 POINTS': 'ONLARA 20 PUAN KALDI', 'TAKE THE FLAGS': 'BAYRAKLARI AL', 'THE TWO HILLS': 'İKİ TEPE', 'SIX FLAGS, TWO CAMPS': 'ALTI BAYRAK, İKİ KAMP',
     'THE CAMP FIRE MENDS YOU': 'KAMP ATEŞİ SENİ İYİLEŞTİRİYOR', 'HEALING DRAUGHT': 'ŞİFA İKSİRİ', 'THE MOUNTAIN': 'DAĞ',
 }
 
 # THE MOUNTAIN is put on in the vertex shader (see bkH in tools/bayrak_kapma.js; BK_GLSL is its twin and the two must stay the same): every vertex of everything is lifted by the
 # height of the ground under it, in three's own shaders (project_vertex, worldpos_vertex, the sprite) and in the arena game's own (every modelViewMatrix * vec4(...) is rewritten as it is compiled).
 # The camera is really up on the mountain while everything's own bounds are still on flat ground, so three's "is it in view" test would throw away what is in view: it is switched off (the scene is small).
-BK_GLSL = "float bkSm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); } float bkH(vec2 p) { float r = length(p); float t = r > 0.001 ? atan(p.x, p.y) : 0.0; float q = r / (1.0 + 0.07 * sin(3.0 * t + 0.6) + 0.04 * sin(5.0 * t + 2.1)); return 6.0 * (1.0 - bkSm(9.0, 24.0, q)) + 5.0 * (1.0 - bkSm(28.0, 41.0, q)) + 7.0 * (1.0 - bkSm(3.0, 15.0, length(p - vec2(45.0, 0.0)))) + 7.0 * (1.0 - bkSm(3.0, 15.0, length(p + vec2(45.0, 0.0)))) + (20.0 + 13.0 * sin(3.0 * t + 1.0) + 8.0 * sin(5.0 * t + 2.3) + 22.0 * (1.0 - abs(sin(2.0 * t + 0.4)))) * bkSm(62.0, 105.0, r) * (1.0 + 1.1 * bkSm(105.0, 300.0, r)); } vec4 bkW(vec4 w) { w.y += bkH(w.xz); return w; }"
+BK_GLSL = "float bkSm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); } float bkHill(vec2 p, float ph) { float d = length(p); float a = d > 0.001 ? atan(p.x, p.y) : 0.0; return 9.0 * (1.0 - bkSm(7.0, 22.0, d / (1.0 + 0.07 * sin(3.0 * a + ph)))); } float bkH(vec2 p) { float r = length(p); float t = r > 0.001 ? atan(p.x, p.y) : 0.0; return bkHill(p + vec2(26.0, 0.0), 0.6) + bkHill(p - vec2(26.0, 0.0), 2.1) + (3.5 + 2.5 * sin(4.0 * t + 1.3)) * bkSm(64.0, 100.0, r) + (34.0 + 20.0 * sin(3.0 * t + 1.0) + 12.0 * sin(7.0 * t + 2.3) + 30.0 * (1.0 - abs(sin(2.0 * t + 0.4)))) * bkSm(140.0, 330.0, r); } vec4 bkW(vec4 w) { w.y += bkH(w.xz); return w; }"
 WARP = """if (BK.on) { const G = '""" + BK_GLSL + """\\n', C = THREE.ShaderChunk, one = (k, a, b) => { if (!C[k].includes(a)) console.warn('bk: shader piece not found', k); C[k] = C[k].replace(a, b); };
   C.common = G + C.common; one('project_vertex', 'mvPosition = modelViewMatrix * mvPosition;', 'mvPosition = viewMatrix * bkW(modelMatrix * mvPosition);'); one('worldpos_vertex', 'worldPosition = modelMatrix * worldPosition;', 'worldPosition = bkW(modelMatrix * worldPosition);');
   { const S = THREE.ShaderLib.sprite, a = 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );'; if (!S.vertexShader.includes(a)) console.warn('bk: sprite shader piece not found'); S.vertexShader = S.vertexShader.replace(a, 'vec4 mvPosition = viewMatrix * bkW(modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ));'); }
@@ -73,9 +75,9 @@ out = rep(out, '</head>', CSS + '\n</head>')
 out = rep(out, '<body>', '<body class="bk">')
 out = rep(out, '<h1>ABSURD ARENA</h1>', '<h1>CAPTURE THE FLAG</h1>', 2)
 out = rep(out, '<h1>ABSURD<br>ARENA</h1>', '<h1>CAPTURE<br>THE FLAG</h1>')
-out = rep(out, 'THE CROWD WANTS A SHOW.', 'ONE FLAG. TWO CAMPS.')
+out = rep(out, 'THE CROWD WANTS A SHOW.', 'SIX FLAGS. TWO HILLS.')
 out = rep(out, 'One knight, one weapon. Climb as far as you can: a fall takes you back to the start of that stage.',
-          'Stand in the ring by the flag for 10 seconds to take it. The side that holds the flag scores every second: first to 100 wins.')
+          "Six flags stand on the field, two of them on the hill tops. Stand in a flag's ring for 5 seconds to take it. Every flag you hold scores: first to 100 wins.")
 out = rep(out, '<div id="top" class="hud">', HTML + '<div id="top" class="hud">')
 # no first-visit training and no stage lessons: the match starts from the menu
 out = rep(out, "if (+Q.get('demo') || Q.has('wave') || Q.has('menu') || menu || done || Q.has('notut')) return;",
@@ -83,13 +85,13 @@ out = rep(out, "if (+Q.get('demo') || Q.has('wave') || Q.has('menu') || menu || 
 out = rep(out, "const done0 = () => { try {", "const done0 = () => { if (BK.on) return true; try {")
 out = rep(out, "if (!R.on) { if (!fresh || portalHold()", "if (!R.on) { if (BK.on || !fresh || portalHold()")
 # the game's settings, first thing in the module (the first reset() runs before the code at the end of the script is reached)
-out = rep(out, '<script type="module">', "<script type=\"module\">\nconst BK = { on: !!window.BK_MODE, R: 5, CAP: 10, WIN: 100, LV: 7, ALV: 1, AHP: 0.7, ADM: 0.45, FHP: 1.5, FDM: 1.4, BZ: 46, ALLIES: 4, RESP: { p: 6, a: 8, e: 8 }, TEAM: ['soldier', 'brute', 'ninja', 'soldier', 'soldier'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null, col: null, tN: new Map(), tm: {} };   /* BAYRAK KAPMA: the match and its land are the block at the end of this script */\n" + WARP)
+out = rep(out, '<script type="module">', "<script type=\"module\">\nconst BK = { on: !!window.BK_MODE, R: 4, CAP: 5, CAPR: 9, WIN: 100, RATE: 0.15, FL: [[-26, 0], [26, 0], [-20, 30], [20, 30], [-20, -30], [20, -30]], LV: 7, ALV: 1, AHP: 0.7, ADM: 0.45, FHP: 1.3, FDM: 1.2, BZ: 46, ALLIES: 0, RESP: { p: 5, a: 8, e: 8 }, TEAM: ['soldier', 'brute', 'ninja'], own: 0, cap: 0, prog: 0, sb: 0, sr: 0, q: [], pT: 0, think: 0, end: 0, hk: '', g: null, col: null, tN: new Map(), tm: {} };   /* BAYRAK KAPMA: the match and its land are the block at the end of this script */\n" + WARP)
 # the land: a valley 62 m to its edge in place of the 24 m ring, built by bkMapBuild; nothing of the arena (walls, stands, gates, crowd) is built
 out = rep(out, "const ARENA = 24,", "const ARENA = window.BK_MODE ? 62 : 24,")
 out = rep(out, "B.arena(); if (DRESS[id]) DRESS[id](); else if (TH.x) DRESSX(); if (TH.wx) weather(TH.wx);",
           "if (BK.on) bkMapBuild(); else { B.arena(); if (DRESS[id]) DRESS[id](); else if (TH.x) DRESSX(); if (TH.wx) weather(TH.wx); }")
 out = rep(out, "const XQS = Object.keys(REG).filter(k => REG[k].x);",
-          "if (window.BK_MODE) REG.vadi = Object.assign({}, REG.arena, { name: 'THE MOUNTAIN', sub: 'ONE FLAG, TWO CAMPS', dust: 0xc8a870, look: { hs: 0xfff0d8, hg: 0xc8a070, hi: 1.6, sc: 0xfff0d0, si: 3.4, fog: 0xead9b8, fn: 90, ff: 620, bg: 0xead9b8, ex: 1.05, dome: 0xffffff, env: 1 } });\n"
+          "if (window.BK_MODE) REG.vadi = Object.assign({}, REG.arena, { name: 'THE TWO HILLS', sub: 'SIX FLAGS, TWO CAMPS', dust: 0x9a8a5a, look: { hs: 0xcfe2ff, hg: 0x74834a, hi: 1.0, sc: 0xffe6bc, si: 2.9, fog: 0xcfe0ee, fn: 80, ff: 560, bg: 0xcfe0ee, ex: 1.0, dome: 0xffffff, env: 1 } });\n"
           "const XQS = Object.keys(REG).filter(k => REG[k].x);")
 out = rep(out, "arenaOf = w => ARENAS[", "arenaOf = w => BK.on ? 'vadi' : ARENAS[")
 out = rep(out, "\nsetMap('arena');", "\nsetMap(window.BK_MODE ? 'vadi' : 'arena');")
