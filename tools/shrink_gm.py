@@ -32,6 +32,10 @@ def jpeg_down(p, q):
 for g in ['Soldier.glb', 'war/moves.glb']:
     p = os.path.join(A, g); subprocess.run([G, 'resample', p, p], check=True, capture_output=True)
 jpeg_down(os.path.join(A, 'Soldier.glb'), 58)
+# GameMonetize's unpacker silently drops the whole zip when a file has no extension (vendor/three/LICENSE): give it one
+for root, _, files in os.walk(OUT):
+    for f in files:
+        if '.' not in f: os.rename(os.path.join(root, f), os.path.join(root, f + '.txt'))
 with zipfile.ZipFile(Z, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
     for root, dirs, files in os.walk(OUT):
         dirs.sort(); rel = os.path.relpath(root, OUT)
