@@ -50,6 +50,24 @@ shim = shim.replace('P_ADDL', "function (f) { muteL.push(f); }" if G else 'noop'
 shim = shim.replace('P_START', "function () { gpx(function (G) { G.lifecycle.gameStart(); }); }" if G else 'noop')
 shim = shim.replace('P_HAPPY', "function () { gpx(function (G) { G.happyMoment(); }); }" if G else 'noop')
 s = s[:a] + shim + s[b:]
+if P == 'gd':
+    # GameDistribution asks for a midroll on every non-gameplay button between sessions (Replay, Next, Menu); its SDK caps the frequency itself,
+    # so the game's own throttles are dropped and the menu / map exits ask for an ad too. Only this copy changes; the live game is untouched.
+    g = os.path.join(OUT, 'game.min.js'); t = open(g, encoding='utf-8').read()
+    reps = [
+        ('!this.rcOnline&&Kick.Portal.Sdk&&(this.sinceAd>=2||this.adClock>150)&&Kick.Portal.Ad()', '!this.rcOnline&&Kick.Portal.Sdk&&Kick.Portal.Ad()'),
+        ('Kick.Portal.Sdk&&this.mPlayed>=2&&(this.sinceAd>=2||this.adClock>150)&&Kick.Portal.Ad()', 'Kick.Portal.Sdk&&Kick.Portal.Ad()'),
+        ('Kick.Portal.Sdk&&this.runs>=2&&(this.sinceAd>=3||this.adClock>150)&&Kick.Portal.Ad()', 'Kick.Portal.Sdk&&Kick.Portal.Ad()'),
+        ('NextLevel:function(){this.sinceAd=this.sinceAd+1|0;Kick.Portal.Sdk&&(this.sinceAd>=2||this.adClock>150)&&Kick.Portal.Ad()', 'NextLevel:function(){this.sinceAd=this.sinceAd+1|0;Kick.Portal.Sdk&&Kick.Portal.Ad()'),
+        ('if(a===Kick.Game.UiHub){Kick.Game.ArenaOn&&this.gMode!==0&&(this.QuitAskNeeded?(this.quitAsk=this.quitAsk>0?0:7,Kick.Sfx.Play("tick",.6)):(this.aOver=!1,',
+         'if(a===Kick.Game.UiHub){Kick.Game.ArenaOn&&this.gMode!==0&&(this.QuitAskNeeded?(this.quitAsk=this.quitAsk>0?0:7,Kick.Sfx.Play("tick",.6)):(Kick.Portal.Sdk&&Kick.Portal.Ad(),this.aOver=!1,'),
+        ('}this.OpenMap();return}if(this.state===Kick.State.Over){', '}Kick.Portal.Sdk&&Kick.Portal.Ad();this.OpenMap();return}if(this.state===Kick.State.Over){'),
+        ('if(a===Kick.Game.UiQuitYes){Kick.Game.ArenaOn&&this.gMode!==0&&(this.quitAsk=0,', 'if(a===Kick.Game.UiQuitYes){Kick.Game.ArenaOn&&this.gMode!==0&&(Kick.Portal.Sdk&&Kick.Portal.Ad(),this.quitAsk=0,'),
+    ]
+    for a_, b_ in reps:
+        assert t.count(a_) == 1, a_[:60]
+        t = t.replace(a_, b_)
+    open(g, 'w', encoding='utf-8').write(t)
 if P == 'gpx':
     s = s.replace("<title>Keep the Ball Up</title>", '<title>Keep the Ball Up</title>\n    <script>window.GamePixConfig = { lifecycle: "manual" };</script>\n    <script src="https://integration.gamepix.com/sdk/v3/gamepix.sdk.js"></script>', 1)
     s = s.replace("'host.js', 'photon.js', 'net.js', 'game.min.js'", "'host.js', 'game.min.js'")
