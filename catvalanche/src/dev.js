@@ -1,0 +1,12 @@
+import {Game} from './game.js';
+const cv=document.createElement('canvas');document.body.append(cv);cv.style.cssText='width:100vw;height:100vh;display:block';
+const g=window.g=new Game(cv,{low:false});g.r.setPixelRatio(1);
+const L=+(new URLSearchParams(location.search).get('l')||1);
+g.on('end',e=>console.log('end',JSON.stringify(e)));
+g.load(L,{up:{cats:0,bat:0,speed:0,climb:0,grip:0,magnet:0,zoom:0},breeds:[0,1,2,3,4,5,6]});
+window.run=(s,dt=1/60)=>{const n=Math.round(s/dt);const R=g.r.render;g.r.render=()=>{};const t=performance.now();for(let i=0;i<n;i++)g.frame(dt);g.r.render=R;return (performance.now()-t)/n};
+window.shot=()=>{g.frame(1e-4)};
+window.info=()=>({n:g.herd.active,cz:g.herd.cz.toFixed(1),pile:g.herd.pile.on?{Ht:g.herd.pile.Ht.toFixed(1),n:g.herd.pile.raw,top:g.herd.pile.top.toFixed(1),roof:g.herd.pile.roof,cap:(g.herd.pile.cap||0).toFixed(1)}:0,topY:g.herd.topY.toFixed(1),bat:g.bat.toFixed(0),coins:g.coins,kn:g.knocked,L:g.W.L});
+import {makeBot,makeMouse} from './bot.js';
+window.bot=()=>{g.moved=true;g.auto=makeBot(g);g.botlog=x=>console.log(JSON.stringify(x))};
+window.play=(max=200,mouse)=>{if(mouse){g.moved=true;const f=makeMouse(g),o=g.aim.bind(g);g.aim=()=>{if(g.state==='play')f();o()}}else bot();let t=0;while(!g.done&&t<max){run(1,1/40);t++;}return {t,done:g.done,won:g.won,total:g.total,F:[g.F.y,g.F.need],secs:g.plan.secs.join(',')}};
