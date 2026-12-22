@@ -52,6 +52,6 @@ function build(cs,target){
   for(let i=0;i<op.length;i+=3){const [x,y,z]=[op[i],op[i+1],op[i+2]];const g=[sdf(x+E,y,z)-sdf(x-E,y,z),sdf(x,y+E,z)-sdf(x,y-E,z),sdf(x,y,z+E)-sdf(x,y,z-E)],l=Math.hypot(...g)||1;nn.push(...g.map(v=>v/l))}
   return {p:op.map(v=>Math.round(v*1000)),n:nn.map(v=>Math.round(v*100)),i:oi};
 }
-const hi=build(.03,1500),lo=build(.04,620);
+const hi=build(.03,1000),lo=build(.04,620);
 console.log('hi',hi.p.length/3,hi.i.length/3,'lo',lo.p.length/3,lo.i.length/3);
 fs.writeFileSync(new URL('../src/catmesh.js',import.meta.url),`export const CAT_HI=${JSON.stringify(hi)};\nexport const CAT_LO=${JSON.stringify(lo)};\n`);

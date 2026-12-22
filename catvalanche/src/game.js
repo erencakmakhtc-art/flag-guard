@@ -28,7 +28,7 @@ export class Game{
     this.resize();
   }
   on(k,f){this.ev[k]=f} emit(k,...a){this.ev[k]&&this.ev[k](...a)} snd(n,v,p){this.emit('snd',n,v,p)}
-  resize(){const w=innerWidth,h=innerHeight;let pr=Math.min(devicePixelRatio||1,this.low?1.25:2)*(this.q||1);this.r.setPixelRatio(pr);this.r.setSize(w,h,false);this.cam.aspect=w/h;this.port=w<h;this.cam.fov=this.port?52:38;this.cam.updateProjectionMatrix()}
+  resize(){const w=innerWidth,h=innerHeight;let pr=Math.min(devicePixelRatio||1,this.low?1.4:2,Math.sqrt((this.low?1.5e6:3.4e6)/(w*h)))*(this.q||1);this.r.setPixelRatio(pr);this.r.setSize(w,h,false);this.cam.aspect=w/h;this.port=w<h;this.cam.fov=this.port?52:38;this.cam.updateProjectionMatrix()}
   sky(){const c=this.skyC=document.createElement('canvas');c.width=4;c.height=256;this.skyT=new THREE.CanvasTexture(c);this.skyT.colorSpace=THREE.SRGBColorSpace;this.scene.background=this.skyT}
   laser(){
     const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.12,'rgba(255,200,205,1)');q.addColorStop(.2,'rgba(255,40,60,.95)');q.addColorStop(.42,'rgba(255,20,50,.32)');q.addColorStop(1,'rgba(255,0,40,0)');g.fillStyle=q;g.fillRect(0,0,128,128);
@@ -50,7 +50,7 @@ export class Game{
       float wv=n(p*.35+t*.25)+n(p*.8-t*.35)*.5;vec3 c=mix(a,b,smoothstep(.0,7.,d)*.75+wv*.18);
       float r=n(p*1.3+vec2(t*.6,-t*.4))-n(p*1.5-vec2(t*.5,t*.3));c=mix(c,f,smoothstep(.45,.62,abs(r))*.0+smoothstep(.03,.0,abs(r-.02))*.2*smoothstep(.55,.85,n(p*.2+t*.08)));
       float e=d+sin(t*1.6+p.x*.7+p.y*.5)*.22+n(p*2.)*.5;c=mix(c,f,smoothstep(.95,.7,e)*.95);c=mix(c,f,smoothstep(.13,.0,abs(e-1.75-.3*sin(t*.9)))*.55);
-      c+=ngt*.25*vec3(1.,.4,.8)*pow(n(vec2(p.x*1.2,p.y*.18+t*.2)),3.);
+      c+=ngt*.13*vec3(1.,.4,.8)*pow(n(vec2(p.x*1.2,p.y*.18+t*.2)),3.);
       float dist=distance(w,cp);c=mix(c,fog,smoothstep(fr.x,fr.y,dist));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
     this.sea=new THREE.Mesh(new THREE.PlaneGeometry(600,900).rotateX(-PI/2),this.wm);this.sea.position.y=-1.05;this.scene.add(this.sea);
   }

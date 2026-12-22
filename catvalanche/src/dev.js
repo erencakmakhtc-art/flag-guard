@@ -1,6 +1,6 @@
 import {Game} from './game.js';
 const cv=document.createElement('canvas');document.body.append(cv);cv.style.cssText='width:100vw;height:100vh;display:block';
-const g=window.g=new Game(cv,{low:false});g.r.setPixelRatio(1);
+const g=window.g=new Game(cv,{low:/low/.test(location.search)});g.r.setPixelRatio(1);
 const L=+(new URLSearchParams(location.search).get('l')||1);
 g.on('end',e=>console.log('end',JSON.stringify(e)));
 g.load(L,{up:{cats:0,bat:0,speed:0,climb:0,grip:0,magnet:0,zoom:0},breeds:[0,1,2,3,4,5,6]});

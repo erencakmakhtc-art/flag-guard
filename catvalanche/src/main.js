@@ -36,7 +36,7 @@ function tick(dt){
   if(mode==='pause')return;g.frame(dt);
   if(mode==='play'||mode==='end'){ui.frame(g,dt,V);if(mode==='play')tutor(dt);const z=document.getElementById('zf');if(g.zoom<=0&&z.classList.contains('on'))z.classList.remove('on');snd.level(Math.min(1,g.herd.active/90)*(mode==='play'?1:.4),g.herd.pile.on?g.herd.pile.Ht/10:0,g.bat<12&&g.moved&&mode==='play')}
   // keep it smooth on slow machines: fewer pixels first, then no shadows
-  acc+=dt;fr++;if(acc>2.5){const f=fr/acc;acc=fr=0;if(!document.hidden&&!Q.has('dev')){if(f<43&&(g.q||1)>.55){g.q=(g.q||1)*.82;g.resize()}else if(f<30&&g.r.shadowMap.enabled){g.r.shadowMap.enabled=false;g.scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}}
+  acc+=dt;fr++;if(acc>2.5){const f=fr/acc;acc=fr=0;if(!document.hidden&&!Q.has('dev')){if(f<50&&(g.q||1)>.55){g.q=(g.q||1)*.82;g.resize()}else if(f<30&&g.r.shadowMap.enabled){g.r.shadowMap.enabled=false;g.scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}}
 }
 const meta=()=>({up:save.up,breeds:save.breeds,lead:save.lead});
 function start(n,d){cur=n;daily=!!d;let plan=n;if(d){plan=levelPlan(8+day()%9);plan.seed=day();plan.theme=day()%5;plan.n=12}g.auto=null;g.done=false;g.won=false;paid=0;g.load(plan,meta());ui.labels(g.C.labels);mode='play';ui.show('hud');ui.lvE.textContent=d?t('daily'):t('level')+' '+n;snd.world(g.plan.theme);sdk.play(true);tut={};
