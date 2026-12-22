@@ -1,0 +1,7 @@
+# Starburrow
+Drill ship, round little planets. Dig in, burst out into space, dive back in and ram the shell until the star inside is free.
+- 25 planets in five constellations, an ending, then Deep Sky (endless). Workshop with 7 upgrades, 10 ships, 75 medals. English and Turkish.
+- Mouse: point to steer, hold to boost. Keys: arrows or WASD, Space. Touch: drag, boost button. P or Esc pauses.
+- `src/` is the code, `build/build.sh` bundles it to `game.js` and stamps `index.html` (edit `index.src.html`), `build/sounds.py` makes `sfx/`, `build/crazygames.sh` makes the upload zip.
+- All pictures are painted by `src/atlas.js` and `src/planet.js` at start-up. Hits, digging and wind are re-cut from the owner's ElevenLabs takes in `assets/sfx`; notes and music are original, played by the FluidR3 GM soundfont (MIT). Font: DynaPuff (OFL).
+- `?dev` on the address exposes `window.SB` for tests.

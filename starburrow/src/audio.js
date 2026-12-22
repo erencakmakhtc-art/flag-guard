@@ -1,0 +1,18 @@
+import{sv}from'./save.js';import{portal}from'./portal.js';
+let C=null,mas,sfxG,musG,lp,buf={},loops={},cur=null,want=null,last={},hush=0;const raw={};
+const S=['gem','combo','bat','shard','power','star','win','fail','low','click','buy','deny','unlock','core','coreBig','crack','planet','boom','crush','metal','hurt','squish','pop','shoot','exit','dive','leaf','drill','wind','sizzle'];
+const VOL={gem:.42,combo:.55,bat:.6,shard:.8,power:.65,star:.8,win:.75,fail:.7,low:.4,click:.5,buy:.6,deny:.5,unlock:.7,core:.8,coreBig:.95,crack:.7,planet:1,boom:.75,crush:.6,metal:.5,hurt:.7,squish:.5,pop:.4,shoot:.4,exit:.5,dive:.8,leaf:.35,sizzle:.5};
+const MUS={m0:16*4*60/84,m1:24*4*60/118,m2:24*4*60/128};const SC=[0,2,4,7,9];
+const grab=(n,v)=>raw[n]=raw[n]||fetch(`sfx/${n}.mp3?v=${v||window.SB_V||1}`).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+export function preload(){S.forEach(n=>grab(n));}
+export function wake(){if(!C){const K=window.AudioContext||window.webkitAudioContext;if(!K)return;try{C=new K({latencyHint:'interactive'})}catch{return}mas=C.createGain();const lim=C.createDynamicsCompressor();lim.threshold.value=-9;lim.ratio.value=5;lim.attack.value=.003;lim.release.value=.18;mas.connect(lim);lim.connect(C.destination);sfxG=C.createGain();sfxG.connect(mas);musG=C.createGain();lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=16000;lp.Q.value=.4;musG.connect(lp);lp.connect(mas);levels();
+    for(const n of S)grab(n).then(b=>b&&C.decodeAudioData(b.slice(0),d=>{buf[n]=d;if(n==='drill'||n==='wind')mkLoop(n,d)},()=>{}));if(want)music(want)}
+  if(C.state!=='running')C.resume().catch(()=>{})}
+export function levels(){if(!C)return;const t=C.currentTime;mas.gain.setTargetAtTime(portal.muted||hush?0:1,t,.03);sfxG.gain.setTargetAtTime(sv.sfx*.9,t,.03);musG.gain.setTargetAtTime(sv.music*.42,t,.08)}
+export function silence(v){hush=v?1:0;levels()}
+function mkLoop(n,d){const s=C.createBufferSource(),g=C.createGain();s.buffer=d;s.loop=true;s.loopStart=.1;s.loopEnd=.1+(n==='drill'?2.4:3);g.gain.value=0;s.connect(g);g.connect(sfxG);s.start(0,.1);loops[n]={s,g}}
+export function snd(n,{r=1,v=1,step}={}){if(!C||C.state!=='running'||hush)return;const b=buf[n];if(!b)return;const t=C.currentTime,gap=n==='gem'?.035:n==='leaf'||n==='pop'||n==='shoot'?.06:.045;if(last[n]&&t-last[n]<gap)return;last[n]=t;if(step!=null)r*=Math.pow(2,(SC[step%5]+12*Math.floor(step/5)-12)/12*.8);const s=C.createBufferSource(),g=C.createGain();s.buffer=b;s.playbackRate.value=Math.min(3.4,r);g.gain.value=(VOL[n]||.6)*v;s.connect(g);g.connect(sfxG);s.start();
+  if(n==='planet'||n==='star'){const q=musG.gain;q.cancelScheduledValues(t);q.setTargetAtTime(sv.music*.1,t,.08);q.setTargetAtTime(sv.music*.42,t+2.6,.6)}}
+// digging and rushing air follow the ship; music sounds muffled under ground
+export function flow(dig,air,rate,under){if(!C)return;const t=C.currentTime;if(loops.drill){loops.drill.g.gain.setTargetAtTime(dig*.62,t,.04);loops.drill.s.playbackRate.setTargetAtTime(rate,t,.06)}if(loops.wind){loops.wind.g.gain.setTargetAtTime(air*.5,t,.08);loops.wind.s.playbackRate.setTargetAtTime(.7+air*.7,t,.1)}lp.frequency.setTargetAtTime(under?2300:16000,t,under?.18:.1)}
+export function music(n){want=n;if(!C||cur?.n===n)return;const t=C.currentTime;if(cur){const o=cur;o.g.gain.setTargetAtTime(0,t,.25);setTimeout(()=>{try{o.s?.stop()}catch{}},1600)}const g=C.createGain();g.gain.value=0;g.connect(musG);const me=cur={n,g,s:null};grab(n).then(b=>b&&new Promise((y,x)=>C.decodeAudioData(b.slice(0),y,x))).then(d=>{if(!d||cur!==me)return;const s=C.createBufferSource();s.buffer=d;s.loop=true;s.loopStart=.1;s.loopEnd=.1+MUS[n];s.connect(g);s.start(0,.1);me.s=s;g.gain.setTargetAtTime(1,C.currentTime,.3)}).catch(()=>{})}

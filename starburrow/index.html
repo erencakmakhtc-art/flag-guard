@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Starburrow</title>
+<meta name="description" content="Drill through round little planets, burst out into space, dive back in and free the star inside.">
+<link rel="icon" href="icon.png"><meta name="theme-color" content="#141a52">
+<link rel="stylesheet" href="style.css?v=f9814294">
+<!--PORTAL-->
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="tl"><div id="gems"><img id="gi" alt=""><b>0</b></div><div id="pieces"></div></div>
+  <div id="en"><img id="ei" alt=""><div class="bar"><i></i><s></s></div></div>
+  <div id="tr"><span id="clock"></span><button id="pz" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button></div>
+  <div id="pows"></div><div id="hint"></div><div id="name"></div>
+</div>
+<button id="boost" hidden aria-label="Boost"><img alt=""></button>
+<div id="stick" hidden><i></i></div>
+<div id="flash"></div>
+<div id="ui"></div>
+<div id="fade"></div>
+<div id="load"><div class="logo">Starburrow</div><div class="bar"><i></i></div></div>
+<script>window.SB_V='f9814294'</script>
+<script type="module" src="game.js?v=f9814294"></script>
+</body>
+</html>
