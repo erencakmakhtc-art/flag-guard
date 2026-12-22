@@ -26,6 +26,9 @@ export class Audio2{
   music(){if(this.ms||!this.c||!this.b.music0)return;const m=this.ms=this.loop('music0',0);if(m){m.s.loopEnd=56;m.g.connect(this.mus);m.s.start();m.to(.8,.3)}}
   play(n,v=1,pan=0,rate=1,far=0){const c=this.c;if(!c||this.mute||(c.state!=='running'&&performance.now()-this.ut>900))return;if(MIX[n]){for(const[m,q,r,w]of MIX[n])w?setTimeout(()=>this.play(m,v*q,pan,rate*r,far),w*1000/rate):this.play(m,v*q,pan,rate*r,far);return}let k=n;if(SET[n]){let i;do i=Math.random()*SET[n]|0;while(SET[n]>1&&i===this.last[n]);this.last[n]=i;k=n+i}const b=this.b[k];if(!b||this.n>26&&v<.5)return;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=rate*(.95+Math.random()*.1);g.gain.value=v;let o=g;if(far>.15){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=9000*(1-far)+500;g.connect(f);o=f}if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));o.connect(p);o=p}s.connect(g);o.connect(this.sfx);this.n++;s.onended=()=>{this.n--;s.disconnect();g.disconnect();o.disconnect()};s.start()}
   at(n,e,d,v,R=45,rate=1){if(d>R)return;const k=1-d/R,p=this.sim?.p;const a=p?-adiff(Math.atan2(e.x-p.x,e.z-p.z),p.yaw):0;this.play(n,v*k*k,Math.sin(a)*Math.min(1,d/4)*.8,rate,Math.min(.9,d/R))}
+  // the string being drawn: one take held for as long as the arm pulls, rising with it, cut short when the arrow goes
+  pull(d){const c=this.c;if(d>0&&!this.dw){const b=this.b.charge1;if(!b||c.state!=='running'||this.mute)return;const s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();s.buffer=b;s.playbackRate.value=.5;f.type='lowpass';f.frequency.value=1500;g.gain.value=0;s.connect(f);f.connect(g);g.connect(this.sfx);s.start(0,0,.95);this.dw={s,g,f};this.play('dodge',.16,.15,.7)}
+    const w=this.dw;if(!w)return;const t=c.currentTime;if(d<=0){w.g.gain.setTargetAtTime(0,t,.018);try{w.s.stop(t+.12)}catch{}this.dw=null;return}w.s.playbackRate.setTargetAtTime(.5+.28*d,t,.04);w.f.frequency.setTargetAtTime(1400+2200*d,t,.04);w.g.gain.setTargetAtTime(d<1?.45+.75*d:.16,t,d<1?.03:.16)}
   ui(n,v=.5){this.unlock();this.play(n,v)}
   ev(e,d,s){this.sim=s;if(!this.c)return;const R=Math.random;switch(e.t){
     case'whoosh':this.play(e.h?'heavy':'swoosh',e.ti?.9:.5,0,e.ti?.6:e.h?.95:1.05);if(e.h&&R()<.55)this.play('vatk',.5);break;
@@ -42,12 +45,13 @@ export class Audio2{
     case'slam':this.at('boom',e,d,.9,60);break;case'pslam':this.play('boom',.95,0,1.1);this.play('break0',.4);break;case'stomp':e.boss?this.at('stomp',e,d,1.2,80,.8):this.play('stomp',.9);break;case'kick':this.play('fall',.8,0,1.2);this.play('hitbig',.5);break;
     case'pfoot':this.play('step',e.land?.5:.17,0,e.wet?.7:1);break;case'jump':this.play('dodge',.3);break;case'swap':this.play('swap0',.4);break;case'loose':this.play('bow',.8,0,1.1-.2*e.d);break;case'bow':this.at('bow',e,d,.4,50);break;case'headshot':this.play('pick',.5,0,1.5);break;case'stick':if(e.pl)this.at('step',e,d,.35,40);break;
     case'charge':this.play('charge1',.35);break;case'titan':this.play('roar',1,0,.9);this.play('boom',1,0,.7);this.play('horn',.45,0,.85);break;case'titanend':this.play('dodge',.5,0,.6);break;case'horn':this.play('horn',.7);break;case'ready':this.play('charge1',.45);break;
+    case'alarm':if(!(this.al>0)){this.al=22;this.play('hornDn',.26,0,1.25)}break;
     case'cap':e.team===0?this.play(e.mine?'win':'horn',e.mine?.6:.25):this.play('hornDn',.32);break;
     case'stand':this.play('horn',.7,0,e.team?.8:1);break;case'boss':this.play('roar',1.1,0,.6);this.play('hornDn',.6);break;case'bossdie':this.play('roar',.9,0,.75);this.at('boom',e,d,1.3,120,.6);break;
     case'over':this.play(e.win?'win':'hornDn',.9);if(e.win)setTimeout(()=>this.play('xcry',.6),900);break}}
-  frame(s,b,dt){this.sim=s;if(!this.c)return;const p=s.p;
+  frame(s,b,dt){this.sim=s;if(!this.c)return;const p=s.p;this.pull(p.st==='ground'&&p.bow?p.draw:0);if(this.al>0)this.al-=dt;
     // the air rushing past in flight: slow heavy swings laid over one another, louder with speed
     if(p.st==='fly'||p.st==='launch'){this.gt=(this.gt||0)-dt;if(this.gt<=0){const v=Math.min(1,Math.hypot(p.vx,p.vy,p.vz)/42);this.gt=.30;this.play('gust',.10+.24*v,Math.random()*.8-.4,.85+.35*v)}}
     if(!this.ms){this.music();return}this.ms.to(s.over?.35:.8,.6);if(p.st==='ground'&&p.hp/p.mhp<.35){this.ht=(this.ht||0)-dt;if(this.ht<=0){this.ht=.85;this.play('heart',.9)}}}
-  calm(){this.ms?.to(.7)}
+  calm(){if(this.c)this.pull(0);this.ms?.to(.7)}
 }
