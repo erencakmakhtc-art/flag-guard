@@ -28,7 +28,7 @@ async function boot() {
   G.scene.environment = game_env; inp = new Input(cv, G.input);
   const bank = () => { if (G.coins) { save.coins += G.coins; G.coins = 0; } store(); };
   const begin = async (n, def, instant) => {
-    if (busy) return; busy = true; snd.init(); ui.fade(true); await wait(instant ? 0 : 260); cur = n; daily = !!def; G.orbit = false; G.setUpgrades(save.up); if (G.index !== n || G.def !== def || G.mode !== 'ready' || !G.L) G.load(n, def); G.setUpgrades(save.up); G.hero.hp = G.maxHp; G.snapCam(); G.start(); inp.clear(); ui.show(''); ui.hud(true); ui.boss(null); running = true; paused = false; platform.start(); platform.context({ level: daily ? 'daily' : n + 1 }); snd.music('play'); await wait(60); ui.fade(false); busy = false;
+    if (busy) return; busy = true; snd.init(); ui.fade(true); await wait(instant ? 0 : 260); cur = n; daily = !!def; if (n) document.getElementById('intro').classList.add('go'); G.orbit = false; G.setUpgrades(save.up); if (G.index !== n || G.def !== def || G.mode !== 'ready' || !G.L) G.load(n, def); G.setUpgrades(save.up); G.hero.hp = G.maxHp; G.snapCam(); G.start(); inp.clear(); ui.show(''); ui.hud(true); ui.boss(null); running = true; paused = false; platform.start(); platform.context({ level: daily ? 'daily' : n + 1 }); snd.music('play'); await wait(60); ui.fade(false); busy = false;
     if (n > 0) ui.title(daily ? t('daily') : t('level') + ' ' + (n + 1), t('w' + G.L.world)); lastGoal = 0;
   };
   const finish = () => {
@@ -43,7 +43,7 @@ async function boot() {
     play: () => begin(Math.min(save.open, LEVELS.length - 1)), level: n => begin(n), daily: () => begin(100, dailyLevel(Math.floor(Date.now() / 864e5))), resume: () => pause(false), restart: () => { bank(); const d = G.def; G.mode = 'x'; begin(cur, daily ? d : undefined); }, quit: () => { bank(); home(); },
     next: async () => { if (daily) return home(); if (cur >= 1) await ad(); begin(Math.min(cur + 1, LEVELS.length - 1)); }, again: async () => { if (daily) return home(); if (cur >= 1) await ad(); G.mode = 'x'; begin(cur); },
   });
-  document.getElementById('bPause').addEventListener('click', () => { snd.init(); pause(true); }); inp.onPause = () => pause(); inp.onAny = () => { snd.init(); };
+  document.getElementById('bPause').addEventListener('click', () => { snd.init(); pause(true); }); inp.onPause = () => pause(); inp.onAny = e => { snd.init(); if (e.type === 'keydown' && (e.code === 'Enter' || e.code === 'Space') && performance.now() - ui.at > 700) { const b = document.querySelector('#menu.on .big, #menu.on .main'); if (b && document.activeElement?.tagName !== 'BUTTON') b.click(); } };
   platform.onMute = v => { snd.muted = v; snd.apply(); }; platform.call(s => { snd.muted = !!s.game.settings?.muteAudio; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (running && !paused) pause(true); snd.c?.suspend?.(); } else snd.c?.resume?.().catch(() => {}); });
   if (platform.mobile()) inp.setTouch(); G.setSkin(save.skin); G.setUpgrades(save.up);
@@ -51,7 +51,10 @@ async function boot() {
   // resolution follows the frame rate
   let W = 0, H = 0, pr_ = Math.min(devicePixelRatio, small ? 1.6 : 1.75), lvl = 1, acc = 0, cnt = 0, slowN = 0, lastGoal = 0;
   const size = () => { W = innerWidth; H = innerHeight; if (!W || !H) return; pr_ = Math.min(devicePixelRatio, small ? 1.6 : 1.75, Math.sqrt(2.5e6 / (W * H))); R.setPixelRatio(pr_ * lvl); R.setSize(W, H, false); G.resize(W, H); G.fx.pr = pr_ * lvl; }; addEventListener('resize', size); size();
-  const tune = dt => { if (document.hidden || dt > .25) return; acc += dt; if (++cnt < 45) return; const f = cnt / acc; acc = cnt = 0; if (f < 52 && lvl > .5) { if (++slowN >= 2) { lvl = Math.max(.5, lvl * .85); if (lvl < .7) { G.sun.shadow.mapSize.set(1024, 1024); G.sun.shadow.map?.dispose(); G.sun.shadow.map = null; } slowN = 0; size(); } } else slowN = 0; };
+  // drop resolution only while it really helps; if the frame rate does not move, the limit is elsewhere
+  let tried = 0, hold = 0; const tune = dt => { if (document.hidden || dt > .25) return; acc += dt; if (++cnt < 50) return; const f = cnt / acc; acc = cnt = 0; if (hold > 0) { hold--; return; }
+    if (tried) { if (f < tried * 1.06) { lvl = Math.min(1, lvl / .82); hold = 25; size(); } tried = 0; slowN = 0; return; }
+    if (f < 52 && lvl > .5) { if (++slowN >= 2) { tried = f; lvl *= .82; slowN = 0; size(); } } else slowN = 0; };
   const hints = () => { const s = save.seen; if (!running || paused || G.mode !== 'play') return; if (cur === 0 && !daily) { if (!s.move) { ui.hint('h_move', inp, 'move', 99); if (G.hero.moved > 1.5) document.getElementById('intro').classList.add('go'); if (G.hero.moved > 6) { s.move = 1; ui.hint(null); store(); } } else if (!s.kick) { const w = [...G.dyn.values()].find(d => d.t === 'X' && d.on), near = w && G.hero.z - w.z < 11 && G.lit; if (near && G.held) ui.hint('h_kick', inp, 'kick', 99); if (G.walls) { s.kick = 1; ui.hint(null); store(); } else if (!G.lit && !s.al && G.held && G.held.r > .5) { s.al = 1; ui.hint('h_altar', inp, null, 7); } } }
     else if (!s.dash && G.foes.some(f => !f.dead && f.st === 'go' && Math.hypot(f.x - G.hero.x, f.z - G.hero.z) < 7)) { ui.hint('h_dash', inp, 'dash', 6); s.dash = 1; store(); } };
   // first visit drops straight into the first temple
