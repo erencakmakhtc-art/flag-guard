@@ -126,7 +126,7 @@ export class Sim{
   spin(u,dt){const[x,y,z,w]=u.tum,[a,b,c]=u.av,h=dt*.5;let X=x+h*(a*w+b*z-c*y),Y=y+h*(b*w+c*x-a*z),Z=z+h*(c*w+a*y-b*x),V=w-h*(a*x+b*y+c*z);const l=1/Math.hypot(X,Y,Z,V);u.tum=[X*l,Y*l,Z*l,V*l]}
   fall(u,air){u.st='dead';u.dead=air?.45:0;u.act=null;u.tum=null;if(!air)u.dieV=u.dieV||'dieBack'}
   hurt(e,d,src,o){if(e.isP)return this.hurtP(e,d,src,o);if(e.st!=='alive'&&e.st!=='down')return false;const pl=src&&src.isP;
-    if(!pl&&!o.quiet&&!o.arrow&&e.kind===0&&e.stun<=0&&this.R()<.34&&Math.abs(adiff(Math.atan2(src.x-e.x,src.z-e.z),e.yaw))<1.1){e.guard=.45;this.say('block',{x:e.x+(src.x-e.x)*.3,y:e.y+1.2,z:e.z+(src.z-e.z)*.3,q:1});return false}
+    if(src&&!pl&&!o.quiet&&!o.arrow&&e.kind===0&&e.stun<=0&&this.R()<.34&&Math.abs(adiff(Math.atan2(src.x-e.x,src.z-e.z),e.yaw))<1.1){e.guard=.45;this.say('block',{x:e.x+(src.x-e.x)*.3,y:e.y+1.2,z:e.z+(src.z-e.z)*.3,q:1});return false}
     if(o.arrow&&e.kind===0&&e.hold>0&&!o.head&&src&&Math.abs(adiff(Math.atan2(src.x-e.x,src.z-e.z),e.yaw))<1.1){this.say('block',{x:e.x+Math.sin(e.yaw)*.4,y:e.y+1.2,z:e.z+Math.cos(e.yaw)*.4,q:1});return false}
     /* men are tougher against each other than against the hero, so a line holds for a while */if(src&&!pl&&!src.boss)d*=.34;
     e.hp-=d;e.flash=pl?1:.45;const kx=src?e.x-src.x:0,kz=src?e.z-src.z:0,l=hy(kx,kz)||1;
