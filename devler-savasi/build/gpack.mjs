@@ -1,0 +1,20 @@
+// node gpack.mjs : sculpts the giants and keys their moves -> ../data/giants.z  (needs npm i three; takes about a minute)
+import fs from 'fs';import zlib from 'zlib';import {body,HEADS,WEAPS,BODIES} from './giants.mjs';import {J,PAR} from './soldiers.mjs';import {buildClips,FPS} from './clips.mjs';import {mesh as unpack} from '../src/zip.js';
+const here=new URL('.',import.meta.url).pathname,root=here+'../..',h={},P=[],F=[];let n=0;
+const add=ta=>{while(n%4){P.push(Buffer.from([0]));n++}const o=n;P.push(Buffer.from(ta.buffer.slice(ta.byteOffset,ta.byteOffset+ta.byteLength)));n+=ta.byteLength;return o};
+// vertices in order of use, so neighbours differ little and pack well
+const order=r=>{const m=new Int32Array(r.v.length).fill(-1),v=[],i=r.i.map(q=>{if(m[q]<0){m[q]=v.length;v.push(r.v[q])}return m[q]});return{v,i}};
+function put(name,r0){const r=order(r0),N=r.v.length;if(N>65535)throw Error(name+' '+N);let s=0;for(const v of r.v)for(const x of v.p)s=Math.max(s,Math.abs(x));const p=new Int16Array(N*4),nn=new Int8Array(N*4),c=new Uint8Array(N*4),e=new Uint8Array(N*4),b=new Uint8Array(N*4);
+  r.v.forEach((v,i)=>{for(let k=0;k<3;k++){p[i*4+k]=Math.round(Math.round(v.p[k]/s*4095)*8);nn[i*4+k]=Math.round(Math.round(v.n[k]*63)*2);c[i*4+k]=Math.round(Math.sqrt(Math.min(1,v.m[0][k]))*63)*4}c[i*4+3]=Math.round(v.ao*31)*8;e[i*4]=v.m[1]*255;e[i*4+1]=v.m[2]*255;e[i*4+2]=v.m[3]?255:0;b[i*4]=v.b[0];b[i*4+1]=v.b[1];b[i*4+2]=v.b[2]>=.999?255:Math.min(253,Math.round(v.b[2]*31)*8);b[i*4+3]=v.m[4]||0});
+  const m=h[name]={n:N,ni:r.i.length,s,p:add(p),nn:add(nn),c:add(c),e:add(e),b:add(b),u:-1,i:add(new Uint16Array(r.i))};F.push([m.p,N,4,2],[m.nn,N,4,1],[m.c,N,4,1],[m.e,N,4,1],[m.b,N,4,1],[m.i,r.i.length,1,2]);return r.i.length/3}
+const T=[];for(const q of[2,1,0]){for(const k in BODIES)T.push(k+q+' '+put('b_'+k+q,body(BODIES[k],q)));for(const k in HEADS)T.push(k+q+' '+put('h_'+k+q,HEADS[k](q)));for(const k in WEAPS)T.push(k+q+' '+put('w_'+k+q,WEAPS[k](q)))}console.log(T.join('  '));
+import * as THREE from 'three';
+// the moves keyed by hand sometimes push a foot below the ground: lift the hips by as much
+const ankles=f=>{const Q=[],L=[];for(let b=0;b<16;b++){const p=PAR[b];if(p<0){Q[b]=f.q[b].clone();L[b]=new THREE.Vector3(f.p[0],f.p[1]+J[0][1],f.p[2])}else{Q[b]=Q[p].clone().multiply(f.q[b]);L[b]=new THREE.Vector3(...J[b]).sub(new THREE.Vector3(...J[p])).applyQuaternion(Q[p]).add(L[p])}}return Math.min(L[12].y,L[15].y)};
+const C=await buildClips(root),KEEP=/^(walk|run|back|strL|strR|dieBack|dieFront|land|mSlam|mSweep|idleM|runM|g[A-Z]\w*)$/;h.clips={};h.fps=FPS;h.J=J;h.PAR=PAR;
+for(const k in C){if(!KEEP.test(k))continue;if(k[0]==='g')for(const f of C[k].fr){const y=ankles(f);if(y<.075)f.p[1]+=.075-y}const c=C[k],N=c.fr.length,a=new Int16Array(N*68);c.fr.forEach((f,i)=>{let o=i*68;f.q.forEach((q,b)=>{if(i&&c.fr[i-1].q[b].dot(q)<0)q.set(-q.x,-q.y,-q.z,-q.w);for(const x of[q.x,q.y,q.z,q.w])a[o++]=Math.round(x*32767)});for(let j=0;j<3;j++)a[o++]=Math.round(f.p[j]*8192)});
+  // when each foot is lowest: that is when the ground shakes
+  h.clips[k]={n:N,o:add(a),loop:c.loop?1:0,dur:+c.dur.toFixed(3),speed:+c.speed.toFixed(2)};F.push([h.clips[k].o,N,68,2])}
+console.log(Object.entries(h.clips).map(([k,c])=>k+' '+c.dur+'s v'+c.speed).join('  '));
+const D=Buffer.concat(P),ref=Buffer.from(D);for(const[o,N,c,b]of F){const s=Buffer.from(D.subarray(o,o+N*c*b));for(let k=0;k<c;k++){let v=0;for(let i=0;i<N;i++){if(b===1){const x=s[i*c+k];D[o+k*N+i]=x-v&255;v=x}else{const x=s.readUInt16LE((i*c+k)*2);let d=x-v&65535;if(d>32767)d-=65536;v=x;const z=(d<<1^d>>31)&65535;D[o+k*N*2+i]=z&255;D[o+k*N*2+N+i]=z>>8}}}}
+h.F=F;let H=Buffer.from(JSON.stringify(h));while(H.length%4)H=Buffer.concat([H,Buffer.from(' ')]);const l=Buffer.alloc(4);l.writeUInt32LE(H.length);const z=zlib.deflateRawSync(Buffer.concat([l,H,D]),{level:9,memLevel:9});fs.writeFileSync(here+'../data/giants.z',z);const back=Buffer.from(await unpack(z));if(!back.subarray(4+H.length).equals(ref))throw Error('round trip');console.log('giants.z',(ref.length/1024|0)+'KB ->',(z.length/1024|0)+'KB');
