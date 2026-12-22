@@ -121,7 +121,10 @@ export const CLASSES={
 };
 export function soldier(k,q,parts={}){const c=CLASSES[k],m=new Mesh();
   torso(m,q,c);m.mirrorX(()=>arm(m,q,c),MIR);m.mirrorX(()=>leg(m,q,c),MIR);{const n=m.tris.length;helmet(m,c.helm,q);const seen=new Set();for(let i=n;i<m.tris.length;i++)for(const v of m.tris[i])if(!seen.has(v)){seen.add(v);v.p=[v.p[0]*1.13,1.545+(v.p[1]-1.545)*1.11-.018,v.p[2]*1.13]}}
-  if(c.weapon==='bow'){m.group(()=>bow(m,B.handL),[0,Math.PI,0],[0,0,0],[.80,1.447,-.01]);if(q>0)m.group(()=>{m.loft([{c:[0,0,0],rx:.055,rz:.045},{c:[0,.40,0],rx:.062,rz:.05}],{seg:8,m:M.leather,b:B.chest,cap0:1});for(let i=0;i<5;i++)m.box([-.03+.015*i,.47,.012*(i%2)],[.022,.09,.006],{m:M.white,b:B.chest,bevel:.002})},[-.25,0,.5],[0,0,0],[.12,1.12,-.20])}
+  if(c.weapon==='bow'){m.group(()=>bow(m,B.handL),[0,Math.PI,0],[0,0,0],[.80,1.447,-.01]);
+    // an arrow in the right hand: nock in the fist, head away from the elbow
+    if(q>0){const A=[-.80,1.447,-.01],b=B.handR;m.loft([{c:[A[0]-.04,A[1],A[2]],rx:.007},{c:[A[0]-.70,A[1],A[2]],rx:.007}],{axis:'x',seg:4,m:M.wood,b});m.loft([{c:[A[0]-.69,A[1],A[2]],rx:.018},{c:[A[0]-.78,A[1],A[2]],rx:.001}],{axis:'x',seg:4,m:M.steelD,b});for(const r of[0,1.57])m.box([A[0]-.12,A[1],A[2]],[.10,.045,.003],{m:M.white,b,bevel:0,rot:[r,0,0]})}
+    if(q>0)m.group(()=>{m.loft([{c:[0,0,0],rx:.055,rz:.045},{c:[0,.40,0],rx:.062,rz:.05}],{seg:8,m:M.leather,b:B.chest,cap0:1});for(let i=0;i<5;i++)m.box([-.03+.015*i,.47,.012*(i%2)],[.022,.09,.006],{m:M.white,b:B.chest,bevel:.002})},[-.25,0,.5],[0,0,0],[.12,1.12,-.20])}
   else m.group(()=>WEAPONS[c.weapon](m,B.handR,{q}),[0,0,0],[0,0,0],GRIP);
   if(c.shield)m.group(()=>shield(m,B.handL,{q}),[0,0,0],[0,0,0],[.69,1.535,-.01]);
   return m}

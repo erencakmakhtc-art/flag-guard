@@ -1,30 +1,25 @@
-// Sound: recorded takes from sfx/, a few synthesised ones (catapult, horn, wind, drums), distance and side placement.
+// Sound: ElevenLabs takes only (sfx/), distance and side placement. MIX: a need without a take of its own is built from others, [name, volume, rate, delay].
 import {adiff} from './sim.js';
 const SET={swoosh:4,heavy:3,hit:5,hitbig:4,axhit:3,block:4,parry:3,clang:3,fall:4,step:6,xcry:4,vatk:2,pick:3,dodge:2};
 const ONE=['break0','break2','hurt0','charge1','round0','round1','swap0','xhurt0','xhurt2','xhurt3','shatter0','music0'];
+const MIX={
+  launch:[['axhit2',.9,.55],['heavy1',1,.6,.05]],
+  boom:[['fall1',1,.55],['hitbig0',.4,.6]],
+  stomp:[['fall3',1,.7]],
+  bow:[['axhit0',.35,1.9],['swoosh2',.7,1.5,.02]],
+  horn:[['round0',1,1]],hornDn:[['round1',1,.72]],
+  win:[['round0',1,1.12],['xcry1',.7,1,.15]],
+  roar:[['vatk1',1.1,.5],['xcry1',.5,.55,.05]],
+  coin:[['pick1',.6,1.35]],tick:[['pick1',.3,1.7]],
+  heart:[['step4',.8,.62],['step4',.55,.58,.2]]};
 export class Audio2{
   constructor(){this.b={};this.on=false;this.vs=.8;this.vm=.6;this.last={};this.n=0}
-  unlock(){if(this.c){if(this.c.state!=='running')this.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A();this.master=c.createGain();const k=c.createDynamicsCompressor();k.threshold.value=-14;k.ratio.value=5;k.attack.value=.004;k.release.value=.18;this.sfx=c.createGain();this.mus=c.createGain();this.sfx.connect(k);this.mus.connect(k);k.connect(this.master);this.master.connect(c.destination);this.vol();this.synth();this.load();c.resume()}
+  unlock(){if(this.c){if(this.c.state!=='running')this.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A();this.master=c.createGain();const k=c.createDynamicsCompressor();k.threshold.value=-14;k.ratio.value=5;k.attack.value=.004;k.release.value=.18;this.sfx=c.createGain();this.mus=c.createGain();this.sfx.connect(k);this.mus.connect(k);k.connect(this.master);this.master.connect(c.destination);this.vol();this.load();c.resume()}
   vol(){if(!this.c)return;const t=this.c.currentTime;this.sfx.gain.setTargetAtTime(this.vs*.9,t,.05);this.mus.gain.setTargetAtTime(this.vm*.55,t,.1);this.master.gain.setTargetAtTime(this.mute?0:1,t,.05)}
   async load(){const L=[];for(const k in SET)for(let i=0;i<SET[k];i++)L.push(k+i);const get=async n=>{try{const r=await fetch('sfx/'+n+'.m4a');const a=await r.arrayBuffer();this.b[n]=await new Promise((o,x)=>this.c.decodeAudioData(a,o,x))}catch{}};for(let i=0;i<L.length;i+=8)await Promise.all(L.slice(i,i+8).map(get));for(const n of ONE)await get(n);this.music()}
-  mk(n,d,f){const c=this.c,r=c.sampleRate,b=c.createBuffer(1,d*r|0,r),a=b.getChannelData(0);f(a,r);let m=0;for(const x of a)m=Math.max(m,Math.abs(x));for(let i=0;i<a.length;i++)a[i]/=m||1;this.b[n]=b}
-  synth(){const N=()=>Math.random()*2-1,lp=(k)=>{let y=0;return x=>y+=(x-y)*k};
-    this.mk('launch',1.1,(a,r)=>{const f=lp(.09),g=lp(.02);for(let i=0;i<a.length;i++){const t=i/r;const crack=t<.05?N()*Math.exp(-t*70)*1.2:0;const th=Math.sin(6.283*(95*t-55*t*t))*Math.exp(-t*7);const w=f(N())*Math.sin(Math.min(1,t/.25)*1.57)*Math.exp(-t*2.2)*2.6;const cr=(Math.sin(6.283*220*t+8*Math.sin(t*90)))*Math.exp(-t*16)*.35;a[i]=crack+th+w+cr}});
-    this.mk('wind',2,(a,r)=>{const f=lp(.06),g=lp(.012);let p=0;for(let i=0;i<a.length;i++){const t=i/r;const w=f(N());p=w-g(w);a[i]=p*(1+.25*Math.sin(6.283*t*1.5))*Math.min(1,t*10,(2-t)*10)}});
-    this.mk('boom',1.4,(a,r)=>{const f=lp(.05);for(let i=0;i<a.length;i++){const t=i/r;a[i]=Math.sin(6.283*(70*t-22*t*t*.8))*Math.exp(-t*4.2)*1.1+f(N())*Math.exp(-t*7)*2.4+(t<.02?N()*.5:0)}});
-    this.mk('stomp',.7,(a,r)=>{const f=lp(.03);for(let i=0;i<a.length;i++){const t=i/r;a[i]=Math.sin(6.283*(58*t-24*t*t))*Math.exp(-t*7)+f(N())*Math.exp(-t*10)*2}});
-    this.mk('bow',.35,(a,r)=>{const f=lp(.4);for(let i=0;i<a.length;i++){const t=i/r;a[i]=Math.sin(6.283*180*t+3*Math.exp(-t*30))*Math.exp(-t*26)+f(N())*Math.exp(-t*34)*.6}});
-    this.mk('draw',.5,(a,r)=>{for(let i=0;i<a.length;i++){const t=i/r;const k=Math.sin(6.283*(22+30*t)*t)>.7?1:0;a[i]=(N()*.4+Math.sin(6.283*340*t))*k*.5*Math.sin(t/.5*3.14)}});
-    const horn=(n,notes,d)=>this.mk(n,d,(a,r)=>{for(const[t0,f0,l,v]of notes){for(let i=(t0*r)|0;i<Math.min(a.length,((t0+l+.25)*r)|0);i++){const t=i/r-t0,e=Math.min(1,t/.07)*(t>l?Math.exp(-(t-l)*14):1),vb=1+.004*Math.sin(t*34)*Math.min(1,t*2),b=Math.min(1,t/.14);let s=0;for(let h=1;h<9;h++)s+=Math.sin(6.283*f0*h*t*vb+h*.3)*Math.exp(-(h-1)*(.62-.26*b))*(h%2?1:.75);a[i]+=s*e*v}}});
-    horn('hornUp',[[0,196,.22,1],[.24,261.6,.22,1],[.48,329.6,.8,1.1],[.48,196,.8,.6]],1.7);horn('hornDn',[[0,220,.3,1],[.32,207.6,.3,1],[.64,164.8,.9,1.1]],2);horn('hornWar',[[0,130.8,1.3,1],[0,196,1.3,.7],[1.35,164.8,1.2,1],[1.35,130.8,1.2,.7]],3);horn('fan',[[0,261.6,.16,.9],[.18,261.6,.12,.8],[.32,329.6,.2,.9],[.54,392,.9,1.1],[.54,261.6,.9,.6],[.54,329.6,.9,.6]],2);
-    this.mk('coin',.3,(a,r)=>{for(let i=0;i<a.length;i++){const t=i/r;a[i]=(Math.sin(6.283*1568*t)*Math.exp(-t*24)+(t>.06?Math.sin(6.283*2093*(t-.06))*Math.exp(-(t-.06)*16):0))}});this.mk('tick',.06,(a,r)=>{for(let i=0;i<a.length;i++){const t=i/r;a[i]=Math.sin(6.283*620*t)*Math.exp(-t*90)+N()*.15*Math.exp(-t*160)}});
-    this.mk('roar',1.8,(a,r)=>{const f=lp(.10);let ph=0;for(let i=0;i<a.length;i++){const t=i/r,e=Math.min(1,t/.15)*Math.exp(-Math.max(0,t-.8)*3.5);ph+=6.283*(52+26*Math.sin(t*2)+N()*9)/r;const s=((ph/6.283)%1)*2-1;a[i]=f(s*(1+.6*N())*1.4+N()*.35)*e}});
-    this.mk('heart',.5,(a,r)=>{for(let i=0;i<a.length;i++){const t=i/r;const b=q=>q>0?Math.sin(6.283*48*q)*Math.exp(-q*22):0;a[i]=b(t)+.7*b(t-.16)}});
-    this.mk('drums',4,(a,r)=>{const hit=(t0,f,v)=>{for(let i=(t0*r)|0,j=0;j<r*.6&&i+j<a.length;j++){const t=j/r;a[i+j]+=(Math.sin(6.283*(f*t-f*.35*t*t*3))*Math.exp(-t*9)+(t<.012?N()*.5:0))*v}};for(let b=0;b<8;b++){const t=b*.5;hit(t,b%2?84:62,b%4===0?1:.7);if(b%2)hit(t+.25,96,.4);if(b===7){hit(t+.125,96,.5);hit(t+.375,104,.55)}if(b===3)hit(t+.375,96,.45)}});
-    this.mk('crowd',4,(a,r)=>{const f=lp(.05),g=lp(.2);let v=0;for(let i=0;i<a.length;i++){const t=i/r;v=f(N());a[i]=v*(1+.5*Math.sin(6.283*t*.75)+.3*Math.sin(6.283*t*2.25+1))+(Math.random()<.0009?1:0)*0}for(let k=0;k<26;k++){const t0=Math.random()*3.7,fq=1400+Math.random()*2600;for(let i=0;i<r*.12;i++){const j=(t0*r|0)+i;if(j<a.length)a[j]+=Math.sin(6.283*fq*i/r)*Math.exp(-i/r*40)*.035}}for(let i=0;i<r*.2;i++){const k=i/(r*.2);a[i]=a[i]*k+a[a.length-1-((r*.2|0)-i)]*(1-k)}})}
   loop(n,v=0){if(!this.b[n])return null;const s=this.c.createBufferSource(),g=this.c.createGain();s.buffer=this.b[n];s.loop=true;g.gain.value=v;s.connect(g);return{s,g,to:(x,k=.2)=>g.gain.setTargetAtTime(x,this.c.currentTime,k)}}
-  music(){if(this.ms)return;const m=this.ms=this.loop('music0',0);if(m){m.s.loopEnd=56;m.g.connect(this.mus);m.s.start();m.to(.8,1)}const d=this.dr=this.loop('drums',0);d.g.connect(this.mus);d.s.start();const w=this.wi=this.loop('wind',0);w.g.connect(this.sfx);w.s.start();const c=this.cr=this.loop('crowd',0);c.g.connect(this.sfx);c.s.start()}
-  play(n,v=1,pan=0,rate=1,far=0){const c=this.c;if(!c||c.state!=='running'||this.mute)return;let k=n;if(SET[n]){let i;do i=Math.random()*SET[n]|0;while(SET[n]>1&&i===this.last[n]);this.last[n]=i;k=n+i}const b=this.b[k];if(!b||this.n>26&&v<.5)return;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=rate*(.95+Math.random()*.1);g.gain.value=v;let o=g;if(far>.15){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=9000*(1-far)+500;g.connect(f);o=f}if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));o.connect(p);o=p}s.connect(g);o.connect(this.sfx);this.n++;s.onended=()=>{this.n--;s.disconnect();g.disconnect();o.disconnect()};s.start()}
+  music(){if(this.ms)return;const m=this.ms=this.loop('music0',0);if(m){m.s.loopEnd=56;m.g.connect(this.mus);m.s.start();m.to(.8,1)}}
+  play(n,v=1,pan=0,rate=1,far=0){const c=this.c;if(!c||c.state!=='running'||this.mute)return;if(MIX[n]){for(const[m,q,r,w]of MIX[n])w?setTimeout(()=>this.play(m,v*q,pan,rate*r,far),w*1000/rate):this.play(m,v*q,pan,rate*r,far);return}let k=n;if(SET[n]){let i;do i=Math.random()*SET[n]|0;while(SET[n]>1&&i===this.last[n]);this.last[n]=i;k=n+i}const b=this.b[k];if(!b||this.n>26&&v<.5)return;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=rate*(.95+Math.random()*.1);g.gain.value=v;let o=g;if(far>.15){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=9000*(1-far)+500;g.connect(f);o=f}if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));o.connect(p);o=p}s.connect(g);o.connect(this.sfx);this.n++;s.onended=()=>{this.n--;s.disconnect();g.disconnect();o.disconnect()};s.start()}
   at(n,e,d,v,R=45,rate=1){if(d>R)return;const k=1-d/R,p=this.sim?.p;const a=p?-adiff(Math.atan2(e.x-p.x,e.z-p.z),p.yaw):0;this.play(n,v*k*k,Math.sin(a)*Math.min(1,d/4)*.8,rate,Math.min(.9,d/R))}
   ui(n,v=.5){this.unlock();this.play(n,v)}
   ev(e,d,s){this.sim=s;if(!this.c)return;const R=Math.random;switch(e.t){
@@ -36,15 +31,15 @@ export class Audio2{
     case'swing':this.at('swoosh',e,d,.35,14,.9);break;case'windup':this.at('dodge',e,d,.35,12,.8);break;
     case'block':e.pl?this.play('block',.8):this.at('clang',e,d,.35,36);break;case'clank':this.play('clang',.6);break;
     case'parry':this.play('parry',1);this.play('hitbig',.35,0,1.5);break;case'gbreak':this.play('break2',.9);break;case'guard':this.play('swap0',.14,0,1.4);break;
-    case'ouch':this.play('hit',.75,0,.8);if(R()<.6)this.play('hurt0',.55);break;case'pdead':this.play('hurt0',.8,0,.85);this.play('fall',.9);this.play('hornDn',.35);break;
-    case'thud':this.at('fall',e,d,.7,36);break;case'land':this.at('boom',e,d,.6,60,1.2);break;case'pland':this.play('boom',1.1);this.play('fall',.8);this.play('break0',.5);break;
+    case'ouch':this.play('hit',.75,0,.8);if(R()<.6)this.play('hurt0',.55);break;case'pdead':this.play('hurt0',.8,0,.85);this.play('fall',.9);this.play('hornDn',.3);break;
+    case'thud':this.at('fall',e,d,.7,36);break;case'land':this.at('boom',e,d,.6,60,1.2);break;case'pland':this.play('boom',1.1);this.play('break0',.45);break;
     case'plaunch':this.play('launch',1);this.play('vatk',.6,0,1.05);break;case'fling':this.at('launch',e,d,.7,110);break;case'dive':this.play('heavy',.8,0,.7);break;
-    case'slam':this.at('boom',e,d,.9,60);break;case'pslam':this.play('boom',.95,0,1.1);this.play('break0',.5);break;case'stomp':e.boss?this.at('stomp',e,d,1.2,80,.8):this.play('stomp',.9);break;case'kick':this.play('fall',.8,0,1.2);this.play('hitbig',.5);break;
-    case'pfoot':this.play('step',e.land?.5:.17,0,e.wet?.7:1);break;case'jump':this.play('dodge',.3);break;case'swap':this.play('swap0',.4);break;case'draw':this.play('draw',.25);break;case'loose':this.play('bow',.8,0,1.15-.25*e.d);this.play('swoosh',.25,0,1.6);break;case'bow':this.at('bow',e,d,.4,50);break;case'headshot':this.play('pick',.5,0,1.5);break;case'stick':if(e.pl)this.at('step',e,d,.35,40);break;
-    case'charge':this.play('charge1',.35);break;case'titan':this.play('roar',1,0,.9);this.play('boom',1,0,.7);this.play('hornWar',.5);break;case'titanend':this.play('dodge',.5,0,.6);break;case'horn':this.play('hornWar',.7);break;case'ready':this.play('fan',.35,0,1.2);break;
-    case'cap':e.team===0?this.play(e.mine?'fan':'hornUp',e.mine?.75:.35):this.play('hornDn',.38);if(e.mine&&this.b.xcry0)this.play('xcry',.4);break;
-    case'stand':this.play('hornWar',.7,0,e.team?1:.84);break;case'boss':this.play('roar',1.1,0,.6);this.play('hornWar',.6,0,.7);break;case'bossdie':this.play('roar',.9,0,.75);this.at('boom',e,d,1.3,120,.6);break;
-    case'over':this.play(e.win?'fan':'hornDn',.9);if(e.win){this.play('xcry',.6);setTimeout(()=>this.play('fan',.6,0,1.12),900)}break}}
-  frame(s,b,dt){if(!this.c||!this.ms)return;const p=s.p;this.wi?.to(p.st==='fly'?.75:p.run?.10:.05,.1);let near=0;for(const u of s.units)if(u.act&&u.act.hit&&Math.hypot(u.x-p.x,u.z-p.z)<40)near++;this.cr?.to(Math.min(.5,near*.045),.5);const m=Math.min(...s.morale);this.dr?.to(s.over?0:m<34||p.titan>0?1:near>3?.35:0,.6);this.ms.to(s.over?.35:.8,.6);if(p.st==='ground'&&p.hp/p.mhp<.35){this.ht=(this.ht||0)-dt;if(this.ht<=0){this.ht=.85;this.play('heart',.9)}}}
-  calm(){this.wi?.to(.05);this.cr?.to(0);this.dr?.to(0);this.ms?.to(.7)}
+    case'slam':this.at('boom',e,d,.9,60);break;case'pslam':this.play('boom',.95,0,1.1);this.play('break0',.4);break;case'stomp':e.boss?this.at('stomp',e,d,1.2,80,.8):this.play('stomp',.9);break;case'kick':this.play('fall',.8,0,1.2);this.play('hitbig',.5);break;
+    case'pfoot':this.play('step',e.land?.5:.17,0,e.wet?.7:1);break;case'jump':this.play('dodge',.3);break;case'swap':this.play('swap0',.4);break;case'loose':this.play('bow',.8,0,1.1-.2*e.d);break;case'bow':this.at('bow',e,d,.4,50);break;case'headshot':this.play('pick',.5,0,1.5);break;case'stick':if(e.pl)this.at('step',e,d,.35,40);break;
+    case'charge':this.play('charge1',.35);break;case'titan':this.play('roar',1,0,.9);this.play('boom',1,0,.7);this.play('horn',.45,0,.85);break;case'titanend':this.play('dodge',.5,0,.6);break;case'horn':this.play('horn',.7);break;case'ready':this.play('charge1',.45);break;
+    case'cap':e.team===0?this.play(e.mine?'win':'horn',e.mine?.6:.25):this.play('hornDn',.32);break;
+    case'stand':this.play('horn',.7,0,e.team?.8:1);break;case'boss':this.play('roar',1.1,0,.6);this.play('hornDn',.6);break;case'bossdie':this.play('roar',.9,0,.75);this.at('boom',e,d,1.3,120,.6);break;
+    case'over':this.play(e.win?'win':'hornDn',.9);if(e.win)setTimeout(()=>this.play('xcry',.6),900);break}}
+  frame(s,b,dt){if(!this.c||!this.ms)return;const p=s.p;this.ms.to(s.over?.35:.8,.6);if(p.st==='ground'&&p.hp/p.mhp<.35){this.ht=(this.ht||0)-dt;if(this.ht<=0){this.ht=.85;this.play('heart',.9)}}}
+  calm(){this.ms?.to(.7)}
 }
