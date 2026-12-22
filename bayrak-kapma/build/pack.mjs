@@ -1,5 +1,5 @@
 // node pack.mjs [army|world|all] -> raw/*.bin, then node shrink.mjs
-import fs from 'fs';import {Worker,isMainThread,workerData,parentPort} from 'worker_threads';import {soldier,WEAPONS,shield,bow,hand,M,J,PAR,B} from './soldiers.mjs';import {Mesh} from './mesh.mjs';
+import fs from 'fs';import {Worker,isMainThread,workerData,parentPort} from 'worker_threads';import {soldier,WEAPONS,shield,bow,hand,M,J,PAR,B} from './soldiers.mjs';import {Mesh} from './mesh.mjs';import {fist,hook} from './hands.mjs';
 const here=new URL('.',import.meta.url).pathname,root=here+'../..';
 class Pack{constructor(){this.h={};this.b=[];this.n=0}
   add(ta){while(this.n%4){this.b.push(Buffer.from([0]));this.n++}const o=this.n,b=Buffer.from(ta.buffer,ta.byteOffset,ta.byteLength);this.b.push(b);this.n+=b.length;return o}
@@ -16,10 +16,10 @@ if(what&&what!=='world'){const P=new Pack(),t=[];
   const one=(n,fn,o)=>{const m=new Mesh();fn(m);const r=m.build(null,o||{ao:32});t.push(n+' '+r.i.length/3);P.mesh(n,r)};
   // first-person kit: origin at the grip
   const q3={q:2};one('w_sword',m=>WEAPONS.sword(m,0,q3));one('w_falchion',m=>WEAPONS.falchion(m,0,q3));one('w_axe',m=>WEAPONS.axe(m,0,q3));one('w_axe2',m=>WEAPONS.axe(m,0,{...q3,dbl:1,blade:M.steel}));one('w_hammer',m=>WEAPONS.hammer(m,0,q3));one('w_spear',m=>WEAPONS.spear(m,0,q3));
-  one('w_great',m=>WEAPONS.sword(m,0,{q:2,len:1.02,w:.040,tip:.16,guard:M.steelD}));one('w_dawn',m=>WEAPONS.sword(m,0,{q:2,len:.92,w:.036,tip:.13,blade:M.glow}));one('shield',m=>shield(m,0,q3));one('bow',m=>bow(m,0,{string:false}));
-  one('arrow',m=>{m.loft([{c:[0,0,-.38],rx:.005},{c:[0,0,.34],rx:.005}],{axis:'z',seg:5,m:M.wood,b:0});m.loft([{c:[0,0,.33],rx:.014},{c:[0,0,.42],rx:.001}],{axis:'z',seg:4,m:M.steelD,b:0});for(let i=0;i<3;i++)m.box([Math.cos(i*2.09)*.013,Math.sin(i*2.09)*.013,-.31],[.024,.002,.10],{m:M.team,b:0,bevel:0,rot:[0,0,i*2.09]})},{ao:0});
+  one('w_great',m=>WEAPONS.sword(m,0,{q:2,len:1.02,w:.040,tip:.16,guard:M.steelD}));one('w_dawn',m=>WEAPONS.sword(m,0,{q:2,len:.92,w:.036,tip:.13,blade:M.glow}));one('shield',m=>shield(m,0,q3));one('bow',m=>bow(m,0,{string:false,fine:1}));
+  one('arrow',m=>{m.loft([{c:[0,0,-.38],rx:.005},{c:[0,0,.34],rx:.005}],{axis:'z',seg:5,m:M.wood,b:0});m.loft([{c:[0,0,.33],rx:.014},{c:[0,0,.42],rx:.001}],{axis:'z',seg:4,m:M.steelD,b:0});for(let i=0;i<3;i++)m.box([Math.cos(i*2.09)*.013,Math.sin(i*2.09)*.013,-.31],[.019,.0016,.10],{m:M.team,b:0,bevel:0,rot:[0,0,i*2.09]})},{ao:0});
   // right hand + forearm for the player's own view; origin at the grip, arm toward +x
-  one('fp_hand',m=>m.group(()=>{hand(m,0,2);const y=1.455,z=-.01,X=(x,a,b)=>({c:[x,y,z],rx:a,rz:b??a});m.loft([X(-.775,.046),X(-.745,.056),X(-.715,.054),X(-.700,.060)],{seg:18,axis:'x',m:M.steelD,b:0});m.loft([X(-.712,.062),X(-.70,.066),X(-.688,.066),X(-.680,.062)],{seg:18,axis:'x',m:M.gold,b:0});m.loft([X(-.69,.054),X(-.62,.066),X(-.54,.076),X(-.46,.080)],{seg:18,axis:'x',m:M.steel,b:0});m.loft([X(-.555,.081),X(-.54,.084),X(-.525,.081)],{seg:18,axis:'x',m:M.steelD,b:0});m.loft([X(-.47,.076),X(-.36,.086),X(-.2,.095)],{seg:14,axis:'x',m:M.mail,b:0})},[0,0,0],[0,0,0],[.80,-1.447,.01]));
+  one('fp_hand',m=>fist(m,.017));one('fp_handl',m=>m.group(()=>{const n=m.tris.length;fist(m,.020);const seen=new Set();for(let i=n;i<m.tris.length;i++){const t=m.tris[i];m.tris[i]=[t[0],t[2],t[1]];for(const v of t)if(!seen.has(v)){seen.add(v);v.p=[v.p[0],-v.p[1],v.p[2]]}}}));one('fp_hook',m=>hook(m));
 
 
   one('fp_boot',m=>{m.loft([{c:[0,.62,.06],rx:.085},{c:[0,.50,.0],rx:.082},{c:[0,.30,-.02],rx:.078},{c:[0,.10,0],rx:.060},{c:[0,.02,0],rx:.066}],{seg:14,m:M.steel,b:0});m.ball([0,.56,.05],[.095,.095,.095],{m:M.steelD,b:0,seg:12});m.loft([{c:[0,-.03,-.09],rx:.046,rz:.05},{c:[0,-.02,-.03],rx:.060,rz:.072},{c:[0,-.03,.06],rx:.064,rz:.058},{c:[0,-.045,.14],rx:.056,rz:.042},{c:[0,-.055,.20],rx:.030,rz:.026}],{seg:12,axis:'z',n:2.6,m:M.steelD,b:0,cap0:1,cap1:1})});

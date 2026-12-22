@@ -20,7 +20,7 @@ export class Battle{
     else if(p.st==='cata'){const a=this.arm[p.cata?3:0];c.position.set(x-Math.sin(yaw)*2.0,y+1.75,z-Math.cos(yaw)*2.0+2.4);if(this.deadT===undefined)this.deadT=0}
     else if(p.st==='launch'){const k=cl(p.lt/.16,0,1);const f=p.fly;c.position.set(x+(f.x0-x)*k,y+1.8+(f.y0-y-.2)*k,z+2.4+(f.z0-z-2.4)*k);fov+=k*14}
     else if(p.st==='dead'){const k=cl(p.dead/1.0,0,1);c.position.set(x-Math.sin(yaw)*k*2.5,y+1.65-k*1.25+Math.max(0,p.dead-1.2)*3,z-Math.cos(yaw)*k*2.5);rl+=k*.5*(1-cl((p.dead-1.2),0,1))}
-    else{const g=p.grow||0,eye=1.66+4.6*g;let by=0,bx=0;if(p.grounded&&p.st==='ground'&&p.spd>.8){const ph=this.fp.ph||0,a=(p.run?.050:.026)*(1+g*3);by=-Math.abs(Math.sin(ph))*a+a*.5;bx=Math.cos(ph)*a*.5}this.cy+=(0-this.cy)*Math.min(1,rd*9);this.pit+=(0-this.pit)*Math.min(1,rd*9);c.position.set(x+Math.cos(yaw)*bx,y+eye+by-this.cy,z-Math.sin(yaw)*bx);if(p.st==='fly')fov+=16;else if(p.run)fov+=7;if(p.draw>.05)fov-=16*p.draw;if(g>.02)fov+=6*g;rl+=(-(this.I.mx||0)*.012)}
+    else{const g=p.grow||0,eye=1.66+4.6*g;let by=0,bx=0;if(p.grounded&&p.st==='ground'&&p.spd>.8){const ph=this.fp.ph||0,a=(p.run?.050:.026)*(1+g*3);by=-Math.abs(Math.sin(ph))*a+a*.5;bx=Math.cos(ph)*a*.5}this.cy+=(0-this.cy)*Math.min(1,rd*9);this.pit+=(0-this.pit)*Math.min(1,rd*9);c.position.set(x+Math.cos(yaw)*bx,y+eye+by-this.cy,z-Math.sin(yaw)*bx);if(p.st==='fly')fov+=16;else if(p.run)fov+=7;if(p.draw>.02)fov-=18*p.draw*p.draw*(3-2*p.draw);if(g>.02)fov+=6*g;rl+=(-(this.I.mx||0)*.012)}
     this.fov+=(fov-this.fov)*Math.min(1,rd*8);c.fov=this.fov;c.updateProjectionMatrix();c.rotation.order='YXZ';c.rotation.set(cl(pit+this.kick+oy-this.pit,-1.5,1.5),yaw+Math.PI+ox,rl+this.roll);c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert()}
   arms(dt){for(let i=0;i<6;i++){const v=this.armV[i];if(v>0){this.arm[i]+=v*dt;if(this.arm[i]>1.9){this.arm[i]=1.9;this.armV[i]=-.55}this.world.setArm(i,this.arm[i])}else if(v<0){this.arm[i]=Math.max(0,this.arm[i]+v*dt);if(this.arm[i]===0)this.armV[i]=0;this.world.setArm(i,this.arm[i])}}}
   ambient(dt,cam){const fx=this.fx;for(const f of this.fires){const d=Math.hypot(f.x-cam.position.x,f.z-cam.position.z);if(d<70&&R()<dt*26)fx.add(f.x+(R()-.5)*.4,f.y+1.15,f.z+(R()-.5)*.4,{ty:4,vy:1.6+R(),s:.34,s1:.12,T:.55+R()*.4,c:[1,1,1],w:1});if(d<50&&R()<dt*3)fx.add(f.x,f.y+1.5,f.z,{ty:1,vx:R()-.5,vy:1.5+R(),vz:R()-.5,g:-.6,s:.010,T:1.4,c:[2.4,1.1,.3],len:.05})}
@@ -33,6 +33,7 @@ export class Battle{
     case'block':if(dist<50)fx.sparks(e.x,e.y,e.z,e.pl?14:6,0,0,[2.6,2.2,1.4]);if(e.pl===1){this.shake(.4);this.fp.bk=.09}if(e.pl===2)this.shake(.3);break;
     case'parry':fx.sparks(e.x,e.y,e.z,34,0,0,[3.4,2.8,1.4],1.5);fx.add(e.x,e.y,e.z,{ty:2,s:1.6,s1:2.6,T:.22,c:[3,2.4,1.2]});this.shake(.55);this.fp.bk=.12;break;
     case'clank':fx.sparks(e.x,e.y,e.z,10);this.shake(.2);break;
+    case'loose':this.kick+=.006+.012*e.d;this.roll+=(R()-.5)*.012;this.shake(.05+.12*e.d);break;
     case'whoosh':this.roll+=e.h?.0:(R()-.5)*.02;break;
     case'ouch':this.shake(.5+Math.min(.4,e.d/60));this.roll+=(R()<.5?-1:1)*.05;break;
     case'gbreak':this.shake(.8);break;

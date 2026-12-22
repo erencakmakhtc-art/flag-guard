@@ -15,7 +15,7 @@ const MIX={
 export class Audio2{
   constructor(){this.b={};this.on=false;this.vs=.8;this.vm=.6;this.last={};this.n=0}
   unlock(){if(this.c){if(this.c.state!=='running')this.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A();this.master=c.createGain();const k=c.createDynamicsCompressor();k.threshold.value=-14;k.ratio.value=5;k.attack.value=.004;k.release.value=.18;this.sfx=c.createGain();this.mus=c.createGain();this.sfx.connect(k);this.mus.connect(k);k.connect(this.master);this.master.connect(c.destination);this.vol();this.load();c.resume()}
-  vol(){if(!this.c)return;const t=this.c.currentTime;this.sfx.gain.setTargetAtTime(this.vs*.9,t,.05);this.mus.gain.setTargetAtTime(this.vm*.55,t,.1);this.master.gain.setTargetAtTime(this.mute?0:1,t,.05)}
+  vol(){if(!this.c)return;const t=this.c.currentTime;this.sfx.gain.setTargetAtTime(this.vs*.9,t,.05);this.mus.gain.setTargetAtTime(this.vm*.36,t,.1);this.master.gain.setTargetAtTime(this.mute?0:1,t,.05)}
   async load(){const L=[];for(const k in SET)for(let i=0;i<SET[k];i++)L.push(k+i);const get=async n=>{try{const r=await fetch('sfx/'+n+'.m4a');const a=await r.arrayBuffer();this.b[n]=await new Promise((o,x)=>this.c.decodeAudioData(a,o,x))}catch{}};for(let i=0;i<L.length;i+=8)await Promise.all(L.slice(i,i+8).map(get));for(const n of ONE)await get(n);this.music()}
   loop(n,v=0){if(!this.b[n])return null;const s=this.c.createBufferSource(),g=this.c.createGain();s.buffer=this.b[n];s.loop=true;g.gain.value=v;s.connect(g);return{s,g,to:(x,k=.2)=>g.gain.setTargetAtTime(x,this.c.currentTime,k)}}
   music(){if(this.ms)return;const m=this.ms=this.loop('music0',0);if(m){m.s.loopEnd=56;m.g.connect(this.mus);m.s.start();m.to(.8,1)}}
