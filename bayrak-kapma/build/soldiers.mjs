@@ -110,7 +110,7 @@ export function shield(m,b,o={}){ // face normal +y, top +z, centred at origin; 
   m.grid(F,false,false);m.grid(K,false,true);
   const E=[];const n=q>1?26:12;const pts=[];for(let j=0;j<=nx;j++)pts.push(P(j/nx*2-1,0,1));for(let i=1;i<=nz;i++)pts.push(P(1,i/nz,1));for(let i=nz-1;i>0;i--)pts.push(P(-1,i/nz,1));
   const R=pts.map(p=>({c:[p[0]*1.0,p[1]-.007,p[2]],rx:.013,rz:.017}));R.push(R[0]);tube(m,R,M.steel,b,q>1?6:4);
-  if(q>1)m.ball([0,.034,.0],[.045,.026,.045],{m:M.gold,b,seg:12,stacks:5});}
+}
 export function bow(m,b,o={}){const P=[];if(o.fine){ // the player's own: slimmer limbs, horn tips, a wrapped grip
     const n=26,L=[];for(let i=0;i<=n;i++){const t=i/n*2-1,u=Math.abs(t);L.push({c:[-.05+.20*t*t-.09*u**4,0,t*.62],rx:.0135*(1-.66*u**1.4),rz:.0195*(1-.70*u**1.6),m:u>.93?M.bone:M.wood})}tube(m,L,M.wood,b,10,{ref:[1,0,0]});
     m.loft([-.066,-.060,-.045,-.03,-.015,0,.015,.03,.045,.060,.066].map((z,i)=>({c:[-.05+.2*(z/.62)**2,0,z],rx:(i%10?.0185:.015)+(i%2?.0012:0),rz:(i%10?.0195:.016)+(i%2?.0012:0)})),{axis:'z',seg:12,m:M.leatherD,b});for(const s of[-1,1])m.loft([{c:[-.0475,0,s*.066],rx:.0205},{c:[-.047,0,s*.074],rx:.0205}],{axis:'z',seg:12,m:M.gold,b,cap0:1,cap1:1});return}const n=12;for(let i=0;i<=n;i++){const t=i/n*2-1;P.push({c:[-.02+.0*t,0,t*.62].map((v,k)=>k===0?-.05+.20*t*t-.09*Math.abs(t)**4:v),rx:.014*(1-.55*Math.abs(t)),rz:.019*(1-.5*Math.abs(t))})}tube(m,P,M.wood,b,6);m.loft([{c:[-.05,0,-.06],rx:.019},{c:[-.05,0,.06],rx:.019}],{axis:'z',seg:8,m:M.leatherD,b});const a=P[0].c,c=P[n].c;if(o.string!==false)tube(m,[{c:a,rx:.0025},{c:[(a[0]+c[0])/2,0,0],rx:.0025},{c,rx:.0025}],M.white,b,3)}
