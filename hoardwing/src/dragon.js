@@ -55,8 +55,8 @@ export class Dragon{
   const dn=Math.sin(p),up=Math.max(0,Math.cos(p));const gl=1-Math.min(1,c.flap);const flex=A*up*.42+c.dive*.75*air+c.brake*.1;const fo=sat(g*(1-c.roar*.75)+flex*(1-g));
   const lift=(.1*gl+.06*Math.sin(t*1.3)*gl)*air;
   for(const S of['L','R']){const m=S=='L'?1:-1;const bk=c.bank*m;const F=sat(fo+Math.max(0,-bk)*.12*air);const w=(n,x,y,z)=>this.bones[J[n+S].i].rotation.set(x,y*m,z*m,'ZYX');
-   const gr=g*(1-c.roar);const a0=lift+A*.62*dn-.1*A+c.brake*.35*air+c.roar*.5*g+gr*.62-c.dive*.12*air;
-   w('arm',c.brake*-.7*air-A*.12*Math.cos(p)+gr*.25,F*.72,a0);
+   const gr=g*(1-c.roar);const a0=lift+A*.62*dn-.1*A+c.brake*.14*air+c.roar*.5*g+gr*.62-c.dive*.12*air;
+   w('arm',c.brake*-.42*air-A*.12*Math.cos(p)+gr*.25,F*.72,a0);
    w('fore',0,-F*1.5,A*.36*Math.sin(p-.7)+gl*.03*air-gr*.25);w('hand',0,F*.62,A*.42*Math.sin(p-1.25)+gl*.05*air-gr*.3);
    const tip=A*.32*Math.sin(p-1.8)+gl*.09*air;const sp=c.brake*.12;w('fa',0,F*1.32-sp,tip*.5);w('fa2',0,F*.12,tip);w('fb',0,F*.9,tip*.45);w('fb2',0,F*.1,tip*.8);w('fc',0,F*.44,tip*.3);w('fc2',0,0,tip*.5);w('fd',0,F*.02,0);w('fd2',0,0,tip*.2)}
   this.mat.uniforms.uB.value.set(air*(gl*.22-A*dn*0.-A*Math.cos(p)*.3),air*(.012+.03*c.dive+.02*c.brake));
