@@ -123,7 +123,7 @@ export class Sim{
   hurt(e,d,src,o){if(e.isP)return this.hurtP(e,d,src,o);if(e.st!=='alive'&&e.st!=='down')return false;const pl=src&&src.isP;
     if(!pl&&!o.quiet&&!o.arrow&&e.kind===0&&e.stun<=0&&this.R()<.34&&Math.abs(adiff(Math.atan2(src.x-e.x,src.z-e.z),e.yaw))<1.1){e.guard=.45;this.say('block',{x:e.x+(src.x-e.x)*.3,y:e.y+1.2,z:e.z+(src.z-e.z)*.3,q:1});return false}
     if(o.arrow&&e.kind===0&&e.hold>0&&!o.head&&src&&Math.abs(adiff(Math.atan2(src.x-e.x,src.z-e.z),e.yaw))<1.1){this.say('block',{x:e.x+Math.sin(e.yaw)*.4,y:e.y+1.2,z:e.z+Math.cos(e.yaw)*.4,q:1});return false}
-    /* men are tougher against each other than against the hero, so a line holds for a while */if(src&&!pl&&!src.boss)d*=.5;
+    /* men are tougher against each other than against the hero, so a line holds for a while */if(src&&!pl&&!src.boss)d*=.34;
     e.hp-=d;e.flash=pl?1:.45;const kx=src?e.x-src.x:0,kz=src?e.z-src.z:0,l=hy(kx,kz)||1;
     if(e.hp<=0){if(e.tgt)e.tgt.crowd=Math.max(0,(e.tgt.crowd||0)-1);e.crowd=0;this.kill(e,src,o,kx/l,kz/l);return true}
     if(!e.boss&&e.kind!==3&&e.drill===undefined&&e.rc<=0&&e.hp<e.mhp*.32){e.rc=14;if(this.R()<.5){e.rx=cl(e.x+this.rnd(-5,5),-W.PX+3,W.PX-3);e.rz=cl(e.z+(e.team?-1:1)*22,-W.PZ+6,W.PZ-6);e.ret=4.2;e.eng=0}}
