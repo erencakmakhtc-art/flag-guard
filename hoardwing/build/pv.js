@@ -1,0 +1,6 @@
+import * as T from 'three';import {View,U,QUAL} from '../src/core.js';import {loadDragons,Dragon,GEO} from '../src/dragon.js';import {makeDetail} from '../src/detail.js';
+window.go=async()=>{const c=document.querySelector('canvas');const v=new View(c);U.uDet.value=makeDetail(v.r);const wt=new T.DataTexture(new Uint8Array([0,0,0,0]),1,1);wt.needsUpdate=true;U.uHz0.value=U.uHz1.value=wt;U.uFD.value.w=0;
+ loadDragons(await(await fetch('data/dragons.z?'+Math.random())).arrayBuffer());v.size(innerWidth,innerHeight,1);v.scene.background=null;
+ const sky=new T.Mesh(new T.SphereGeometry(900,16,12),new T.MeshBasicMaterial({color:'#7fa6c4',side:T.BackSide}));v.scene.add(sky);const D={};
+ window.shot=(o)=>{for(const k in D)D[k].o.visible=false;const d=D[o.id]=D[o.id]||new Dragon(o.id);if(!d.o.parent)v.scene.add(d.o);d.o.visible=true;Object.assign(d.s,{flap:0,ground:0,run:0,bank:0,pitch:0,turn:0,brake:0,dive:0,breath:0,grab:0,look:0,sleep:0,roar:0},o.s||{});for(let i=0;i<80;i++)d.pose(.03);if(o.ph!=null){d.ph=o.ph;d.pose(1e-4)}if(o.ga!=null){d.ga=o.ga;d.pose(1e-4)}
+  const e=o.cam||[8,4,10];v.cam.fov=o.fov||45;v.cam.position.set(...e);v.cam.lookAt(...(o.at||[0,0,0]));v.cam.updateMatrixWorld();U.uSun.value.set(...(o.sun||[.5,.7,.35])).normalize();v.render(new T.Vector3(0,0,0),12)};window.ready=1};go();
