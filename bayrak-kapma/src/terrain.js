@@ -37,7 +37,9 @@ export const COL=[]; // circles {x,z,r,h}
 export const PLACE=[]; // props {k,x,z,y,yaw,s,team,ry}
 export const TREES=[]; // {x,z,s,v,far}
 export const cataAt=t=>CATA[t];
-export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={})=>{const p={k,x,z,yaw:0,s:1,team:2,...o};p.y=(o.abs?0:landH(x,z))+(o.dy||0);PLACE.push(p);return p},col=(x,z,q,h=9)=>COL.push({x,z,r:q,h});
+// how high an arrow is stopped by the low things of the field; everything else counts as tall
+const TOPS={hay:1.7,cart:1.7,barrel:1.3,crate:1.2,brazier:1.6,rack:2,stake:2.6,cata:3.4};let lk='';
+export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={})=>{const p={k,x,z,yaw:0,s:1,team:2,...o};p.y=(o.abs?0:landH(x,z))+(o.dy||0);PLACE.push(p);lk=k;return p},col=(x,z,q,h=9)=>{const t=TOPS[lk];COL.push({x,z,r:q,h,...(t?{top:landH(x,z)+t}:{})})};
   const sym=f=>{f(1,0);f(-1,1)};
   // landmarks
   add('titanhelm',-64,13,{yaw:.7,s:1,dy:-1.2});col(-64,13,4.6);add('titansword',64,-13,{yaw:-.5,dy:-.5});col(64,-13,1.5);
@@ -46,7 +48,7 @@ export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={
   add('hay',36,77,{yaw:.4});col(36,77,.9);add('hay',38.5,78,{yaw:1.7});col(38.5,78,.9);add('cart',34,63,{yaw:.8});col(34,63,1.3);add('barrel',46,79.5);add('barrel',45,80.2,{yaw:1});add('crate',53,71,{yaw:.3});col(53,71,.7);
   add('chapel',-49,-75,{yaw:.70});for(const[a,b]of[[-4.2,-6],[-4.2,-3],[-4.2,0],[-4.2,3],[-4.2,6],[4.2,-6],[4.2,-3],[4.2,3],[4.2,6],[-2.6,-7.5],[0,-7.5],[2.6,-7.5],[-3.2,7.5],[3.2,7.5]]){const c=Math.cos(.7),s=Math.sin(.7);col(-49+a*c+b*s,-75-a*s+b*c,1.0)}
   add('tower',48,-90,{yaw:.4});col(48,-90,4.0);add('crate',42,-90,{yaw:.7});col(42,-90,.7);add('crate',43.2,-91,{yaw:.2,s:.8});add('barrel',36,-88);col(36,-88,.5);
-  add('bridge',0,0,{abs:1});for(const s of[-1,1])for(let i=-8;i<=8;i+=1)COL.push({x:s*3.0,z:i,r:.42,h:9});
+  add('bridge',0,0,{abs:1});for(const s of[-1,1])for(let i=-8;i<=8;i+=1)COL.push({x:s*3.0,z:i,r:.42,h:9,top:1.55*(1-(i/BR.len)**2)+1.25});
   // camps
   sym((s,t)=>{const c=CAMP[t],R=(x,z)=>[x*s,c.z+z*s],yw=s>0?0:Math.PI;const put=(k,x,z,o={},q=0)=>{const[a,b]=R(x,z);add(k,a,b,{team:t,...o,yaw:(o.yaw||0)+yw});if(q)col(a,b,q)};
     put('tent',-13,8,{yaw:2.3},3.0);put('tent',13,8,{yaw:-2.3},3.0);put('tent',-19,-2,{yaw:1.8,s:.85},2.6);put('tent',19,-2,{yaw:-1.8,s:.85},2.6);put('tentbig',0,14,{yaw:Math.PI},4.4);
