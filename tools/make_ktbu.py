@@ -62,6 +62,8 @@ if P == 'gd':
         ('if(a===Kick.Game.UiHub){Kick.Game.ArenaOn&&this.gMode!==0&&(this.QuitAskNeeded?(this.quitAsk=this.quitAsk>0?0:7,Kick.Sfx.Play("tick",.6)):(this.aOver=!1,',
          'if(a===Kick.Game.UiHub){Kick.Game.ArenaOn&&this.gMode!==0&&(this.QuitAskNeeded?(this.quitAsk=this.quitAsk>0?0:7,Kick.Sfx.Play("tick",.6)):(Kick.Portal.Sdk&&Kick.Portal.Ad(),this.aOver=!1,'),
         ('}this.OpenMap();return}if(this.state===Kick.State.Over){', '}Kick.Portal.Sdk&&Kick.Portal.Ad();this.OpenMap();return}if(this.state===Kick.State.Over){'),
+        ('this.aOver&&!this.rcOnline&&(this.aOver=!1,this.RaceBegin(this.rcSeed))', 'this.aOver&&!this.rcOnline&&(Kick.Portal.Sdk&&Kick.Portal.Ad(),this.aOver=!1,this.RaceBegin(this.rcSeed))'),
+        ('if(a===Kick.Game.UiTryGame){this.state===Kick.State.Over&&this.Mode===0&&this.TryGame()', 'if(a===Kick.Game.UiTryGame){this.state===Kick.State.Over&&this.Mode===0&&(Kick.Portal.Sdk&&Kick.Portal.Ad(),this.TryGame())'),
         ('if(a===Kick.Game.UiQuitYes){Kick.Game.ArenaOn&&this.gMode!==0&&(this.quitAsk=0,', 'if(a===Kick.Game.UiQuitYes){Kick.Game.ArenaOn&&this.gMode!==0&&(Kick.Portal.Sdk&&Kick.Portal.Ad(),this.quitAsk=0,'),
     ]
     for a_, b_ in reps:
