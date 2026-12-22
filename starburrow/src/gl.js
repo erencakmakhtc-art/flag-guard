@@ -43,8 +43,8 @@ void main(){vec4 al=texture(A,T);if(al.a<.01)discard;vec3 al3=al.rgb/al.a;vec4 n
  float amb=mix(1.02,.60,smoothstep(.05,.85,depth));
  c*=amb+(1.12-amb*.7)*L*lamp;c+=lamp*L*.05*(1.-solid);
  float cd=r-cr;float cg=exp(-max(cd,0.)/(90.+crk*160.));c+=glow*cg*(.30+.55*crk)*(1.-.35*solid);
- float zone=1.-smoothstep(cr+crk*R*.35,cr+crk*R*1.05+20.,r+(n.r-.5)*220.);float brk=smoothstep(.40,.60,texture(N,W/170.+.37).a+crk*.22);float ln=1.-smoothstep(.0,.05+.13*crk,texture(N,W/420.+(n2.rg-.5)*.05).b);
- c+=(glow*1.35+.12)*ln*brk*zone*min(.25+crk,1.15)*(.75+.25*sin(t*7.+n.r*20.));
+ if(crk>.001){float zone=1.-smoothstep(cr+crk*R*.35,cr+crk*R*1.05+20.,r+(n.r-.5)*220.);float brk=smoothstep(.40,.60,texture(N,W/170.+.37).a+crk*.22);float ln=1.-smoothstep(.0,.05+.13*crk,texture(N,W/420.+(n2.rg-.5)*.05).b);
+ c+=(glow*1.35+.12)*ln*brk*zone*min(.25+crk,1.15)*(.75+.25*sin(t*7.+n.r*20.));}
  float s2=dot(W/max(r,1.),sun);c*=mix(1.,.80+.30*s2,smoothstep(.55,1.,r/R)*(1.-heat));
  c=mix(c,vec3(1.,.95,.8)*1.2,heat);
  o=vec4(c*al.a,al.a)*a0;}`,['p','s']);

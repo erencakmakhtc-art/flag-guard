@@ -2,11 +2,13 @@ import{portal}from'./portal.js';import{sv,load,save,medals}from'./save.js';impor
 import{makeAtlas,upload,skin,words,icon,A,SHIPS,shipIcon}from'./atlas.js';import{WORLDS,LEVELS,NAMES,deep as deepLevel}from'./levels.js';import*as game from'./game.js';import{initInput,inp,setOnKey}from'./input.js';import*as ui from'./ui.js';import*as au from'./audio.js';import{rng}from'./planet.js';
 const $=q=>document.querySelector(q),cv=$('#c'),hud=$('#hud');const DEV=/[?&]dev\b/.test(location.search);
 const SLOW=.0215;let mode='load',cur=0,run=null,acc=0,last=0,time=0,menuW=0,dprMax=1,dpr=1,slowN=0,fr=0,frT=0,hintOff=0,adAt=0;
+// never more than about 2.6 million pixels; slower machines get fewer still
+let qf=1;const setRes=()=>{dpr=Math.max(.6,Math.min(dprMax,Math.sqrt(2.6e6/(innerWidth*innerHeight)))*qf);resize(cv,dpr)};
 const H=ui.H;const E={en:$('#en'),bar:$('#en .bar i'),gems:$('#gems b'),gw:$('#gems'),clock:$('#clock'),pieces:$('#pieces'),pows:$('#pows'),hint:$('#hint'),name:$('#name'),boost:$('#boost'),stick:$('#stick'),flash:$('#flash')};
 const isTouch=()=>inp.touch||(portal.device?portal.device!=='desktop':matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
 const wordList=()=>words([['great',t('great'),'#ffd23e'],['mega',t('mega'),'#ff7a4d'],['dive',t('dive'),'#7de3ff'],['worm',t('worm'),'#9dff8a'],['p_mega',t('p_mega'),'#ff8a7a'],['p_rockets',t('p_rockets'),'#c9a8ff'],['p_magnet',t('p_magnet'),'#ffc95a'],['p_turbo',t('p_turbo'),'#7fd8ff'],['p_saws',t('p_saws'),'#86f0bb']]);
 const fade=f=>{$('#fade').classList.add('on');setTimeout(()=>{f();requestAnimationFrame(()=>requestAnimationFrame(()=>$('#fade').classList.remove('on')))},230)};
-function fitAll(){ui.applyScale();resize(cv,dpr);if(ui.screen==='map')ui.map();else ui.fit()}
+function fitAll(){ui.applyScale();setRes();if(ui.screen==='map')ui.map();else ui.fit()}
 // ---- starting a flight ----
 function begin(i,o={}){cur=i;const[w,k]=ui.idx(i);go(LEVELS[w][k],w,4000+i*31+(o.seed||0),{tip:i===0&&!sv.lv[0]?.pop?'aim':null,name:NAMES[w][k],num:i+1})}
 function go(L,w,seed,o){menuW=w;run={gems:0,...(o.run||{})};const st=game.statsFrom(sv.up);game.start(L,w,seed,st,{tip:o.tip,big:isTouch()?1280:innerWidth*dprMax>1100?2048:1536,en:o.en,god:DEV&&/god/.test(location.search)});if(!DEV||!/shot/.test(location.search))mode='play';ui.clear();hud.hidden=false;sv.runs++;E.pieces.innerHTML='<img>'.repeat(3);[...E.pieces.children].forEach(e=>e.src=icon('shard_off',64));E.name.innerHTML=`<small>${o.sub||t('planet',o.num)}</small>${o.name}`;E.name.classList.remove('on');void E.name.offsetWidth;if(!o.tip)E.name.classList.add('on');E.gems.textContent=Math.floor(run.gems);E.pows.innerHTML='';E.pows._k='';inp.stick=null;inp.boostTouch=null;acc=0;hint(null);au.music(w>2?'m2':L.boss?'m2':'m1');portal.start()}
@@ -33,7 +35,7 @@ const STEP=1/60;
 function frame(now){requestAnimationFrame(frame);let dt=(now-last)/1000;last=now;if(dt>.25)dt=.05;if(!(dt>0))return;time+=dt;tick(dt)}
 function tick(dt){if(mode==='freeze')return;const g=game.G;
   // slower machines get fewer pixels, never a slower game
-  if(mode==='play'&&!DEV){fr++;frT+=dt;if(fr>=45){const a=frT/fr;fr=frT=0;if(a>SLOW){if(++slowN>=2&&dpr>.7){dpr=Math.max(.7,dpr*.82);resize(cv,dpr);game.quality.parts=Math.max(180,game.quality.parts*.75|0);slowN=0}}else slowN=Math.max(0,slowN-1)}}
+  if(mode==='play'&&!DEV){fr++;frT+=dt;if(fr>=45){const a=frT/fr;fr=frT=0;if(a>SLOW){if(++slowN>=2&&dpr>.62){qf*=.82;setRes();game.quality.parts=Math.max(180,game.quality.parts*.75|0);slowN=0}}else slowN=Math.max(0,slowN-1)}}
   if(mode==='play'||mode==='res'){acc=Math.min(acc+dt,.1);while(acc>=STEP){acc-=STEP;game.step(STEP);if(g.events.length)events(g)}}
   if((mode==='play'||mode==='res'||mode==='pause')&&g){if(!(DEV&&window.SB_NODRAW))game.draw(mode==='pause'?1:acc/STEP,dt,time);if(mode==='play')hudUp(g,dt)}else menuSky(dt);if(mode!=='play'){E.boost.hidden=true;E.stick.hidden=true}
   const F=g&&mode!=='map'?Math.max(0,g.flash):0;if(g)g.flash-=dt*2.2;E.flash.className=g&&g.phase==='play'?'r':'';E.flash.style.opacity=Math.min(.85,F)}
@@ -53,14 +55,14 @@ function hudUp(g,dt){const s=g.s,f=Math.max(0,s.en/g.st.tank);E.bar.style.width=
 async function boot(){ui.applyScale();const bar=$('#load .bar i'),p=v=>{bar.style.width=v+'%';return new Promise(r=>setTimeout(r,0))};await p(10);await portal.init();portal.loadStart();load();document.documentElement.lang=lang();portal.onMute=()=>au.levels();
   if(!initGL(cv)){$('#load').innerHTML=`<p style="font-size:1.3rem;padding:2rem;text-align:center">${t('nogl')}</p>`;return}
   await p(30);try{await Promise.race([Promise.all([document.fonts.load('700 40px DynaPuff','Aa9'),document.fonts.load('700 40px DynaPuff','ğşİ')]),new Promise(r=>setTimeout(r,4000))])}catch{}
-  makeAtlas();upload();if(sv.skin)skin(sv.skin);wordList();await p(70);dprMax=Math.min(devicePixelRatio||1,isTouch()?1.5:2);dpr=dprMax;if(isTouch())game.quality.parts=320;
+  makeAtlas();upload();if(sv.skin)skin(sv.skin);wordList();await p(70);dprMax=Math.min(devicePixelRatio||1,isTouch()?1.5:2);if(isTouch())game.quality.parts=320;
   $('#gi').src=icon('gem1',96);$('#ei').src=icon('bat',128);E.boost.querySelector('img').src=icon('cap_turbo',240);
   initInput(cv,E.boost,()=>mode==='play');au.preload();for(const e of['pointerdown','pointerup','touchend','keydown'])addEventListener(e,()=>au.wake(),{passive:true});
   setOnKey((c)=>{if(c==='Escape'||c==='KeyP'){if(mode==='play')pause();else if(mode==='pause')H.resume()}else if((c==='Enter'||c==='Space')&&mode==='res'&&ui.screen==='res'){$('.btn.go')?.click()}else if(c==='KeyR'&&mode==='play')H.again()});
   $('#pz').onclick=()=>{au.snd('click');pause()};addEventListener('resize',fitAll);addEventListener('orientationchange',()=>setTimeout(fitAll,200));
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();au.silence(true);save()}else if(mode!=='pause')au.silence(false)});addEventListener('blur',()=>{if(!DEV)pause()});
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();save()});cv.addEventListener('webglcontextrestored',()=>location.reload());
-  resize(cv,dpr);await p(100);portal.loadStop();
+  setRes();await p(100);portal.loadStop();
   if(sv.lv[0]?.pop){mode='map';ui.map(ui.nextLevel()/5|0);au.music('m0')}else begin(0);
   if(DEV)window.SB={at:{icon,shipIcon},game,ui,sv,save,inp,begin,startDeep,tick,view,A,setMode:m=>mode=m,mode:()=>mode,finish,H,set time(v){time=v}};
   last=performance.now();requestAnimationFrame(frame);$('#load').classList.add('off');setTimeout(()=>$('#load').remove(),500)}
