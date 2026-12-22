@@ -415,3 +415,11 @@ Eren: "bunun bayrak kapma versiyonunu çıkaralım; 10 saniye bayrak alanında b
 - tools/make_gd.py, CrazyGames paketinden GameDistribution SDK'lı ayrı paket üretir: flag-guard/absurd-arena-gamedistribution.zip. CG SDK kapalı, GD gameId fc5473646c334d9bac6910f9661dc3cb.
 - Reklam yalnızca "FIGHT AGAIN" tıklamasında (gdsdk.showAd); SDK_GAME_PAUSE'da ses kapanır, SDK_GAME_START'ta açılır ve oyun yeniden başlar.
 - GD panelinde oyun 82931 olarak eklendi, bilgiler ve 5 görsel (gamedistribution-gorseller/) yüklendi. Zip yüklemesi ve Request Activation Eren'de.
+
+
+## V2 (2026-12-22, Eren: "benim absurd arenayı da geliştir ... v2 olarak belki yükleyebilirim")
+- Address: /v2/ . The live game (index.html) is not touched by it. Built by `python3 v2/build.py` from index.html + `v2/src/` (1_core, 2_show, 3_floor, 4_foes, 5_ui, 6_main, v2.css); new words in `v2/l10n2.js`. Never edit `v2/index.html` by hand; after a fix in index.html run the build again.
+- Its own saves: `aa2_climb`, `aa2_cards`, `aa2_opt`, `aa2_tut*`, `aa2_meta` (coins, upgrades, looks, stars, champions, tasks). A first visit copies the old records once and never writes them.
+- New: crowd meter (5 moods, gift at WILD, 8 golden seconds at ABSURD), coins and ARMORY (6 upgrades, looks, 3 tasks a day), stars per stage, champions at stages 8, 16, 24 ..., fire drums (from stage 2) and spike plates (from 4), a thief (stages 3, 8 step 5, not on champion stages), floor inlay per arena, glint before a blow, arrows for blows from outside the view.
+- Test words (with ?dev): `coins=500`, `up=3`, `look=f2,p1,b1`, `nochamp`, `noart`.
+- Swap to live and the portal package only when Eren asks: then drop `<base href="../">` and noindex, and decide whether to keep the aa2_ keys (they already carry the old progress over).
