@@ -65,5 +65,5 @@ export const SK = [ // skins: how to earn them
 export const G = 1.3;                                   // everything grows by this much per level
 export const scl = L => Math.pow(1.115, L - 1);         // body size
 export const pw = L => Math.pow(G, L - 1);
-export const need = L => 9.5 * pw(L) * (1 + L * .3);    // growth needed for the next level
+export const need = L => 9.5 * pw(L) * (1 + L * .34);    // growth needed for the next level
 export const mspd = L => 8.6 * Math.pow(scl(L), .72);   // swim speed

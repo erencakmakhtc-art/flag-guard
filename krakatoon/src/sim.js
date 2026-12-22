@@ -28,10 +28,10 @@ export class Sim {
   add(t, x, z, h) { const e = { t, x, z, h, y: 0, gy: 0, v: 0, r: t.r, lv: t.lv, hp: 0, held: 0, st: 0, stun: 0, cd: rnd(1, 3), wt: 0, th: h, seed: random() * 100, tilt: 0, pull: 0, fl: 0, fa: 0, dead: 0, isl: null };
     e.max = e.hp = t.k * pw(t.lv) * (t.small || t.under ? 1 + (this.tough - 1) * .3 : this.tough) * (t.boss ? 1 + this.stars * .3 : 1); if (t.air) e.y = 5; if (t.under) e.y = -.55 * sqrt(t.r); this.ents.push(e); return e }
   clear(x, z, r) { if (hypot(x, z) > W - r) return false; for (const o of this.isl) if (hypot(o.x - x, o.z - z) < o.r + r + 1.5) return false; return true }
-  spawn(init) { const k = this.k, L = k.L, V = this.view; let n = 0; for (const e of this.ents) if (!e.isl && !e.t.hunt && !e.t.boss) n++; if (n > 78) return;
+  spawn(init) { const k = this.k, L = k.L, V = this.view; let n = 0; for (const e of this.ents) if (!e.isl && !e.t.hunt && !e.t.boss) n++; if (n > 92) return;
     const t = pick(this.R.food, t => t.lv > L + 4 ? 0 : t.lv > L ? .55 : t.small && t.lv < L - 3 ? .12 : t.lv < L - 6 ? .1 : t.lv >= L - 2 ? 1.6 : 1); if (!t) return;
     const c = t.n ? ceil(rnd(.5, 1) * t.n) : 1, vh = atan2(k.vz, k.vx), mv = hypot(k.vx, k.vz) > 1;
-    for (let q = 0; q < 8; q++) { const a = mv && random() < .6 && !init ? vh + rnd(-1, 1) : random() * TAU, d = init ? rnd(.35, 2.6) * V : rnd(1.65, 2.7) * V, x = k.x + cos(a) * d, z = k.z + sin(a) * d; if (!this.clear(x, z, t.r + (t.n > 1 ? 2.5 * t.r : 0))) continue; if (init && t.lv > 2 && d < V * .55) continue;
+    for (let q = 0; q < 8; q++) { const a = mv && random() < .6 && !init ? vh + rnd(-1, 1) : random() * TAU, d = init ? rnd(.35, 2.6) * V : rnd(1.5, 2.4) * V, x = k.x + cos(a) * d, z = k.z + sin(a) * d; if (!this.clear(x, z, t.r + (t.n > 1 ? 2.5 * t.r : 0))) continue; if (init && t.lv > 2 && d < V * .55) continue;
       const h = random() * TAU; for (let i = 0; i < c; i++) this.add(t, x + rnd(-1, 1) * t.r * c * .55, z + rnd(-1, 1) * t.r * c * .55, t.v ? h + rnd(-.2, .2) : random() * TAU); return } }
   hunter() { const k = this.k, L = k.L, a = random() * TAU; const ok = this.R.hunt.map(i => T[i]).filter(t => t.lv <= L + 3); if (!ok.length) return; const t = ok[floor(random() ** .6 * ok.length)];
     for (let q = 0; q < 10; q++) { const d = this.view * 2, x = k.x + cos(a + q) * d, z = k.z + sin(a + q) * d; if (t.air || this.clear(x, z, t.r)) { const e = this.add(t, x, z, atan2(k.z - z, k.x - x)); this.on('hunter', e); return } } }
@@ -74,7 +74,7 @@ export class Sim {
     if (k.dive) { k.air -= dt / this.base.lung; k.charge = min(1, k.charge + dt / .9); if (!inp.dive && k.charge > .25 || k.air <= 0 || this.over) this.surface() } else { k.air = min(1, k.air + dt / 3.4); k.cd = max(0, k.cd - dt); if (inp.dive && !k.lock && k.air > .22 && k.cd <= 0 && !this.over) { k.dive = 1; k.charge = 0; for (const a of this.arms) this.drop(a); this.on('dive'); if (this.mu.ink > 1 && !(this.inkT > 0)) this.puff() } if (!inp.dive) k.lock = 0 }
     k.dv += ((k.dive ? 1 : 0) - k.dv) * (1 - exp(-dt * (k.dive ? 11 : 16)));
     // hunger
-    if (this.opt.idle) k.food = this.maxFood; else if (!this.over) { const dr = ((this.first && this.t < 25 ? 1.2 : 2.9) + min(12, this.t / 60 * 2.5)) * this.R.dr; k.food -= dr * dt * (this.boss && !this.boss.dead ? .55 : 1); if (k.food <= 0) { k.food = 0; this.over = 1; this.ot = 0; for (const a of this.arms) this.drop(a); this.on('dead') } } else if ((this.ot += dt) > 1.7) { this.over = 2; this.on('end'); return }
+    if (this.opt.idle) k.food = this.maxFood; else if (!this.over) { const dr = ((this.first && this.t < 25 ? 1.2 : 3.1) + min(12, this.t / 60 * 3)) * this.R.dr; k.food -= dr * dt * (this.boss && !this.boss.dead ? .55 : 1); if (k.food <= 0) { k.food = 0; this.over = 1; this.ot = 0; for (const a of this.arms) this.drop(a); this.on('dead') } } else if ((this.ot += dt) > 1.7) { this.over = 2; this.on('end'); return }
     // the director
     const V = this.view; for (this.spT -= dt; this.spT <= 0; this.spT += .1) this.spawn(); if (!this.opt.idle && !this.boss && (this.huT -= dt) <= 0) { let h = 0; for (const e of this.ents) if (e.t.hunt) h++; if (h < min(7, 1 + this.t / 42 + this.reg * .5)) this.hunter(); this.huT = max(2.6, 9 - this.t / 40 - this.reg * .6) }
     if (L >= this.R.bossLv && !this.boss) this.bossIn();
@@ -86,7 +86,7 @@ export class Sim {
     const rc = this.reach, wh = this.mu.whirl ? rc * (1.15 + .25 * this.mu.whirl) : 0;
     for (let i = this.ents.length; i--;) { const e = this.ents[i], t = e.t; if (e.dead) { this.ents.splice(i, 1); continue } const dx = k.x - e.x, dz = k.z - e.z, d = hypot(dx, dz); e.d = d; e.fl = max(0, e.fl - dt * 4); e.stun = max(0, e.stun - dt);
       if (e.st === 2) { e.gt += dt / e.gT; if (e.gt >= 1) this.eat(e); continue }
-      if (!e.isl && !t.boss && !e.held && d > V * (t.hunt ? 3.6 : 3)) { e.dead = 1; continue }
+      if (!e.isl && !t.boss && !e.held && d > V * (t.hunt ? 3.6 : 2.7)) { e.dead = 1; continue }
       if (e.kx) { e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= exp(-dt * 3); e.kz *= exp(-dt * 3) }
       if (t.land) { if (t.gun && e.lv < L + 5) this.fire(e, d, dt); continue }
       if (t.mine && d < br * .95 + t.r && k.dv < .5 && L < t.lv) { e.dead = 1; this.on('boom', e.x, e.z, 2.4 * k.s); this.hurt(14, e.x, e.z); continue }
