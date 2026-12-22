@@ -1,6 +1,6 @@
 // The sand: a height field that is really dug, piled and slumped, plus the mesh that draws it.
 import * as THREE from 'three';
-import { clamp, fbm, noise2, GLSL_NOISE } from './util.js';
+import { clamp, fbm, noise2, GLSL_NOISE, withNoise } from './util.js';
 
 export const CELL = 0.22;
 const REPOSE = 0.26; // largest stable step between neighbouring cells
@@ -131,13 +131,14 @@ export class Sand {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), this.w + this.h);
-    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: .35 });
+    const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
     this.uni = {
       tH: { value: this.tex }, uO: { value: new THREE.Vector4(this.x0, this.z0, 1 / (nx * CELL), 1 / (nz * CELL)) },
       uTx: { value: new THREE.Vector2(1 / nx, 1 / nz) }, cA: { value: new THREE.Color(color) }, cB: { value: new THREE.Color(shade) }, cG: { value: new THREE.Color(glint) },
       uTime: { value: 0 }, uSun: { value: new THREE.Vector4(0, 0, 1, 0) },
     };
     m.onBeforeCompile = s => {
+      withNoise(s);
       Object.assign(s.uniforms, this.uni);
       const head = `uniform sampler2D tH; uniform vec4 uO; uniform vec2 uTx; varying vec3 vW;
         vec2 suv(vec2 p){ return (p-uO.xy)*uO.zw+uTx*.5; }\n`;
@@ -168,7 +169,7 @@ export class Sand {
           #include <opaque_fragment>`);
     };
     m.customProgramCacheKey = () => 'sand';
-    this.mesh = new THREE.Mesh(g, m); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
+    this.mesh = new THREE.Mesh(g, m); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.renderOrder = -2; // first, so the floor under it is skipped
   }
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.tex.dispose(); }
 }

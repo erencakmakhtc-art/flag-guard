@@ -1,7 +1,7 @@
 // The scarab and its ball.
 import * as THREE from 'three';
 import { Builder, mats, extrude } from './kit.js';
-import { GLSL_NOISE, TAU, clamp, lerp, damp, rng } from './util.js';
+import { GLSL_NOISE, withNoise, TAU, clamp, lerp, damp, rng } from './util.js';
 
 export const SKINS = [
   { id: 'emerald', a: '#0fa37a', b: '#5af0ff', body: '#143c4a', rim: '#ffc642', cost: 0 },
@@ -75,8 +75,8 @@ export class Ball {
   constructor(sand, shade) {
     if (!ballGeo) { ballGeo = new THREE.IcosahedronGeometry(1, 12); const p = ballGeo.attributes.position, R = rng(5), bumps = Array.from({ length: 26 }, () => { const a = R() * TAU, z = R() * 2 - 1, q = Math.sqrt(1 - z * z); return [q * Math.cos(a), q * Math.sin(a), z, .3 + R() * .35, (R() - .4) * .09]; }); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let k = 1; for (const b of bumps) { const d = Math.hypot(x - b[0], y - b[1], z - b[2]); if (d < b[3]) k += b[4] * (1 - (d / b[3]) ** 2); } p.setXYZ(i, x * k, y * k, z * k); } ballGeo.computeVertexNormals(); }
     this.uni = { uHeat: { value: 0 }, uTime: { value: 0 }, cS: { value: new THREE.Color(shade) } };
-    const m = new THREE.MeshStandardMaterial({ color: sand, roughness: .95, envMapIntensity: .4 });
-    m.onBeforeCompile = s => { Object.assign(s.uniforms, this.uni); s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position;');
+    const m = new THREE.MeshLambertMaterial({ color: sand });
+    m.onBeforeCompile = s => { withNoise(s); Object.assign(s.uniforms, this.uni); s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position;');
       s.fragmentShader = 'varying vec3 vP; uniform float uHeat,uTime; uniform vec3 cS; float gC;\n' + GLSL_NOISE + s.fragmentShader.replace('#include <color_fragment>', `float n=vn(vP.xy*3.+vP.z*2.)*.5+vn(vP.yz*5.+vP.x*3.)*.5; float gr=h21(floor(vP.xy*42.)+floor(vP.zz*42.)); diffuseColor.rgb=mix(cS,diffuseColor.rgb,clamp(.35+n*.8+(gr-.5)*.25,0.,1.)); diffuseColor.rgb*=1.-uHeat*.35; float ck=abs(vn(vP.xy*2.6+vP.z*1.7)-.5)+abs(vn(vP.zx*2.9+vP.y*1.3)-.5)*.5; gC=1.-smoothstep(.02,.03+uHeat*.34,ck);`)
         .replace('#include <opaque_fragment>', 'float pu=.85+.15*sin(uTime*6.); outgoingLight=mix(outgoingLight, vec3(2.1,.72,.07)*pu, gC*smoothstep(0.,.25,uHeat)); outgoingLight+=vec3(1.,.38,.03)*uHeat*uHeat*.32;\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => 'ball'; this.mesh = new THREE.Mesh(ballGeo, m); this.mesh.castShadow = true; this.mesh.receiveShadow = true;

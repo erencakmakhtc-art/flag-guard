@@ -27,7 +27,9 @@ export const ease = {
 };
 // GLSL noise shared by the sand, stone and floor shaders
 export const GLSL_NOISE = `
+uniform sampler2D tNz;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+float vn(vec2 p){ vec2 i=floor(p),f=p-i; return texture2D(tNz,(i+f*f*(3.-2.*f)+.5)/64.).r; }
 `;
+let nz; // value noise lives in a small texture: one fetch instead of four hashes
+export function withNoise(s) { if (!nz) { const r = rng(77), d = new Uint8Array(4096); for (let i = 0; i < 4096; i++) d[i] = r() * 256; nz = new THREE.DataTexture(d, 64, 64, THREE.RedFormat); nz.wrapS = nz.wrapT = THREE.RepeatWrapping; nz.minFilter = nz.magFilter = THREE.LinearFilter; nz.needsUpdate = true; } s.uniforms.tNz = { value: nz }; }

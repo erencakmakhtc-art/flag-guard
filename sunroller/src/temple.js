@@ -1,7 +1,7 @@
 // Turns a parsed level into the temple: walls, columns, statues, water, surrounding dunes, mosaic floor.
 import * as THREE from 'three';
 import { Builder, mats, extrude } from './kit.js';
-import { fbm, rng, noise2, GLSL_NOISE, TAU, clamp } from './util.js';
+import { fbm, rng, noise2, GLSL_NOISE, withNoise, TAU, clamp } from './util.js';
 import { paintFloor, friezeCanvas } from './art.js';
 
 const S = 2;
@@ -76,7 +76,7 @@ export function buildTemple(L, P) {
   }
   if (fr.p.length) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(fr.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(fr.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(fr.uv, 2)); g.setIndex(fr.i);
-    const t = new THREE.CanvasTexture(friezeCanvas(P)); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: .8 })); m.receiveShadow = true; root.add(m);
+    const t = new THREE.CanvasTexture(friezeCanvas(P)); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t })); m.receiveShadow = true; root.add(m);
   }
   for (const d of L.decor) {
     if (d.t === 'c') column(st, gd, d.x, d.z, P); else if (d.t === 'v') column(st, gd, d.x, d.z, P, 3.7, true);
@@ -98,8 +98,8 @@ export function buildTemple(L, P) {
     const t = near - 1.7; dp.setY(k, t < 0 ? -1.5 : Math.min(1.5 + t * .34, 2.4 + Math.max(0, near - 5) * .1) + (fbm(X * .09 + 3, Z * .09) - .3) * Math.min(near, 6) * .34);
   }
   dg.computeVertexNormals();
-  const dm = new THREE.MeshStandardMaterial({ color: P.sand, roughness: 1 }), shade = new THREE.Color(P.shade);
-  dm.onBeforeCompile = s => { s.uniforms.cS = { value: shade }; s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position;'); s.fragmentShader = 'varying vec3 vP; uniform vec3 cS;\n' + GLSL_NOISE + s.fragmentShader.replace('#include <color_fragment>', 'float w=vn(vP.xz*.35)*4.; float rp=sin((vP.x*.5+vP.z*1.4)*1.9+w*2.); diffuseColor.rgb=mix(cS,diffuseColor.rgb,clamp(.68+rp*.1+(vn(vP.xz*1.3)-.5)*.35+(h21(floor(vP.xz*20.))-.5)*.1,0.,1.));'); }; dm.customProgramCacheKey = () => 'dune';
+  const dm = new THREE.MeshLambertMaterial({ color: P.sand }), shade = new THREE.Color(P.shade);
+  dm.onBeforeCompile = s => { withNoise(s); s.uniforms.cS = { value: shade }; s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position;'); s.fragmentShader = 'varying vec3 vP; uniform vec3 cS;\n' + GLSL_NOISE + s.fragmentShader.replace('#include <color_fragment>', 'float w=vn(vP.xz*.35)*4.; float rp=sin((vP.x*.5+vP.z*1.4)*1.9+w*2.); diffuseColor.rgb=mix(cS,diffuseColor.rgb,clamp(.68+rp*.1+(vn(vP.xz*1.3)-.5)*.35+(h21(floor(vP.xz*20.))-.5)*.1,0.,1.));'); }; dm.customProgramCacheKey = () => 'dune';
   const dunes = new THREE.Mesh(dg, dm); dunes.receiveShadow = true; root.add(dunes);
   // things standing in the dunes
   const far = new Builder(), farG = new Builder();
@@ -111,7 +111,7 @@ export function buildTemple(L, P) {
   const art = paintFloor(L, P), tex = new THREE.CanvasTexture(art.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
   const fg = new THREE.PlaneGeometry(L.w, L.h).rotateX(-Math.PI / 2), fm = new THREE.MeshStandardMaterial({ roughness: .55, metalness: 0, envMapIntensity: .55 });
   const uni = { tM: { value: tex }, uS: { value: new THREE.Vector2(L.w, L.h) }, cGold: { value: new THREE.Color(P.gold) }, uGlow: { value: 0 }, uWave: { value: new THREE.Vector3(0, 0, -99) }, uTime: { value: 0 } };
-  fm.onBeforeCompile = s => { Object.assign(s.uniforms, uni); s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position;');
+  fm.onBeforeCompile = s => { withNoise(s); Object.assign(s.uniforms, uni); s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position;');
     s.fragmentShader = `varying vec3 vP; uniform sampler2D tM; uniform vec2 uS; uniform vec3 cGold; uniform float uGlow; uniform vec3 uWave; uniform float uTime; float gGold; float gT;\n` + GLSL_NOISE + s.fragmentShader
       .replace('#include <color_fragment>', `
         vec2 T=vP.xz*6.6; vec2 id=floor(T); T.x+=(h21(vec2(id.y,1.))-.5)*.5; id=floor(T); vec2 f=fract(T); vec2 fw=fwidth(T);
@@ -134,7 +134,7 @@ export function buildTemple(L, P) {
   if (L.water.length) {
     const wb = new Builder(), rim = new Builder(); for (const t of L.water) { wb.box(t.x, -.02, t.z, 2, .1, 2, '#ffffff'); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!L.isWater(t.i + a, t.j + c)) rim.box(t.x + a * .93, -.05, t.z + c * .93, a ? .22 : 2.1, .3, c ? .22 : 2.1, P.cap); }
     const wm = new THREE.MeshStandardMaterial({ color: 0x1fb0b8, roughness: .12, metalness: .1, envMapIntensity: 1.2 }); const wu = { uTime: uni.uTime };
-    wm.onBeforeCompile = s => { Object.assign(s.uniforms, wu); s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position;'); s.fragmentShader = 'varying vec3 vP; uniform float uTime;\n' + GLSL_NOISE + s.fragmentShader.replace('#include <color_fragment>', `float a=vn(vP.xz*1.4+uTime*.35),b2=vn(vP.xz*1.7-uTime*.3+9.); float ca=pow(1.-abs(a-b2),12.); diffuseColor.rgb=mix(vec3(.02,.26,.34),vec3(.08,.62,.62),a*.7+.2)+ca*.35;`).replace('#include <normal_fragment_maps>', `vec2 wq=vP.xz*2.2; float n0=vn(wq+uTime*.6),n1=vn(wq+vec2(.2,0)+uTime*.6),n2=vn(wq+vec2(0,.2)+uTime*.6); normal=normalize((viewMatrix*vec4(normalize(vec3((n0-n1)*1.2,1.,(n0-n2)*1.2)),0.)).xyz);`); }; wm.customProgramCacheKey = () => 'water';
+    wm.onBeforeCompile = s => { withNoise(s); Object.assign(s.uniforms, wu); s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position;'); s.fragmentShader = 'varying vec3 vP; uniform float uTime;\n' + GLSL_NOISE + s.fragmentShader.replace('#include <color_fragment>', `float a=vn(vP.xz*1.4+uTime*.35),b2=vn(vP.xz*1.7-uTime*.3+9.); float ca=pow(1.-abs(a-b2),12.); diffuseColor.rgb=mix(vec3(.02,.26,.34),vec3(.08,.62,.62),a*.7+.2)+ca*.35;`).replace('#include <normal_fragment_maps>', `vec2 wq=vP.xz*2.2; float n0=vn(wq+uTime*.6),n1=vn(wq+vec2(.2,0)+uTime*.6),n2=vn(wq+vec2(0,.2)+uTime*.6); normal=normalize((viewMatrix*vec4(normalize(vec3((n0-n1)*1.2,1.,(n0-n2)*1.2)),0.)).xyz);`); }; wm.customProgramCacheKey = () => 'water';
     water = new THREE.Mesh(wb.build(), wm); water.receiveShadow = true; root.add(water); root.add(rim.mesh(mats.stone, false));
     const lily = new Builder(); for (const t of L.water) if (R() < .45) { const X = t.x + (R() - .5), Z = t.z + (R() - .5); lily.cyl(X, .08, Z, .34 + R() * .15, .04, '#3fae58', 1, 9); if (R() < .5) for (let k = 0; k < 6; k++) lily.sph(X + Math.cos(k * 1.05) * .1, .2, Z + Math.sin(k * 1.05) * .1, .1, '#ff9ec4', .6, 1.4, .6, Math.sin(k * 1.05) * .5, 0, -Math.cos(k * 1.05) * .5); } if (!lily.empty) root.add(lily.mesh(mats.prop, false));
   }

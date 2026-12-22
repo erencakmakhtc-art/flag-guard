@@ -1,6 +1,6 @@
 // Small modelling kit: builds merged, vertex-coloured geometry, and the stone / gold materials.
 import * as THREE from 'three';
-import { GLSL_NOISE } from './util.js';
+import { GLSL_NOISE, withNoise } from './util.js';
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), EU = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), N3 = new THREE.Matrix3(), C = new THREE.Color();
 const cache = new Map();
@@ -58,12 +58,13 @@ export function extrude(pts, depth, bevel = .04) {
 
 export const mats = {};
 export function initMaterials() {
-  mats.prop = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0, envMapIntensity: .5 });
+  mats.prop = new THREE.MeshLambertMaterial({ vertexColors: true });
   mats.gloss = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .15, envMapIntensity: 1 });
   mats.gold = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .28, metalness: .95, envMapIntensity: 1.5, emissive: 0xffa010, emissiveIntensity: .12 });
   mats.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  mats.stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: 0, envMapIntensity: .4 });
+  mats.stone = new THREE.MeshLambertMaterial({ vertexColors: true });
   mats.stone.onBeforeCompile = s => {
+    withNoise(s);
     s.vertexShader = 'varying vec3 vP; varying vec3 vNo;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=(modelMatrix*vec4(position,1.)).xyz; vNo=normalize(mat3(modelMatrix)*normal);');
     s.fragmentShader = 'varying vec3 vP; varying vec3 vNo;\n' + GLSL_NOISE + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 an=abs(vNo); float top=step(.7,an.y);
