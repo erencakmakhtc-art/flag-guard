@@ -1,4 +1,4 @@
-// node pack.mjs [army|world|all] -> ../data/*.bin
+// node pack.mjs [army|world|all] -> raw/*.bin, then node shrink.mjs
 import fs from 'fs';import {Worker,isMainThread,workerData,parentPort} from 'worker_threads';import {soldier,WEAPONS,shield,bow,hand,M,J,PAR,B} from './soldiers.mjs';import {Mesh} from './mesh.mjs';
 const here=new URL('.',import.meta.url).pathname,root=here+'../..';
 class Pack{constructor(){this.h={};this.b=[];this.n=0}
@@ -25,5 +25,5 @@ if(what&&what!=='world'){const P=new Pack(),t=[];
   one('fp_boot',m=>{m.loft([{c:[0,.62,.06],rx:.085},{c:[0,.50,.0],rx:.082},{c:[0,.30,-.02],rx:.078},{c:[0,.10,0],rx:.060},{c:[0,.02,0],rx:.066}],{seg:14,m:M.steel,b:0});m.ball([0,.56,.05],[.095,.095,.095],{m:M.steelD,b:0,seg:12});m.loft([{c:[0,-.03,-.09],rx:.046,rz:.05},{c:[0,-.02,-.03],rx:.060,rz:.072},{c:[0,-.03,.06],rx:.064,rz:.058},{c:[0,-.045,.14],rx:.056,rz:.042},{c:[0,-.055,.20],rx:.030,rz:.026}],{seg:12,axis:'z',n:2.6,m:M.steelD,b:0,cap0:1,cap1:1})});
   const{buildClips,FPS}=await import('./clips.mjs');const C=await buildClips(root);P.h.clips={};P.h.fps=FPS;P.h.J=J;P.h.PAR=PAR;
   for(const k in C){const c=C[k],n=c.fr.length,a=new Int16Array(n*(16*4+4));c.fr.forEach((f,i)=>{let o=i*68;f.q.forEach((q,b)=>{const s=i&&(()=>{const p=c.fr[i-1].q[b];return p.dot(q)<0})();if(s){q.set(-q.x,-q.y,-q.z,-q.w)}a[o++]=Math.round(q.x*32767);a[o++]=Math.round(q.y*32767);a[o++]=Math.round(q.z*32767);a[o++]=Math.round(q.w*32767)});for(let k=0;k<3;k++)a[o++]=Math.round(f.p[k]*8192)});P.h.clips[k]={n,o:P.add(a),loop:c.loop?1:0,dur:+c.dur.toFixed(3),speed:+c.speed.toFixed(2)}}
-  P.save(here+'../data/army.bin');console.log(t.join('  '));console.log(Object.entries(P.h.clips).map(([k,c])=>k+' '+c.dur+'s v'+c.speed).join('  '))}
-if(what&&what!=='army'&&fs.existsSync(here+'props.mjs')){const{props}=await import('./props.mjs');const P=new Pack();const t=[];const nm=props().map(p=>p[0]),R=await par('world',nm);for(const k of nm){t.push(k+' '+R[k].i.length/3);P.mesh(k,R[k])}P.save(here+'../data/world.bin');console.log(t.join('  '))}
+  P.save(here+'raw/army.bin');console.log(t.join('  '));console.log(Object.entries(P.h.clips).map(([k,c])=>k+' '+c.dur+'s v'+c.speed).join('  '))}
+if(what&&what!=='army'&&fs.existsSync(here+'props.mjs')){const{props}=await import('./props.mjs');const P=new Pack();const t=[];const nm=props().map(p=>p[0]),R=await par('world',nm);for(const k of nm){t.push(k+' '+R[k].i.length/3);P.mesh(k,R[k])}P.save(here+'raw/world.bin');console.log(t.join('  '))}

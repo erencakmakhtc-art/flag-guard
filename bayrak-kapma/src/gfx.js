@@ -41,9 +41,9 @@ export const VH=HEAD+`uniform mat4 modelMatrix,viewMatrix,projectionMatrix;in ve
 `;
 export const Q={level:2,direct:false,shadow:2048,sh:1,grass:1,msaa:4,bloom:1,dpr:1.5,lod:1};
 export const TIERS=[
-  {name:'low',direct:true,shadow:0,grass:.16,msaa:0,bloom:0,dpr:.85,lod:.45,grassR:.5,trees:.5,army:.6,terr:2},
-  {name:'mid',direct:false,shadow:1024,grass:.42,msaa:2,bloom:1,dpr:1.25,lod:.7,grassR:.75,trees:.8,army:.8,terr:1,shlow:1},
-  {name:'high',direct:false,shadow:2048,grass:1,msaa:4,bloom:1,dpr:1.5,lod:1,grassR:1,trees:1,army:1,terr:1}];
+  {name:'low',direct:true,shadow:0,grass:.16,msaa:0,bloom:0,dpr:.85,lod:.45,grassR:.5,trees:.5,army:.6,terr:2,px:.75},
+  {name:'mid',direct:false,shadow:1024,grass:.42,msaa:2,bloom:1,dpr:1.25,lod:.7,grassR:.75,trees:.8,army:.8,terr:1,shlow:1,px:1.7},
+  {name:'high',direct:false,shadow:2048,grass:1,msaa:4,bloom:1,dpr:1.5,lod:1,grassR:1,trees:1,army:1,terr:1,px:3.2}];
 const all=[];
 export function mat(o){const def={...(o.defines||{})};if(Q.direct)def.DIRECT=1;if(!Q.shadow)def.NOSHADOW=1;if(Q.shlow)def.SHLOW=1;if(Q.level>0)def.HQ=1;const m=new T.RawShaderMaterial({glslVersion:T.GLSL3,defines:def,vertexShader:o.v,fragmentShader:o.f,uniforms:{...U,...(o.u||{})},side:o.side??T.FrontSide,transparent:!!o.transparent,depthWrite:o.depthWrite??true,depthTest:o.depthTest??true,blending:o.blending??(o.transparent?T.NormalBlending:T.NoBlending),premultipliedAlpha:!!o.pre,alphaToCoverage:!!(o.a2c&&Q.msaa&&!Q.direct),colorWrite:o.colorWrite??true});if(o.poly){m.polygonOffset=true;m.polygonOffsetFactor=o.poly;m.polygonOffsetUnits=o.poly}all.push(m);return m}
 export class Pack{ // binary mesh pack
@@ -78,13 +78,16 @@ export class Gfx{
 c+=texture(uBl,u).rgb*.42;c=tone(c);float v=dot(q,q);c*=1.-v*.55;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,uSatu*1.10);c=mix(c,c*c*(3.-2.*c),.22);c*=uTint;
 c=mix(c,vec3(.55,.03,.02)*(.35+l),sat(uHurt*smoothstep(.10,.55,v)*1.7));c+=vec3(1.,.72,.25)*uTitan*smoothstep(.12,.6,v)*.5;c=mix(c,uFlashC,uFlash);c*=1.-uFade;c+=(fract(sin(dot(gl_FragCoord.xy+uT,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;oC=vec4(c,1.);}`)}
     this.mFade=fm(`void main(){float v=dot(vU-.5,vU-.5);vec4 a=vec4(.55,.03,.02,sat(uHurt*smoothstep(.10,.55,v)*1.2));a=mix(a,vec4(1.,.72,.25,.35),uTitan*smoothstep(.12,.6,v)*.6);a=mix(a,vec4(uFlashC,1.),uFlash);a=mix(a,vec4(0.,0.,0.,1.),uFade);oC=a;}`,{b:T.NormalBlending})}
-  size(w,h,dpr){this.w=w;this.h=h;this.r.setPixelRatio(1);const s=dpr*this.scale;const W=Math.max(2,Math.round(w*s)),H=Math.max(2,Math.round(h*s));if(this.W===W&&this.H===H)return;this.W=W;this.H=H;this.r.setSize(W,H,false);this.cam.aspect=this.vmCam.aspect=w/h;
+  size(w,h,dpr){this.w=w;this.h=h;if(Q.px)dpr=Math.min(dpr,Math.sqrt(Q.px*1e6/Math.max(1,w*h)));this.r.setPixelRatio(1);const s=dpr*this.scale;const W=Math.max(2,Math.round(w*s)),H=Math.max(2,Math.round(h*s));if(this.W===W&&this.H===H)return;this.W=W;this.H=H;this.r.setSize(W,H,false);this.cam.aspect=this.vmCam.aspect=w/h;
     if(!Q.direct){this.rt?.dispose();this.bl?.forEach(b=>b.dispose());this.rt=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,samples:Q.msaa,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true});this.bl=[];let a=W>>1,b=H>>1;for(let i=0;i<5;i++){this.bl.push(new T.WebGLRenderTarget(Math.max(a,2),Math.max(b,2),{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}));a>>=1;b>>=1}}}
   pass(m,src,dst,clear){this.fsM.material=m;this.fx.uSrc.value=src;if(src?.image)this.fx.uPx.value.set(1/src.image.width,1/src.image.height);this.r.setRenderTarget(dst);this.r.render(this.fsS,this.fsC)}
   shadowPass(focus){const R=this.shR,c=this.shCam,s=U.uSun.value;c.left=c.bottom=-R;c.right=c.top=R;const up=Math.abs(s.y)>.95?v3(0,0,1):v3(0,1,0);c.up.copy(up);c.position.copy(focus).addScaledVector(s,120);c.lookAt(focus);c.updateMatrixWorld();
     const t=2*R/Q.shadow,m=c.matrixWorld.elements,x=v3(m[0],m[1],m[2]),y=v3(m[4],m[5],m[6]);const px=c.position.dot(x),py=c.position.dot(y);c.position.addScaledVector(x,Math.round(px/t)*t-px).addScaledVector(y,Math.round(py/t)*t-py);c.updateMatrixWorld();c.updateProjectionMatrix();c.matrixWorldInverse.copy(c.matrixWorld).invert();U.uShM.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);
     this.r.setRenderTarget(this.shRT);this.r.clear(true,true,false);this.r.render(this.shScene,c)}
-  render(focus){const r=this.r;r.info.reset();this.cam.updateMatrixWorld();U.uCam.value.setFromMatrixPosition(this.cam.matrixWorld);if(Q.shadow)this.shadowPass(focus);
+  // Build every shader and upload every mesh behind the loading screen, so nothing stalls the first time it is seen.
+  async warm(tick){const r=this.r;if(!r.compileAsync)return;const jobs=[[this.scene,this.cam,Q.direct?null:this.rt],[this.vmScene,this.vmCam,Q.direct?null:this.rt]];if(Q.shadow)jobs.push([this.shScene,this.shCam,this.shRT]);for(const[s,c,t]of jobs){r.setRenderTarget(t);const p=r.compileAsync(s,c);r.setRenderTarget(null);await Promise.race([p,new Promise(o=>setTimeout(o,6000))]);tick?.()}
+    const off=[],cu=[];for(const[s]of jobs)s.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;cu.push(o)}if(!o.visible){o.visible=true;off.push(o)}const g=o.geometry;if(g?.isInstancedBufferGeometry&&!g.instanceCount){g.instanceCount=1;off.push(g)}});this.shF=null;const a=this.vmScene.visible;this.vmScene.visible=true;this.render(new T.Vector3());this.vmScene.visible=a;for(const o of cu)o.frustumCulled=true;for(const o of off)o.isInstancedBufferGeometry?o.instanceCount=0:o.visible=false}
+  render(focus){const r=this.r;r.info.reset();this.cam.updateMatrixWorld();U.uCam.value.setFromMatrixPosition(this.cam.matrixWorld);if(Q.shadow&&!(Q.shlow&&(this.fr=(this.fr||0)+1)&1&&this.shF&&this.shF.distanceToSquared(focus)<9)){this.shadowPass(focus);(this.shF=this.shF||new T.Vector3()).copy(focus)}
     r.setRenderTarget(Q.direct?null:this.rt);r.clear(true,true,true);r.render(this.scene,this.cam);
     if(this.vmScene.visible){r.clearDepth();r.render(this.vmScene,this.vmCam)}
     if(!Q.direct){if(Q.bloom){this.pass(this.mPre,this.rt.texture,this.bl[0]);for(let i=1;i<this.bl.length;i++)this.pass(this.mDown,this.bl[i-1].texture,this.bl[i]);for(let i=this.bl.length-2;i>=0;i--)this.pass(this.mUp,this.bl[i+1].texture,this.bl[i])}this.fx.uBl.value=this.bl[0].texture;this.pass(this.mFin,this.rt.texture,null)}

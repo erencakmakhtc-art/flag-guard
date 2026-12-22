@@ -21,6 +21,8 @@ function raw(x,z){let h=.9+1.7*(fbm(x*.016,z*.016)+fbm(-x*.016,-z*.016));
   const ex=ss(PX+2,PX+42,Math.abs(x)),ez=ss(PZ+4,PZ+42,Math.abs(z)),e=Math.min(1,ex+ez);h+=e*(15+13*(fbm(x*.02+5,z*.02)+.4));
   const sd=streamD(x,z),w=3.6+.8*noise(x*.08,3);h=h*(1-ss(17,5,sd)*(1-.55*e))+(-.1)*ss(17,5,sd)*(1-.55*e);h=h*(1-ss(w+3.2,w-1.5,sd))+-1.65*ss(w+3.2,w-1.5,sd);return h}
 let done=false;
+// the page loads the baked field (data/land.z); without it the same field is computed, which takes over a second
+export const baked=()=>{done=true};
 export function buildTerrain(){if(done)return;done=true;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2,k=j*N+i;H[k]=raw(x,z)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2,k=j*N+i;const a=H[j*N+Math.min(N-1,i+1)]-H[j*N+Math.max(0,i-1)],b=H[Math.min(N-1,j+1)*N+i]-H[Math.max(0,j-1)*N+i],sl=Math.hypot(a,b)/(2*CELL);const rd=Math.abs(x)<120&&Math.abs(z)<160?roadD(x,z)+1.5*noise(x*.22,z*.22)+.5*noise(x*.9,z*.9):99;let p=ss(3.3,1.3,rd);for(const f of FLAGS){const d=Math.hypot(x-f.x,z-f.z)+noise(x*.5,z*.5);p=Math.max(p,ss(6.2,4.2,d)*.85)}for(const c of CAMP)p=Math.max(p,ss(19,12,Math.hypot(x-c.x,z-c.z)+3*noise(x*.2,z*.2))*.95);
     let g=1-p;g*=ss(-.75,-.25,H[k]);g*=ss(1.12,.86,sl+.2*noise(x*.2,z*.2));GM[k]=cl(g,0,1);RD[k]=p;
