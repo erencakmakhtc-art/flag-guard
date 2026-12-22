@@ -17,7 +17,7 @@ export class Lesson{
       {k:'slam',in:()=>{N.slam=0;men(3,1,0,30,6.5,1.5)},ok:()=>dead()&&(N.slam>0||(men(3,1,0,30,6.5,1.5),false))},
       {k:'bow',in:()=>{const f=s.flags[OAK];men(2,1,0,20,17,3.4)},ok:dead,key:()=>b.I.bow?'draw':'bow'},
       {k:'run',in:()=>{const f=s.flags[OAK];this.flag=OAK;this.goal={x:f.x,z:f.z,far:1};this.L=[this.drop(0,f.x+2.5,f.z-2,undefined,38),this.drop(1,f.x-2.5,f.z-3,undefined,34)]},ok:()=>s.flags[OAK].owner===0,key:()=>hy(p.x-s.flags[OAK].x,p.z-s.flags[OAK].z)<W.CAPR?'cap':'run'},
-      {k:'ult',in:()=>{this.flag=-1;this.goal=null;N.ti=0;p.valor=100;this.L=[];for(let j=0;j<8;j++){const a=p.yaw-1.2+j*.34,r=9+j%3*2.4;let x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;this.L.push(this.drop(j%4===3?0:1,x,z,undefined,46))}},ok:()=>N.ti>0&&(dead()||p.titan<=0),key:()=>p.titan>0?'':'ult'}];
+      {k:'ult',in:()=>{document.body.classList.add('lult');this.flag=-1;this.goal=null;N.ti=0;p.valor=100;this.L=[];for(let j=0;j<8;j++){const a=p.yaw-1.2+j*.34,r=9+j%3*2.4;let x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;this.L.push(this.drop(j%4===3?0:1,x,z,undefined,46))}},ok:()=>N.ti>0&&(dead()||p.titan<=0),key:()=>p.titan>0?'':'ult'}];
     this.tag=document.querySelector('#les');this.tag.classList.remove('hid');this.tag.querySelector('.dt').innerHTML=this.steps.map(()=>'<b></b>').join('');this.dots=[...this.tag.querySelectorAll('.dt b')]}
   // open ground a given distance ahead of the player, as straight ahead as trees and water allow
   spot(d){const p=this.s.p,free=(x,z)=>Math.abs(x)<W.PX-5&&z<W.PZ-8&&W.landH(x,z)>-.6&&!W.COL.some(c=>hy(c.x-x,c.z-z)<c.r+1.8);for(const o of[0,.25,-.25,.5,-.5,.8,-.8,1.2,-1.2,1.7,-1.7,2.4,-2.4,3.1])for(const k of[1,.85]){const a=p.yaw+o,x=p.x+Math.sin(a)*d*k,z=p.z+Math.cos(a)*d*k;if(free(x,z)&&free((x+p.x)/2,(z+p.z)/2))return[x,z,a]}return[p.x+Math.sin(p.yaw)*d,p.z+Math.cos(p.yaw)*d,p.yaw]}
@@ -31,5 +31,5 @@ export class Lesson{
     if(this.goal?.ring){this.rt=(this.rt||0)-dt;if(this.rt<=0){this.rt=.42;this.b.fx.ring(this.goal.x,this.goal.z,3.4,.95,[1.7,1.2,.35],.2,1.25)}}}
   skip(){if(!this.over)this.done(0)}
   done(w){this.over=true;this.close();this.end(w)}
-  close(){this.over=true;this.k='';this.tag.classList.add('hid')}
+  close(){document.body.classList.remove('lult');this.over=true;this.k='';this.tag.classList.add('hid')}
 }
