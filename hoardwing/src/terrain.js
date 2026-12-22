@@ -21,12 +21,12 @@ export class Land{
 vec3 R(int a){return vec3(float(a>>16&255),float(a>>8&255),float(a&255))/255.;}
 void main(){vec2 p=(v-.5)*5120.;float h=hT(p);vec4 A=texture(w0,v),B=texture(w1,v),C=texture(w2,v);vec4 n1=texture(uDet,p/900.),n2=texture(uDet,p/210.+.3),n3=texture(uDet,p/53.);vec3 n=vec3(texture(nm,v).xy*2.-1.,0.);float sl=1.-sqrt(max(0.,1.-dot(n.xy,n.xy)));float cv=texture(nm,v).z*2.-1.;
  float a=smoothstep(.36,.64,n1.r*.55+n2.r*.45),b=smoothstep(.42,.6,n2.r*.6+n3.r*.4);
- vec3 home=mix(R(0x5a7a2e),R(0x86983a),a),mead=mix(R(0x4f8330),R(0x8fa53f),a);mead=mix(mead,R(0xd6c45e),.5*smoothstep(.62,.72,n1.r));
+ vec3 home=mix(R(0x567332),R(0x838f42),a),mead=mix(R(0x4e7634),R(0x8b9546),a);mead=mix(mead,R(0xd6c45e),.5*smoothstep(.62,.72,n1.r));
  float sn=smoothstep(-.12,.16,h/900.+.04+(n2.r-.5)*.3-sl*.35);vec3 frost=mix(mix(R(0x5f7d5a),R(0x8a9a74),a),mix(R(0xc3d3e4),R(0xdfe8f1),b),sn);
  vec3 emb=mix(R(0x3c342f),R(0x5a4a3c),a);float vd=length(p-vec2(${VOL.x}.,${VOL.z}.));emb=mix(emb,R(0x57702f),smoothstep(620.,980.,vd+a*160.));emb=mix(emb,R(0x2a2422),smoothstep(420.,200.,vd));
  vec3 sand=mix(R(0xc98f4c),R(0xdcb270),a);sand=mix(sand,R(0xc9763c),.55*smoothstep(60.,170.,h));
  vec3 rose=mix(R(0x648a3c),R(0x97a04c),a);rose=mix(rose,R(0xf2a9bd),.75*b*smoothstep(.42,.56,n1.r+.06));
- vec3 kar=mix(R(0x3f8a3c),R(0x7fae3a),a),sky=mix(R(0x4c8a44),R(0x8bab4c),a);vec3 sto=mix(R(0x4f6256),R(0x74805f),a);sto=mix(sto,R(0x8d86a0),.4*b);
+ vec3 kar=mix(R(0x3d7c3c),R(0x7b9f42),a),sky=mix(R(0x4a7d44),R(0x86a04f),a);vec3 sto=mix(R(0x4f6256),R(0x74805f),a);sto=mix(sto,R(0x8d86a0),.4*b);
  vec3 g=home*A.x+mead*A.y+frost*A.z+emb*A.w+sand*B.x+rose*B.y+kar*B.z+sky*B.w+sto*C.x;
  vec3 k=R(0x8b8378)*A.x+R(0x9a917c)*A.y+R(0x76829a)*A.z+R(0x40352f)*A.w+R(0xc77a45)*B.x+R(0xa88f86)*B.y+R(0x8f988b)*B.z+R(0x8a9184)*B.w+R(0x4a4a5e)*C.x;
  g*=1.+.25*clamp(-cv,-1.,1.);k*=1.+.35*clamp(-cv,-1.,1.);float isl=smoothstep(2050.,2250.,length(p));g=mix(g,mix(R(0x5fa53c),R(0x9dbb48),a),isl);k=mix(k,R(0x9b9484),isl);
