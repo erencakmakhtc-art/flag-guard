@@ -42,7 +42,7 @@ export const VH=HEAD+`uniform mat4 modelMatrix,viewMatrix,projectionMatrix;in ve
 export const Q={level:2,direct:false,shadow:2048,sh:1,grass:1,msaa:4,bloom:1,dpr:1.5,lod:1};
 export const TIERS=[
   {name:'low',direct:true,shadow:0,grass:.16,msaa:0,bloom:0,dpr:.85,lod:.45,grassR:.5,trees:.5,army:.6,terr:2,px:.75},
-  {name:'mid',direct:false,shadow:1024,grass:.42,msaa:0,fxaa:1,bloom:1,dpr:1.25,lod:.7,grassR:.75,trees:.8,army:.8,terr:1,shlow:1,px:1.7},
+  {name:'mid',direct:false,shadow:1024,grass:.42,msaa:0,fxaa:1,bloom:1,dpr:1.25,lod:.6,grassR:.75,trees:.8,army:.8,terr:1,shlow:1,px:1.7},
   {name:'high',direct:false,shadow:2048,grass:1,msaa:4,bloom:1,dpr:1.5,lod:1,grassR:1,trees:1,army:1,terr:1,px:3.2}];
 const all=[];
 export function mat(o){const def={...(o.defines||{})};if(Q.direct)def.DIRECT=1;if(!Q.shadow)def.NOSHADOW=1;if(Q.shlow)def.SHLOW=1;if(Q.level>0)def.HQ=1;const m=new T.RawShaderMaterial({glslVersion:T.GLSL3,defines:def,vertexShader:o.v,fragmentShader:o.f,uniforms:{...U,...(o.u||{})},side:o.side??T.FrontSide,transparent:!!o.transparent,depthWrite:o.depthWrite??true,depthTest:o.depthTest??true,blending:o.blending??(o.transparent?T.NormalBlending:T.NoBlending),premultipliedAlpha:!!o.pre,alphaToCoverage:!!(o.a2c&&Q.msaa&&!Q.direct),colorWrite:o.colorWrite??true});if(o.poly){m.polygonOffset=true;m.polygonOffsetFactor=o.poly;m.polygonOffsetUnits=o.poly}all.push(m);return m}
