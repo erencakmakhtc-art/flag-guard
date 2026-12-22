@@ -1,0 +1,23 @@
+// Look of the five worlds: colours, light at dusk and at sunrise.
+export const WORLDS = [
+  { id: 'dunes', sand: '#f0bd66', shade: '#c97f3a', glint: '#fff0c0', stone: '#c08a62', stoneB: '#8f5a40', cap: '#d9b08a',
+    a: '#1c5fb8', b: '#16b3a3', c: '#d2452e', gold: '#f6b92c', paper: '#f3e2bb', ink: '#2a2340',
+    dusk: { sky: '#5b3a78', sun: '#ff9d5c', si: 1.4, hemiA: '#9a86ff', hemiB: '#8a4a4a', hi: 1.15, fog: '#7a4a7e' },
+    day: { sky: '#ffd58a', sun: '#fff0cf', si: 2.15, hemiA: '#bfe3ff', hemiB: '#e0a45e', hi: .95, fog: '#ffdca0' } },
+  { id: 'oasis', sand: '#f6cf87', shade: '#c08a48', glint: '#ffffff', stone: '#c9c1a0', stoneB: '#9d9a7c', cap: '#e9e2c4',
+    a: '#0c7c86', b: '#2fae5e', c: '#ef6f4a', gold: '#ffc83a', paper: '#f5efd6', ink: '#123a44',
+    dusk: { sky: '#1d5c70', sun: '#ffb27a', si: 1.4, hemiA: '#a9c8e8', hemiB: '#6a7a4a', hi: 1.15, fog: '#2c7480' },
+    day: { sky: '#a8f0ea', sun: '#fff6da', si: 2.15, hemiA: '#c9f6ff', hemiB: '#c8c37c', hi: .95, fog: '#bff4ea' } },
+  { id: 'tombs', sand: '#f2b673', shade: '#8a4a4e', glint: '#ffe9c4', stone: '#8d7f86', stoneB: '#645a68', cap: '#b3a39d',
+    a: '#2c4bd0', b: '#28b7c9', c: '#c9476a', gold: '#ffc23c', paper: '#d9cdb8', ink: '#1a1636',
+    dusk: { sky: '#141a44', sun: '#aab4ff', si: 1.55, hemiA: '#7f86ff', hemiB: '#6a3f4a', hi: 1.15, fog: '#1b2150' },
+    day: { sky: '#ffc59a', sun: '#ffe7c0', si: 2.15, hemiA: '#c9d2ff', hemiB: '#b98660', hi: .95, fog: '#ffcda6' } },
+  { id: 'crimson', sand: '#e08a56', shade: '#8a3424', glint: '#ffd2a0', stone: '#8c4a3c', stoneB: '#64302b', cap: '#b96a50',
+    a: '#1f1c2e', b: '#f08a24', c: '#e2341d', gold: '#ffbf2e', paper: '#f0c9a0', ink: '#22101a',
+    dusk: { sky: '#3a0f22', sun: '#ff9a62', si: 1.5, hemiA: '#c882a8', hemiB: '#5a1c1a', hi: 1.15, fog: '#4c1424' },
+    day: { sky: '#ffb070', sun: '#fff0d0', si: 2.15, hemiA: '#ffd9c0', hemiB: '#c85a3a', hi: .95, fog: '#ffb67c' } },
+  { id: 'duat', sand: '#b7a2f2', shade: '#4a2f9c', glint: '#d8fbff', stone: '#5a558e', stoneB: '#3d3868', cap: '#837dc0',
+    a: '#2ad0e0', b: '#e04fc0', c: '#ff7d4d', gold: '#ffd24a', paper: '#cfc8f5', ink: '#150f38',
+    dusk: { sky: '#120a34', sun: '#c9b6ff', si: 1.6, hemiA: '#7a78f0', hemiB: '#3a1c60', hi: 1.15, fog: '#1b0f4a' },
+    day: { sky: '#ffd6f0', sun: '#fff0dc', si: 2.15, hemiA: '#e6dcff', hemiB: '#c08ad0', hi: .95, fog: '#ffd9ee' } },
+];
