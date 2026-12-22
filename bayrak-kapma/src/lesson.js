@@ -1,5 +1,5 @@
-// The lesson before the first battle: walk to the mark, strike two men. Pictures of keys only, and it can be skipped at any moment.
-import * as W from './terrain.js';
+// The lesson before the first battle: walk to the mark, strike two men. Its name on top, pictures of keys below, and it can be skipped at any moment.
+import * as W from './terrain.js';import {t} from './i18n.js';
 const hy=Math.hypot;
 export const LESSON={tut:1,blue:8,red:3,guard:0,limit:1e9,owners:[-1,-1,0,1,0,1],titan:false};
 export class Lesson{
@@ -10,7 +10,7 @@ export class Lesson{
     this.steps=[
       {k:'move',in:()=>at(-1.5,96),ok:here},
       {k:'atk',in:()=>men(2,1,0,26,5.5,2.4),ok:dead}];
-    this.tag=document.querySelector('#les');this.tag.classList.remove('hid');this.tag.querySelector('.dt').innerHTML=this.steps.map(()=>'<b></b>').join('');this.dots=[...this.tag.querySelectorAll('.dt b')]}
+    this.tag=document.querySelector('#les');this.tag.classList.remove('hid');this.tag.querySelector('.tm').textContent=t('tmode');this.tag.querySelector('.st').textContent=t('skip');this.tag.querySelector('.dt').innerHTML=this.steps.map(()=>'<b></b>').join('');this.dots=[...this.tag.querySelectorAll('.dt b')]}
   // open ground a given distance ahead of the player, as straight ahead as trees and water allow
   spot(d){const p=this.s.p,free=(x,z)=>Math.abs(x)<W.PX-5&&z<W.PZ-8&&W.landH(x,z)>-.6&&!W.COL.some(c=>hy(c.x-x,c.z-z)<c.r+1.8);for(const o of[0,.25,-.25,.5,-.5,.8,-.8,1.2,-1.2,1.7,-1.7,2.4,-2.4,3.1])for(const k of[1,.85]){const a=p.yaw+o,x=p.x+Math.sin(a)*d*k,z=p.z+Math.cos(a)*d*k;if(free(x,z)&&free((x+p.x)/2,(z+p.z)/2))return[x,z,a]}return[p.x+Math.sin(p.yaw)*d,p.z+Math.cos(p.yaw)*d,p.yaw]}
   drop(kind,x,z,drill,hp){const s=this.s,u=s.units.find(u=>u.team===1&&u.st==='wait')||s.units.find(u=>u.team===1&&u.st==='dead');if(!u)return{st:'dead',hp:0};u.kind=kind;s.fresh(u);u.hp=u.mhp=hp;u.drill=drill;u.rc=1e9;const g=20,T=.85+s.rnd(.25),a=Math.atan2(x-s.p.x,z-s.p.z),x0=x+Math.sin(a)*13,z0=z+Math.cos(a)*13,y0=W.groundH(x0,z0)+7;u.st='fly';u.x=u.px=x0;u.z=u.pz=z0;u.y=u.py=y0;u.fly={t:0,T,x0,y0,z0,x1:x,z1:z,vx:(x-x0)/T,vz:(z-z0)/T,vy:(W.groundH(x,z)-y0)/T+.5*g*T,g};return u}
