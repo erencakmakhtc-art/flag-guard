@@ -2,10 +2,14 @@
 import {T} from './lib/three.js';
 export {T};
 const v3=(x,y,z)=>new T.Vector3(x,y,z),C=(h)=>new T.Color().setHex(h,T.SRGBColorSpace).convertSRGBToLinear?new T.Color(h):new T.Color(h);
-export const U={uSun:{value:v3(.5,.5,.5).normalize()},uSunC:{value:new T.Color()},uSkyA:{value:new T.Color()},uGndA:{value:new T.Color()},uHor:{value:new T.Color()},uZen:{value:new T.Color()},uGlow:{value:new T.Color()},uCam:{value:v3(0,0,0)},uT:{value:0},uFog:{value:new T.Vector4(.004,0,0,0)},uShT:{value:null},uShM:{value:new T.Matrix4()},uShP:{value:new T.Vector4(1/2048,1,40,0)},uNoise:{value:null},uHM:{value:null},uTex:{value:null},uTeam:{value:[new T.Color(),new T.Color()]},uEmb:{value:null},uWind:{value:new T.Vector3(.8,.6,1)},uCloud:{value:new T.Vector4(.5,.5,0,0)},uWet:{value:0},uSnow:{value:0},uExp:{value:1}};
+export const U={uSun:{value:v3(.5,.5,.5).normalize()},uSunC:{value:new T.Color()},uSkyA:{value:new T.Color()},uGndA:{value:new T.Color()},uHor:{value:new T.Color()},uZen:{value:new T.Color()},uGlow:{value:new T.Color()},uCam:{value:v3(0,0,0)},uHero:{value:new T.Vector4(0,0,0,0)},uT:{value:0},uFog:{value:new T.Vector4(.004,0,0,0)},uShT:{value:null},uShM:{value:new T.Matrix4()},uShP:{value:new T.Vector4(1/2048,1,40,0)},uNoise:{value:null},uHM:{value:null},uTex:{value:null},uTeam:{value:[new T.Color(),new T.Color()]},uEmb:{value:null},uWind:{value:new T.Vector3(.8,.6,1)},uCloud:{value:new T.Vector4(.5,.5,0,0)},uWet:{value:0},uSnow:{value:0},uExp:{value:1}};
 export const HEAD=`precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;
-uniform vec3 uSun,uSunC,uSkyA,uGndA,uHor,uZen,uGlow,uCam,uWind;uniform vec4 uFog,uShP,uCloud;uniform float uT,uWet,uSnow,uExp;uniform sampler2D uNoise;
+uniform vec3 uSun,uSunC,uSkyA,uGndA,uHor,uZen,uGlow,uCam,uWind;uniform vec4 uFog,uShP,uCloud,uHero;uniform float uT,uWet,uSnow,uExp;uniform sampler2D uNoise;
 #define sat(x) clamp(x,0.,1.)
+`;
+export const VEIL=`
+/* keeps the line from the camera to the hero free: true where a tree or a giant in between should be left out */
+bool veiled(vec3 p){vec3 d=uHero.xyz-uCam,q=p-uCam;float t=dot(q,d)/max(dot(d,d),.01);if(uHero.w<.5||t<-.1||t>.80)return false;float r=length(q-d*t);if(r>9.)return false;float b=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));return b>smoothstep(4.5,9.,r)+smoothstep(.62,.80,t);}
 `;
 export const LIT=`uniform sampler2DShadow uShT;uniform mat4 uShM;
 vec3 skyCol(vec3 d){float h=max(d.y,0.);float s=max(dot(d,uSun),0.);vec3 c=mix(uHor,uZen,pow(sat(h*1.25),.55));c+=uGlow*(pow(s,6.)*.35+pow(s,48.)*.5)*(1.-h*.6);return c;}

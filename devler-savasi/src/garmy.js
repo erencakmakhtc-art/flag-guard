@@ -1,5 +1,5 @@
 // The giants on screen: body, head and weapon are separate instanced pieces that share one bone row per giant.
-import {T,U,mat,VH,HEAD,LIT,OUT,PBR,Q} from './gfx.js';import {Army} from './army.js';
+import {T,U,mat,VH,HEAD,VEIL,LIT,OUT,PBR,Q} from './gfx.js';import {Army} from './army.js';
 const NB=16,ROW=NB*3;
 export const PARTS=['b_giant','b_heavy','h_hero','h_horned','h_cyclops','h_king','w_club','w_cleaver','w_axe','w_mace','w_hammer','w_anchor','w_rune','w_maul','w_kaxe'];
 const VS=VH+`uniform highp sampler2D uBones;in vec4 aC,aE,aB,iA,iB;uniform float uS;out vec3 vP,vN,vL,vLN;out vec4 vC,vE;flat out vec4 vI,vJ;flat out float vK;
@@ -9,11 +9,11 @@ void main(){vec3 p=position*uS;mat4 A=bm(aB.x,iA.x);vec3 w=(A*vec4(p,1.)).xyz,n=
 vP=w;vN=n;vL=p;vLN=normal;vC=aC;vE=aE;vI=iA;vJ=iB;vK=aB.w;
 #endif
 gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
-const FS=HEAD+LIT+OUT+PBR+`uniform vec3 uTeam[2];uniform sampler2DArray uTex;in vec3 vP,vN,vL,vLN;in vec4 vC,vE;flat in vec4 vI,vJ;flat in float vK;
+const FS=HEAD+VEIL+LIT+OUT+PBR+`uniform vec3 uTeam[2];uniform sampler2DArray uTex;in vec3 vP,vN,vL,vLN;in vec4 vC,vE;flat in vec4 vI,vJ;flat in float vK;
 vec3 tl(float l,vec2 u){vec3 c=texture(uTex,vec3(u,l)).rgb;return c*c;}
 vec3 trip(float l,vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;p*=s;vec3 c=vec3(0.);if(w.x>.02)c+=w.x*tl(l,p.zy);if(w.y>.02)c+=w.y*tl(l,p.xz);if(w.z>.02)c+=w.z*tl(l,p.xy);return c;}
 float g1(vec3 c){return dot(c,vec3(.33));}
-void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;{/* whoever steps between the camera and the hero turns to a veil */float dc=length(uCam-vP);if(dc<17.){float b=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(b>smoothstep(5.,17.,dc)*1.02)discard;}}vec3 ln=normalize(vLN),L=vL;vec3 a=vC.rgb*vC.rgb;float met=vE.x,ro=vE.y,ao=vC.a,k=vK,em=0.;int t=int(vI.y+.5);float D=length(uCam-vP),ax=abs(L.x);vec3 tm=uTeam[t];float lay=5.,sc=2.4,bump=0.;vec3 ec=vec3(0.);
+void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;{/* whoever steps between the camera and the hero turns to a veil */if(veiled(vP))discard;float dc=length(uCam-vP);if(dc<17.){float b=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(b>smoothstep(5.,17.,dc)*1.02)discard;}}vec3 ln=normalize(vLN),L=vL;vec3 a=vC.rgb*vC.rgb;float met=vE.x,ro=vE.y,ao=vC.a,k=vK,em=0.;int t=int(vI.y+.5);float D=length(uCam-vP),ax=abs(L.x);vec3 tm=uTeam[t];float lay=5.,sc=2.4,bump=0.;vec3 ec=vec3(0.);
 if(k>.5&&k<1.5||k>7.5){// skin: tone of the clan, pores and creases, war paint, eyes
 float tone=vJ.x;vec3 tn=tone<.5?vec3(1.):tone<1.5?vec3(.60,.72,.78):tone<2.5?vec3(.78,.86,.52):tone<3.5?vec3(.62,.44,.40):vec3(.92,.74,.66);a*=tn;
 float big=texture(uNoise,L.xy*1.7+L.z*.9+vI.w).r;a*=.80+.42*big;lay=7.;sc=5.5;bump=1.5;a=mix(a,a*vec3(.62,.50,.46),smoothstep(.45,.05,ao)*.6);
