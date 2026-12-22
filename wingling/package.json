@@ -1,0 +1,1 @@
+{ "name": "wingling", "private": true, "type": "module", "dependencies": { "three": "0.188.0", "fflate": "0.8.4" }, "devDependencies": { "esbuild": "0.28.2", "meshoptimizer": "1.3.0" } }
