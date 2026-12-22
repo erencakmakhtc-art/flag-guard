@@ -1,0 +1,14 @@
+// The hero seen from behind: the weapon in his fist, the light it leaves in the air, the sign on the ground under him.
+import {T,U,mat,VH,HEAD,OUT} from './gfx.js';import {WLEN} from './save.js';
+const GRIP=[-.80,1.447,-.01];
+export class Hero{
+  constructor(g,fp){this.g=g;this.fp=fp;this.w={};this.cur=null;this.M=new T.Matrix4();this.G=new T.Matrix4().makeTranslation(...GRIP);
+    const n=this.N=14,geo=new T.BufferGeometry();this.tp=new T.BufferAttribute(new Float32Array(n*6),3);this.tn=new T.BufferAttribute(new Float32Array(n*6),3);this.tp.setUsage(T.DynamicDrawUsage);this.tn.setUsage(T.DynamicDrawUsage);geo.setAttribute('position',this.tp);geo.setAttribute('normal',this.tn);const ix=[];for(let i=0;i<n-1;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}geo.setIndex(ix);
+    const m=mat({side:T.DoubleSide,transparent:true,depthWrite:false,pre:true,blending:T.CustomBlending,u:{uTc:this.uTc={value:new T.Color(1,1,1)}},v:VH+`out vec2 vU;void main(){vU=normal.xy;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,f:HEAD+OUT+`uniform vec3 uTc;in vec2 vU;void main(){float a=vU.x*vU.x*pow(vU.y,1.4)*.8;oC=vec4(uTc*a*1.1,a*.12);}`});m.blendSrc=T.OneFactor;m.blendDst=T.OneMinusSrcAlphaFactor;this.trail=new T.Mesh(geo,m);this.trail.frustumCulled=false;this.trail.renderOrder=79;this.trail.visible=false;g.scene.add(this.trail);this.H=[]}
+  weapon(id,head){if(!this.w[head]){const q=this.fp.mk(head);this.g.scene.add(q);q.renderOrder=5;this.w[head]=q}for(const k in this.w)this.w[k].visible=false;this.cur=this.w[head];this.len=(WLEN[id]||.95);this.cur.material.uniforms.uGl.value=head==='w_dawn'?1:0;this.uTc.value.set(head==='w_dawn'?0x7fd4ff:0xfff1d8);this.H.length=0}
+  // hand: twelve numbers, the hand's bone in the world, already with the rest pose taken out
+  update(dt,show,hand,p){const q=this.cur;if(!q)return;q.visible=show&&!!hand;if(!q.visible){this.trail.visible=false;this.H.length=0;return}
+    const h=hand;this.M.set(h[0],h[1],h[2],h[3],h[4],h[5],h[6],h[7],h[8],h[9],h[10],h[11],0,0,0,1).multiply(this.G);q.matrix.copy(this.M);q.matrixWorldNeedsUpdate=true;const heat=p.chg>.42?1:p.titan>0?.8:p.riposte>0?.6:0,uh=q.material.uniforms.uHeat;uh.value+=(heat-uh.value)*Math.min(1,dt*10);
+    const a=p.act,k=a&&a.T?p.at/a.T:1,on=a&&a.k!=='K'&&(k>.12&&k<.62||a.k==='S');if(on){const v=l=>new T.Vector3(0,0,l).applyMatrix4(this.M);this.H.unshift([v(this.len*.30),v(this.len*1.02),0])}
+    for(const e of this.H)e[2]+=dt;this.H=this.H.filter(e=>e[2]<.16).slice(0,this.N);const n=this.H.length;this.trail.visible=n>1;for(let i=0;i<this.N;i++){const e=this.H[Math.min(i,n-1)];if(!e)break;const f=i<n?1-e[2]/.16:0;this.tp.setXYZ(i*2,e[0].x,e[0].y,e[0].z);this.tp.setXYZ(i*2+1,e[1].x,e[1].y,e[1].z);this.tn.setXYZ(i*2,f,.05,0);this.tn.setXYZ(i*2+1,f,1,0)}this.tp.needsUpdate=this.tn.needsUpdate=true}
+}
