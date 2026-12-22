@@ -9,4 +9,4 @@ export const portal={page:!!window.FT_PORTAL,on:false,muted:false,onMute:()=>{},
   start(){if(playing)return;playing=true;try{S?.game.gameplayStart()}catch{}},stop(){if(!playing)return;playing=false;try{S?.game.gameplayStop()}catch{}},
   happy(){try{S?.game.happytime()}catch{}},
   get ads(){return !!S?.ad&&!!window.FT_ADS},
-  ad(type,pre,post){return new Promise(ok=>{if(!S?.ad)return ok(false);let done=false;const fin=r=>{if(done)return;done=true;post?.();ok(r)};try{S.ad.requestAd(type,{adStarted:()=>pre?.(),adFinished:()=>fin(true),adError:()=>fin(false)})}catch{fin(false)}})}};
+  ad(type,pre,post){return new Promise(ok=>{if(!S?.ad)return ok(false);let done=false,on=false;const fin=r=>{if(done)return;done=true;post?.();ok(r)};/* no answer at all must not lock the buttons */setTimeout(()=>{if(!on)fin(false)},8000);try{S.ad.requestAd(type,{adStarted:()=>{if(done)return;on=true;pre?.()},adFinished:()=>fin(true),adError:()=>fin(false)})}catch{fin(false)}})}};

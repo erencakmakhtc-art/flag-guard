@@ -38,12 +38,12 @@ export const PLACE=[]; // props {k,x,z,y,yaw,s,team,ry}
 export const TREES=[]; // {x,z,s,v,far}
 export const cataAt=t=>CATA[t];
 // how high an arrow is stopped by the low things of the field; everything else counts as tall
-const TOPS={hay:1.7,cart:1.7,barrel:1.3,crate:1.2,brazier:1.6,rack:2,stake:2.6,cata:3.4};let lk='';
-export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={})=>{const p={k,x,z,yaw:0,s:1,team:2,...o};p.y=(o.abs?0:landH(x,z))+(o.dy||0);PLACE.push(p);lk=k;return p},col=(x,z,q,h=9)=>{const t=TOPS[lk];COL.push({x,z,r:q,h,...(t?{top:landH(x,z)+t}:{})})};
+const ROCKH=[1.17,.85,1.10],TOPS={hay:1.7,cart:1.7,barrel:1.3,crate:1.2,brazier:1.6,rack:2,stake:2.6,cata:3.4,tent:4.6,tentbig:6.4};let lk='';
+export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={})=>{const p={k,x,z,yaw:0,s:1,team:2,...o};p.y=(o.abs?0:landH(x,z))+(o.dy||0);PLACE.push(p);lk=k;return p},col=(x,z,q,h=9,tp)=>{const t=tp??TOPS[lk];COL.push({x,z,r:q,h,...(t?{top:landH(x,z)+t}:{})})};
   const sym=f=>{f(1,0);f(-1,1)};
   // landmarks
   add('titanhelm',-64,13,{yaw:.7,s:1,dy:-1.2});col(-64,13,4.6);add('titansword',64,-13,{yaw:-.5,dy:-.5});col(64,-13,1.5);
-  for(let i=0;i<7;i++){const a=i/7*6.283+.3;const x=-58+Math.cos(a)*11.2,z=22+Math.sin(a)*11.2;if(Math.hypot(x+64,z-13)<7)continue;add('mega'+(i%2),x,z,{yaw:-a+1.57+r()*.3,s:.8+r()*.4,dy:-.4});col(x,z,.8);const u=58+Math.cos(a+3.14)*11.2,v=-22+Math.sin(a+3.14)*11.2;if(Math.hypot(u-64,v+13)>4){add('mega'+(1-i%2),u,v,{yaw:-a+r()*.3,s:.8+r()*.4,dy:-.4});col(u,v,.8)}}
+  for(let i=0;i<7;i++){const a=i/7*6.283+.3;const x=-58+Math.cos(a)*11.2,z=22+Math.sin(a)*11.2;if(Math.hypot(x+64,z-13)<7)continue;const m=add('mega'+(i%2),x,z,{yaw:-a+1.57+r()*.3,s:.8+r()*.4,dy:-.4});col(x,z,.8,9,(i%2?2.6:3.6)*m.s-.4);const u=58+Math.cos(a+3.14)*11.2,v=-22+Math.sin(a+3.14)*11.2;if(Math.hypot(u-64,v+13)>4){const m=add('mega'+(1-i%2),u,v,{yaw:-a+r()*.3,s:.8+r()*.4,dy:-.4});col(u,v,.8,9,(i%2?3.6:2.6)*m.s-.4)}}
   add('mill',50,76,{yaw:-2.35});col(50,76,3.3);add('blades',50,76,{yaw:-2.35,dyn:1});
   add('hay',36,77,{yaw:.4});col(36,77,.9);add('hay',38.5,78,{yaw:1.7});col(38.5,78,.9);add('cart',34,63,{yaw:.8});col(34,63,1.3);add('barrel',46,79.5);add('barrel',45,80.2,{yaw:1});add('crate',53,71,{yaw:.3});col(53,71,.7);
   add('chapel',-49,-75,{yaw:.70});for(const[a,b]of[[-4.2,-6],[-4.2,-3],[-4.2,0],[-4.2,3],[-4.2,6],[4.2,-6],[4.2,-3],[4.2,3],[4.2,6],[-2.6,-7.5],[0,-7.5],[2.6,-7.5],[-3.2,7.5],[3.2,7.5]]){const c=Math.cos(.7),s=Math.sin(.7);col(-49+a*c+b*s,-75-a*s+b*c,1.0)}
@@ -57,8 +57,8 @@ export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={
     put('cata',0,-8,{yaw:Math.PI});put('cata',-15,-9,{yaw:Math.PI+.12,npc:1},1.6);put('cata',15,-9,{yaw:Math.PI-.12,npc:1},1.6)});
   // field
   for(const[x,z,y]of[[28,57,.3],[31.5,56,.25],[56,57,-.9],[58,54,-1.1]]){add('fence',x,z,{yaw:y});add('fence',-x,-z,{yaw:y+Math.PI})}
-  for(const[x,z]of[[14,38],[-20,60],[24,14],[-26,-2],[76,40],[-82,52],[-80,-30],[20,100],[-72,0]])for(const s of[1,-1]){const k='rock'+(r()*3|0),q=.8+r()*1.3;add(k,x*s,z*s,{yaw:r()*6.28,s:q,dy:-.25*q});col(x*s,z*s,1.15*q,1.6*q)}
-  for(let i=0;i<26;i++){const x=(r()*2-1)*200*.45,z0=streamZ(x),sg=r()<.5?-1:1,z=z0+sg*(4.4+r()*2.2);if(Math.abs(x)<6)continue;const q=.3+r()*.55;add('rock'+(r()*3|0),x,z,{yaw:r()*6.28,s:q,dy:-.15});if(q>.6)col(x,z,.9*q,1.4*q)}
+  for(const[x,z]of[[14,38],[-20,60],[24,14],[-26,-2],[76,40],[-82,52],[-80,-30],[20,100],[-72,0]])for(const s of[1,-1]){const k='rock'+(r()*3|0),q=.8+r()*1.3;add(k,x*s,z*s,{yaw:r()*6.28,s:q,dy:-.25*q});col(x*s,z*s,1.15*q,1.6*q,(ROCKH[k[4]]-.25)*q)}
+  for(let i=0;i<26;i++){const x=(r()*2-1)*200*.45,z0=streamZ(x),sg=r()<.5?-1:1,z=z0+sg*(4.4+r()*2.2);if(Math.abs(x)<6)continue;const q=.3+r()*.55;const v=r()*3|0;add('rock'+v,x,z,{yaw:r()*6.28,s:q,dy:-.15});if(q>.6)col(x,z,.9*q,1.4*q,ROCKH[v]*q-.15)}
   // trees: clumps inside, forest outside
   const free=(x,z,m)=>{for(const f of FLAGS)if(Math.hypot(x-f.x,z-f.z)<(f.hill?20:13)+m)return false;for(const c of CAMP)if(Math.hypot(x-c.x,z-c.z)<30+m)return false;if(at(RD,x,z)>.02||streamD(x,z)<8)return false;for(const p of PLACE)if(Math.hypot(x-p.x,z-p.z)<4+m)return false;return true};
   TREES.push({x:-47,z:88,s:2.6,v:3,y:landH(-47,88)});col(-47,88,1.5);
