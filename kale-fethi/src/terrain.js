@@ -90,7 +90,7 @@ export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={
   const clear=(x,z,m=0)=>{for(const f of SITES)if(Math.hypot(x-f.x,z-f.z)<f.r+5+m)return false;return!inCastle(x,z,9+m)};
   for(let i=0,k=0;i<34&&k<900;k++){const x=(r()*2-1)*PX,z=(r()*2-1)*PZ;if(!clear(x,z)||at(RD,x,z)>.02||streamD(x,z)<9)continue;const v=r()*3|0,q=.8+r()*1.5;add('rock'+v,x,z,{yaw:r()*6.28,s:q,dy:-.25*q});col(x,z,1.15*q,1.6*q,(ROCKH[v]-.25)*q);if(r()<.5){const u=x+(r()-.5)*5,w=z+(r()-.5)*5,g=.35+r()*.4;add('rock'+(r()*3|0),u,w,{yaw:r()*6.28,s:g,dy:-.1})}i++}
   // rocks at the foot of the castle rock
-  for(let i=0;i<30;i++){const a=r()*6.283,c=CASTLE,x=c.x+Math.sin(a)*(44+r()*8),z=c.z+Math.cos(a)*(40+r()*7);if(Math.abs(x)<14&&z>c.z||z<-PZ-4)continue;const q=1.2+r()*1.8,v=r()*3|0;add('rock'+v,x,z,{yaw:r()*6.28,s:q,dy:-.35*q});col(x,z,1.15*q,1.6*q,(ROCKH[v]-.25)*q)}
+  for(let i=0;i<30;i++){const a=r()*6.283,c=CASTLE,x=c.x+Math.sin(a)*(44+r()*8),z=c.z+Math.cos(a)*(40+r()*7);if(Math.abs(x)<14&&z>c.z||z<-PZ-4)continue;const q=1.2+r()*1.8,v=r()*3|0,yw=r()*6.28;/* no notch between two rocks for a man to be caught in */if(COL.some(k=>k.r>.6&&Math.hypot(k.x-x,k.z-z)<k.r+1.15*q+1.7))continue;add('rock'+v,x,z,{yaw:yw,s:q,dy:-.35*q});col(x,z,1.15*q,1.6*q,(ROCKH[v]-.25)*q)}
   for(let i=0;i<44;i++){const x=(r()*2-1)*PX,z0=streamZ(x),sg=r()<.5?-1:1,z=z0+sg*(4.4+r()*2.4);if(Math.abs(x)<7)continue;const q=.3+r()*.6,v=r()*3|0;add('rock'+v,x,z,{yaw:r()*6.28,s:q,dy:-.15});if(q>.6)col(x,z,.9*q,1.4*q,ROCKH[v]*q-.15)}
   for(const[x,z,y,n]of[[62,100,0,3],[-56,108,.1,3],[60,-14,.2,3],[16,66,1.5,2],[-88,-26,1.2,2],[27,113,1.4,2]])for(let i=0;i<n;i++)add('fence',x+Math.cos(y)*3.6*i,z-Math.sin(y)*3.6*i,{yaw:y});
   // trees: a big oak, woods inside, forest outside
