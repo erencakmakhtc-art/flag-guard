@@ -133,7 +133,7 @@ export function step(dt){const g=G;if(!g)return;const{P,s,core:c,st,L}=g;g.rt+=d
 export function draw(al,dt,time){const g=G;if(!g)return;const{P,s,core:c,st}=g,sx=lerp(s.px,s.x,al),sy=lerp(s.py,s.y,al),sh=s.ph+wrap(s.h-s.ph)*al,cx=lerp(c.px,c.x,al),cy=lerp(c.py,c.y,al),cam=g.cam,sp=s.sp||0;
   // camera
   const por=view.h>view.w,base=por?view.w/600:view.h/860,rad=hypot(sx,sy),out=cl((rad-P.R)/420,0,1),wantZ=base*(g.phase==='pop'?(g.broken?.62:.8):lerp(1,.68,max(out*.9,cl((sp-600)/1100,0,1)*.7)))*(s.size>1.3?.85:1);
-  const la=g.phase==='play'?.22:0;let tx=sx+s.vx*la,ty=sy+s.vy*la;if(out>0){tx=lerp(tx,tx*.74,out);ty=lerp(ty,ty*.74,out)}if(g.phase==='pop'){const k=g.broken?.35:.7;tx=lerp(sx,cx,k);ty=lerp(sy,cy,k)}
+  const la=g.phase==='play'?.22:0;let tx=sx+s.vx*la,ty=sy+s.vy*la;if(out>0){tx=lerp(tx,tx*.68,out);ty=lerp(ty,ty*.68,out)}if(g.phase==='pop'){const k=g.broken?.35:.7;tx=lerp(sx,cx,k);ty=lerp(sy,cy,k)}
   if(!cam.z){cam.z=base*.72;cam.x=tx*.6;cam.y=ty*.6}const q=1-exp(-dt*5.5);cam.x+=(tx-cam.x)*q;cam.y+=(ty-cam.y)*q;cam.z+=(wantZ-cam.z)*(1-exp(-dt*2.4));g.shake*=exp(-dt*7);const sk=g.shake*(g.opt.calm?.4:1);view.cx=cam.x+sin(time*71)*sk;view.cy=cam.y+cos(time*83)*sk;view.z=cam.z;
   const z=view.z,vw=view.w/2/z+60,vh=view.h/2/z+60,see=(x,y,r)=>abs(x-view.cx)<vw+r&&abs(y-view.cy)<vh+r;
   sky(g.W.sky,time);for(const t of g.stars){const wx=vw*2.2,wy=vh*2.2,x=((t[0]*wx-view.cx*t[2]*.5)%wx+wx)%wx-wx/2+view.cx,y=((t[1]*wy-view.cy*t[2]*.5)%wy+wy)%wy-wy/2+view.cy,b=.45+.55*sin(time*1.6+t[4]);spr(t[3]>.36?A.twinkle:A.soft,x,y,0,t[3]*(t[3]>.36?.8+.3*b:.5)/z*base,undefined,.85,.92,1,.35+.6*b,1)}
