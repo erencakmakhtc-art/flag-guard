@@ -1,0 +1,12 @@
+// Mouse: the dragon follows the pointer. Keys: eight ways. Touch: a stick appears under the thumb.
+import {hyp} from './lib.js';
+export class Input{
+  constructor(cv,o){this.o=o;this.k={};this.m={x:0,y:0,on:false,l:false};this.mode='mouse';this.tb={boost:false,breath:false};this.br=false;this.st=null;
+    addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;if(/^(Arrow|Space)/.test(c))e.preventDefault();if(e.repeat)return;this.k[c]=true;if(c==='Space')this.br=true;if(/^(Arrow|Key[WASD])/.test(c))this.mode='keys';o.key(c)});addEventListener('keyup',e=>{this.k[e.code]=false});addEventListener('blur',()=>{this.k={};this.m.l=false;this.tb.boost=false;this.drop()});
+    addEventListener('pointermove',e=>{if(e.pointerType==='touch'){if(this.st&&e.pointerId===this.st.id){let dx=e.clientX-this.st.x,dy=e.clientY-this.st.y;const l=hyp(dx,dy),r=this.st.r;if(l>r*1.5){this.st.x+=dx*(1-r*1.5/l);this.st.y+=dy*(1-r*1.5/l);dx=e.clientX-this.st.x;dy=e.clientY-this.st.y}if(l>r*.16){this.st.dx=dx/l;this.st.dy=dy/l;this.st.l=Math.min(1,l/r)}o.stick(this.st)}return}for(const c in this.k)if(this.k[c]&&/^(Arrow|Key[WASD])/.test(c))return;this.mode='mouse';this.m.x=e.clientX;this.m.y=e.clientY;this.m.on=true});
+    cv.addEventListener('pointerdown',e=>{o.touch(e.pointerType==='touch');if(e.pointerType==='touch'){this.mode='touch';if(!this.st){this.st={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,l:0,r:Math.min(64,Math.min(innerWidth,innerHeight)*.13)};o.stick(this.st)}}else{this.m.x=e.clientX;this.m.y=e.clientY;this.m.on=true;if(e.button===0){this.m.l=true;this.mode='mouse'}if(e.button===2)this.br=true}});
+    const up=e=>{if(this.st&&e.pointerId===this.st.id)this.drop();if(e.pointerType!=='touch'&&e.button===0)this.m.l=false};addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('contextmenu',e=>e.preventDefault())}
+  drop(){if(this.st){this.st=null;this.o.stick(null)}}
+  // sx, sy: where the dragon is on the screen; the camera never turns, so up is -z
+  read(sx,sy){const k=this.k,x=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0),y=(k.KeyS||k.ArrowDown?1:0)-(k.KeyW||k.ArrowUp?1:0);let ang=null;if(x||y)ang=Math.atan2(x,y);else if(this.mode==='mouse'&&this.m.on){const dx=this.m.x-sx,dy=(this.m.y-sy)*1.2;if(hyp(dx,dy)>14)ang=Math.atan2(dx,dy)}else if(this.st&&this.st.l>0)ang=Math.atan2(this.st.dx,this.st.dy*1.05);
+    const b=this.br||this.tb.breath;this.br=false;this.tb.breath=false;return{ang,boost:!!(k.ShiftLeft||k.ShiftRight||this.tb.boost||this.m.l),breath:b}}}

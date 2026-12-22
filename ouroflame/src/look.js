@@ -1,0 +1,10 @@
+// dev: dragon viewer
+import * as T from 'three';import {World} from './world.js';import {REALMS} from './realms.js';import {Dragons,Dragon,LIGHT} from './dragons.js';import {Post} from './post.js';
+T.ColorManagement.enabled=false;const q=new URLSearchParams(location.search);const r=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:false,stencil:true,powerPreference:'high-performance'});r.outputColorSpace=T.LinearSRGBColorSpace;r.setSize(innerWidth,innerHeight,false);const s=new T.Scene(),c=new T.PerspectiveCamera(+(q.get('f')||42),innerWidth/innerHeight,.5,1400),w=new World(s),d=new Dragons(s),p=new Post(r);
+w.set(REALMS[+(q.get('r')||0)],+(q.get('s')||3));
+const C={hero:['#8e1622','#e8a24a','#f08a2c','#ffb347'],drake:['#2f6fc4','#dfeffc','#7fc4ff','#a9e4ff'],serpent:['#1f8f86','#e8f6d0','#46d0b0','#9ffff0'],brute:['#6f7d4a','#d9c78a','#b58a4a','#ffd27a'],king:['#2a2348','#8f6fc4','#6a3fc0','#d08bff'],whelp:['#ffb52e','#fff0b8','#ff7f3a','#ffe07a']};
+const L=[];const add=(k,sc,x,z,h,o={})=>{const a=d.add(new Dragon(k,sc,C[k],o));a.place(x,z,h);Object.assign(a,o.set||{});L.push([a,o.tr||0]);return a};
+const m=q.get('m')||'all';
+if(m==='all'){add('hero',.95,-16,4,.4,{tr:.9,set:{glow:.7}});add('drake',.85,0,10,.0,{tr:-.8});add('drake',.85,14,8,-.4,{tr:.5,set:{curse:1}});add('serpent',1.1,-14,-12,1.2,{tr:1});add('brute',1.4,8,-10,-.8,{tr:.3});add('king',2.2,30,-22,-1.2,{tr:-.4,set:{curse:1}});for(let i=0;i<4;i++)add('whelp',.42,-4+i*3,1+i%2*3,.3+i,{tr:1.5})}else{add(m,1,0,0,2.4,{tr:-.5,set:{jaw:.7,glow:.4,curse:+(q.get('k')||0)}})}
+for(let i=0;i<70;i++)for(const[a,t]of L){a.h+=t/60;a.x+=Math.sin(a.h)*a.sc*.22;a.z+=Math.cos(a.h)*a.sc*.22;a.animate(1/60,t,1)}
+LIGHT.uT.value=3;LIGHT.uFire.value.set(-16,2,4,.0);const A=(q.get('c')||'0,46,36,0,0,0').split(',').map(Number);if(m!=='all'){A[0]+=L[0][0].x;A[3]+=L[0][0].x;A[2]+=L[0][0].z;A[5]+=L[0][0].z}c.position.set(A[0],A[1],A[2]);c.lookAt(A[3],A[4],A[5]);c.updateMatrixWorld();w.update(.01,c,0,0);d.flush();p.size(innerWidth,innerHeight,2);p.render(s,c,{});window.R=r.info.render;document.title='ok '+w.tris+' '+Object.entries(d.k).map(([k,v])=>k+':'+v.g.index.count/3).join(' ');
