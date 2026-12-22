@@ -84,7 +84,7 @@ export class Herd{
             vx[i]+=(tx-vx[i])*Math.min(1,dt*9);vz[i]+=(tz-vz[i])*Math.min(1,dt*9);
           }else{vy[i]-=G*.8*dt;vx[i]+=(tx-vx[i])*dt*2;vz[i]+=(tz-vz[i])*dt*2}
           // at the lip of the roof: jump on
-          if(P.roof&&rel>P.top-P.y0-.55&&ad<1.5){P.reached=1;vx[i]=P.nx*(4.5+this.seed[i]*2);vz[i]=P.nz*(4.5+this.seed[i]*2);vy[i]=5.4;st[i]=ST.AIR;t[i]=0;this.climbing[i]=0}
+          if(P.roof&&rel>P.top-P.y0-.55&&ad<1.5&&(P.reached||P.Ht>want-1.1)){P.reached=1;vx[i]=P.nx*(4.5+this.seed[i]*2);vz[i]=P.nz*(4.5+this.seed[i]*2);vy[i]=5.4;st[i]=ST.AIR;t[i]=0;this.climbing[i]=0}
           far=9;
         }else{
           const f=W.flow(x[i],z[i],y[i]);
