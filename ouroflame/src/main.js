@@ -4,7 +4,7 @@ T.ColorManagement.enabled=false;const $=s=>document.querySelector(s),dev=/[?&]de
 const save=new Save(),snd=new Snd();snd.v.snd=save.d.set.snd;snd.v.mus=save.d.set.mus;setLang(save.d.set.lang||((navigator.language||'en').toLowerCase().startsWith('tr')?'tr':'en'));
 const phone=matchMedia('(pointer:coarse)').matches;const cv=$('#c');
 async function boot(){
-  $('#ld p').textContent=t('load');const bar=k=>$('#ld i').style.transform=`scaleX(${k})`;let ren;try{ren=new T.WebGLRenderer({canvas:cv,antialias:false,stencil:true,powerPreference:'high-performance'})}catch(e){$('#ld p').textContent='WebGL 2';return}
+  $('#ld p').textContent=t('load');const bar=k=>$('#ld i').style.transform=`scaleX(${k})`;let ren;try{ren=new T.WebGLRenderer({canvas:cv,antialias:false,stencil:true,powerPreference:'high-performance'})}catch(e){$('#ld p').textContent=t('nogl');return}
   ren.outputColorSpace=T.LinearSRGBColorSpace;ren.autoClear=false;const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.5,1500);bar(.1);await 0;const world=new World(scene);bar(.3);await new Promise(r=>setTimeout(r));const dr=new Dragons(scene);bar(.55);await new Promise(r=>setTimeout(r));const fx=new Fx(scene),post=new Post(ren);
   let mode='title',W=1,H=1,lvl=phone?0:2,scale=1,fpsT=0,fpsN=0,paused=false,skip=false,inp,ui;
   const quality=()=>{const q=save.d.set.q;lvl=q<0?(phone?0:2):q;scale=q<0?1:[.8,1,1.35][q];size()};
