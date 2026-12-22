@@ -4,7 +4,7 @@ const {CAMP,CATA,groundH,landH,COL}=W;
 // how far a catapult throws at least; it follows the front line further out as the own army gains ground
 const REACH=104;
 // the five places of the battle line, left to right
-const LANE=[-35,-17.5,0,17.5,35],LINE=31;
+const LANE=[-29,-14.5,0,14.5,29],LINE=30;
 export const DT=1/60;const G=22,cl=(x,a,b)=>x<a?a:x>b?b:x,hy=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c),PI=Math.PI;
 let CG=null;const CS=10;const near=(x,z)=>CG[(Math.min(41,Math.max(0,(x+210)/CS|0)))*42+Math.min(41,Math.max(0,(z+210)/CS|0))];
 function cgrid(){if(CG)return;CG=Array.from({length:42*42},()=>[]);for(const c of COL){const q=c.r+3.2;for(let i=Math.max(0,(c.x-q+210)/CS|0);i<=Math.min(41,(c.x+q+210)/CS|0);i++)for(let j=Math.max(0,(c.z-q+210)/CS|0);j<=Math.min(41,(c.z+q+210)/CS|0);j++)CG[i*42+j].push(c)}}
@@ -30,7 +30,7 @@ export class Sim{
   lane(t,q,back=0){const x=LANE[q-1],s=t?-1:1;return[x,W.streamZ(x)+s*(LINE+back)]}
   // before the horn: five blocks side by side, shields in front, spears behind them, giants between, bows last; the hero's own men stand in the middle, a step ahead
   placeStart(u,i,n){const t=u.team;u.yaw=t?0:PI;u.sq=1+i%5}
-  form(){for(const t of[0,1]){const s=t?-1:1,B=[[],[],[],[],[],[]];for(const u of this.units)if(!u.isP&&u.team===t)B[u.sq].push(u);const o=[0,2,3,1];B.forEach((L,q)=>{L.sort((a,b)=>o[a.kind]-o[b.kind]||a.id-b.id);const c=q?this.lane(t,q):[0,W.streamZ(0)+s*(LINE-7)],w=q?Math.min(8,Math.max(3,Math.ceil(Math.sqrt(L.length*3)))):5;L.forEach((u,i)=>{const r=i/w|0,k=Math.min(w,L.length-r*w),a=i%w-(k-1)/2;let x=c[0]+a*1.95+this.rnd(-.2,.2),z=c[1]+s*(r*2.3+(u.kind===2?2:0))+this.rnd(-.25,.25);for(const k of COL){const d=hy(x-k.x,z-k.z),m=k.r+u.rad+.3;if(d<m){const e=d||1;x=k.x+(x-k.x)/e*m;z=k.z+(z-k.z)/e*m}}u.x=u.px=x;u.z=u.pz=z;u.y=u.py=groundH(x,z)})})}}
+  form(){for(const t of[0,1]){const s=t?-1:1,B=[[],[],[],[],[],[]];for(const u of this.units)if(!u.isP&&u.team===t)B[u.sq].push(u);const o=[0,2,3,1];B.forEach((L,q)=>{L.sort((a,b)=>o[a.kind]-o[b.kind]||a.id-b.id);const c=q?this.lane(t,q):[0,W.streamZ(0)+s*(LINE-7)],w=q?Math.min(7,Math.max(4,Math.ceil(Math.sqrt(L.length*2.6)))):5;L.forEach((u,i)=>{const r=i/w|0,k=Math.min(w,L.length-r*w),a=i%w-(k-1)/2;let x=c[0]+a*1.95+this.rnd(-.2,.2),z=c[1]+s*(r*2.3+(u.kind===2?2:0))+this.rnd(-.25,.25);for(const k of COL){const d=hy(x-k.x,z-k.z),m=k.r+u.rad+.3;if(d<m){const e=d||1;x=k.x+(x-k.x)/e*m;z=k.z+(z-k.z)/e*m}}u.x=u.px=x;u.z=u.pz=z;u.y=u.py=groundH(x,z)})})}}
   squads(){this.lock=[0,0,0,0,0,0,0];this.alarmT=6;this.hab=.3;this.hunt=0;let c=0;if(!this.o.menu)for(const u of this.units)if(!u.isP&&u.team===0&&c<(this.o.guard??5)&&u.kind!==2){u.sq=0;c++}
     this.sqGoal=[[0,1,2,3,4,5],[0,1,2,3,4,5]];this.sqC=[[],[]];this.form()}
   // ---- commander: which squad goes where
@@ -40,7 +40,7 @@ export class Sim{
   scan(){const p=this.p;
     for(const t of[0,1])for(let q=1;q<=5;q++){const L=[];for(const u of this.units)if(u.team===t&&!u.isP&&u.sq===q&&u.st==='alive')L.push(u);const c=this.sqC[t][q]||(this.sqC[t][q]={x:this.lane(t,q)[0],z:this.lane(t,q)[1],n:0,dx:0,dz:t?1:-1,d:0,s:0});const avg=A=>{let x=0,z=0;for(const u of A){x+=u.x;z+=u.z}return[x/A.length,z/A.length]};if(!L.length){c.n=c.s=0;c.d=0;continue}let N=c.n?L.filter(u=>hy(u.x-c.x,u.z-c.z)<20):[];if(N.length<Math.max(2,L.length*.4))N=L;[c.x,c.z]=avg(N);c.n=L.length;c.s=0;for(const u of N)c.s+=u.boss?8:u.kind===3?4:1;c.N=N.length;
       // shields in front, spears behind them, bows last
-      const o=[0,1,3,-1];L.sort((a,b)=>o[a.kind]-o[b.kind]||a.id-b.id);c.w=Math.min(6,Math.max(2,Math.ceil(Math.sqrt(L.length*1.9))));L.forEach((u,i)=>u.slot=i)}
+      const o=[0,1,3,-1];L.sort((a,b)=>o[a.kind]-o[b.kind]||a.id-b.id);c.w=Math.min(7,Math.max(2,Math.ceil(Math.sqrt(L.length*2.6))));L.forEach((u,i)=>u.slot=i)}
     for(const t of[0,1])for(let q=1;q<=5;q++){const c=this.sqC[t][q],g=this.aimOf(t,q),dx=g.x-c.x,dz=g.z-c.z;c.d=hy(dx,dz);const l=c.d||1;c.dx=dx/l;c.dz=dz/l}
     // the front: halfway between the men of both sides who are nearest to the enemy
     {const Z=[[],[]];for(const u of this.units)if(!u.isP&&u.st==='alive')Z[u.team].push(u.z-W.streamZ(u.x)*.6);if(Z[0].length&&Z[1].length){Z[0].sort((a,b)=>a-b);Z[1].sort((a,b)=>b-a);const f=(Z[0][Z[0].length*.3|0]+Z[1][Z[1].length*.3|0])/2;this.front+=(cl(f,-108,108)-this.front)*.3}}
@@ -107,7 +107,7 @@ export class Sim{
     if(bw&&u.kind===0&&d>6&&Math.abs(adiff(Math.atan2(-dx,-dz),u.yaw))<1){u.hold=.9;u.dcd=2.6;return}const v=hv?7.5:5.5,sx=hv?dx/d:dz/d*u.strafe,sz=hv?dz/d:-dx/d*u.strafe;u.vx+=sx*v;u.vz+=sz*v;u.dcd=2.8;u.strafe*=-1;this.say('hop',{x:u.x,y:u.y,z:u.z})}
   // sparring partners of the lesson only stand and face the player
   drill(u,dt){const p=this.p,dx=p.x-u.x,dz=p.z-u.z;if(u.act&&u.at>=u.act.dur)u.act=null;u.yaw+=cl(adiff(Math.atan2(dx,dz),u.yaw),-6*dt,6*dt);u.hold=0;this.move(u,0,0,dt)}
-  retarget(u){const D=u.kind===2?46:u.boss?24:u.sq===0?15:u.team===1&&this.p.solo&&this.wit?12.5+9*this.wit:12.5;let b=null,bs=D,n=null,ns=1e9;for(const e of this.units){if(e.team===u.team||!this.alive(e)||(e.isP&&e.inv>0))continue;let d=hy(e.x-u.x,e.z-u.z);/* the nearest man at any distance, a little less wanted when others are already on him */const w=d+(e.isP?6:(e.crowd||0)*2.2);if(w<ns){ns=w;n=e}if(d>D||(d>12.5&&u.kind!==2&&!e.isP))continue;if(e.isP)d*=u.kind===2?(e.solo?.6:.9):e.solo?.75:.86;else{d+=(e.crowd||0)*.9}if(e===u.tgt)d-=1.4;if(u.sq===0&&u.team===0&&e.tgt===this.p)d-=e.eng>0?6:3;if(!e.isP){if(e.hp<e.mhp*.4)d-=1.2;if(u.kind===1&&e.kind===3)d-=2}if(u.kind===2)d+=this.rnd(9);if(d<bs){bs=d;b=e}}u.nr=n;if(u.tgt&&u.tgt!==b&&!u.tgt.isP)u.tgt.crowd=Math.max(0,(u.tgt.crowd||0)-1);if(b&&b!==u.tgt&&!b.isP)b.crowd=(b.crowd||0)+1;u.tgt=b}
+  retarget(u){const D=u.kind===2?46:u.boss?24:u.sq===0?15:u.team===1&&this.p.solo&&this.wit?12.5+9*this.wit:12.5;let b=null,bs=D,n=null,ns=1e9;for(const e of this.units){if(e.team===u.team||!this.alive(e)||(e.isP&&e.inv>0))continue;let d=hy(e.x-u.x,e.z-u.z);/* the nearest man at any distance, a little less wanted when others are already on him or when he has strayed from the battle */const w=d+(e.isP?6:(e.crowd||0)*1.6)+Math.max(0,Math.abs(e.x)-22)*.9+Math.abs(e.z-W.streamZ(e.x)*.6-this.front)*.35;if(w<ns){ns=w;n=e}if(d>D||(d>12.5&&u.kind!==2&&!e.isP))continue;if(e.isP)d*=u.kind===2?(e.solo?.6:.9):e.solo?.75:.86;else{d+=(e.crowd||0)*.9}if(e===u.tgt)d-=1.4;if(u.sq===0&&u.team===0&&e.tgt===this.p)d-=e.eng>0?6:3;if(!e.isP){if(e.hp<e.mhp*.4)d-=1.2;if(u.kind===1&&e.kind===3)d-=2}if(u.kind===2)d+=this.rnd(9);if(d<bs){bs=d;b=e}}u.nr=n;if(u.tgt&&u.tgt!==b&&!u.tgt.isP)u.tgt.crowd=Math.max(0,(u.tgt.crowd||0)-1);if(b&&b!==u.tgt&&!b.isP)b.crowd=(b.crowd||0)+1;u.tgt=b}
   slotAngle(u,t,d){if(!t.isP&&t.crowd>1&&d>2.6)return u.strafe*.8;return t.isP||t.boss?Math.sin(u.seed*40)*.55*cl((d-3)/6,0,1):Math.sin(u.seed*40)*.25}
   token(u,t){if(!t.isP)return true;const m=(this.o.maxAtk??2)+(t.titan>0?4:0)+(t.solo&&this.wit>.5?1:0);if(this.tok.length>=m){u.cd=.25;return false}this.tok.push(u);return true}
   attack(u,k,t){u.act={k,...ACTS[k],pl:t.isP?1:0,hv:k==='chop'&&t.isP&&t.guard>0&&t.gT>.7?1:0};u.at=0;if(u.boss){u.act.slow=1}if(t.isP&&k!=='shoot')this.say('windup',{x:u.x,z:u.z,y:u.y,id:u.id,k:u.kind})}
@@ -123,7 +123,7 @@ export class Sim{
   hurt(e,d,src,o){if(e.isP)return this.hurtP(e,d,src,o);if(e.st!=='alive'&&e.st!=='down')return false;const pl=src&&src.isP;
     if(!pl&&!o.quiet&&!o.arrow&&e.kind===0&&e.stun<=0&&this.R()<.34&&Math.abs(adiff(Math.atan2(src.x-e.x,src.z-e.z),e.yaw))<1.1){e.guard=.45;this.say('block',{x:e.x+(src.x-e.x)*.3,y:e.y+1.2,z:e.z+(src.z-e.z)*.3,q:1});return false}
     if(o.arrow&&e.kind===0&&e.hold>0&&!o.head&&src&&Math.abs(adiff(Math.atan2(src.x-e.x,src.z-e.z),e.yaw))<1.1){this.say('block',{x:e.x+Math.sin(e.yaw)*.4,y:e.y+1.2,z:e.z+Math.cos(e.yaw)*.4,q:1});return false}
-    /* men are tougher against each other than against the hero, so a line holds for a while */if(src&&!pl&&!src.boss)d*=.64;
+    /* men are tougher against each other than against the hero, so a line holds for a while */if(src&&!pl&&!src.boss)d*=.5;
     e.hp-=d;e.flash=pl?1:.45;const kx=src?e.x-src.x:0,kz=src?e.z-src.z:0,l=hy(kx,kz)||1;
     if(e.hp<=0){if(e.tgt)e.tgt.crowd=Math.max(0,(e.tgt.crowd||0)-1);e.crowd=0;this.kill(e,src,o,kx/l,kz/l);return true}
     if(!e.boss&&e.kind!==3&&e.drill===undefined&&e.rc<=0&&e.hp<e.mhp*.32){e.rc=14;if(this.R()<.5){e.rx=cl(e.x+this.rnd(-5,5),-W.PX+3,W.PX-3);e.rz=cl(e.z+(e.team?-1:1)*22,-W.PZ+6,W.PZ-6);e.ret=4.2;e.eng=0}}
@@ -159,10 +159,11 @@ export class Sim{
     if(this.t>(this.o.limit||540))this.end(this.morale[0]>=this.morale[1])}
   end(win){if(this.over)return;this.over={win,t:0};this.say('over',{win});this.slow=.9;const p=this.p;if(win)this.shock(p.x,p.z,17,0,9999,8.5,null)}
   // ---- reinforcements, as long as the camp has men: out of the gate on foot, or by catapult straight into the fight
-  waves(dt){for(const t of[0,1]){this.waveT[t]-=dt;if(this.waveT[t]>0)continue;this.waveT[t]=this.stand[t]?3.4:4.6;const s=t?-1:1,p=this.p,L=this.units.filter(u=>u.team===t&&!u.isP&&u.st==='wait'&&u.wait<=0);let shot=0;const C=this.sqC[t],m=C.map(c=>c?c.n:0);
-      for(const u of L){if(!this.draft(t))break;if(u.kind===3)u.kind=0;else if(this.R()<.25)u.kind=this.pick(t);this.fresh(u);u.solo=9;if(u.sq){let b=1;for(let q=2;q<=5;q++)if(m[q]<m[b])b=q;u.sq=b;m[b]++}
-        if(shot<(this.stand[t]?4:3)&&u.kind!==2){let x,z;if(t===0&&this.R()<.4&&p.st==='ground'){x=p.x+Math.sin(p.yaw)*6;z=p.z+Math.cos(p.yaw)*6}else{const c=C[1+(this.R()*5|0)],k=c.n?c:{x:0,z:this.front};x=k.x;z=k.z+s*3}this.fling(u,x+this.rnd(-6,6),z+this.rnd(-4,4),shot);shot++;continue}
-        const x=CAMP[t].x+this.rnd(-13,13),z=CAMP[t].z-s*this.rnd(12,19);u.x=u.px=x;u.z=u.pz=z;u.y=u.py=groundH(x,z);u.yaw=t?0:PI;this.say('spawn',{x,y:u.y,z,team:t})}}}
+  // Men come up in companies: a block that leaves the gate together and joins the thinnest squad.
+  waves(dt){for(const t of[0,1]){this.waveT[t]-=dt;if(this.waveT[t]>0)continue;const s=t?-1:1,p=this.p,L=this.units.filter(u=>u.team===t&&!u.isP&&u.st==='wait'&&u.wait<=0),C=this.sqC[t];if(L.length<Math.min(8,this.pool[t])){this.waveT[t]=.8;continue}this.waveT[t]=this.stand[t]?4.5:6.5;let shot=0,row=0,b=1;for(let q=2;q<=5;q++)if(C[q].n<C[b].n)b=q;const gx=CAMP[t].x+this.rnd(-7,7);
+      for(const u of L){if(!this.draft(t))break;if(u.kind===3)u.kind=0;else if(this.R()<.25)u.kind=this.pick(t);this.fresh(u);if(u.sq)u.sq=b;
+        if(shot<(this.stand[t]?5:3)&&u.kind!==2){let x,z;if(t===0&&this.R()<.4&&p.st==='ground'){x=p.x+Math.sin(p.yaw)*6;z=p.z+Math.cos(p.yaw)*6}else{const c=C[1+(this.R()*5|0)],k=c.n?c:{x:0,z:this.front};x=k.x;z=k.z+s*3}this.fling(u,x+this.rnd(-6,6),z+this.rnd(-4,4),shot);shot++;continue}
+        const x=gx+(row%6-2.5)*1.9,z=CAMP[t].z-s*(20-(row/6|0)*2.2);row++;u.x=u.px=x;u.z=u.pz=z;u.y=u.py=groundH(x,z);u.yaw=t?0:PI;this.say('spawn',{x,y:u.y,z,team:t})}}}
   // how far this side's catapults throw now
   reach(t){return Math.max(REACH,cl(t?116+this.front:116-this.front,0,190)+4)}
   fling(u,x,z,i=0,far=0){const t=u.team,s=t?-1:1,c=[-15,15][i%2]*s,x0=c,z0=CATA[t].z-s*-1.0,y0=landH(x0,z0)+4.2;if(!far){const q=hy(x-x0,z-z0),R=this.reach(t);if(q>R){x=x0+(x-x0)*R/q;z=z0+(z-z0)*R/q}}x=cl(x,-W.PX+3,W.PX-3);z=cl(z,-W.PZ+3,W.PZ-3);const d=hy(x-x0,z-z0),T=1.5+d*.0125,y1=groundH(x,z),g=20;u.st='fly';u.x=u.px=x0;u.z=u.pz=z0;u.y=u.py=y0;u.fly={t:0,T,x0,y0,z0,x1:x,z1:z,vx:(x-x0)/T,vz:(z-z0)/T,vy:(y1-y0)/T+.5*g*T,g};this.say('fling',{x:x0,y:y0,z:z0,team:t,arm:i%2,tx:x,tz:z})}
