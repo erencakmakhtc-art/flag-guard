@@ -15,9 +15,9 @@ ${PY:-python3} -c "
 import sys;from PIL import Image
 p=sys.argv[1]+'/data/tex.jpg';Image.open(p).convert('RGB').save(p,'JPEG',quality=int(sys.argv[2]),optimize=True,progressive=True)" "$T/g" "${Q:-62}"
 ${PY:-python3} -c "
-import sys
+import sys,hashlib
 s=open('index.html',encoding='utf8').read();n='<!--SDK-->';assert s.count(n)==1
-k='''<style>#dbl{display:none!important}</style><script>window.__gmQ=[];window.SDK_OPTIONS={gameId:'%s',onEvent:function(a){if(window.__gmEv)window.__gmEv(a.name);else window.__gmQ.push(a.name)}};(function(a,b,c){var d=a.getElementsByTagName(b)[0];if(a.getElementById(c))return;a=a.createElement(b);a.id=c;a.src='https://api.gamemonetize.com/sdk.js';d.parentNode.insertBefore(a,d)}(document,'script','gamemonetize-sdk'));</script><script src=\"gm-bridge.js\"></script>'''%sys.argv[2]
+k='''<style>#dbl{display:none!important}</style><script>window.__gmQ=[];window.SDK_OPTIONS={gameId:'%s',onEvent:function(a){if(window.__gmEv)window.__gmEv(a.name);else window.__gmQ.push(a.name)}};(function(a,b,c){var d=a.getElementsByTagName(b)[0];if(a.getElementById(c))return;a=a.createElement(b);a.id=c;a.src='https://api.gamemonetize.com/sdk.js';d.parentNode.insertBefore(a,d)}(document,'script','gamemonetize-sdk'));</script><script src=\"gm-bridge.js?v=%s\"></script>'''%(sys.argv[2],hashlib.md5(open('build/gm-bridge.js','rb').read()).hexdigest()[:8])
 import re,base64,os,shutil
 g=sys.argv[1];s=s.replace(n,k)
 s,c=re.subn(r'url\\([^)]*?(fonts/[a-z0-9-]+\\.woff2)[^)]*\\)',lambda m:'url(data:font/woff2;base64,'+base64.b64encode(open(m.group(1),'rb').read()).decode()+')',s);assert c==4,c;s=re.sub('<link rel=.preload.[^>]*woff2[^>]*>','',s)
