@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Flag Titans</title>
+<html lang="en"><head><meta charset="utf-8"><title>Absurd Arena: Capture the Flag</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Fly out of a catapult into a war of a hundred knights, take the flags and grow into a titan.">
 <meta name="theme-color" content="#1a130c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,6 +22,7 @@ svg{display:block;width:100%;height:100%}
 /* loading */
 #load{background:radial-gradient(120% 90% at 50% 30%,#5b3a1c,#1a110a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2);z-index:50;transition:opacity .5s}
 .logo{font:800 calc(var(--u)*7.4)/.86 GG,serif;color:#ffe9b8;text-align:center;letter-spacing:.005em;text-shadow:0 .03em 0 #b9781f,0 .06em 0 #7e4a10,0 .09em 0 #4a2a08,0 .16em .22em #000b}
+.logo small{display:block;font-size:.44em;line-height:1;margin-top:.42em;color:#ffcf5c;letter-spacing:.02em;white-space:nowrap;text-shadow:0 .05em 0 #7e4a10,0 .1em 0 #3a1f06,0 .2em .3em #000c}
 .logo b{display:block;color:#fff;font-size:1.22em;text-shadow:0 .03em 0 #c22d22,0 .06em 0 #8a1b13,0 .09em 0 #4e0c08,0 .16em .22em #000b}
 #bar{width:min(60vw,26em);height:.75em;border-radius:1em;background:#0008;box-shadow:inset 0 0 0 2px #f3c45a66;overflow:hidden}#bar i{display:block;height:100%;width:0;background:linear-gradient(#ffe39a,#e09a2c);border-radius:1em;transition:width .25s}
 /* HUD */
@@ -90,5 +91,5 @@ svg{display:block;width:100%;height:100%}
 <canvas id="mm" width="220" height="300"></canvas><div id="vit"><div class="h"></div><div class="vb"><i></i></div><div class="vb s"><i></i></div></div><div id="ult"></div><div id="wpn"></div><div id="hint" class="hid"></div><div id="goal" class="hid"><svg viewBox="-14 -26 28 28"><path d="M-11-22h22L0 0z" fill="#ffcb45" stroke="#2a1c10" stroke-width="2.500" stroke-linejoin="round"/></svg></div><div id="les" class="hid"><div class="tm"></div><div class="dt"></div><button id="skp"><span class="cap">Enter</span><span class="st"></span></button></div><button id="bfs" class="ib" aria-label="Fullscreen"></button><button id="bps" class="ib" aria-label="Menu"></button></div>
 <div id="tch"><div id="stick"><i></i></div><button class="tb" id="tA"></button><button class="tb" id="tB"></button><button class="tb" id="tJ"></button><button class="tb" id="tK"></button><button class="tb" id="tW"></button><button class="tb" id="tU"></button></div>
 <div id="ui"></div>
-<div id="load" class="lay"><div class="logo">Flag<b>Titans</b></div><div id="bar"><i></i></div><div id="lt"></div></div>
+<div id="load" class="lay"><!-- the name stands here and in <title> only; the menu takes its logo from this line --><div class="logo">Absurd<b>Arena</b><small>Capture the Flag</small></div><div id="bar"><i></i></div><div id="lt"></div></div>
 <script src="game.js"></script></body></html>
