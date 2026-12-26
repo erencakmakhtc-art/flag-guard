@@ -21,6 +21,7 @@ rep("applyLook(mapId); worldCap(); STSH.want = true; }", "applyLook(mapId); worl
 rep("try { renderer.compile(scene, camera); for (const c of cl)", "try { if (AB) AB.warm(true); else renderer.compile(scene, camera); for (const c of cl)")
 rep("drawFrame(); } catch (e) { }\n  sxw.forEach(m => m.visible = false);", "drawFrame(); } catch (e) { if (Q.has('dbg')) console.error(e); } if (AB) AB.warm(false);\n  sxw.forEach(m => m.visible = false);")
 rep("function debrisSync(dt) { if (Q.has('nodbat')) return;", "function debrisSync(dt) { if (AB || Q.has('nodbat')) return;")
+rep("function warmLazy(ks) { ks", "function warmLazy(ks) { if (AB) { WARM.lazy.clear(); return; } ks")
 rep("function dbWarm(meshes) { const tmp", "function dbWarm(meshes) { if (AB) return null; const tmp")
 rep("if (Q.has('dbg')) window.__fg = { ", "if (Q.has('dbg')) window.__fg = { get AB() { return AB; }, abWorld, get LODW() { return LODW; }, ")
 js = '\n'.join(p.read_text(encoding='utf-8') for p in sorted(S.glob('[12]_*.js')))
