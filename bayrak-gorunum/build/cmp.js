@@ -1,0 +1,15 @@
+// Side-by-side check of the live game and this version: speed (cpu ms per frame, frame gaps, draw calls) and the bot's fights. (sha,{who,wave,touch,w,h,left,sec}) => Promise of figures
+(async(S,o)=>{const q='?dev&dbg=1&nosave&nosnd&nolock&demo=1&wave='+(o.wave||3)+'&notut&nolesson'+(o.touch?'&touch':''),f=document.createElement('iframe');
+f.id=o.id||'f_'+o.who;document.getElementById(f.id)?.remove();f.style.cssText=`position:fixed;z-index:99999;left:${o.left||0}px;top:${o.top||0}px;width:${o.w||844}px;height:${o.h||390}px;border:0;background:#000`;
+f.src='/flag-guard/'+(o.who==='new'?'sesler.html':'')+q;(document.body||document.documentElement).append(f);await new Promise(r=>f.onload=r);const zz=ms=>new Promise(r=>setTimeout(r,ms));
+if(o.who==='new'){const t=await (await fetch('https://raw.githubusercontent.com/erencakmakhtc-art/flag-guard/'+S+'/bayrak-gorunum/build/try.js')).text();f.contentWindow.eval('('+t.slice(t.indexOf('(async'))+')("'+S+'")')}
+let w=f.contentWindow;for(let i=0;i<240&&!(w=f.contentWindow).__fg;i++)await zz(250);await zz(3000);
+const gl=w.__fg.renderer.getContext();let nc=0;for(const k of['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const g=gl[k].bind(gl);gl[k]=(...a)=>{nc++;return g(...a)}}
+const raf=w.requestAnimationFrame.bind(w),cpu=[],gap=[],cl=[];let on=false,lt=0;w.requestAnimationFrame=cb=>raf(t=>{const a=w.performance.now(),n0=nc;cb(t);if(on){cpu.push(w.performance.now()-a);cl.push(nc-n0);if(lt)gap.push(t-lt);lt=t}});
+w.document.querySelector('#startp').click();await zz(4000);on=true;
+const g=w.__fg,seen=new Set(),st=[],T0=w.performance.now();let cur={w:g.game.wave,t:g.game.time,n:0,hp:0,lost:0,k:{}},lh=g.player.hp;
+for(let i=0;i<(o.sec||20)*20;i++){await zz(50);if(g.game.wave!==cur.w){cur.t=+(g.game.time-cur.t).toFixed(1);cur.lost=Math.round(cur.lost);st.push(cur);cur={w:g.game.wave,t:g.game.time,n:0,hp:0,lost:0,k:{}}}
+for(const E of g.enemies)if(!seen.has(E)||E._sw!==cur.w){seen.add(E);E._sw=cur.w;cur.n++;cur.hp+=E.hpMax;cur.k[E.kind]=(cur.k[E.kind]||0)+1}
+if(g.player.hp<lh)cur.lost+=lh-g.player.hp;lh=g.player.hp;if(g.game.over)break}
+const s=a=>{a.sort((x,y)=>x-y);return a.length?{avg:+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2),p95:+a[a.length*.95|0].toFixed(1)}:0};
+return{who:o.who,frames:cpu.length,sec:+((w.performance.now()-T0)/1000).toFixed(1),cpu:s(cpu),gap:s(gap),calls:s(cl),stages:st,cur:{...cur,lost:Math.round(cur.lost)},over:g.game.over,err:(w.__err||[]).slice(0,4)}})
