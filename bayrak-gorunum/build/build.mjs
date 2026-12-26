@@ -66,4 +66,19 @@ function menuDraw() { const st = el('start'), on = WAR.ok && !started && !game.e
   if (!MENU.s) menuBuild(); const now = performance.now(), dt = Math.min(0.05, (now - (MENU.last || now)) / 1000); MENU.last = now; MENU.t += dt; for (const F of [MENU.hero, MENU.ally]) rigStep(F.R, dt, 0, 0);
   const W = renderer.domElement.clientWidth || innerWidth, H = renderer.domElement.clientHeight || innerHeight, a = W / H, C = MENU.cam; C.aspect = a; C.fov = a < 1.3 ? 42 : 30; C.updateProjectionMatrix(); const sx = a > 1.3 ? -0.62 - 0.3 * Math.min(1, a - 1.3) : 0.1; C.position.set(sx + 0.15 * Math.sin(MENU.t * 0.25), 1.15, 5.5); C.lookAt(sx, 0.95, 0);
   const hid = [player, ...enemies].filter(F => F && F.g && F.g.visible); hid.forEach(F => F.g.visible = false); BK.draw([MENU.hero, MENU.ally], C); hid.forEach(F => F.g.visible = true); return true; }`+h.slice(j)}
+
+// The screens in Capture the Flag's wood, gold and parchment: every blue of the style sheet turns warm, and the lettering is that game's
+{const a=h.indexOf('<style>'),b=h.indexOf('</style>',a);let c=h.slice(a+7,b);
+const warm=(r,g,bl)=>{const M=Math.max(r,g,bl)/255,m=Math.min(r,g,bl)/255,d=M-m,L=(M+m)/2;if(d<.03)return null;let H=M===r/255?((g-bl)/255/d+6)%6:M===g/255?(bl-r)/255/d+2:(r-g)/255/d+4;H*=60;let S=d/(1-Math.abs(2*L-1)+1e-6);if(H<180||H>262||S<.12)return null;
+  const hh=L>.5?42:L>.3?36:28,ss=L>.8?Math.min(S,.62):L>.45?Math.min(1,S*.85):S*.52,l2=L>.45?Math.min(.93,L*1.02):L*.92,C=(1-Math.abs(2*l2-1))*ss,q=hh/60,X=C*(1-Math.abs(q%2-1)),o=l2-C/2;return[C+o,X+o,o].map(v=>Math.round(v*255))};
+c=c.replace(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})([0-9a-fA-F]{2})?\b/g,(t,x,al)=>{const f=x.length===3?[...x].map(k=>k+k).join(''):x,n=parseInt(f,16),w=warm(n>>16,n>>8&255,n&255);return w?'#'+w.map(v=>v.toString(16).padStart(2,'0')).join('')+(al||''):t})
+ .replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g,(t,r,g,b2)=>{const w=warm(+r,+g,+b2);return w?t.replace(/\d+\s*,\s*\d+\s*,\s*\d+/,w.join(', ')):t})
+ .replace(/"Avenir Next( Condensed)?",[^;]*?sans-serif/g,'AS, system-ui, sans-serif').replace(/"Trebuchet MS", /g,'AS, ');
+const F='bayrak-kapma/fonts/',U1='U+0100-02FF,U+1E00-1EFF',U2='U+0000-00FF,U+0131,U+2000-206F',ff=(n,f,u)=>`@font-face{font-family:${n};src:url(${F}${f}.woff2) format('woff2');unicode-range:${u};font-display:swap}`;
+c=ff('GG','gg-latin-ext',U1)+ff('GG','gg-latin',U2)+ff('AS','as-latin-ext',U1)+ff('AS','as-latin',U2)+c+`
+  .ov h1, #chap h1, #load h1, #start.menu3d h1, #start.fight h1::after, #over.qbg h1 { font-family: GG, serif !important; font-style: normal !important; font-weight: 800 !important; letter-spacing: 0 !important; color: #f6cf6a !important; text-shadow: 0 3px 0 #6c420c, 0 6px 22px rgba(0,0,0,.65) !important; }
+  #over.qbg h1 { color: #f07a62 !important; text-shadow: 0 3px 0 #5c0e08, 0 6px 22px rgba(0,0,0,.65) !important; }
+  #toast { font-family: GG, serif !important; font-style: normal !important; font-weight: 800 !important; letter-spacing: 0 !important; color: #ffe9b0 !important; text-shadow: 0 2px 0 #4a2c08, 0 0 18px rgba(0,0,0,.7) !important; }
+`;
+h=h.slice(0,a+7)+c+h.slice(b)}
 fs.writeFileSync(here+'index.html',h);console.log('index.html',h.length>>10,'KB  look.js',out.outputFiles[0].text.length>>10,'KB  v='+V);

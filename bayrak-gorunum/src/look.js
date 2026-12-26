@@ -6,8 +6,8 @@ let gfx,world,fx,men,gears,ren,scene,cam,pack,last=0,blob=null,HEMI,sun;
 const col=h=>new T.Color(h);
 // each kind: cloth, armour, sides. Foes wear reds and dark colours, the knight and his friends blue
 const LOOKS={hero:[0x2f6fe4,0xffffff,0],ally1:[0x4f9dff,0xf4f7ff,0],ally2:[0x3f8cf0,0xe8ecf4,0],ally3:[0x2a5ad0,0xfff0c8,0],
-  soldier:[0xc4231c,0xb0b2b8,1],brute:[0x8a2a12,0x8a7a6a,1],ninja:[0x2a2430,0x606068,1],reaper:[0x22301f,0x505850,1],captain:[0xb01208,0x6a6670,1],
-  pike:[0xd0691a,0xc0c4cc,1],bulwark:[0x7a1220,0x7a808c,1],twin:[0xc89a28,0x8a5048,1],headsman:[0x6a0f12,0x6a6058,1],herald:[0xc81a12,0xd8b878,1],ronin:[0x7a1230,0x4a4e68,1],duelist:[0x6a1238,0x7a6070,1],berserker:[0xa03a18,0x8a7060,1],crusher:[0x8a8078,0xd0d4dc,1],hoplite:[0xc02418,0xe8b868,1],warden:[0xe0d4c0,0xf0f2f8,1]};
+  soldier:[0xc4231c,0xb0b2b8,1],brute:[0x8a2a12,0x8a7a6a,1],ninja:[0x5a4a66,0x9a96a4,1],reaper:[0x3a5232,0x7a847a,1],captain:[0xb01208,0x6a6670,1],
+  pike:[0xd0691a,0xc0c4cc,1],bulwark:[0x7a1220,0x7a808c,1],twin:[0xc89a28,0x8a5048,1],headsman:[0x6a0f12,0x6a6058,1],herald:[0xc81a12,0xd8b878,1],ronin:[0xa01c44,0x7a80a0,1],duelist:[0x6a1238,0x7a6070,1],berserker:[0xa03a18,0x8a7060,1],crusher:[0x8a8078,0xd0d4dc,1],hoplite:[0xc02418,0xe8b868,1],warden:[0xe0d4c0,0xf0f2f8,1]};
 const BONES=['Hips','Spine','Spine2','Head','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'];
 const NB=16,ROW=48,MAX=96,GR=[-.80,1.447,-.01];
 const SV=`uniform highp sampler2D uBones;in vec4 aC,aE,aB;in vec2 aU;in vec4 iA,iB,iC;
@@ -57,7 +57,7 @@ emit(fogged(c,vP),1.);}`;
   put(F,k,yo){const Rg=F.R,s=Rg.k||1,x=F.g.position.x,y=F.g.position.y,z=F.g.position.z;this.sp.center.set(x,y+1.1*s,z);this.sp.radius=2.2*s;const see=this.fr.intersectsSphere(this.sp),d=Math.hypot(x-cam.position.x,z-cam.position.z)/s/Q.lod;if(!see&&(d>22||!Q.shadow))return;const L0=this.L[k]||this.L.soldier;let q=F.isPlayer&&Q.level?0:d<(Q.level>1?8:6)?0:d<24?1:2;if(!Q.level&&q<1)q=1;const L=L0[q];if(L.n>=32||this.row>=MAX)return;
     const B=this.bones(Rg),D=this.data,row=this.row++,m=this.m;let o=row*ROW*4;const w=F.isPlayer?Rg.weapons[F.arm]:Rg.weapons[0],off=Rg.bits.off;
     for(let i=0;i<NB;i++){if(i===9&&w){this.hand(this.b,w,-1,w.userData.kind==='sword'||w.userData.kind==='blade'?.1*s:0,s);D.set(this.b,o)}else if(i===6&&off){this.hand(this.b,off,Rg.offRev?2:1,0,s);D.set(this.b,o)}else{const e=m.multiplyMatrices(B[i].matrixWorld,this.RI[i]).elements;D[o]=e[0];D[o+1]=e[4];D[o+2]=e[8];D[o+3]=e[12];D[o+4]=e[1];D[o+5]=e[5];D[o+6]=e[9];D[o+7]=e[13];D[o+8]=e[2];D[o+9]=e[6];D[o+10]=e[10];D[o+11]=e[14]}if(yo){D[o+7]-=yo}o+=12}
-    const lk=LOOKS[k]||LOOKS.soldier,c=lk.c||(lk.c=col(lk[0])),i=L.n++*4,A=L.iA.array,C=L.iB.array,E=L.iC.array;F.sd=F.sd??R();A[i]=row;A[i+1]=lk[2];A[i+2]=0;A[i+3]=F.sd;C[i]=c.r;C[i+1]=c.g;C[i+2]=c.b;C[i+3]=lk[1];const em=Rg.mat.emissive,g=(Rg.mat.emissiveIntensity??1)*1.5;let gl=Rg.glowT>0?.5:0;E[i]=em.r*g+gl;E[i+1]=em.g*g+gl*.6;E[i+2]=em.b*g+gl*.15;if(blob)blob.put(x,z,s,y)}
+    const lk=LOOKS[k]||LOOKS.soldier,c=lk.c||(lk.c=col(lk[0])),i=L.n++*4,A=L.iA.array,C=L.iB.array,E=L.iC.array;F.sd=F.sd??R();A[i]=row;A[i+1]=lk[2];A[i+2]=0;A[i+3]=F.sd;C[i]=c.r;C[i+1]=c.g;C[i+2]=c.b;C[i+3]=lk[1];const em=Rg.mat.emissive,g=(Rg.mat.emissiveIntensity??1)*.55;let gl=Rg.glowT>0?.3:0;E[i]=em.r*g+gl;E[i+1]=em.g*g+gl*.6;E[i+2]=em.b*g+gl*.15;if(blob)blob.put(x,z,s,y)}
   end(){for(const k in this.L)for(const l of this.L[k]){const n=l.n;l.me.geometry.instanceCount=n;l.me.visible=n>0;if(l.sm){l.sm.geometry.instanceCount=n;l.sm.visible=n>0}if(n)for(const a of[l.iA,l.iB,l.iC]){a.clearUpdateRanges();a.addUpdateRange(0,n*4);a.needsUpdate=true}}this.tex.needsUpdate=true}
 }
 // weapons and shields: plain objects in the game's scene, gathered into one draw per kind
@@ -105,7 +105,7 @@ export const BK={U,Q,
     const e=2.2/Math.max(.35,k),g=[c[0]*e+.15,c[1]*e+.15,c[2]*e+.15];for(let i=0;i<m;i++){const a=R()*6.28,q=sp*rr(.35,1);fx.add(p.x,p.y,p.z,{ty:1,vx:Math.sin(a)*q*.8,vy:q*(rr(-.4,1)+up)*.7,vz:Math.cos(a)*q*.8,g:Math.min(14,grav),k:.8,s:.016*size,s1:.004,T:rr(.22,.55),c:g,len:.05})}},
   sparks(p,d,n,sp,size,spread){const m=Math.max(1,Math.round(n*(Q.level?.9:.55)));for(let i=0;i<m;i++){const q=sp*rr(.4,1.15);fx.add(p.x,p.y,p.z,{ty:1,vx:(d.x+rr(-spread,spread))*q,vy:(d.y+rr(-spread,spread)+.25)*q,vz:(d.z+rr(-spread,spread))*q,g:14,k:.7,s:.010*size,s1:.003,T:rr(.16,.42),c:[3.4,2.1,.8],len:.045})}},
   puff(x,z,n,k){this.dust(x,.06,z,n,.62*k,.45*k)},
-  flash(p,s,h){const c=this._c(h),e=1.9/Math.max(.3,Math.max(...c));fx.add(p.x,p.y,p.z,{ty:2,s:.42*s,s1:.75*s,T:.13,c:[c[0]*e+.5,c[1]*e+.45,c[2]*e+.35]})},
+  flash(p,s,h){const c=this._c(h),e=.75/Math.max(.3,Math.max(...c));fx.add(p.x,p.y,p.z,{ty:2,s:.3*s,s1:.55*s,T:.11,c:[c[0]*e+.12,c[1]*e+.1,c[2]*e+.05]})},
   mote(p,v,h,life,s,up,sw){const c=this._c(h),e=1.7/Math.max(.3,Math.max(...c));fx.add(p.x,p.y,p.z,{ty:2,vx:v.x,vy:v.y,vz:v.z,g:-up*.9,k:1.6,s:.13*s,s1:.05*s,T:life,c:[c[0]*e+.08,c[1]*e+.08,c[2]*e+.08]})},
   ring(p,h,n,sp){const c=this._c(h),e=1.5/Math.max(.3,Math.max(...c));fx.ring(p.x,p.z,sp*.62,.6,[c[0]*e+.1,c[1]*e+.1,c[2]*e+.1],.35,1)},
   // a plate cracks: a few chips of steel fly, the man stays whole
