@@ -12,7 +12,7 @@ def rep(a, b, n=1):
     s = s.replace(a, b)
 if OUT.parent != SRC.parent: rep('<head>', '<head><base href="../">\n<meta name="robots" content="noindex">')
 # the world's picture goes through the batch
-rep("function drawWorld(camera, over) { if (!POST.rt) { renderer.render(scene, camera);", "function abR(cam) { if (AB) AB.render(cam); else renderer.render(scene, cam); }\nfunction drawWorld(camera, over) { if (!POST.rt) { abR(camera);")
+rep("function drawWorld(camera, over) { if (!POST.rt) { renderer.render(scene, camera);", "function abR(cam) { if (AB && !AB.off) AB.render(cam); else renderer.render(scene, cam); }\nfunction drawWorld(camera, over) { if (!POST.rt) { abR(camera);")
 rep("renderer.setRenderTarget(POST.rt); renderer.render(scene, camera); if (f)", "renderer.setRenderTarget(POST.rt); abR(camera); if (f)")
 rep("renderer.setRenderTarget(MENU.rt); renderer.render(scene, B);", "renderer.setRenderTarget(MENU.rt); abR(B);")
 rep("renderer.setRenderTarget(STSH.tiny); renderer.render(scene, camera);", "renderer.setRenderTarget(STSH.tiny); if (AB) AB.still(camera); else renderer.render(scene, camera);")
