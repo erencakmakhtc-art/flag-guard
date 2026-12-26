@@ -1,0 +1,4 @@
+// AKICI: every pixel that can be in shadow asked the shadow map 17 times. Nearly all of them stand wholly in light or wholly in shade: five questions (the four corners and the middle) tell that,
+// and only a pixel on a shadow's edge asks the other twelve. The edge looks as it did.   ?fullsh: all 17 everywhere
+if (!Q.has('fullsh')) { const k = 'shadowmap_pars_fragment', s = THREE.ShaderChunk[k], i = s.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), j = i < 0 ? -1 : s.indexOf('shadow = (', i); if (j > 0) { const q = (x, y) => `texture2DCompare( shadowMap, shadowCoord.xy + vec2( ${x}, ${y} ), shadowCoord.z )`;
+  THREE.ShaderChunk[k] = s.slice(0, j) + `float ab5 = ${[['dx0', 'dy0'], ['dx1', 'dy0'], ['dx0', 'dy1'], ['dx1', 'dy1'], ['0.0', '0.0']].map(p => q(...p)).join(' + ')};\n if ( ab5 < 0.5 || ab5 > 4.5 ) shadow = ab5 * 0.2; else ` + s.slice(j); } }

@@ -23,6 +23,7 @@ rep("drawFrame(); } catch (e) { }\n  sxw.forEach(m => m.visible = false);", "dra
 rep("function debrisSync(dt) { if (Q.has('nodbat')) return;", "function debrisSync(dt) { if (AB || Q.has('nodbat')) return;")
 rep("function dbWarm(meshes) { const tmp", "function dbWarm(meshes) { if (AB) return null; const tmp")
 rep("if (Q.has('dbg')) window.__fg = { ", "if (Q.has('dbg')) window.__fg = { get AB() { return AB; }, abWorld, ")
-js = '\n'.join(p.read_text(encoding='utf-8') for p in sorted(S.glob('[0-9]_*.js')))
+js = '\n'.join(p.read_text(encoding='utf-8') for p in sorted(S.glob('[1-9]_*.js')))
 rep("function edgePts(sh, off) {", js + "\nfunction edgePts(sh, off) {")
+rep("renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = ", (S / '0_shadow.js').read_text(encoding='utf-8') + "renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = ")
 OUT.write_text(s, encoding='utf-8'); print(OUT, len(s.encode()))
