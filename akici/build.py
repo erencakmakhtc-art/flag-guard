@@ -27,7 +27,7 @@ rep("if (Q.has('dbg')) window.__fg = { ", "if (Q.has('dbg')) window.__fg = { get
 js = '\n'.join(p.read_text(encoding='utf-8') for p in sorted(S.glob('[12]_*.js')))
 rep("function crowdLod(dt) { if (LODX === 0) return;", (S / '3_lod.js').read_text(encoding='utf-8') + "function crowdLod(dt) { if (LODX === 0) return;")
 rep("const calm = true;", "const calm = !LODW.ok; if (LODW.ok) LODW.pump();")
-rep("/* a kept climb opens in its own arena */ reset(); startUI();", "/* a kept climb opens in its own arena */ reset(); if (AB) { try { drawWorld(camera); } catch (e) { } } /* akici: the arena is drawn once as the fight draws it, behind the loading screen, so its shaders are not made at the first step of the fight */ startUI();")
+rep("/* a kept climb opens in its own arena */ reset(); startUI();", "/* a kept climb opens in its own arena */ reset(); if (AB) { const nf = []; world.traverse(m => { if (m.frustumCulled && m.material) { m.frustumCulled = false; nf.push(m); } }); try { drawWorld(camera); } catch (e) { } for (const m of nf) m.frustumCulled = true; } /* akici: the arena is drawn once as the fight draws it, behind the loading screen, so its shaders are not made at the first step of the fight */ startUI();")
 rep("function edgePts(sh, off) {", js + "\nfunction edgePts(sh, off) {")
 rep("renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = ", (S / '0_shadow.js').read_text(encoding='utf-8') + "renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = ")
 OUT.write_text(s, encoding='utf-8'); print(OUT, len(s.encode()))
