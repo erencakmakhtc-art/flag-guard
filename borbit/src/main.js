@@ -1,5 +1,5 @@
 import{portal}from'./portal.js';import{sv,load,save,medals}from'./save.js';import{t,lang}from'./i18n.js';import{initGL,view,resize,sky,spr,flush}from'./gl.js';
-import{makeAtlas,upload,howPics,skin,words,icon,A,SHIPS,shipIcon}from'./atlas.js';import{WORLDS,LEVELS,NAMES,deep as deepLevel}from'./levels.js';import*as game from'./game.js';import{initInput,inp,setOnKey}from'./input.js';import*as ui from'./ui.js';import*as au from'./audio.js';import{rng}from'./planet.js';
+import{makeAtlas,upload,howPics,skin,words,icon,A,SHIPS,shipIcon,atlasCanvas}from'./atlas.js';import{WORLDS,LEVELS,NAMES,deep as deepLevel}from'./levels.js';import*as game from'./game.js';import{initInput,inp,setOnKey}from'./input.js';import*as ui from'./ui.js';import*as au from'./audio.js';import{rng}from'./planet.js';
 const $=q=>document.querySelector(q),cv=$('#c'),hud=$('#hud');const DEV=/[?&]dev\b/.test(location.search);
 const SLOW=.0215;let mode='load',cur=0,run=null,acc=0,last=0,time=0,menuW=0,dprMax=1,dpr=1,slowN=0,fr=0,frT=0,hintOff=0,adAt=0;
 // never more than about 2.6 million pixels; slower machines get fewer still
@@ -78,6 +78,6 @@ async function boot(){ui.applyScale();const bar=$('#load .bar i'),p=v=>{bar.styl
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();save()});cv.addEventListener('webglcontextrestored',()=>location.reload());
   setRes();await p(100);portal.loadStop();
   if(sv.lv[0]?.pop){mode='map';ui.map(ui.nextLevel()/5|0);au.music('m0')}else begin(0);
-  if(DEV)window.SB={at:{icon,shipIcon},game,ui,sv,save,inp,begin,startDeep,tick,view,A,setMode:m=>mode=m,mode:()=>mode,finish,H,set time(v){time=v}};
+  if(DEV)window.SB={t,cv:atlasCanvas,at:{icon,shipIcon},game,ui,sv,save,inp,begin,startDeep,tick,view,A,setMode:m=>mode=m,mode:()=>mode,finish,H,set time(v){time=v}};
   last=performance.now();requestAnimationFrame(frame);$('#load').classList.add('off');setTimeout(()=>$('#load').remove(),500)}
 boot().catch(e=>{console.error(e);const l=$('#load');if(l)l.innerHTML='<p style="font-size:1.2rem;padding:2rem">'+String(e.message||e)+'</p>'});
