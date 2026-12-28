@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><title>olcum</title><body style="margin:0;font:13px monospace"><pre id=o>bekle</pre><script>
+const Q=new URLSearchParams(location.search),v=Q.get('v')||'A',n=+(Q.get('n')||2),o=document.getElementById('o');const Z=t=>new Promise(r=>setTimeout(r,t));
+(async()=>{await navigator.serviceWorker.register('sw.js');const R=await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller){await Z(500);location.reload();return}
+const files=(Q.get('pre')||'').split(',');const cfg={rtt:+(Q.get('rtt')||150),kbps:+(Q.get('kbps')||1600)};const S=navigator.serviceWorker.controller;let out='cores '+navigator.hardwareConcurrency+' '+JSON.stringify(cfg)+' v='+v+'\n';
+S.postMessage({cfg:{rtt:0,kbps:1e6}});
+for(let k=0;k<=n;k++){if(k)S.postMessage({cfg});await Z(200);localStorage.clear();const f=document.createElement('iframe');f.width=360;f.height=640;const t0=performance.now();f.src=v+'/index.html?touch&q='+(Q.get('q')||0)+'&r='+Math.random();document.body.append(f);await new Promise(r=>f.onload=r);const W=f.contentWindow;let lt=[];try{new W.PerformanceObserver(l=>l.getEntries().forEach(e=>lt.push(e.duration))).observe({type:'longtask',buffered:true})}catch{}
+const seen=()=>W.performance.getEntriesByName('ready')[0];for(let i=0;i<900&&!seen();i++)await Z(100);const s=seen();await Z(300);let p=0;const M=W.performance.getEntriesByType('mark').filter(m=>m.startTime<=s?.startTime+1);
+const rs=W.performance.getEntriesByType('resource').filter(r=>r.startTime<s?.startTime);
+if(k)out+='RUN'+k+' ready '+(s?s.startTime|0:'none')+' | '+M.map(m=>{const x=m.name+' +'+(m.startTime-p|0);p=m.startTime;return x}).join(' ')+' | longtasks '+lt.length+' sum '+(lt.reduce((a,b)=>a+b,0)|0)+' max '+(Math.max(0,...lt)|0)+' | files before ready '+rs.length+'\n';
+if(k===n){const g=W.document.createElement('canvas').getContext('webgl2'),x=g?.getExtension('WEBGL_debug_renderer_info');out+=(x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'no gl')+' par '+!!g?.getExtension('KHR_parallel_shader_compile')+'\n'+rs.map(r=>r.name.split('/').pop().split('?')[0]+' '+(r.startTime|0)+'-'+(r.responseEnd|0)).join('  ')}
+o.textContent=out;f.remove();await Z(300)}o.textContent=out+'\nBITTI'})().catch(e=>o.textContent='ERR '+e.stack)
+</script>
