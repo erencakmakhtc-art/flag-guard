@@ -10,8 +10,9 @@ const wordList=()=>words([['great',t('great'),'#ffd23e'],['mega',t('mega'),'#ff7
 const fade=f=>{$('#fade').classList.add('on');setTimeout(()=>{f();requestAnimationFrame(()=>requestAnimationFrame(()=>$('#fade').classList.remove('on')))},230)};
 function fitAll(){ui.applyScale();setRes();if(ui.screen==='map')ui.map();else ui.fit()}
 // ---- starting a flight ----
-function begin(i,o={}){cur=i;const[w,k]=ui.idx(i);go(LEVELS[w][k],w,4000+i*31+(o.seed||0),{tip:i===0&&!sv.lv[0]?.pop?'aim':null,name:NAMES[w][k],num:i+1})}
-function go(L,w,seed,o){menuW=w;run={gems:0,...(o.run||{})};const st=game.statsFrom(sv.up);game.start(L,w,seed,st,{tip:o.tip,big:isTouch()?1280:innerWidth*dprMax>1100?2048:1536,en:o.en,god:DEV&&/god/.test(location.search)});if(!DEV||!/shot/.test(location.search))mode='play';ui.clear();hud.hidden=false;sv.runs++;E.pieces.innerHTML='<img>'.repeat(3);[...E.pieces.children].forEach(e=>e.src=icon('shard_off',64));E.name.innerHTML=`<small>${o.sub||t('planet',o.num)}</small>${o.name}`;E.name.classList.remove('on');void E.name.offsetWidth;if(!o.tip)E.name.classList.add('on');E.gems.textContent=Math.floor(run.gems);E.pows.innerHTML='';E.pows._k='';inp.stick=null;inp.boostTouch=null;acc=0;hint(null);au.music(w>2?'m2':L.boss?'m2':'m1');portal.start()}
+// until the first star is free the tank lasts almost twice as long: holding boost all the way is how people start
+function begin(i,o={}){cur=i;const[w,k]=ui.idx(i);go(LEVELS[w][k],w,4000+i*31+(o.seed||0),{tip:i===0&&!sv.lv[0]?.pop?'aim':null,easy:!sv.lv[0]?.pop?.55:1,name:NAMES[w][k],num:i+1})}
+function go(L,w,seed,o){menuW=w;run={gems:0,...(o.run||{})};const st=game.statsFrom(sv.up);game.start(L,w,seed,st,{tip:o.tip,easy:o.easy,big:isTouch()?1280:innerWidth*dprMax>1100?2048:1536,en:o.en,god:DEV&&/god/.test(location.search)});if(!DEV||!/shot/.test(location.search))mode='play';ui.clear();hud.hidden=false;sv.runs++;E.pieces.innerHTML='<img>'.repeat(3);[...E.pieces.children].forEach(e=>e.src=icon('shard_off',64));E.name.innerHTML=`<small>${o.sub||t('planet',o.num)}</small>${o.name}`;E.name.classList.remove('on');void E.name.offsetWidth;if(!o.tip)E.name.classList.add('on');E.gems.textContent=Math.floor(run.gems);E.pows.innerHTML='';E.pows._k='';inp.stick=null;inp.boostTouch=null;acc=0;hint(null);au.music(w>2?'m2':L.boss?'m2':'m1');portal.start()}
 let hintK=null;function hint(k,sec=0){if(k===hintK)return;hintK=k;if(k){E.hint.textContent=t(k);E.hint.classList.add('on');hintOff=sec?time+sec:0}else E.hint.classList.remove('on')}
 // ---- menu buttons ----
 H.play=i=>fade(()=>begin(i));H.again=()=>fade(()=>run?.deep!=null?startDeep():begin(cur));
@@ -28,14 +29,14 @@ function finish(win){const g=game.G,n=Math.round(g.gems),before=medals();if(run.
   save();const m=medals(),nw=SHIPS.findIndex(s=>s.need>before&&s.need<=m);if(nw>0){au.snd('unlock');ui.toast(`<img src="${shipIcon(nw,120)}" alt="">${t('newShip',SHIPS[nw].n)}`)}
   mode='res';hud.hidden=true;portal.stop();if(win)portal.happy();
   if(win&&cur===24&&run.deep==null&&!sv.done){sv.done=1;save();ui.ending();au.music('m0');return}
-  lastRes={win,i:run.deep!=null?null:cur,deep:run.deep,best,gems:total,time:g.time,crack:g.crack,x2:portal.ads&&total>10};ui.results(lastRes)}
+  lastRes={win,i:run.deep!=null?null:cur,deep:run.deep,best,gems:total,time:g.time,crack:g.crack,x2:portal.rewarded&&total>10};ui.results(lastRes)}
 function pause(){if(mode!=='play')return;mode='pause';portal.stop();au.flow(0,0,1,true);ui.settings(true)}
 // ---- one frame ----
-const STEP=1/60;
-function frame(now){requestAnimationFrame(frame);let dt=(now-last)/1000;last=now;if(dt>.25)dt=.05;if(!(dt>0))return;time+=dt;tick(dt)}
+const STEP=1/60;let hid=false;// a covered window draws once a second; that says nothing about the machine
+function frame(now){requestAnimationFrame(frame);let dt=(now-last)/1000;last=now;hid=dt>.25;if(hid)dt=.05;if(!(dt>0))return;time+=dt;tick(dt)}
 function tick(dt){if(mode==='freeze')return;const g=game.G;
   // slower machines get fewer pixels, never a slower game
-  if(mode==='play'&&!DEV){fr++;frT+=dt;if(fr>=45){const a=frT/fr;fr=frT=0;if(a>SLOW){if(++slowN>=2&&dpr>.62){qf*=.82;setRes();game.quality.parts=Math.max(180,game.quality.parts*.75|0);slowN=0}}else slowN=Math.max(0,slowN-1)}}
+  if(mode==='play'&&!DEV&&!hid){fr++;frT+=dt;if(fr>=45){const a=frT/fr;fr=frT=0;if(a>SLOW){if(++slowN>=2&&dpr>.62){qf*=.82;setRes();game.quality.parts=Math.max(180,game.quality.parts*.75|0);slowN=0}}else slowN=Math.max(0,slowN-1)}}
   if(mode==='play'||mode==='res'){acc=Math.min(acc+dt,.1);while(acc>=STEP){acc-=STEP;game.step(STEP);if(g.events.length)events(g)}}
   if((mode==='play'||mode==='res'||mode==='pause')&&g){if(!(DEV&&window.SB_NODRAW))game.draw(mode==='pause'?1:acc/STEP,dt,time);if(mode==='play')hudUp(g,dt)}else menuSky(dt);if(mode!=='play'){E.boost.hidden=true;E.stick.hidden=true}
   const F=g&&mode!=='map'?Math.max(0,g.flash):0;if(g)g.flash-=dt*2.2;E.flash.className=g&&g.phase==='play'?'r':'';E.flash.style.opacity=Math.min(.85,F)}
@@ -49,7 +50,10 @@ function hudUp(g,dt){const s=g.s,f=Math.max(0,s.en/g.st.tank);E.bar.style.width=
   const tc=isTouch();E.boost.hidden=!tc||g.phase!=='play';const q=inp.stick;E.stick.hidden=!q;if(q){E.stick.style.left=q.ox+'px';E.stick.style.top=q.oy+'px';E.stick.firstChild.style.transform=`translate(${(q.x-q.ox)*.8}px,${(q.y-q.oy)*.8}px)`}
   if(hintOff&&time>hintOff){hintOff=0;hint(null)}
   // the first flight teaches by doing
-  if(g.tip){if(g.tip==='aim'){hint(tc?'h_touch':'h_mouse');if(inp.seen&&g.time>2.4){g.tip='boost';g.tb=0}}else if(g.tip==='boost'){hint(tc?'h_boostT':inp.mode==='keys'?'h_boostK':'h_boost');if(s.bo)g.tb+=dt;if(g.tb>.5||g.time>11){if(g.hits>1){g.tip=null;hint('h_fast',5)}else{g.tip='core';hint('h_core',6)}}}}
+  // the first time the tank runs low, say what the green batteries are for and point at the nearest one
+  if(f<.5&&!g.lowTip&&cur<4&&run.deep==null&&(sv.seen.bat||0)<2&&g.phase==='play'&&g.ents.some(e=>e.k==='bat'&&!e.dead)){g.lowTip=1;g.tip='bat';g.tb=g.batt;g.tt=g.time;hint('h_bat')}
+  if(g.tip==='bat'){if(g.batt>g.tb)sv.seen.bat=(sv.seen.bat||0)+1;if(g.batt>g.tb||g.time-g.tt>9||g.phase!=='play'){g.tip=null;hint(null);if(!g.hits&&!sv.lv[0]?.pop)hint('h_core',5)}}
+  else if(g.tip){if(g.tip==='aim'){hint(tc?'h_touch':'h_mouse');if(inp.seen&&g.time>2.4){g.tip='boost';g.tb=0}}else if(g.tip==='boost'){hint(tc?'h_boostT':inp.mode==='keys'?'h_boostK':'h_boost');if(s.bo)g.tb+=dt;if(g.tb>.5||g.time>11){if(g.hits>1){g.tip=null;hint('h_fast',5)}else{g.tip='core';hint('h_core',6)}}}}
   const under=s.f>.4;au.flow(g.phase==='play'&&s.en>0?Math.min(1,g.digA||0):0,Math.min(1,Math.max(0,((s.sp||0)-350)/1100))*(under?.3:1),.75+Math.min(.7,(s.sp||0)/900)+(s.bo?.12:0)-(s.mt>1&&s.mt<4?.12:0),under&&g.phase==='play')}
 
 async function boot(){ui.applyScale();const bar=$('#load .bar i'),p=v=>{bar.style.width=v+'%';return new Promise(r=>setTimeout(r,0))};await p(10);await portal.init();portal.loadStart();load();document.documentElement.lang=lang();portal.onMute=()=>au.levels();

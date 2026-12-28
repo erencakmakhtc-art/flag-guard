@@ -11,6 +11,8 @@ export const portal={on:false,muted:false,onMute(){},locale:(navigator.language|
   start(){if(playing)return;playing=true;try{S?.game.gameplayStart()}catch{}},stop(){if(!playing)return;playing=false;try{S?.game.gameplayStop()}catch{}},
   happy(){try{S?.game.happytime()}catch{}},
   get ads(){return !!S?.ad&&!this.adsOff},
+  // CrazyGames shows no ads in Basic Launch, so an ad button there would do nothing. Set to true for Full Launch
+  get rewarded(){return false&&this.ads},
   // resolves true only when an ad was really watched; an ad that never answers must not lock the game
   ad(type,pre,post){return new Promise(ok=>{if(!this.ads)return ok(false);let done=false,on=false;const fin=r=>{if(done)return;done=true;if(on)post?.();ok(r)};setTimeout(()=>{if(!on)fin(false)},7000);
     try{S.ad.requestAd(type,{adStarted:()=>{if(done)return;on=true;pre?.()},adFinished:()=>fin(true),adError:e=>{if(/disabled|basic/i.test(String(e?.code||'')+String(e?.message||'')))this.adsOff=true;fin(false)}})}catch{fin(false)}})}};
