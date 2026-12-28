@@ -1,0 +1,26 @@
+Absurd Arena: Dragons. Where everything in the game comes from
+
+CODE
+Written for this game, on top of two bundled libraries:
+three.js r180, Copyright 2010-2025 three.js authors, MIT license (text below)
+fflate, Copyright 2026 Arjun Barrett, MIT license (text below)
+CrazyGames SDK v3 is loaded from CrazyGames' own server under their terms.
+
+LAND, DRAGONS, STAFF, SKY, PICTURES, COVER
+Shaped and painted by this game's own programs (build/*.py, build/ero.c, src/). No outside models or pictures, no image generator.
+
+FONTS
+Grenze Gotisch and Grenze, Copyright 2020 The Grenze Gotisch Project Authors and 2019 The Grenze Project Authors (Omnibus-Type), SIL Open Font License 1.1. Full texts: OFL-GrenzeGotisch.txt, OFL-Grenze.txt.
+
+MUSIC AND NOTE SOUNDS
+m_calm m_soar m_war horn win chime spell
+Composed for this game's family and played by the FluidR3 GM soundfont, Copyright 2000-2002, 2008 Frank Wen, 2008 Toby Smithe, MIT license (text below). The soundfont itself is not in the game, only the finished recordings. The splash and part of ignite use its sea sound.
+
+FIRE, WINGS, ROARS, HITS, WIND
+boom crack flap grab heavy hit ignite l_fire l_wind roar rumble splash swoosh thunder zap
+Cut, layered and re-pitched from takes that the game's owner generated with ElevenLabs sound generation on their own account. Use follows the ElevenLabs terms of that account's plan. No free or library recordings are used for these.
+
+MIT LICENSE (three.js, fflate, FluidR3 GM)
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
