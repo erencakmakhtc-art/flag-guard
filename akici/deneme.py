@@ -15,7 +15,7 @@ class NoCopy:
     @staticmethod
     def copy(*a): pass
 env = {'s': s, 'rep': rep, 'ST': str(T / 'stats'), 'os': os, 'shutil': NoCopy, 'OUT': '', 'open': open}; exec(src[a:b], env); s = env['s']
-s = rep(s, 'assets/aa-config.js', 'akici/ek/aa-config.js'); s = s.replace('assets/Soldier_m.glb', 'tools/stats/Soldier_m.glb')
+s = s.replace('src="assets/aa-config.js"', 'src="akici/ek/aa-config.js"').replace('assets/Soldier_m.glb', 'tools/stats/Soldier_m.glb')
 s = rep(s, '<script src="assets/l10n-data.js"></script>', '<script src="assets/l10n-data.js"></script><script src="akici/ek/l10n-ek.js"></script>')
 (EK / 'aa-config.js').write_text('/* trial page: no Firebase config, nothing is sent */\nwindow.AA_CFG = ' + json.dumps({'firebase': None, 'privacyUrl': '', 'notice': False}) + ';\n')
 add = json.load(open(T / 'stats/l10n-add.json')); (EK / 'l10n-ek.js').write_text(''.join('Object.assign(window.L10N_DATA[%s], %s);\n' % (json.dumps(l), json.dumps(d, ensure_ascii=False)) for l, d in add.items()), encoding='utf-8')
