@@ -56,7 +56,11 @@ else if(aT.x>2.5){float r=iB.w;q.y+=mix(-2.6,0.,smoothstep(0.,1.,r));q.z+=mix(-1
 else if(aT.x>1.5){float j=iB.y*.58,cj=cos(j),sj=sin(j);vec2 o=vec2(q.y+.12,q.z-.05);q.y=o.x*cj-o.y*sj-.12;q.z=o.x*sj+o.y*cj+.05;n.yz=vec2(n.y*cj-n.z*sj,n.y*sj+n.z*cj);}
 q*=iA.y;vec3 W=C+X*q.x+Up*q.y+F*q.z;vP=W;vN=X*n.x+Up*n.y+F*n.z;vR=rest;vX=X;vU=Up;vF=F;vK=aK;v1=c1;v2=c2;v3=c3;v4=c4;gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`;
 const FS=COM+`uniform sampler2D tScale;in vec3 vP,vN,vR,vX,vF,vU;in vec4 vK,v1,v2,v3,v4;in float vW;out vec4 o;
-void main(){float k=vK.x;vec3 V=normalize(uCam-vP),n=normalize(vN);float ds=length(uCam-vP);float ao=vK.w;vec3 b;float ro=.5,sp=.5,tr=0.;vec3 em=vec3(0);float mb=step(.5,k)*step(k,1.5);
+void main(){float k=vK.x;vec3 V=normalize(uCam-vP),n=normalize(vN);float ds=length(uCam-vP);
+#ifndef ME
+if(ds<2.8&&fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)>smoothstep(1.3,2.8,ds))discard;
+#endif
+float ao=vK.w;vec3 b;float ro=.5,sp=.5,tr=0.;vec3 em=vec3(0);float mb=step(.5,k)*step(k,1.5);
  if(mb>.5||(k>3.5&&k<4.5)){vec3 g=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(g,V)<0.)g=-g;if(dot(n,V)<0.)n=-n;n=normalize(mix(n,g,mb>.5?.7:.85));ao=1.;}
  float hit=v1.a,glow=v3.a;
  if(k<.5){vec3 rn=normalize(cross(dFdx(vR),dFdy(vR)));float top=smoothstep(.35,.75,abs(rn.y));float big=mix(1.35,.8,smoothstep(-.4,.7,vR.z));
