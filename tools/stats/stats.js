@@ -4,7 +4,7 @@
    every call is wrapped and the events are only queued (60 at most). A random id is kept in this browser (ka_cid) instead of cookies, so a player inside the
    CrazyGames frame is still counted as returning where the browser keeps no third-party cookies. No name, mail or account is ever read. */
 const STAT = (() => {
-  const C = window.AA_CFG || {}, F = C.firebase || null, S = { a: null, q: [], t0: performance.now(), play: 0, w: 0, wT: performance.now(), lv: 0, over: false, chap: false, pick: null, tut: false, step: '', menu: false, ld: false, hid: false, test: false };
+  const C = window.AA_CFG || {}, F = C.firebase || null, S = { a: null, q: [], t0: 0, play: 0, w: 0, wT: performance.now(), lv: 0, over: false, chap: false, pick: null, tut: false, step: '', menu: false, ld: false, hid: false, test: false };
   try { S.off = localStorage.getItem('ka_stats') === '0'; } catch (e) { S.off = false; }
   const can = () => !!(F && F.appId && F.measurementId) && !S.off && !Q.has('nostats');
   const sec = t => Math.round((performance.now() - t) / 1000);
@@ -53,9 +53,9 @@ const STAT = (() => {
   document.addEventListener('visibilitychange', () => { document.visibilityState === 'hidden' ? S.leave() : S.back(); });
   addEventListener('pagehide', S.leave);
   setInterval(S.tick, 1000);
-  S.load();
+  { const w = setInterval(() => { if (WAR.ok) { clearInterval(w); setTimeout(S.load, 1500); } }, 500); }   /* 2026-12-26: Analytics loads after the game has, so it never shares the line with the models; events wait in the queue */
   return S; })();
-/* the settings' privacy rows, the privacy panel and the first-open notice (small, at the edge, never stops the game; CrazyGames asks for a notice, not a pop-up) */
+/* the settings' privacy rows, the privacy panel and the first-open notice (off unless AA_CFG.notice; Eren 2026-12-25: "ayarlarda olsun sadece") */
 { const C = window.AA_CFG || {}, url = /^https:\/\//.test(C.privacyUrl || '') ? C.privacyUrl : '';
   const sb = el('stsb'), draw = () => { if (sb) sb.classList.toggle('on', !STAT.off); };
   if (sb) sb.addEventListener('click', e => { e.stopPropagation(); STAT.setOff(!STAT.off); draw(); });
@@ -65,7 +65,7 @@ const STAT = (() => {
   addEventListener('keydown', e => { if (e.code === 'Escape' && P && P.style.display === 'block') open(false); });
   draw();
   let seen = false; try { seen = !!localStorage.getItem('ka_note'); } catch (e) {}
-  if (!seen && !DEMO) { const w = setInterval(() => { const L = el('load'); if (!WAR.ok || (L && !L.classList.contains('done'))) return; clearInterval(w);
+  if (C.notice && !seen && !DEMO) { const w = setInterval(() => { const L = el('load'); if (!WAR.ok || (L && !L.classList.contains('done'))) return; clearInterval(w);
       const N = document.createElement('div'); N.id = 'prvn'; N.innerHTML = '<span>We count how long people play and where they stop, to make the game better.</span><button id="prvnp">PRIVACY</button><button id="prvnk">OK</button>'; document.body.appendChild(N);
       const bye = () => { N.classList.add('out'); setTimeout(() => N.remove(), 400); try { localStorage.setItem('ka_note', '1'); } catch (e) {} };
       N.addEventListener('click', e => e.stopPropagation()); N.addEventListener('pointerdown', e => e.stopPropagation());
