@@ -1,0 +1,15 @@
+KRAKATOON - where everything comes from
+
+Code (game logic, shaders, interface): written for this game.
+Library: three.js r188 - MIT License, Copyright 2010-2026 three.js authors. https://threejs.org
+Graphics (kraken, ships, islands, sea, icons, logo, cover): made for this game, all drawn by its own code. No model packs, no stock images.
+
+Sound effects: "SFX Kit" by Wyzowl, recorded sounds, CC0 1.0 (public domain). Cut and levelled for the game. Full text: LICENSE-sfx-CC0.txt
+Music: arranged for this game from two public domain tunes:
+  - "Drunken Sailor", traditional sea shanty (menu and hunt)
+  - "In the Hall of the Mountain King", Edvard Grieg, 1875 (boss)
+  Played on the instrument samples of MuseScore_General / FluidR3 - MIT License. Full text: LICENSE-music-samples-MIT.txt
+
+Fonts:
+  - Lilita One - SIL Open Font License 1.1. Full text: OFL-LilitaOne.txt
+  - Baloo 2 - SIL Open Font License 1.1. Full text: OFL-Baloo2.txt
