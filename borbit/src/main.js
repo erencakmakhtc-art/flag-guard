@@ -1,18 +1,24 @@
 import{portal}from'./portal.js';import{sv,load,save,medals}from'./save.js';import{t,lang}from'./i18n.js';import{initGL,view,resize,sky,spr,flush}from'./gl.js';
-import{makeAtlas,upload,skin,words,icon,A,SHIPS,shipIcon}from'./atlas.js';import{WORLDS,LEVELS,NAMES,deep as deepLevel}from'./levels.js';import*as game from'./game.js';import{initInput,inp,setOnKey}from'./input.js';import*as ui from'./ui.js';import*as au from'./audio.js';import{rng}from'./planet.js';
+import{makeAtlas,upload,howPics,skin,words,icon,A,SHIPS,shipIcon}from'./atlas.js';import{WORLDS,LEVELS,NAMES,deep as deepLevel}from'./levels.js';import*as game from'./game.js';import{initInput,inp,setOnKey}from'./input.js';import*as ui from'./ui.js';import*as au from'./audio.js';import{rng}from'./planet.js';
 const $=q=>document.querySelector(q),cv=$('#c'),hud=$('#hud');const DEV=/[?&]dev\b/.test(location.search);
 const SLOW=.0215;let mode='load',cur=0,run=null,acc=0,last=0,time=0,menuW=0,dprMax=1,dpr=1,slowN=0,fr=0,frT=0,hintOff=0,adAt=0;
 // never more than about 2.6 million pixels; slower machines get fewer still
 let qf=1;const setRes=()=>{dpr=Math.max(.6,Math.min(dprMax,Math.sqrt(2.6e6/(innerWidth*innerHeight)))*qf);resize(cv,dpr)};
-const H=ui.H;const E={en:$('#en'),bar:$('#en .bar i'),gems:$('#gems b'),gw:$('#gems'),clock:$('#clock'),pieces:$('#pieces'),pows:$('#pows'),hint:$('#hint'),name:$('#name'),boost:$('#boost'),stick:$('#stick'),flash:$('#flash')};
+const H=ui.H;const E={en:$('#en'),bar:$('#en .bar i'),gems:$('#gems b'),gw:$('#gems'),clock:$('#clock'),pieces:$('#pieces'),pows:$('#pows'),hint:$('#hint'),goal:$('#goal'),sh:$('#sh'),name:$('#name'),boost:$('#boost'),stick:$('#stick'),flash:$('#flash')};
 const isTouch=()=>inp.touch||(portal.device?portal.device!=='desktop':matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
 const wordList=()=>words([['great',t('great'),'#ffd23e'],['mega',t('mega'),'#ff7a4d'],['dive',t('dive'),'#7de3ff'],['worm',t('worm'),'#9dff8a'],['p_mega',t('p_mega'),'#ff8a7a'],['p_rockets',t('p_rockets'),'#c9a8ff'],['p_magnet',t('p_magnet'),'#ffc95a'],['p_turbo',t('p_turbo'),'#7fd8ff'],['p_saws',t('p_saws'),'#86f0bb']]);
 const fade=f=>{$('#fade').classList.add('on');setTimeout(()=>{f();requestAnimationFrame(()=>requestAnimationFrame(()=>$('#fade').classList.remove('on')))},230)};
 function fitAll(){ui.applyScale();setRes();if(ui.screen==='map')ui.map();else ui.fit()}
 // ---- starting a flight ----
 // until the first star is free the tank lasts almost twice as long: holding boost all the way is how people start
-function begin(i,o={}){cur=i;const[w,k]=ui.idx(i);go(LEVELS[w][k],w,4000+i*31+(o.seed||0),{tip:i===0&&!sv.lv[0]?.pop?'aim':null,easy:!sv.lv[0]?.pop?.55:1,name:NAMES[w][k],num:i+1})}
-function go(L,w,seed,o){menuW=w;run={gems:0,...(o.run||{})};const st=game.statsFrom(sv.up);game.start(L,w,seed,st,{tip:o.tip,easy:o.easy,big:isTouch()?1280:innerWidth*dprMax>1100?2048:1536,en:o.en,god:DEV&&/god/.test(location.search)});if(!DEV||!/shot/.test(location.search))mode='play';ui.clear();hud.hidden=false;sv.runs++;E.pieces.innerHTML='<img>'.repeat(3);[...E.pieces.children].forEach(e=>e.src=icon('shard_off',64));E.name.innerHTML=`<small>${o.sub||t('planet',o.num)}</small>${o.name}`;E.name.classList.remove('on');void E.name.offsetWidth;if(!o.tip)E.name.classList.add('on');E.gems.textContent=Math.floor(run.gems);E.pows.innerHTML='';E.pows._k='';inp.stick=null;inp.boostTouch=null;acc=0;hint(null);au.music(w>2?'m2':L.boss?'m2':'m1');portal.start()}
+function begin(i,o={}){cur=i;const[w,k]=ui.idx(i);go(LEVELS[w][k],w,4000+i*31+(o.seed||0),{tip:i===0&&!sv.lv[0]?.pop?'aim':null,easy:!sv.lv[0]?.pop?.55:1,full:i<3&&!sv.lv[i]?.pop,name:NAMES[w][k],num:i+1})}
+function go(L,w,seed,o){menuW=w;run={gems:0,...(o.run||{})};const st=game.statsFrom(sv.up);game.start(L,w,seed,st,{tip:o.tip,easy:o.easy,big:isTouch()?1280:innerWidth*dprMax>1100?2048:1536,en:o.en,god:DEV&&/god/.test(location.search)});if(!DEV||!/shot/.test(location.search))mode='play';ui.clear();hud.hidden=false;sv.runs++;E.pieces.innerHTML='<img>'.repeat(3);[...E.pieces.children].forEach(e=>e.src=icon('shard_off',64));E.name.innerHTML=`<small>${o.sub||t('planet',o.num)}</small>${o.name}${o.full?'':`<em>${t('goalT')}</em>`}`;E.name.classList.remove('on');void E.name.offsetWidth;if(!o.tip)E.name.classList.add('on');E.gems.textContent=Math.floor(run.gems);E.pows.innerHTML='';E.pows._k='';inp.stick=null;inp.boostTouch=null;acc=0;hint(null);E.sh.classList.remove('on');goal(o.full);au.music(w>2?'m2':L.boss?'m2':'m1');portal.start()}
+// what a planet is about and how it is done: a small card on the first planets, one line under the name later. It goes once the shell has been hit hard
+const how=()=>isTouch()?'T':inp.mode==='keys'?'K':'';let goalK=null;
+function goal(full){game.G.mark=full?9:2.6;goalK=null;game.G.card=full?(cur?10:16):0;E.goal.classList.toggle('on',!!full);if(full){E.en.classList.remove('look');void E.en.offsetWidth;E.en.classList.add('look')}}
+function goalUp(g,dt){if(g.card>0){g.card-=dt;const k=how();if(k!==goalK){goalK=k;E.goal.innerHTML=`<b>${t('goal')}</b><p>${t('goalT')}</p><div><img src="${icon('how1',220)}" alt=""><span>${t('g1')}</span></div><div><img src="${icon('how2',220)}" alt=""><span>${t('g2'+k)}</span></div>`}if(g.card<=0||g.strong&&g.time>7||g.phase!=='play'){g.card=0;E.goal.classList.remove('on')}}
+  // how much of the shell is left, right under it, for a moment after each hit
+  if(g.barT>0){g.barT-=dt;const c=g.core,z=view.z/dpr,x=(c.x-view.cx)*z+innerWidth/2,y=(c.y-view.cy)*z+innerHeight/2+(c.r+44)*z;E.sh.style.transform=`translate(${x}px,${y}px) translateX(-50%)`;E.sh.firstElementChild.style.width=Math.max(0,c.hp/c.max*100)+'%';if(g.barT<=0||c.free)E.sh.classList.remove('on')}}
 let hintK=null;function hint(k,sec=0){if(k===hintK)return;hintK=k;if(k){E.hint.textContent=t(k);E.hint.classList.add('on');hintOff=sec?time+sec:0}else E.hint.classList.remove('on')}
 // ---- menu buttons ----
 H.play=i=>fade(()=>begin(i));H.again=()=>fade(()=>run?.deep!=null?startDeep():begin(cur));
@@ -42,12 +48,16 @@ function tick(dt){if(mode==='freeze')return;const g=game.G;
   const F=g&&mode!=='map'?Math.max(0,g.flash):0;if(g)g.flash-=dt*2.2;E.flash.className=g&&g.phase==='play'?'r':'';E.flash.style.opacity=Math.min(.85,F)}
 const mst=[...Array(130)].map(()=>[Math.random(),Math.random(),Math.random(),Math.random()*6]);
 function menuSky(){view.cx+=.25;view.cy=0;view.z=Math.min(innerWidth,innerHeight)/800;sky(WORLDS[menuW].sky,time);const w=view.w/view.z,h=view.h/view.z;for(const s of mst){const x=((s[0]*w-view.cx*s[2]*.6)%w+w)%w-w/2+view.cx,y=s[1]*h-h/2;spr(s[2]>.8?A.twinkle:A.soft,x,y,0,s[2]>.8?.5+.25*Math.sin(time*2+s[3]):.1+s[2]*.22,undefined,.85,.92,1,.4+.5*Math.sin(time*1.4+s[3])**2,1)}flush()}
-function events(g){for(const[k,o]of g.events){if(k==='win')finish(true);else if(k==='lose')finish(false);else if(k==='shard'){const e=E.pieces.children[g.shards-1];if(e){e.src=icon('shard',64);e.className='n'}}else if(k==='core'){g.hits=(g.hits||0)+1;if(g.tip==='core'){g.tip=null;hint('h_fast',5)}}}g.events.length=0}
+function events(g){for(const[k,o]of g.events){if(k==='win')finish(true);else if(k==='lose')finish(false);else if(k==='shard'){const e=E.pieces.children[g.shards-1];if(e){e.src=icon('shard',64);e.className='n'}}else if(k==='core'){g.hits=(g.hits||0)+1;g.barT=2.6;E.sh.classList.add('on');if(o.sp>430&&g.s.bo)g.strong=1;
+    if(g.tip==='core'){g.tip=null;hint('h_fast',5)}
+    // a soft touch hardly scratches it: say why, on the planets where people still learn that
+    if(o.sp>0&&o.sp<=430&&cur<5&&run.deep==null&&!sv.lv[cur]?.pop&&(g.slowN=(g.slowN||0)+1)<4)hint(g.s.bo?'h_fast':'h_slow'+how(),4)}}g.events.length=0}
 let lastG=-1,lastC='';
-function hudUp(g,dt){const s=g.s,f=Math.max(0,s.en/g.st.tank);E.bar.style.width=f*100+'%';g.greenF=(g.greenF||0)-dt;E.en.className=(f<.22?'lo':f<.5?'mid':'')+(g.greenF>0?' chg':'');E.en.style.width=`min(${15+Math.min(12,(g.st.tank-80)/14*.9)}rem,${innerHeight>innerWidth?80:46}vw)`;const n=Math.floor(run.gems+g.gems);if(n!==lastG){lastG=n;E.gems.textContent=n}
+function hudUp(g,dt){const s=g.s,f=Math.max(0,s.en/g.st.tank);E.bar.style.width=f*100+'%';g.greenF=(g.greenF||0)-dt;for(const[c,v]of[['lo',f<.22],['mid',f>=.22&&f<.5],['chg',g.greenF>0]])E.en.classList.toggle(c,v);E.en.style.width=`min(${15+Math.min(12,(g.st.tank-80)/14*.9)}rem,${innerHeight>innerWidth?80:46}vw)`;const n=Math.floor(run.gems+g.gems);if(n!==lastG){lastG=n;E.gems.textContent=n}
   const c=g.phase==='play'&&run.deep==null?g.time.toFixed(0)+' / '+g.L.T:'';if(c!==lastC){lastC=c;E.clock.textContent=c;E.clock.className=g.time>g.L.T?'late':''}
   let k='';for(const p in g.pow)if(g.pow[p]>0)k+=p;if(k!==E.pows._k){E.pows._k=k;E.pows.innerHTML=Object.keys(g.pow).filter(p=>g.pow[p]>0).map(p=>`<div data-p="${p}"><img src="${icon('cap_'+p,96)}"></div>`).join('')}for(const e of E.pows.children)e.style.setProperty('--p',Math.max(0,g.pow[e.dataset.p]/g.powM[e.dataset.p]*100)+'%');
   const tc=isTouch();E.boost.hidden=!tc||g.phase!=='play';const q=inp.stick;E.stick.hidden=!q;if(q){E.stick.style.left=q.ox+'px';E.stick.style.top=q.oy+'px';E.stick.firstChild.style.transform=`translate(${(q.x-q.ox)*.8}px,${(q.y-q.oy)*.8}px)`}
+  goalUp(g,dt);
   if(hintOff&&time>hintOff){hintOff=0;hint(null)}
   // the first flight teaches by doing
   // the first time the tank runs low, say what the green batteries are for and point at the nearest one
@@ -59,7 +69,7 @@ function hudUp(g,dt){const s=g.s,f=Math.max(0,s.en/g.st.tank);E.bar.style.width=
 async function boot(){ui.applyScale();const bar=$('#load .bar i'),p=v=>{bar.style.width=v+'%';return new Promise(r=>setTimeout(r,0))};await p(10);await portal.init();portal.loadStart();load();document.documentElement.lang=lang();portal.onMute=()=>au.levels();
   if(!initGL(cv)){$('#load').innerHTML=`<p style="font-size:1.3rem;padding:2rem;text-align:center">${t('nogl')}</p>`;return}
   await p(30);try{await Promise.race([Promise.all([document.fonts.load('700 40px DynaPuff','Aa9'),document.fonts.load('700 40px DynaPuff','ğşİ')]),new Promise(r=>setTimeout(r,4000))])}catch{}
-  makeAtlas();upload();if(sv.skin)skin(sv.skin);wordList();await p(70);dprMax=Math.min(devicePixelRatio||1,isTouch()?1.5:2);if(isTouch())game.quality.parts=320;
+  makeAtlas();upload();howPics();if(sv.skin)skin(sv.skin);wordList();await p(70);dprMax=Math.min(devicePixelRatio||1,isTouch()?1.5:2);if(isTouch())game.quality.parts=320;
   $('#gi').src=icon('gem1',96);$('#ei').src=icon('bat',128);E.boost.querySelector('img').src=icon('cap_turbo',240);
   initInput(cv,E.boost,()=>mode==='play');au.preload();for(const e of['pointerdown','pointerup','touchend','keydown'])addEventListener(e,()=>au.wake(),{passive:true});
   setOnKey((c)=>{if((c==='Escape'&&!portal.on)||c==='KeyP'){if(mode==='play')pause();else if(mode==='pause')H.resume()}else if((c==='Enter'||c==='Space')&&mode==='res'&&ui.screen==='res'){$('.btn.go')?.click()}else if(c==='KeyR'&&mode==='play')H.again()});

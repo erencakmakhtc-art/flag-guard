@@ -49,7 +49,7 @@ function kill(e){if(e.dead)return;e.dead=true;const{x,y}=e;if(e.k==='mine'){expl
 function drop(x,y,n,tier){const base=cl(G.P.wi*.6+R0()*.9|0,0,3);for(let i=0;i<n;i++){const a=R0()*TAU,v=rr(120,380),t=tier??base;G.ents.push({k:'gem',x,y,vx:cos(a)*v,vy:sin(a)*v,t:R0()*9,r:15,tier:t,v:TIER[t][0],free:.35})}}
 function segHit(w,q){q.hp=0;burst(q.x,q.y,9,G.W.worm,380,{m:.9});drop(q.x,q.y,2);snd('squish',{r:rr(.9,1.2)});ringFx(q.x,q.y,1.4,G.W.worm);if(!w.seg.some(z=>z.hp>0)&&!w.dead){w.dead=true;drop(q.x,q.y,10,min(4,1+(G.P.wi*.6|0)));pop(q.x,q.y-30,{w:'worm'});snd('power')}}
 function coreHit(d,a,sp){const c=G.core;if(c.free||c.cd>0||G.phase!=='play')return;c.hp-=d;c.cd=.22;c.sq=1;const f=cl(1-c.hp/c.max,0,1);G.crack=max(G.crack,f);const big=cl(d/c.max*4,.4,1.6);shake(10+big*14);G.hit=.05+.05*big;const x=c.x+cos(a)*c.r,y=c.y+sin(a)*c.r;ringFx(x,y,1.5+big*1.6,G.P.pal.glow);glowFx(x,y,1.6+big,[1,.95,.8],.25);burst(x,y,10+big*12|0,[1,1,.92],560,{a,sp:2.6,s:1,m:.8});burst(x,y,8,G.P.pal.glow,480,{n:'dot',add:1,a,sp:2.4,s:.7,m:.6});snd(sp>900?'coreBig':'core',{r:rr(.95,1.08)+f*.18});
-  const k=sp>1150?2:sp>780?1:0;pop(x+cos(a)*40,y+sin(a)*40,{num:'-'+(d>=10?Math.round(d):d.toFixed(1).replace('.0','').replace(/\..*/,'')||1),c:[[1,1,1],[1,.85,.3],[1,.45,.3]][k],s:1.2+k*.35});if(k)pop(x+cos(a)*40,y+sin(a)*40-44,{w:k===2?'mega':'great',s:.9+.2*k,m:1.1});if(sp>G.bigHit)G.bigHit=sp;ev('core',{f,sp});drop(x,y,2);
+  const k=sp>1150?2:sp>780?1:0;pop(x+cos(a)*40,y+sin(a)*40,{num:'-'+Math.max(1,Math.round(d)),c:[[1,1,1],[1,.85,.3],[1,.45,.3]][k],s:1.2+k*.35});if(k)pop(x+cos(a)*40,y+sin(a)*40-44,{w:k===2?'mega':'great',s:.9+.2*k,m:1.1});if(sp>G.bigHit)G.bigHit=sp;ev('core',{f,sp});drop(x,y,2);
   if(c.hp<=0)freeStar()}
 function freeStar(){const g=G,c=g.core;c.free=true;c.t=0;g.phase='pop';g.pt=0;g.slow=.22;g.flash=.9;g.crack=1;shake(30);snd('crack');snd('star');ringFx(c.x,c.y,9,[1,1,.9],.9);for(const e of g.ents)if(e.k!=='gem'&&e.k!=='shard'&&e.k!=='bat'&&e.k!=='cap')e.off=true;ev('pop')}
 function shatter(){const g=G,P=g.P;g.broken=true;const V=[];
@@ -71,7 +71,7 @@ function take(e){const g=G,s=g.s;e.dead=true;if(e.k==='gem'){g.combo++;g.ct=1.7;
 
 // ---- one step of the world (dt is fixed) ----
 export function step(dt){const g=G;if(!g)return;const{P,s,core:c,st,L}=g;g.rt+=dt;if(g.hit>0){g.hit-=dt;s.px=s.x;s.py=s.y;s.ph=s.h;return}
-  const sl=g.slow;dt*=sl;g.t+=dt;const play=g.phase==='play';s.px=s.x;s.py=s.y;s.ph=s.h;c.px=c.x;c.py=c.y;
+  const sl=g.slow;dt*=sl;g.t+=dt;const play=g.phase==='play';if(g.mark>0)g.mark-=dt;s.px=s.x;s.py=s.y;s.ph=s.h;c.px=c.x;c.py=c.y;
   if(play)g.time+=dt;for(const k in g.pow)if(g.pow[k]>0)g.pow[k]-=dt;g.ct-=dt;if(g.ct<=0&&g.combo){g.combo=0;ev('combo')}
   const mega=g.pow.mega>0,turbo=g.pow.turbo>0;s.size=lerp(s.size,mega?2.3:1,1-exp(-dt*8));
   // ship
@@ -176,6 +176,8 @@ export function draw(al,dt,time){const g=G;if(!g)return;const{P,s,core:c,st}=g,s
   const u=base/z;for(const p of g.pops){const k=p.l/p.m,S=p.s*u*(k<.14?.5+k/.14*.75:k<.24?1.25-(k-.14)*2.5:1),a=k>.7?(1-k)/.3:1;if(p.w){const w=A['w_'+p.w];if(w)spr(w,p.x,p.y,0,S*1.3,undefined,1,1,1,a)}else{const n=p.num,W=19*S;let x=p.x-(n.length-1)*W/2-(p.ic?16*S:0);for(const ch of n){spr(A['c_'+ch],x,p.y,0,S,undefined,...p.c,a);x+=W}if(p.ic)spr(A[p.ic],x+12*S,p.y,0,S*.62,undefined,1,1,1,a)}}
   // where the core is, when it is off screen
   if(g.phase==='play'&&!c.free){const dx=cx-view.cx,dy=cy-view.cy,hw=view.w/2/z-46*u,hh=view.h/2/z-60*u,k=max(abs(dx)/hw,abs(dy)/hh);if(k>1.05){const x=view.cx+dx/k,y=view.cy+dy/k,a=atan2(dy,dx),b=1+.08*sin(time*6);spr(A.glow,x,y,0,1.1*u,undefined,...pl.glow,.7,1);spr(A.star_sleep,x,y,0,.36*u*b);spr(A.gem0,x+cos(a)*36*u,y+sin(a)*36*u,a+Math.PI/2,.7*u,.8*u,1,.95,.4)}}
+  // where the goal is: rings and an arrow on the star while a planet begins
+  if(g.phase==='play'&&!c.free&&g.mark>0&&!g.strong){const m=min(1,g.mark/.5)*min(1,g.time/.3);for(let i=0;i<2;i++){const q=(time*.75+i*.5)%1;spr(A.ring,cx,cy,0,(c.r/80)*(1.1+q*1.7),undefined,1,.88,.4,.85*(1-q)*m,1)}spr(A.arrow,cx,cy-c.r-86-Math.abs(sin(time*4.2))*26,0,1.25*m,undefined,1,1,1,m)}
   if(g.phase==='play')guide(sx,sy,sh,u,time);
   flush()}
 // first flight: pictures instead of sentences
