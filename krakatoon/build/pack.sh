@@ -9,4 +9,4 @@ B=${ESBUILD:-node_modules/.bin/esbuild}; OUT=${1:-/tmp/krakatoon-crazygames}; mk
 cp sfx/*.mp3 sfx/*.txt fonts/*.woff2 fonts/*.txt LICENSES.txt icon.png "$OUT/"
 sed -e 's#fonts/##g' -e 's#<!--SDK-->#<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>#' page.html > "$OUT/index.html"
 if grep -l "sfx/\|fonts/" "$OUT/game.js" "$OUT/index.html"; then echo "a path still points into a folder"; exit 1; fi
-rm -f "$OUT.zip"; (cd "$OUT" && python3 -m zipfile -c "$OUT.zip" *); ls "$OUT" | wc -l; du -sk "$OUT" | cut -f1; ls -la "$OUT.zip"
+(cd "$OUT" && python3 -m zipfile -c "$OUT.zip" *); ls "$OUT" | wc -l; du -sk "$OUT" | cut -f1; ls -la "$OUT.zip"

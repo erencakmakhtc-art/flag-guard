@@ -11,7 +11,7 @@ export class Sim {
     this.mu = {}; for (const k in MU) this.mu[k] = 0;
     this.base = { str: 1 + m('str') * .09, belly: 100 + m('belly') * 10, reach: 1 + m('reach') * .035, speed: 1 + m('speed') * .035, skin: 1 / (1 + m('skin') * .09), greed: 1 + m('greed') * .12, lung: 2.6 + m('lung') * .32, arms: 6 + m('arm'), luck: m('luck') };
     const L = 1 + m('start');
-    this.k = { x: 0, z: 0, vx: 0, vz: 0, h: -PI / 2, L, s: scl(L), xp: 0, food: this.base.belly, air: 1, dive: 0, dv: 0, charge: 0, cd: 0, hurt: 0, chew: 0, zap: 0, fren: 0, look: null };
+    this.k = { x: 0, z: 0, vx: 0, vz: 0, h: PI / 2, L, s: scl(L), xp: 0, food: this.base.belly, air: 1, dive: 0, dv: 0, charge: 0, cd: 0, hurt: 0, chew: 0, zap: 0, fren: 0, look: null };
     this.arms = []; this.ents = []; this.shots = []; this.isl = []; this.babies = []; this.ink = [];
     this.t = 0; this.pearls = 0; this.eaten = 0; this.log = {}; this.combo = 0; this.ct = 0; this.best = 0; this.spT = 0; this.huT = 14; this.over = 0; this.boss = null; this.bossDone = 0; this.breach = 0; this.maxB = 0; this.picks = 0; this.owed = []; this.first = !!opt.first;
     this.tough = this.R.tough * (1 + .5 * this.stars); this.dmg = this.R.dmg * (1 + .3 * this.stars); this.pay = this.R.pay * (1 + .6 * this.stars);

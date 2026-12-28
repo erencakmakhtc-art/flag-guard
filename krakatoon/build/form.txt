@@ -1,0 +1,62 @@
+KRAKATOON - text for the CrazyGames form (copy and paste)
+
+NAME
+Krakatoon
+
+CATEGORY
+Action (if they ask for a second one: Arcade)
+
+TAGS
+3D, Animal, Monster, Ship, Water, Survival, Grow, Upgrade, Collect, Boss, Cartoon, Single player, Mouse, Mobile
+(pick the ones their list offers)
+
+SHORT DESCRIPTION
+You are a hungry baby kraken. Grab boats with your arms, crunch them, and grow until whole fleets fit in your mouth.
+
+DESCRIPTION
+Krakatoon is an action game where you play the sea monster. Start as a baby kraken that can only snack on crates and rubber ducks. Every bite makes you bigger, and bigger means better food: rowboats, yachts, pirate galleons, cargo ships, even the lighthouse on the beach.
+
+Your arms grab whatever is in reach, so all you have to do is swim, dive and pick your next meal. Keep eating, because your belly never stops rumbling, and watch out for the ships that shoot back.
+
+FEATURES
+- 5 seas to empty: Sunny Bay, Pirate Cove, Frozen North, Neon Harbor and Iron Fleet
+- 5 giant boss ships to pull apart
+- 13 powers to grow during a hunt, from electric skin to baby kraken helpers
+- 10 permanent upgrades to buy with pearls
+- 8 kraken skins to unlock
+- Small goals and a daily treat to come back for
+
+HOW TO PLAY
+Swim close to anything with your level or lower and your arms will grab it. A red number means it is still too big for you. Eat to fill your belly and to level up. Dive to dodge cannonballs, then leap out of the water to smash everything around you. Reach the level of the sea's boss and eat it to open the next sea.
+
+TIPS
+- Red circles on the water show where shots will land. Dive or swim away.
+- Hold your dive longer for a bigger splash.
+- Eat quickly to build a combo. Combos pay more pearls.
+- Spend your pearls after every hunt. Strong arms and a big belly help most at the start.
+
+CONTROLS
+Computer
+- Mouse or WASD / arrow keys: swim
+- Hold Space or the left mouse button: dive, let go to leap
+- 1, 2, 3, 4: pick a power
+- P: pause
+Phone and tablet
+- Drag anywhere: swim
+- Hold the round button on the right: dive, let go to leap
+
+SETTINGS TO CHOOSE ON THE FORM
+- Engine: HTML5
+- Progress save: "Yes, using the Data Module from the CrazyGames SDK"
+- SDK: integrated (HTML5, v3)
+- Orientation: landscape and portrait both work
+- Languages: English (default), Turkish, Spanish, German, French, Portuguese
+- Ads: none in this build. No purchases, no accounts, no chat, no links.
+
+WHERE EVERYTHING COMES FROM (for the rights question)
+- Code, kraken, ships, islands, icons, logo, cover, videos: made for this game with AI (Claude)
+- Library: three.js, MIT licence
+- Sound effects: SFX Kit by Wyzowl, recorded sounds, CC0 (public domain)
+- Music: own arrangements of two public domain tunes, "Drunken Sailor" (traditional) and "In the Hall of the Mountain King" (Grieg, 1875), played on MuseScore_General / FluidR3 instrument samples, MIT licence
+- Fonts: Lilita One and Baloo 2, SIL Open Font License
+The licence texts are inside the package.
