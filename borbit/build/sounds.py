@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 # All sounds of the game -> ../sfx/*.mp3
-#  hits, bursts, digging, wind: recorded takes the owner made with ElevenLabs (../../assets/sfx), re-cut, layered and re-pitched here
+#  hits, bursts, digging, wind: recorded takes the owner made with ElevenLabs (../../assets/sfx and takes/), re-cut, layered and re-pitched here
 #  notes, jingles, music: written here and played by sampled instruments (FluidR3 GM soundfont, MIT licence) through fluidsynth
 import os,subprocess,sys,numpy as np,random
 from scipy import signal
 from scipy.io import wavfile
 import mido
-HERE=os.path.dirname(os.path.abspath(__file__));REC=os.path.join(HERE,'../../assets/sfx');OUT=os.path.join(HERE,'../sfx');TMP='/tmp/sbsnd';SR=44100;SF='/usr/share/sounds/sf2/FluidR3_GM.sf2'
+HERE=os.path.dirname(os.path.abspath(__file__));REC=os.path.join(HERE,'../../assets/sfx');OUT=os.environ.get('OUT') or os.path.join(HERE,'../sfx');TMP='/tmp/sbsnd';SR=44100;SF='/usr/share/sounds/sf2/FluidR3_GM.sf2'
 os.makedirs(TMP,exist_ok=True);os.makedirs(OUT,exist_ok=True);rng=np.random.default_rng(5);random.seed(5)
 def rec(n):
     w=f'{TMP}/r_{n}.wav'
     if not os.path.exists(w):subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f'{REC}/{n}.m4a','-ac','1','-ar',str(SR),w],check=True)
     return wavfile.read(w)[1].astype(float)/32768
+def take(n,secs,peak):
+    # the owner's ElevenLabs takes of Dec 5 2026, kept here in takes/; cut from the hit on, short tail
+    w=f'{TMP}/t_{n}.wav';subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f'{HERE}/takes/{n}.m4a','-ac','1','-ar',str(SR),w],check=True)
+    x=wavfile.read(w)[1].astype(float)/32768;e=np.abs(x);i=max(0,int(np.argmax(e>e.max()*.25))-int(.004*SR));x=x[i:i+int(secs*SR)];j=int(.12*SR);x[-j:]*=np.linspace(1,0,j);return x/np.abs(x).max()*peak
 def pitch(x,r):n=int(len(x)/r);return np.interp(np.arange(n)*r,np.arange(len(x)),x)
 def filt(x,lo=None,hi=None,o=2):
     if lo:x=signal.sosfilt(signal.butter(o,lo,'hp',fs=SR,output='sos'),x,axis=0)
@@ -67,7 +71,7 @@ def sfx():
     jingle('buy',[(G,0,.2,81,96),(G,.1,.2,86,100),(G,.2,.6,93,106),(M_,0,.2,69,100),(M_,.2,.4,81,100),('d',.2,.4,54,70)],.75,140,peak=.6)
     jingle('deny',[(PIZ,0,.2,50,110),(PIZ,.18,.3,47,110)],.4,140,peak=.5)
     jingle('unlock',[(HARP,i*.08,.9,n,96) for i,n in enumerate([57,62,66,69,74,78,81])]+[(BR,.62,1.1,n,98) for n in(62,66,69)]+[(G,.62,1.2,86,95),(CEL,.8,1,90,90)],2.0,peak=.7)
-    br=[rec(f'break{i}') for i in range(3)];sh=[rec(f'shatter{i}') for i in range(3)];hb=[rec(f'hitbig{i}') for i in range(4)];hv=[rec(f'heavy{i}') for i in range(3)];sw=[rec(f'swoosh{i}') for i in range(4)];ax=[rec(f'axblock{i}') for i in range(4)];fl=[rec(f'fall{i}') for i in range(4)];cg=[rec(f'clang{i}') for i in range(5)];st=[rec(f'step{i}') for i in range(7)];dg=[rec(f'dodge{i}') for i in range(4)];hi=[rec(f'hit{i}') for i in range(5)]
+    br=[rec(f'break{i}') for i in range(3)];sh=[take(f'shatter{i}',d,p) for i,d,p in((0,.9,1.32),(1,.78,1.34),(2,.7,1.34))];hb=[rec(f'hitbig{i}') for i in range(4)];hv=[rec(f'heavy{i}') for i in range(3)];sw=[rec(f'swoosh{i}') for i in range(4)];ax=[rec(f'axblock{i}') for i in range(4)];fl=[rec(f'fall{i}') for i in range(4)];cg=[rec(f'clang{i}') for i in range(5)];st=[rec(f'step{i}') for i in range(7)];dg=[rec(f'dodge{i}') for i in range(4)];hi=[rec(f'hit{i}') for i in range(5)]
     out('core',fade(room(mix((filt(pitch(hb[0],.72),None,5200),0,1),(pitch(ax[1],.6),0,.8),(filt(pitch(cg[2],1.5),1500),0,.22)),.5,.3)),.85)
     out('coreBig',fade(room(mix((filt(pitch(hb[2],.55),None,4200),0,1.2),(pitch(br[1],.7),.01,.7),(pitch(sh[1],.9),.03,.4),(filt(pitch(cg[0],1.3),1300),0,.25)),.8,.35),.001,.2),.92)
     out('crack',fade(room(mix((pitch(sh[0],1.15),0,.8),(filt(pitch(br[2],.8),None,6000),0,.8),(pitch(ax[2],.8),.05,.6)),.5,.3),.001,.15),.85)
