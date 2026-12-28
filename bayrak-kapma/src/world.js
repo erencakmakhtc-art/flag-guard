@@ -1,5 +1,5 @@
 // Draws the battlefield: terrain, water, grass, trees, props, flags, distant peaks.
-import {T,U,Q,mat,VH,HEAD,LIT,OUT,PBR} from './gfx.js';import * as W from './terrain.js';
+import {T,U,Q,mat,VH,HEAD,LIT,OUT,PBR,reshape} from './gfx.js';import * as W from './terrain.js';
 const {S,N}=W;const TRI=`uniform sampler2DArray uTex;vec3 tl(float l,vec2 u){vec3 c=texture(uTex,vec3(u,l)).rgb;return c*c;}
 vec3 trip(float l,vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;vec3 c=vec3(0.);p*=s;if(w.x>.02)c+=w.x*tl(l,vec2(p.z,-p.y));if(w.y>.02)c+=w.y*tl(l,p.xz);if(w.z>.02)c+=w.z*tl(l,vec2(p.x,-p.y));return c;}
 `;
@@ -12,7 +12,11 @@ function dyn(max,st,g,at){const buf=new T.InstancedInterleavedBuffer(new Float32
   return{buf,begin(){n=0;h=7},put(B,i){ids[n++]=i;h=Math.imul(h,31)+i+1|0;this.B=B},end(dirty){if(dirty||n!==C||h!==H){C=n;H=h;const a=buf.array,B=this.B;for(let k=0;k<n;k++){const p=k*st,q=ids[k]*st;for(let j=0;j<st;j++)a[p+j]=B[q+j]}g.instanceCount=n;this.me.visible=n>0;if(n){buf.clearUpdateRanges();buf.addUpdateRange(0,n*st);buf.needsUpdate=true}}}}}
 export function heightTex(){const a=new Uint16Array(N*N*4),h=T.DataUtils.toHalfFloat;for(let i=0;i<N*N;i++){a[i*4]=h(W.H[i]);a[i*4+1]=h(W.GM[i]);a[i*4+2]=h(W.WH[i]);a[i*4+3]=h(W.RD[i])}const t=new T.DataTexture(a,N,N,T.RGBAFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.needsUpdate=true;return t}
 export class World{
-  constructor(gfx,pack){this.g=gfx;this.p=pack;W.buildTerrain();W.populate();U.uHM.value=heightTex();this.terrain();this.peaks();this.water();this.grass();this.props();this.trees();this.flags()}
+  constructor(gfx,pack){this.g=gfx;W.buildTerrain();W.populate();U.uHM.value=heightTex();this.terrain();this.peaks();this.water();this.grass();if(pack)this.fill(pack)}
+  // what stands on the ground; the models may still be on their way while the ground is built
+  fill(pack){this.p=pack;this.props();this.trees();this.flags()}
+  // the close-up models that came after the start take the place of the distant ones that stood in for them; one job per model
+  near(pack){return this.insts.filter(i=>i.wait&&pack.h[i.wait]).map(i=>()=>{const g=pack.geo(i.wait);reshape(i.L[0].g,g);if(i.sh)reshape(i.sh.g,g);i.wait=null})}
   terrain(){const m=mat({v:VH+`out vec3 vP,vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,f:HEAD+LIT+OUT+TRI+HMG+`in vec3 vP,vN;void main(){vec3 n=normalize(vN);vec4 h=hm(vP.xz);float D=length(vP-uCam);
 vec2 u=vP.xz*.23;float a=texture(uNoise,vP.xz*.03).r;float ed=texture(uNoise,vP.xz*.5).r-.5,gd=smoothstep(.25,.75,h.y+ed*.7);vec3 cg=vec3(.2),dt=vec3(.2);
 if(gd>.004){float gl=.139;if(D<72.){vec3 g=mix(tl(0.,u),tl(0.,u.yx*.37+.4),.5);gl=dot(g,vec3(.3,.6,.1));}cg=grassTint(vP.xz,h.z)*mix(.52+gl*3.6,1.02,smoothstep(12.,70.,D));}
@@ -76,10 +80,10 @@ c+=a*uSunC*.25*max(dot(-n,uSun),0.)*sh;
 #endif
 emit(fogged(c,vP),1.);}`})}
   // One draw call per prop and detail level. Instances live in one buffer (3 matrix rows + team), refilled only when the visible set changes.
-  inst(k,list,o={}){const g0=this.p.geo(k),gf=o.lod===false?null:this.p.h[(o.base||k)+'_f']&&this.p.geo((o.base||k)+'_f'),n=list.length,B=new Float32Array(n*16),M=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();list.forEach((p,i)=>{e.set(p.rx||0,p.yaw,p.rz||0,'YXZ');q.setFromEuler(e);M.compose(new T.Vector3(p.x,p.y,p.z),q,new T.Vector3(p.s,p.s,p.s));const m=M.elements;for(let r=0;r<3;r++)for(let c=0;c<4;c++)B[i*16+r*4+c]=m[c*4+r];B[i*16+12]=p.team??2;B[i*16+13]=p.hl||0});
+  inst(k,list,o={}){const has=!!this.p.h[k],g0=this.p.geo(has?k:k+'_f'),gf=o.lod===false?null:this.p.h[(o.base||k)+'_f']&&this.p.geo((o.base||k)+'_f'),n=list.length,B=new Float32Array(n*16),M=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();list.forEach((p,i)=>{e.set(p.rx||0,p.yaw,p.rz||0,'YXZ');q.setFromEuler(e);M.compose(new T.Vector3(p.x,p.y,p.z),q,new T.Vector3(p.s,p.s,p.s));const m=M.elements;for(let r=0;r<3;r++)for(let c=0;c<4;c++)B[i*16+r*4+c]=m[c*4+r];B[i*16+12]=p.team??2;B[i*16+13]=p.hl||0});
     const mk=(depth)=>{const m=this.propMat(depth,o);m.uniforms.uS.value=g0.userData.s;return m},lay=(src,m,sc)=>{const g=new T.InstancedBufferGeometry();g.index=src.index;for(const a in src.attributes)g.setAttribute(a,src.attributes[a]);const b=dyn(n,16,g,[['i0',4],['i1',4],['i2',4],['iT',2]]);b.buf.array.set(B);const me=new T.Mesh(g,m);me.frustumCulled=false;sc.add(me);return{g,me,...b}};
     const m=mk(false),L=[lay(g0,m,this.g.scene)];if(gf)L.push(lay(gf,m,this.g.scene));let sh=null;if(Q.shadow&&o.shadow!==false)sh=lay(g0,mk(true),this.g.shScene);
-    const it={L,sh,me:L[0].me,sm:sh?.me,list,s:g0.userData.s,B,far:o.far||0,near:o.near||22+g0.userData.s*4};(this.insts=this.insts||[]).push(it);return it}
+    const it={L,sh,me:L[0].me,sm:sh?.me,list,s:g0.userData.s,B,wait:has?null:k,far:o.far||0,near:o.near||22+g0.userData.s*4};(this.insts=this.insts||[]).push(it);return it}
   cullProps(cam,foc,R){const F=this.fr,cx=cam.position.x,cz=cam.position.z;for(const it of this.insts){const L=it.list,A=it.L[0],Z=it.L[1],S=it.sh,far=it.far||Math.max(90,it.s*it.s*22)*(Q.level?1.5:.9),near=it.near*(Q.level?1:.6);A.begin();Z?.begin();S?.begin();for(let i=0;i<L.length;i++){const p=L[i],rad=it.s*(p.s||1)*1.25,d=Math.hypot(p.x-cx,p.z-cz);this.sp.center.set(p.x,p.y+(it.cy||0),p.z);this.sp.radius=rad;if(d<far+rad&&F.intersectsSphere(this.sp))(Z&&d>near*(p.s||1)?Z:A).put(it.B,i);if(S&&Math.hypot(p.x-foc.x,p.z-foc.z)<R*1.35+rad*1.5)S.put(it.B,i)}
       A.end(it.dirty);Z?.end(it.dirty);S?.end(it.dirty);it.dirty=false}}
   props(){const by={};for(const p of W.PLACE)(by[p.k]=by[p.k]||[]).push(p);this.pi={};const cloth=new Set(['tent','tentbig','stand']);for(const k in by){if(k==='blades'||k==='cata')continue;this.pi[k]=this.inst(k,by[k],{side:cloth.has(k)?T.DoubleSide:T.FrontSide,def:cloth.has(k)?{CLOTHLIT:1}:{}})}

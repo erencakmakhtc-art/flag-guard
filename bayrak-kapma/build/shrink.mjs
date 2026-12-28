@@ -1,5 +1,11 @@
 // node shrink.mjs : raw/*.bin -> ../data/*.z (adds far-away versions of the props, filters and deflates) and bakes the height field to ../data/land.z
 import fs from 'fs';import zlib from 'zlib';import * as W from '../src/terrain.js';import {mesh,land,STEP} from '../src/zip.js';
+// near.z: the close-up models of the figures and of the landmarks far from the camp. The game opens without them and fetches them right after.
+const NEAR=['knight2','spear2','archer2','brute2','tower','chapel','bridge','titansword','titanhelm'];
+// takes out repeats of 48 bytes and more, however far back they lie
+function run(u,min=48){const M=new Map(),lit=[],R=[],n=u.length;let i=0,ls=0,ins=0;const H=p=>{let h=0;for(let k=0;k<16;k+=4)h=Math.imul(h^u.readInt32LE(p+k),0x9E3779B1)^(h>>>15);return h|0};
+  while(i+min<=n){for(;ins<i;ins++)M.set(H(ins),ins);const c=M.get(H(i));let L=0,s=0;if(c!==undefined){while(i+L<n&&L<i-c&&u[c+L]===u[i+L])L++;while(i-s>ls&&c-s>0&&L+s<i-c&&u[c-s-1]===u[i-s-1])s++}if(L+s>=min){R.push([i-s-ls,L+s,i-c]);lit.push(u.subarray(ls,i-s));i+=L;ls=i}else i++}
+  lit.push(u.subarray(ls));R.push([n-ls,0,0]);const h=Buffer.alloc(8+R.length*12);h.writeUInt32LE(n,0);h.writeUInt32LE(R.length,4);R.forEach((r,i)=>r.forEach((v,k)=>h.writeUInt32LE(v,8+(k*R.length+i)*4)));return Buffer.concat([h,...lit])}
 const here=new URL('.',import.meta.url).pathname;const pk=u=>zlib.deflateRawSync(u,{level:9,memLevel:9});
 // triangle budget of the distant version, by prop
 const FAR={tower:1500,chapel:1200,bridge:1300,mill:420,blades:700,titanhelm:420,titansword:300,cata:560,cart:320,crate:110,stand:110,rack:150,tent:190,tentbig:230,brazier:80,barrel:70,hay:80,stake:64,fence:76,rock0:150,rock1:150,rock2:150,mega0:90,trunk0:92,trunk1:92,trunk2:92,trunk3:130};
@@ -13,12 +19,18 @@ class Raw{constructor(f){const b=fs.readFileSync(f),n=b.readUInt32LE(0);this.h=J
     let lo=50,hi=16000,R=null;for(let i=0;i<22;i++){const g=(lo+hi)/2,r=go(g);if(r.tri.length>budget)lo=g;else{hi=g;R=r}}
     const V=new Map(),P=[],NN=[],CC=[],E=[],B=[],UV=[],ix=[];for(const t of R.tri)for(let j=0;j<3;j++){const i=I[t+j],d=R.of[i],key=d+'|'+[0,1,2].map(a=>Math.round(nn[i*4+a]/64)).join()+'|'+b[i*4+3]+'|'+e[i*4+2]+'|'+c.slice(i*4,i*4+3).map(x=>x>>5).join();let v=V.get(key);if(v===undefined){v=V.size;V.set(key,v);const C=R.ctr[d];P.push(C[0]/C[3],C[1]/C[3],C[2]/C[3],0);for(let a=0;a<4;a++){NN.push(nn[i*4+a]);CC.push(c[i*4+a]);E.push(e[i*4+a]);B.push(b[(a<3?C[4]:i)*4+a])}if(U)UV.push(U[i*2],U[i*2+1])}ix.push(v)}
     const n=V.size;this.h[k+'_f']={n,ni:ix.length,s:m.s,p:this.add(Int16Array.from(P,Math.round)),nn:this.add(Int8Array.from(NN)),c:this.add(Uint8Array.from(CC)),e:this.add(Uint8Array.from(E)),b:this.add(Uint8Array.from(B)),u:U?this.add(Int16Array.from(UV)):-1,i:this.add(Uint16Array.from(ix))};return ix.length/3}
+  // a pack with only some of the meshes; the clips and tables go where rest is true
+  pick(keys,rest){const r=Object.create(Raw.prototype);r.h={};r.parts=[];r.n=0;const cp=(o,b)=>{while(r.n%4){r.parts.push(Buffer.from([0]));r.n++}const q=r.n;r.parts.push(this.d.subarray(o,o+b));r.n+=b;return q};this.d=Buffer.concat(this.parts);
+    for(const k in this.h){const m=this.h[k];if(m&&m.ni){if(!keys(k))continue;r.h[k]={...m,p:cp(m.p,m.n*8),nn:cp(m.nn,m.n*4),c:cp(m.c,m.n*4),e:cp(m.e,m.n*4),b:cp(m.b,m.n*4),u:m.u>=0?cp(m.u,m.n*4):-1,i:cp(m.i,m.ni*2)}}
+      else if(rest){r.h[k]=k==='clips'?Object.fromEntries(Object.entries(m).map(([n,c])=>[n,{...c,o:cp(c.o,c.n*136)}])):m}}return r}
+  // the meshes of another pack behind this one
+  join(r){while(this.n%4){this.parts.push(Buffer.from([0]));this.n++}for(const k in r.h){const m={...r.h[k]};for(const f of['p','nn','c','e','b','u','i'])if(m[f]>=0)m[f]+=this.n;this.h[k]=m}this.parts.push(...r.parts);this.n+=r.n;return this}
   async save(f){const F=[];for(const k in this.h){const m=this.h[k];if(!m.ni)continue;F.push([m.p,m.n,4,2],[m.nn,m.n,4,1],[m.c,m.n,4,1],[m.e,m.n,4,1],[m.b,m.n,4,1]);if(m.u>=0)F.push([m.u,m.n,2,2]);if(m.n>65535)throw Error('index');F.push([m.i,m.ni,1,2])}if(this.h.clips)for(const k in this.h.clips){const c=this.h.clips[k];F.push([c.o,c.n,68,2])}
     const D=Buffer.concat(this.parts),ref=Buffer.from(D);for(const[o,n,c,b]of F){const s=Buffer.from(D.subarray(o,o+n*c*b));for(let k=0;k<c;k++){let v=0;for(let i=0;i<n;i++){if(b===1){const x=s[i*c+k];D[o+k*n+i]=x-v&255;v=x}else{const x=s.readUInt16LE((i*c+k)*2);let d=x-v&65535;if(d>32767)d-=65536;v=x;const z=(d<<1^d>>31)&65535;D[o+k*n*2+i]=z&255;D[o+k*n*2+n+i]=z>>8}}}}
-    this.h.F=F;let h=Buffer.from(JSON.stringify(this.h));while(h.length%4)h=Buffer.concat([h,Buffer.from(' ')]);const l=Buffer.alloc(4);l.writeUInt32LE(h.length);const z=pk(Buffer.concat([l,h,D]));fs.writeFileSync(f,z);
+    this.h.F=F;let h=Buffer.from(JSON.stringify(this.h));while(h.length%4)h=Buffer.concat([h,Buffer.from(' ')]);const l=Buffer.alloc(4);l.writeUInt32LE(h.length);const z=pk(run(Buffer.concat([l,h,D])));fs.writeFileSync(f,z);
     const back=Buffer.from(await mesh(z));if(!back.subarray(4+h.length).equals(ref))throw Error('round trip '+f);console.log(f.split('/').pop(),(ref.length/1024|0)+'KB ->',(z.length/1024|0)+'KB')}}
-const a=new Raw(here+'raw/army.bin');console.log(['knight0','spear0','archer0','brute0'].map(k=>k+' '+a.h[k].ni/3+'>'+a.far(k,520)).join('  '));await a.save(here+'../data/army.z');
-const w=new Raw(here+'raw/world.bin');console.log(Object.entries(FAR).map(([k,b])=>k+' '+w.h[k].ni/3+'>'+w.far(k,b)).join('  '));await w.save(here+'../data/world.z');
+const a=new Raw(here+'raw/army.bin');console.log(['knight0','spear0','archer0','brute0'].map(k=>k+' '+a.h[k].ni/3+'>'+a.far(k,520)).join('  '));await a.pick(k=>!NEAR.includes(k),1).save(here+'../data/army.z');
+const w=new Raw(here+'raw/world.bin');console.log(Object.entries(FAR).map(([k,b])=>k+' '+w.h[k].ni/3+'>'+w.far(k,b)).join('  '));await w.pick(k=>!NEAR.includes(k),1).save(here+'../data/world.z');const nr=a.pick(k=>NEAR.includes(k)).join(w.pick(k=>NEAR.includes(k)));await nr.save(here+'../data/near.z');
 W.buildTerrain();const N=W.N,M=N*N,u=Buffer.alloc(M*5),v=Int32Array.from(W.H,x=>Math.round(x*STEP));for(let k=0;k<M;k++){const x=k%N,l=x?v[k-1]:0,t=k>=N?v[k-N]:0,q=x&&k>=N?v[k-N-1]:0,d=v[k]-(x&&k>=N?l+t-q:x?l:t),z=(d<<1^d>>31)&65535;u[k]=z&255;u[M+k]=z>>8}
 [W.GM,W.WH,W.RD].forEach((a,j)=>{const b=Uint8Array.from(a,x=>Math.round(x*255));for(let k=0;k<M;k++){const x=k%N,p=x?b[k-1]:k>=N?b[k-N]:0;u[(2+j)*M+k]=b[k]-p&255}});
 const z=pk(u);fs.writeFileSync(here+'../data/land.z',z);const h=new Float32Array(M),A=[0,1,2].map(()=>new Float32Array(M));await land(z,N,h,A);let e=0;for(let k=0;k<M;k++)e=Math.max(e,Math.abs(h[k]-W.H[k]),Math.abs(A[0][k]-W.GM[k])*.3);console.log('land.z',(z.length/1024|0)+'KB, largest error',e.toFixed(4));

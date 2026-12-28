@@ -5,6 +5,11 @@
 <meta name="theme-color" content="#1a130c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="icon.png"><link rel="preload" href="fonts/gg-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!--SDK-->
+<script>/* the game's data starts downloading with the page, not after the game's code; the numbers are sizes in KB, for the bar */
+(()=>{const V='?v=763928803',S={'data/land.z':173,'data/tex.webp':363,'data/noise.png':161,'data/leaf.png':33,'data/world.z':171,'data/army.z':235},g={},T=Object.values(S).reduce((a,b)=>a+b)*1024;let top=0;
+window.__bar=k=>{if(k>top)top=k;const b=document.querySelector('#bar i');if(b)b.style.width=(top*100|0)+'%'};
+const one=async u=>{const r=await fetch(u+V);if(!r.ok)throw Error(u+' '+r.status);if(!r.body)return r.arrayBuffer();const R=r.body.getReader(),L=[];let n=0;for(;;){const{done,value}=await R.read();if(done)break;L.push(value);n+=value.length;if(S[u]){g[u]=n;let s=0;for(const k in g)s+=g[k];__bar(.7*Math.min(1,s/T))}}const o=new Uint8Array(n);let k=0;for(const c of L){o.set(c,k);k+=c.length}return o.buffer};
+window.__get=async u=>{for(let k=0;;k++)try{return await one(u)}catch(e){if(k>3){e.net=1;throw e}g[u]=0;await new Promise(r=>setTimeout(r,500*2**k))}};window.__f={};for(const u in S)(__f[u]=__get(u)).catch(()=>{})})()</script>
 <style>
 @font-face{font-family:GG;src:url(fonts/gg-latin-ext.woff2) format('woff2');unicode-range:U+0100-02FF,U+1E00-1EFF;font-display:swap}
 @font-face{font-family:GG;src:url(fonts/gg-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2000-206F;font-display:swap}
@@ -102,4 +107,4 @@ window.fit=t=>{if(typeof t==='boolean')T=t;const w=innerWidth,h=innerHeight,e=do
 <div id="tch"><div id="stick"><i></i></div><button class="tb" id="tA"></button><button class="tb" id="tB"></button><button class="tb" id="tJ"></button><button class="tb" id="tK"></button><button class="tb" id="tW"></button><button class="tb" id="tU"></button></div>
 <div id="ui"></div>
 <div id="load" class="lay"><!-- the name stands here and in <title> only; the menu takes its logo from this line --><div class="logo">Absurd<b>Arena</b><small>Capture the Flag</small></div><div id="bar"><i></i></div><div id="lt"></div><svg id="trn" viewBox="0 0 40 40" fill="none" stroke="#ffe9b8" stroke-width="2.600"><rect x="11.500" y="4" width="17" height="32" rx="3.500"/><path d="M18 8h4" stroke-linecap="round"/></svg></div>
-<script src="game.js?v=3016880565"></script></body></html>
+<script src="game.js?v=763928803"></script></body></html>

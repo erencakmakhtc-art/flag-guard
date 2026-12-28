@@ -5,6 +5,6 @@
 cd "$(dirname "$0")/.." || exit 1
 B=${ESBUILD:-node_modules/.bin/esbuild}
 "$B" src/main.js --bundle --minify --format=iife --target=es2020 --outfile=game.js --log-level=warning
-V=$(cat game.js data/* | cksum | cut -d' ' -f1)
-sed "s#src=\"game.js\"#src=\"game.js?v=$V\"#" page.html > index.html
+V=$(cat game.js page.html data/* | cksum | cut -d' ' -f1)
+sed "s#src=\"game.js\"#src=\"game.js?v=$V\"#;s#const V=''#const V='?v=$V'#" page.html > index.html
 ls -la game.js index.html

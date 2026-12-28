@@ -1,5 +1,5 @@
 # Procedural, tileable textures for the battlefield (own work, no third-party images).
-# python3 textures.py -> ../data/tex.jpg (512x512 layers stacked vertically), ../data/leaf.png, ../data/noise.png
+# python3 textures.py -> ../data/tex.webp (512x512 layers stacked vertically), ../data/leaf.png, ../data/noise.png
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
@@ -94,7 +94,7 @@ for kk in range(rows):
 c=mix(col(118,62,46),col(172,98,68),tt); c=c*(.62+.5*np.clip(Hs/7,0,1))[...,None]*(1+.12*spec(1.8,6,200,62)*.5)[...,None]; L.append(out(c))
 # 7 plaster / limewash
 f=spec(2.2,2,200,71); c=mix(col(206,190,160),col(236,224,200),n01(f)); c=c*(1+np.clip(light(nd.gaussian_filter(f*3,1,mode='wrap'),.2),-.14,.14))[...,None]; cr=ss(1.6,.2,np.abs(spec(2.4,2,30,72))*18)*ss(.5,.8,n01(spec(2.4,1,6,73))); c=mix(c,col(130,112,90),cr*.6); L.append(out(c))
-Image.fromarray((np.concatenate(L)*255).astype('uint8')).save('../data/tex.jpg',quality=82,optimize=True)
+Image.fromarray((np.concatenate(L)*255).astype('uint8')).save('../data/tex.webp',quality=82,method=6)
 # leaf cluster: r=light variation, a=alpha
 S=512; im=Image.new('RGBA',(S,S),(128,128,128,0)); d=ImageDraw.Draw(im); r=np.random.default_rng(81)
 for i in range(330):

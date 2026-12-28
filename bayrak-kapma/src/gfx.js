@@ -51,6 +51,8 @@ export class Pack{ // binary mesh pack
   geo(k){if(this.g[k])return this.g[k];const m=this.h[k],o=this.o,ab=this.ab,g=new T.BufferGeometry();if(!m)throw Error('mesh '+k);g.setAttribute('position',new T.BufferAttribute(new Int16Array(ab,o+m.p,m.n*4),4,true));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(ab,o+m.nn,m.n*4),4,true));g.setAttribute('aC',new T.BufferAttribute(new Uint8Array(ab,o+m.c,m.n*4),4,true));g.setAttribute('aE',new T.BufferAttribute(new Uint8Array(ab,o+m.e,m.n*4),4,true));g.setAttribute('aB',new T.BufferAttribute(new Uint8Array(ab,o+m.b,m.n*4),4,false));
     if(m.u>=0)g.setAttribute('aU',new T.BufferAttribute(new Int16Array(ab,o+m.u,m.n*2),2,false));g.setIndex(new T.BufferAttribute(m.n>65535?new Uint32Array(ab,o+m.i,m.ni):new Uint16Array(ab,o+m.i,m.ni),1));g.userData.s=m.s;g.boundingSphere=new T.Sphere(v3(0,0,0),m.s*1.8);return this.g[k]=g}
   clip(k){const c=this.h.clips[k];if(!c.a)c.a=new Int16Array(this.ab,this.o+c.o,c.n*68);return c}}
+// gives a drawn geometry the arrays of another model, its own per-instance arrays stay
+export function reshape(g,m){for(const n in m.attributes)g.setAttribute(n,m.attributes[n]);g.setIndex(m.index)}
 // surface shading shared by armour, props and weapons
 export const PBR=`vec3 shade(vec3 alb,float met,float rough,float ao,vec3 n,vec3 p,float sh){
 vec3 v=normalize(uCam-p);float nl=dot(n,uSun);vec3 h=normalize(v+uSun);float nv=sat(dot(n,v));
@@ -88,8 +90,12 @@ c=mix(c,vec3(.55,.03,.02)*(.35+l),sat(uHurt*smoothstep(.10,.55,v)*1.7));c+=vec3(
   shadowPass(focus){const R=this.shR,c=this.shCam,s=U.uSun.value;c.left=c.bottom=-R;c.right=c.top=R;const up=Math.abs(s.y)>.95?v3(0,0,1):v3(0,1,0);c.up.copy(up);c.position.copy(focus).addScaledVector(s,120);c.lookAt(focus);c.updateMatrixWorld();
     const t=2*R/Q.shadow,m=c.matrixWorld.elements,x=v3(m[0],m[1],m[2]),y=v3(m[4],m[5],m[6]);const px=c.position.dot(x),py=c.position.dot(y);c.position.addScaledVector(x,Math.round(px/t)*t-px).addScaledVector(y,Math.round(py/t)*t-py);c.updateMatrixWorld();c.updateProjectionMatrix();c.matrixWorldInverse.copy(c.matrixWorld).invert();U.uShM.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);
     this.r.setRenderTarget(this.shRT);this.r.clear(true,true,false);this.r.render(this.shScene,c)}
-  // Build every shader and upload every mesh behind the loading screen, so nothing stalls the first time it is seen.
-  async warm(tick){const r=this.r;if(!r.compileAsync)return;const jobs=[[this.scene,this.cam,Q.direct?null:this.rt],[this.vmScene,this.vmCam,Q.direct?null:this.rt]];if(Q.shadow)jobs.push([this.shScene,this.shCam,this.shRT]);for(const[s,c,t]of jobs){r.setRenderTarget(t);const p=r.compileAsync(s,c);r.setRenderTarget(null);await Promise.race([p,new Promise(o=>setTimeout(o,6000))]);tick?.()}
+  jobs(){const t=Q.direct?null:this.rt,L=[[this.scene,this.cam,t],[this.vmScene,this.vmCam,t]];if(Q.shadow)L.push([this.shScene,this.shCam,this.shRT]);return L}
+  // Hands the shaders that exist so far to the driver without waiting for them: it works on them while the rest of the game is still on its way.
+  kick(){const r=this.r;if(!r.compile)return;for(const[s,c,t]of this.jobs()){r.setRenderTarget(t);r.compile(s,c)}r.setRenderTarget(null);if(!this.fsD){this.fsD=1;for(const m of[this.mPre,this.mDown,this.mUp,this.mFin,this.mFade])if(m){this.fsM.material=m;r.compile(this.fsS,this.fsC)}}}
+  async built(tick){const r=this.r;if(!r.compileAsync)return;for(const[s,c,t]of this.jobs()){r.setRenderTarget(t);const p=r.compileAsync(s,c);r.setRenderTarget(null);await Promise.race([p,new Promise(o=>setTimeout(o,6000))]);tick?.()}}
+  // Upload every mesh behind the loading screen, so nothing stalls the first time it is seen.
+  warm(){if(!this.r.compileAsync)return;const jobs=this.jobs();
     const off=[],cu=[];for(const[s]of jobs)s.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;cu.push(o)}if(!o.visible){o.visible=true;off.push(o)}const g=o.geometry;if(g?.isInstancedBufferGeometry&&!g.instanceCount){g.instanceCount=1;off.push(g)}});this.shF=null;const a=this.vmScene.visible;this.vmScene.visible=true;this.render(new T.Vector3());this.vmScene.visible=a;for(const o of cu)o.frustumCulled=true;for(const o of off)o.isInstancedBufferGeometry?o.instanceCount=0:o.visible=false}
   render(focus){const r=this.r;r.info.reset();this.cam.updateMatrixWorld();U.uCam.value.setFromMatrixPosition(this.cam.matrixWorld);if(Q.shadow&&!(Q.shlow&&(this.fr=(this.fr||0)+1)&1&&this.shF&&this.shF.distanceToSquared(focus)<9)){this.shadowPass(focus);(this.shF=this.shF||new T.Vector3()).copy(focus)}
     r.setRenderTarget(Q.direct?null:this.rt);r.clear(true,true,true);r.render(this.scene,this.cam);
