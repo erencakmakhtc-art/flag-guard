@@ -1,4 +1,4 @@
-# Starburrow
+# Borbit (called Starburrow until Dec 28 2026; ../starburrow/ only forwards here)
 Drill ship, round little planets. Dig in, burst out into space, dive back in and ram the shell until the star inside is free.
 - 25 planets in five constellations, an ending, then Deep Sky (endless). Workshop with 7 upgrades, 10 ships, 75 medals. English and Turkish.
 - Mouse: point to steer, hold to boost. Keys: arrows or WASD, Space. Touch: drag, boost button. P pauses (Esc too, outside CrazyGames, where it belongs to the browser).

@@ -1,4 +1,4 @@
-Starburrow: where everything in the game comes from
+Borbit: where everything in the game comes from
 
 CODE
 Written for this game. No engine, framework or library is inside the game. (esbuild, MIT, only bundled the files; nothing of it ships.)
