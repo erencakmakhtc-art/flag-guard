@@ -58,7 +58,7 @@ async function boot(){ui.applyScale();const bar=$('#load .bar i'),p=v=>{bar.styl
   makeAtlas();upload();if(sv.skin)skin(sv.skin);wordList();await p(70);dprMax=Math.min(devicePixelRatio||1,isTouch()?1.5:2);if(isTouch())game.quality.parts=320;
   $('#gi').src=icon('gem1',96);$('#ei').src=icon('bat',128);E.boost.querySelector('img').src=icon('cap_turbo',240);
   initInput(cv,E.boost,()=>mode==='play');au.preload();for(const e of['pointerdown','pointerup','touchend','keydown'])addEventListener(e,()=>au.wake(),{passive:true});
-  setOnKey((c)=>{if(c==='Escape'||c==='KeyP'){if(mode==='play')pause();else if(mode==='pause')H.resume()}else if((c==='Enter'||c==='Space')&&mode==='res'&&ui.screen==='res'){$('.btn.go')?.click()}else if(c==='KeyR'&&mode==='play')H.again()});
+  setOnKey((c)=>{if((c==='Escape'&&!portal.on)||c==='KeyP'){if(mode==='play')pause();else if(mode==='pause')H.resume()}else if((c==='Enter'||c==='Space')&&mode==='res'&&ui.screen==='res'){$('.btn.go')?.click()}else if(c==='KeyR'&&mode==='play')H.again()});
   $('#pz').onclick=()=>{au.snd('click');pause()};addEventListener('resize',fitAll);addEventListener('orientationchange',()=>setTimeout(fitAll,200));
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();au.silence(true);save()}else if(mode!=='pause')au.silence(false)});addEventListener('blur',()=>{if(!DEV)pause()});
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();save()});cv.addEventListener('webglcontextrestored',()=>location.reload());

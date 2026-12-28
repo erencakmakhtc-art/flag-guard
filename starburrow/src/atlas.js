@@ -24,7 +24,7 @@ export const SHIPS=[
  {n:'Finn',a:'#4a9cff',b:'#eaf5ff',d:'#f4f7ff',x:'shark',need:16},{n:'Miso',a:'#f3eee6',b:'#ffb0c0',d:'#ffb347',x:'cat',need:23},{n:'Bubblegum',a:'#ff6fb5',b:'#ffe3f2',d:'#a6f0ff',x:'bow',need:30},
  {n:'Shade',a:'#4b3f72',b:'#ff4d6d',d:'#c4b8ff',x:'ninja',need:38},{n:'Draco',a:'#6ac23b',b:'#fff0a0',d:'#ff8b5c',x:'horns',need:47},{n:'Frosty',a:'#9fe8ff',b:'#ffffff',d:'#6fb6ff',x:'scarf',need:56},{n:'Goldie',a:'#ffb800',b:'#fff3b0',d:'#fff1c2',x:'crown',need:66}];
 const BOX=[104,92];
-function ship(c,i,mood){const s=SHIPS[i],x=s.x;c.save();c.translate(-10,4);
+export function ship(c,i,mood){const s=SHIPS[i],x=s.x;c.save();c.translate(-10,4);
   if(x==='scarf'){c.beginPath();c.moveTo(-18,8);c.quadraticCurveTo(-36,2,-44,14);c.lineTo(-38,22);c.quadraticCurveTo(-28,14,-12,18);c.closePath();fs(c,'#ff5a5f')}
   // fins
   for(const q of[-1,1]){c.save();c.scale(1,q);c.beginPath();c.moveTo(-6,14);c.quadraticCurveTo(-20,34,-36,33);c.quadraticCurveTo(-32,20,-26,8);c.closePath();fs(c,shade(s.a,-.28));c.restore()}
@@ -47,7 +47,7 @@ function ship(c,i,mood){const s=SHIPS[i],x=s.x;c.save();c.translate(-10,4);
   if(x==='horns'){for(const q of[-16,2]){c.beginPath();c.moveTo(q,-20);c.quadraticCurveTo(q-10,-30,q-6,-40);c.quadraticCurveTo(q+8,-36,q+10,-22);c.closePath();fs(c,'#fff0a0')}}
   if(x==='crown'){poly(c,[[-22,-20],[-25,-39],[-15,-30],[-8,-42],[-1,-30],[9,-38],[6,-20]]);fs(c,'#ffe45e');circ(c,-8,-26,3);c.fillStyle='#ff4d6d';c.fill()}
   c.restore()}
-function drill(c,col,f){c.save();c.translate(0,0);const L=38,H=20;c.beginPath();c.roundRect(-L/2-4,-H-1,8,H*2+2,4);fs(c,lin(c,-H,H,'#8a86ad','#4f4a78'));const p=()=>{c.beginPath();c.moveTo(-L/2+3,-H+1);c.quadraticCurveTo(6,-H+4,L/2+3,0);c.quadraticCurveTo(6,H-4,-L/2+3,H-1);c.closePath()};p();fs(c,lin(c,-H,H,shade(col,.7),col,shade(col,-.4)),INK,3.5);c.save();p();c.clip();c.strokeStyle='rgba(28,18,56,.55)';c.lineWidth=4;for(let i=-3;i<5;i++){const q=-L/2+(i+f)*13;c.beginPath();c.moveTo(q,-H);c.quadraticCurveTo(q+10,0,q+13,H);c.stroke()}c.restore();c.restore()}
+export function drill(c,col,f){c.save();c.translate(0,0);const L=38,H=20;c.beginPath();c.roundRect(-L/2-4,-H-1,8,H*2+2,4);fs(c,lin(c,-H,H,'#8a86ad','#4f4a78'));const p=()=>{c.beginPath();c.moveTo(-L/2+3,-H+1);c.quadraticCurveTo(6,-H+4,L/2+3,0);c.quadraticCurveTo(6,H-4,-L/2+3,H-1);c.closePath()};p();fs(c,lin(c,-H,H,shade(col,.7),col,shade(col,-.4)),INK,3.5);c.save();p();c.clip();c.strokeStyle='rgba(28,18,56,.55)';c.lineWidth=4;for(let i=-3;i<5;i++){const q=-L/2+(i+f)*13;c.beginPath();c.moveTo(q,-H);c.quadraticCurveTo(q+10,0,q+13,H);c.stroke()}c.restore();c.restore()}
 const DR='drill0';
 export function skin(i,up=true){const redo=(n,f)=>{const a=A[n];g.save();g.beginPath();g.rect(a.x,a.y,a.W,a.H);g.clip();g.clearRect(a.x,a.y,a.W,a.H);g.translate(a.x+a.W/2,a.y+a.H/2);g.scale(SC,SC);g.lineJoin=g.lineCap='round';f(g);g.restore()};
   for(const m of['ok','blink','happy','hurt'])redo('ship_'+m,c=>ship(c,i,m));for(let k=0;k<6;k++)redo('drill'+k,c=>drill(c,SHIPS[i].d,k/6));if(up)setAtlas(cv)}
