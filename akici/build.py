@@ -30,4 +30,28 @@ rep("const calm = true;", "const calm = !LODW.ok; if (LODW.ok) LODW.pump();")
 rep("/* a kept climb opens in its own arena */ reset(); startUI();", "/* a kept climb opens in its own arena */ reset(); if (AB) { const nf = []; world.traverse(m => { if (m.frustumCulled && m.material) { m.frustumCulled = false; nf.push(m); } }); try { drawWorld(camera); } catch (e) { } for (const m of nf) m.frustumCulled = true; } /* akici: the arena is drawn once as the fight draws it, behind the loading screen, so its shaders are not made at the first step of the fight */ startUI();")
 rep("function edgePts(sh, off) {", js + "\nfunction edgePts(sh, off) {")
 rep("renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = ", (S / '0_shadow.js').read_text(encoding='utf-8') + "renderer.setPixelRatio(DR.pr); renderer.shadowMap.enabled = ")
+# ---- phones (2026-12-28): an even picture on old ones, a stick that walks and runs, the stages across the top
+rep("// The picture is not drawn on the canvas itself:", (S / '5_phone.js').read_text(encoding='utf-8') + "// The picture is not drawn on the canvas itself:")
+rep("+Q.get('lowpr') || (TOUCH ? 1 : 0.8)", "+Q.get('lowpr') || (TOUCH ? (EZ.lv > 2 ? 0.75 : EZ.lv > 1 ? 0.85 : 1) : 0.8)")
+rep("function fpsTarget() { return 60; }", "function fpsTarget() { return EZ.lv ? 30 : 60; }")
+rep("const T = 1000 / fpsTarget(), R = 1000 / FC.hz;", "const T = 1000 / fpsTarget(), R = 1000 / (EZ.on ? Math.max(60, FC.hz) : FC.hz);   /* a phone too slow for its own screen must not be taken for a slow screen */")
+rep("dynRes((now - last) / Math.max(1, FC.div || 1));", "if (EZ.on) ezStep(now - last); else dynRes((now - last) / Math.max(1, FC.div || 1));")
+rep("const per = Q.has('lightanim') ?", "const per = Q.has('lightanim') || EZ.lv > 1 ?")
+rep(".slice(0, SHMAX));", ".slice(0, EZ.lv > 2 ? 0 : EZ.lv ? 1 : SHMAX));")
+rep(".slice(0, LODN));", ".slice(0, EZ.lv > 1 ? 1 : LODN));")
+rep("  html.touch body.menu3d #hslots { right: calc(12px + var(--sar)); bottom: calc(8px + var(--sab)); }\n", "  html.touch body.menu3d #hslots { right: calc(12px + var(--sar)); bottom: calc(8px + var(--sab)); }\n" + (S / '6_phone.css').read_text(encoding='utf-8'))
+rep("if (p.dead || !started) mx = mz = 0;", "if (STK.on) { mx = STK.x; mz = STK.z; } if (p.dead || !started) mx = mz = 0;")
+rep("const sprint = (keys.ShiftLeft || keys.ShiftRight) && mz > 0 &&", "const sprint = (keys.ShiftLeft || keys.ShiftRight) && mz > (STK.on ? 0.4 : 0) &&")
+rep(": mz < 0 ? (hurt ? 2.8 : 3.1) : (hurt ? 3.3 : 3.9) * limp;", ": (mz < (STK.on ? -0.4 : 0) ? (hurt ? 2.8 : 3.1) : (hurt ? 3.3 : 3.9) * limp) * (STK.on ? STK.f : 1);")
+rep("""  const stickSet = (dx, dy) => { const m = Math.hypot(dx, dy), R0 = 46, k = m > R0 ? R0 / m : 1; KN.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    const nx = dx / R0, ny = dy / R0, d = Math.min(1, m / R0); setK('KeyW', ny < -0.38); setK('KeyS', ny > 0.38); setK('KeyA', nx < -0.38); setK('KeyD', nx > 0.38);
+    const run = d > 0.92 && ny < -0.6; setK('ShiftLeft', run); ST.classList.toggle('run', run); };""",
+"""  /* AKICI 2026-12-28 (Eren: 'yürüme ve koşma arasında fark olmalı, hep koşuyor mobilde'): the stick is a real one now. Any direction, not eight; up to the inner ring the knight walks (1.3 to 2.1 m a second,
+     the walking legs), past it he quickens to his usual pace (3.9), and only pushed on to the rim and forward does he run. The run holds until the thumb comes back a little, so it does not flicker at the rim. */
+  const stickSet = (dx, dy) => { const m = Math.hypot(dx, dy), R0 = 50, k = m > R0 ? R0 / m : 1; KN.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    const mv = m > 7, ux = mv ? dx / m : 0, uy = mv ? dy / m : 0; STK.on = mv; STK.x = ux; STK.z = -uy; const w = clamp((m - 7) / 20, 0, 1), j = clamp((m - 27) / 19, 0, 1); STK.f = (1.3 + 0.8 * w + 1.8 * j) / 3.9;
+    setK('KeyW', uy < -0.38); setK('KeyS', uy > 0.38); setK('KeyA', ux < -0.38); setK('KeyD', ux > 0.38);
+    const was = held.has('ShiftLeft'), run = m > (was ? 46 : 54) && uy < (was ? -0.5 : -0.6); setK('ShiftLeft', run); ST.classList.toggle('run', run); };""")
+rep("const stickOff = () => { stick = null;", "const stickOff = () => { stick = null; STK.on = false; STK.f = 1;")
+rep("get LODW() { return LODW; }, ", "get LODW() { return LODW; }, EZ, STK, ")
 OUT.write_text(s, encoding='utf-8'); print(OUT, len(s.encode()))

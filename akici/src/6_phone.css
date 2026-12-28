@@ -1,0 +1,16 @@
+
+  /* AKICI 2026-12-28 (Eren: 'yukarıda sadece bölüm 1 var, masaüstündeki gibi anlatalım'): the stages across the top on a phone too, two behind and two ahead, on the free strip between the life bars and the pause button */
+  @media (max-width: 1250px) {
+    html.touch #hot { left: clamp(262px, 34vw, 346px) !important; right: 66px; width: auto; top: 13px; transform: none !important; }
+    html.touch #hot::before { content: ''; position: absolute; inset: -13px -6px 2px; background: radial-gradient(ellipse at 50% 30%, rgba(6,12,32,.62), rgba(6,12,32,.32) 55%, transparent 74%); }
+    html.touch #hot .st[data-k="-2"], html.touch #hot .st[data-k="-1"], html.touch #hot .st[data-k="1"], html.touch #hot .st[data-k="2"] { display: flex; }
+    html.touch #hot .ln, html.touch #hot .lf { left: 0; } html.touch #hot .ln { right: 0; }
+    html.touch #hot .st b { margin-top: 5px; font-size: clamp(9px, 1.35vw, 12px); letter-spacing: .4px; } html.touch #hot .st.boss b { font-size: clamp(10px, 1.5vw, 13px); letter-spacing: .4px; }
+    html.touch #hot .st small { font-size: 8px; letter-spacing: .6px; margin-top: 0; }
+    html.touch #hot .st.now b, html.touch #hot .st.now.boss b { font-size: clamp(13px, 2vw, 17px); letter-spacing: .8px; margin-top: 4px; padding: 1px 7px 2px; }
+    @media (max-width: 640px) { html.touch #hot .st[data-k="-2"], html.touch #hot .st[data-k="2"] { display: none; } html.touch #hot .st[data-k="-1"] { margin-left: -12px; } html.touch #hot .st[data-k="1"] { margin-left: 12px; } } }
+  /* on a phone these endless little lights each made the browser paint a piece of the page again on every picture of the fight: they stand still there */
+  html.touch #hot .lf::after { animation: none; display: none; } html.touch #hot .st::before, html.touch #hot .goal { animation: none !important; } html.touch #hot.adv .st.now::before { animation: hotA .7s ease-out .8s both !important; }
+  html.touch #nowpn:not([style*="opacity: 1"]) i { animation: none; } html.touch #hslots *, html.touch #hslots *::before, html.touch #hslots *::after { animation-iteration-count: 1 !important; }
+  /* the stick: the inner ring is where walking ends, gold is running */
+  #tst::before { content: ''; position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -28px; border-radius: 50%; border: 1px dashed rgba(255,255,255,.4); } #tst.run { border-color: rgba(255,210,63,.9); }
