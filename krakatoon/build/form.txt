@@ -56,7 +56,7 @@ SETTINGS TO CHOOSE ON THE FORM
 WHERE EVERYTHING COMES FROM (for the rights question)
 - Code, kraken, ships, islands, icons, logo, cover, videos: made for this game with AI (Claude)
 - Library: three.js, MIT licence
-- Sound effects: SFX Kit by Wyzowl, recorded sounds, CC0 (public domain)
+- Sound effects: SFX Kit by Wyzowl, sounds made with code and AI, CC0 (public domain)
 - Music: own arrangements of two public domain tunes, "Drunken Sailor" (traditional) and "In the Hall of the Mountain King" (Grieg, 1875), played on MuseScore_General / FluidR3 instrument samples, MIT licence
 - Fonts: Lilita One and Baloo 2, SIL Open Font License
 The licence texts are inside the package.

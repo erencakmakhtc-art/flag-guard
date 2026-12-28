@@ -1,4 +1,4 @@
-// Recorded effects (SFX Kit by Wyzowl, CC0) and music rendered from sampled instruments. Nothing is synthesised here.
+// Effects from SFX Kit by Wyzowl (CC0, made with code and AI, not recordings) and music rendered from sampled instruments.
 let ac = null, sg, mg, master, buf = {}, last = {}, cur = null, want = null, quiet = 0; export const A = { snd: 1, mus: 1, mute: 0 }; // mute: the portal's own switch, wins over ours
 const NAMES = 'pop1 pop2 pop3 nib wood crunch crash slam splash drip boom boomb thud hurt dive whoosh whoosf level pick hover click buy coin pour fanf fire dead deny boss zap laser aim ink rage taste tick thunder pop4 torp latch star'.split(' '), LEN = { menu: 64 * 60 / 104, hunt: 96 * 60 / 140, boss: 80 * 60 / 152 };
 const get = async n => { if (buf[n]) return buf[n]; try { const r = await fetch((typeof PORTAL !== 'undefined' ? '' : 'sfx/') + n + '.mp3'); if (!r.ok) return null; const b = await r.arrayBuffer(); return buf[n] = await new Promise((y, no) => ac.decodeAudioData(b, y, no)) } catch { return null } };
