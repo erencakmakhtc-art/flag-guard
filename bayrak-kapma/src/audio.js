@@ -1,6 +1,6 @@
 // Sound: ElevenLabs takes only (sfx/), distance and side placement. MIX: a need without a take of its own is built from others, [name, volume, rate, delay].
 import {adiff} from './sim.js';
-const SET={swoosh:4,heavy:3,hit:5,hitbig:4,axhit:3,block:4,parry:3,clang:3,fall:4,step:6,xcry:4,vatk:2,pick:3,dodge:2};
+const SET={swoosh:4,heavy:3,hit:5,hitbig:4,axhit:3,block:4,parry:3,clang:3,fall:4,step:6,vatk:2,pick:3,dodge:2};
 const ONE=['break0','break2','hurt0','charge1','round0','round1','swap0','xhurt0','xhurt2','xhurt3','shatter0','music0'];
 const MIX={
   launch:[['axhit2',1,.5],['hitbig0',.8,.55,.03],['fall1',.9,.6,.06],['heavy1',1.1,.55,.10]],
@@ -9,8 +9,8 @@ const MIX={
   stomp:[['fall3',1,.7]],
   bow:[['axhit0',.35,1.9],['swoosh2',.7,1.5,.02]],
   horn:[['round0',1,1]],hornDn:[['round1',1,.72]],
-  win:[['round0',1,1.12],['xcry1',.7,1,.15]],
-  roar:[['vatk1',1.1,.5],['xcry1',.5,.55,.05]],
+  win:[['round0',1,1.12]],
+  roar:[['vatk1',1.1,.5]],
   coin:[['pick1',.6,1.35]],tick:[['pick1',.3,1.7]],
   heart:[['step4',.8,.62],['step4',.55,.58,.2]]};
 export class Audio2{
@@ -18,7 +18,7 @@ export class Audio2{
   // The takes are fetched and decoded while the game loads, before any click: a browser only refuses to play without one. The first click used to start the download, and it is also the click that fires the catapult, so the flight was silent.
   warm(){if(this.wm)return this.wm;const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;let d=null;try{d=O&&new O(1,1,44100)}catch{}
     const get=async n=>{if(this.b[n])return;try{const a=await(await fetch('sfx/'+n+'.m4a'+(window.__ver||''))).arrayBuffer(),k=this.c||d;if(k)this.b[n]=await new Promise((o,x)=>{const r=k.decodeAudioData(a,o,x);r?.then?.(o,x)});if(n==='music0')this.music()}catch{}};
-    const F=['heavy0','heavy1','heavy2','axhit2','hitbig0','hitbig1','round0','xcry0','xcry1','xcry2','xcry3','vatk0','vatk1','fall1','break0','swoosh0','swoosh2'],L=[];for(const k in SET)for(let i=0;i<SET[k];i++)L.push(k+i);const rest=[...L,...ONE].filter(n=>!F.includes(n));
+    const F=['heavy0','heavy1','heavy2','axhit2','hitbig0','hitbig1','round0','vatk0','vatk1','fall1','break0','swoosh0','swoosh2'],L=[];for(const k in SET)for(let i=0;i<SET[k];i++)L.push(k+i);const rest=[...L,...ONE].filter(n=>!F.includes(n));
     const all=async A=>{let i=0;await Promise.all(Array.from({length:8},async()=>{while(i<A.length)await get(A[i++])}))};this.wm=all(F);this.wm.then(()=>all(['music0',...rest.filter(n=>n!=='music0')]));return this.wm}
   unlock(){this.ut=performance.now();if(this.c){if(this.c.state!=='running')this.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A();this.master=c.createGain();const k=c.createDynamicsCompressor();k.threshold.value=-14;k.ratio.value=5;k.attack.value=.004;k.release.value=.18;this.sfx=c.createGain();this.mus=c.createGain();this.sfx.connect(k);this.mus.connect(k);k.connect(this.master);this.master.connect(c.destination);this.vol(1);this.warm();c.resume();this.music()}
   vol(now){if(!this.c)return;const t=this.c.currentTime,S=(g,v,k)=>now?g.gain.value=v:g.gain.setTargetAtTime(v,t,k);S(this.sfx,this.vs*.9,.05);S(this.mus,this.vm*.36,.1);S(this.master,this.mute?0:1,.05)}
@@ -41,14 +41,14 @@ export class Audio2{
     case'parry':this.play('parry',1);this.play('hitbig',.35,0,1.5);break;case'gbreak':this.play('break2',.9);break;case'guard':this.play('swap0',.14,0,1.4);break;
     case'ouch':this.play('hit',.75,0,.8);if(R()<.6)this.play('hurt0',.55);break;case'pdead':this.play('hurt0',.8,0,.85);this.play('fall',.9);this.play('hornDn',.3);break;
     case'thud':this.at('fall',e,d,.7,36);break;case'land':this.at('boom',e,d,.6,60,1.2);break;case'pland':this.play('boom',1.1);this.play('break0',.45);break;
-    case'plaunch':this.play('launch',.75);this.play('horn',.42);this.play('vatk',.6,0,1.05);setTimeout(()=>{this.play('xcry',.36,-.5);this.play('xcry',.32,.5,.94)},220);this.gt=.25;break;case'fling':this.at('launch',e,d,.7,110);break;case'dive':this.play('heavy',.8,0,.7);break;
+    case'plaunch':this.play('launch',.75);this.play('horn',.42);this.play('vatk',.6,0,1.05);this.gt=.25;break;case'fling':this.at('launch',e,d,.7,110);break;case'dive':this.play('heavy',.8,0,.7);break;
     case'slam':this.at('boom',e,d,.9,60);break;case'pslam':this.play('boom',.95,0,1.1);this.play('break0',.4);break;case'stomp':e.boss?this.at('stomp',e,d,1.2,80,.8):this.play('stomp',.9);break;case'kick':this.play('fall',.8,0,1.2);this.play('hitbig',.5);break;
     case'pfoot':this.play('step',e.land?.5:.17,0,e.wet?.7:1);break;case'jump':this.play('dodge',.3);break;case'swap':this.play('swap0',.4);break;case'loose':this.play('bow',.8,0,1.1-.2*e.d);break;case'bow':this.at('bow',e,d,.4,50);break;case'headshot':this.play('pick',.5,0,1.5);break;case'stick':if(e.pl)this.at('step',e,d,.35,40);break;
     case'charge':this.play('charge1',.35);break;case'titan':this.play('roar',1,0,.9);this.play('boom',1,0,.7);this.play('horn',.45,0,.85);break;case'titanend':this.play('dodge',.5,0,.6);break;case'horn':this.play('horn',.7);break;case'ready':this.play('charge1',.45);break;
     case'alarm':if(!(this.al>0)){this.al=22;this.play('hornDn',.26,0,1.25)}break;
     case'cap':e.team===0?this.play(e.mine?'win':'horn',e.mine?.6:.25):this.play('hornDn',.32);break;
     case'stand':this.play('horn',.7,0,e.team?.8:1);break;case'boss':this.play('roar',1.1,0,.6);this.play('hornDn',.6);break;case'bossdie':this.play('roar',.9,0,.75);this.at('boom',e,d,1.3,120,.6);break;
-    case'over':this.play(e.win?'win':'hornDn',.9);if(e.win)setTimeout(()=>this.play('xcry',.6),900);break}}
+    case'over':this.play(e.win?'win':'hornDn',.9);break}}
   frame(s,b,dt){this.sim=s;if(!this.c)return;const p=s.p;this.pull(p.st==='ground'&&p.bow?p.draw:0);if(this.al>0)this.al-=dt;
     // the air rushing past in flight: slow heavy swings laid over one another, louder with speed
     if(p.st==='fly'||p.st==='launch'){this.gt=(this.gt||0)-dt;if(this.gt<=0){const v=Math.min(1,Math.hypot(p.vx,p.vy,p.vz)/42);this.gt=.30;this.play('gust',.10+.24*v,Math.random()*.8-.4,.85+.35*v)}}
