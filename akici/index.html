@@ -751,7 +751,8 @@ onmessage = e => { const m = e.data; try { const g = new BG(); for (const k in m
 
   /* AKICI 2026-12-28 (Eren: 'yukar\u0131da sadece b\xF6l\xFCm 1 var, masa\xFCst\xFCndeki gibi anlatal\u0131m'): the stages across the top on a phone too, two behind and two ahead, on the free strip between the life bars and the pause button */
   @media (max-width: 1250px) {
-    html.touch #hot { left: clamp(262px, 34vw, 346px) !important; right: 66px; width: auto; top: 13px; transform: none !important; }
+    html.touch #hot { left: 346px !important; right: 74px; width: auto; top: 13px; transform: none !important; }
+    @media (max-height: 420px) { html.touch #hot { left: clamp(276px, 34vw, 346px) !important; } }
     html.touch #hot::before { content: ''; position: absolute; inset: -13px -6px 2px; background: radial-gradient(ellipse at 50% 30%, rgba(6,12,32,.62), rgba(6,12,32,.32) 55%, transparent 74%); }
     html.touch #hot .st[data-k="-2"], html.touch #hot .st[data-k="-1"], html.touch #hot .st[data-k="1"], html.touch #hot .st[data-k="2"] { display: flex; }
     html.touch #hot .ln, html.touch #hot .lf { left: 0; } html.touch #hot .ln { right: 0; }
