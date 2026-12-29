@@ -22,7 +22,8 @@
       const n = on ? H.querySelectorAll('.tc i.on').length : 0; if (on && i === 2 && H.classList.contains('wait')) later('b' + n, () => { log('RIGHT CLICK'); md(2); setTimeout(() => mu(2), 400); }); if (on && i === 3 && H.classList.contains('wait') && !P.has('stop3')) later('hv', () => { log('F'); kd('KeyF'); setTimeout(() => ku('KeyF'), 100); }); }
     if (G.chap && !P.has('stopc')) if (!g.GIFT.on) later('c' + G.wave, () => { const K = document.querySelectorAll('#cards .kc'); log('CLICK CARD of ' + K.length); K[1].click(); }, rt + 1200);
     if (P.has('useg') && g.SAVE.d.cards.length && !G.chap && !g.GIFT.on) later('g', () => { log('G'); kd('KeyG'); }); }, 100); })();
-</script><script>try { for (const k of ["dk_tut", "dk_tut3", "dk_tut5", "dk-climb"]) localStorage.removeItem(k); } catch (e) {}</script>
+</script><script>(() => { const P = new URLSearchParams(location.search); if (!P.has('fr')) return; const st = window.setTimeout; let F = false; window.setTimeout = (f, d, ...r) => st((...a) => { if (!F || typeof f !== 'function') { if (typeof f === 'function') f(...a); } }, d, ...r);
+new MutationObserver(m => { if (F) return; const c = document.querySelector('#cards .kc.open'); if (!c) return; F = true; for (const a of document.getAnimations()) { const e = a.effect && a.effect.target; a.pause(); if (e && c.contains(e)) a.currentTime = +P.get('fr'); } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true }); })();</script><script>try { for (const k of ["dk_tut", "dk_tut3", "dk_tut5", "dk-climb"]) localStorage.removeItem(k); } catch (e) {}</script>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
 <title>Absurd Arena</title>
@@ -188,7 +189,7 @@
   .kc { --qfont: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif; --cut: polygon(24.56% 0%, 75.44% 0%, 80.7% 4%, 92.98% 4%, 100% 9.33%, 100% 83.33%, 85.96% 95.33%, 65.79% 95.33%, 60.53% 100%, 39.47% 100%, 34.21% 95.33%, 14.04% 95.33%, 0% 83.33%, 0% 9.33%, 7.02% 4%, 19.3% 4%); }
   .kc.r0 { --qa: #f2f5fa; --glc: rgba(200,215,240,.45); } .kc.r1 { --qa: #d6f1ff; --glc: #2f8cff; } .kc.r2 { --qa: #fff0c0; --glc: #ffb22e; }
   .kc::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -3%; height: 6%; border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(.45em); pointer-events: none; }
-  .kc .qgw { position: absolute; inset: -1.5%; filter: blur(.55em); opacity: 0; transition: opacity .5s .3s; pointer-events: none; } .kc .qgw i { position: absolute; inset: 0; clip-path: var(--cut); background: var(--glc); }   /* 2026-12-16: one colour all round; the card's own tint in two corners made one side of a card turning over look a different colour (the player asked for it gone) */ .kc.open .qgw { opacity: .95; } .kc.r0.open .qgw { opacity: .6; }
+  .kc .qgw { position: absolute; inset: -1.5%; filter: blur(.55em); opacity: 0; transition: opacity .5s .3s; pointer-events: none; } .kc .qgw i { position: absolute; inset: 0; clip-path: var(--cut); background: var(--glc); }   /* 2026-12-16: one colour all round; the card's own tint in two corners made one side of a card turning over look a different colour (the player asked for it gone) */ .kc.open .qgw { opacity: .95; transition: opacity .3s .82s; } .kc.r0.open .qgw { opacity: .6; }
   .kc .bk, .kc .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; clip-path: var(--cut); font-family: var(--qfont); }
   .kc .face { transform: rotateY(180deg); }
   .kc .qa { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
