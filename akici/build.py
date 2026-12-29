@@ -75,6 +75,19 @@ rep("  #tut .tn { margin: 7px 0 0 12px;", """  #tut .tw { display: flex; align-i
   #tut .tw i { flex: none; width: 12px; height: 17px; border-radius: 3px; border: 1.5px solid #ffd23f; background: linear-gradient(135deg, #8a4bff, #3c1a8a); box-shadow: 0 0 8px rgba(255,210,63,.6); transform: rotate(-8deg); } html.touch #tut .tw { margin: 6px -12px 0; padding-top: 5px; gap: 5px; font-size: 10px; letter-spacing: 0; } html.touch #tut .tw i { width: 9px; height: 13px; }
   .pkh.gf { letter-spacing: .1em; text-indent: 0; white-space: nowrap; font-size: max(12px, calc(var(--ch) / 18)); animation: none !important; opacity: 1 !important; }
   #tut .tn { margin: 7px 0 0 12px;""")
+# the gift is WHIRL, the purple turning cut
+rep("const S = offer.map((id, i) => { const wr = document.createElement('div'), r = CARDS[id][4]; wr.className = 'pkw tap t' + r; wr.style.setProperty('--rc', RAR[r][0]); const d = cardEl(id, i); d.classList.add('dealt'); wr.appendChild(d);", "C.dataset.rc = gift ? cardCol(offer[0]) : ''; const S = offer.map((id, i) => { const wr = document.createElement('div'), r = CARDS[id][4]; wr.className = 'pkw tap t' + r; wr.style.setProperty('--rc', C.dataset.rc || RAR[r][0]); const d = cardEl(id, i); d.classList.add('dealt'); if (gift) { d.classList.add('gfc'); d.style.setProperty('--rc', C.dataset.rc); d.style.setProperty('--glc', C.dataset.rc); d.querySelector('.qr').textContent = 'GIFT'; } wr.appendChild(d);")
+rep("for (const o of S) o.classList.remove('tap'); rays.style.setProperty('--rc', RAR[r][0]); rays.classList.add('on'); pkTurn(C, wr, d, r, rays);", "for (const o of S) o.classList.remove('tap'); rays.style.setProperty('--rc', C.dataset.rc || RAR[r][0]); rays.classList.add('on'); pkTurn(C, wr, d, gift ? 1 : r, rays);")
+rep("d.classList.add('open'); const col = RAR[r][0]; sfx('pick', 0.6);", "d.classList.add('open'); const col = C.dataset.rc || RAR[r][0]; sfx('pick', 0.6);")
+rep("if (R) R.style.setProperty('--rc', RAR[c[4]][0]);", "if (R) R.style.setProperty('--rc', ch.gift ? cardCol(id) : RAR[c[4]][0]);")
+rep("cardOff(true); SAVE.d.cards = [id]; SAVE.d.mile", "cardOff(true); SAVE.d.cards = id === 'whirl' ? [] : [id]; SAVE.d.mile")
+rep("setTimeout(() => { if (!CARD.on) MAGIC.v = MAGIC.max; }, 2400);", "setTimeout(() => { if (!CARD.on) MAGIC.v = MAGIC.max; }, ch.gift ? 1100 : 2400);")
+rep("if (spellTap) { spellTap = false; p.spellK = spellK;", "if (GIFT.w) spellTap = false; if (spellTap) { spellTap = false; p.spellK = spellK;")
+rep("T.go = performance.now(); T.on = TUT.on = TUT.hold = true; G.remove(); el('start').click();", "T.go = performance.now(); T.on = TUT.on = TUT.hold = true; G.remove(); el('start').click(); GIFT.begin();")
+rep("  .kc .bk, .kc .face { position: absolute;", """  .kc.gfc.open .qgw { opacity: .95; }
+  body.gwait #hslots .hsc > * { visibility: hidden !important; } body.gwait #hslots .hsc { animation: none !important; filter: none !important; clip-path: polygon(10% 0, 90% 0, 100% 7%, 100% 93%, 90% 100%, 10% 100%, 0 93%, 0 7%); background: linear-gradient(180deg, rgba(110,60,200,.28), rgba(8,16,40,.6)); box-shadow: inset 0 0 0 1px rgba(176,112,255,.4); }
+  body.gwait #hslots .hsc::before { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font: 300 calc(var(--ch) * .34) "Avenir Next", "Segoe UI", sans-serif; color: rgba(200,160,255,.55); }
+  .kc .bk, .kc .face { position: absolute;""")
 # 2026-12-29 (Eren: "kart açılırken kartın sağında böyle bir şey kapatıyor kartı"): the glow is a flat sheet standing in the same 3D space as the turning card, so while the card turned, the half that swung
 # behind it was covered by the glow. The glow now comes only once the turn (.8 s) is over.
 rep(".kc.open .qgw { opacity: .95; }", ".kc.open .qgw { opacity: .95; transition: opacity .3s .82s; }")
