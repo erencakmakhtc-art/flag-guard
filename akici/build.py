@@ -66,9 +66,9 @@ rep("setTimeout(() => { if (game.chap === ch) hint.classList.add('on'); }, 700);
 rep("else chapGo(); } }, 1100); }", "else chapGo(); } }, ch.gift ? 1500 : 1100); if (ch.gift) { const H = el('cards').querySelector('.pkh'); if (H) H.classList.add('on', 'gf'); } }")
 rep("if (NOLOCK) locked = true; else grab();\n  el('chap').classList.remove('d3');", "if (NOLOCK) locked = true; else if (!ch.gift) grab();   /* the gift never let the mouse go */\n  el('chap').classList.remove('d3');")
 rep("const finish = skip => { T.on", "const finish = skip => { if (T.ok && T.i >= STEPS.length - 1) skip = false;   /* the last lesson is done: Enter now is no skip */ T.on")
-rep("if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); } };\n    const thaw", "if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); GIFT.ask(); } };\n    const thaw")
+rep("if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); } };\n    const thaw", "if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); } GIFT.ask(); };\n    const thaw")
 rep("""</div>` : ''}</div><div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SKIP TRAINING'}</div>`; };
-    const step = ()""", """</div>` : ''}<div class="tw"><i></i><span>FINISH THE TRAINING, WIN A CARD</span></div></div><div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SKIP TRAINING'}</div>`; };
+    const step = ()""", """</div>` : ''}<div class="tw"><i></i><span>AFTER THE TRAINING: A GIFT CARD</span></div></div><div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SKIP TRAINING'}</div>`; };
     const step = ()""")
 rep("if (!SOFT || performance.now() < lockWait) return; grab(); };", "if (!SOFT || game.chap || performance.now() < lockWait) return; grab(); };")
 rep("  #tut .tn { margin: 7px 0 0 12px;", """  #tut .tw { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px -8px 0; padding-top: 8px; border-top: 1px solid rgba(255,210,63,.3); font-size: 12.5px; font-weight: 800; letter-spacing: .06em; line-height: 1.2; color: #ffd23f; }
