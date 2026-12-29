@@ -1,5 +1,5 @@
 /* AKICI 2026-12-29 (Eren: "ilk başta eğitim biter bitmez bir kart hediye verelim ... o dönen ilk kartımız var ya onu verelim"): the spinning card that first came after stage 8 comes once the moment
-   the first training is done (not when it is skipped): one card, and it turns over by itself (06:49: "kart hızlıca açılsın kendisi açmasın"), so the mouse is never let go. The fight stands still behind them and goes on where it was. The table after stage 8 stays as it is: SAVE.d.mile is not moved by the gift.
+   the first training is done or skipped (06:58: "eğitimi atla deyince kartı vermedi ama"): one card, and it turns over by itself (06:49: "kart hızlıca açılsın kendisi açmasın"), so the mouse is never let go. The fight stands still behind them and goes on where it was. The table after stage 8 stays as it is: SAVE.d.mile is not moved by the gift.
    GIFT.on: from the end of the training until a moment after the table closes, no death; the soldiers wait too (TUT.hold). */
 const GIFT = { on: false, t: 0, st: 0,
   ask() { GIFT.on = true; GIFT.st = 1; GIFT.t = 0.4; TUT.hold = true; },
@@ -12,11 +12,11 @@ const GIFT = { on: false, t: 0, st: 0,
     for (const e of enemies) if (!e.dead && e.atk) cut(e);   /* no blow hangs in the air over the table */
     deal3(0, game.wave, o, { ph: game.phase, rt: game.restT }); } };
 setInterval(GIFT.tick, 100);
-{ const W = { tr: ['ANTRENMANI BİTİR, KART KAZAN', 'HEDİYE KARTIN', '<b>{n}</b> ARTIK SENİN · <b>G</b> İLE KULLAN', '<b>{n}</b> ARTIK SENİN · <b>BÜYÜ</b> TUŞUYLA KULLAN'],
-    es: ['TERMINA EL ENTRENAMIENTO Y GANA UNA CARTA', 'TU CARTA DE REGALO', '<b>{n}</b> ES TUYA · ÚSALA CON <b>G</b>', '<b>{n}</b> ES TUYA · ÚSALA CON <b>HECHIZO</b>'],
-    pt: ['TERMINE O TREINO E GANHE UMA CARTA', 'SUA CARTA DE PRESENTE', '<b>{n}</b> É SUA · USE COM <b>G</b>', '<b>{n}</b> É SUA · USE COM <b>MAGIA</b>'],
-    de: ['TRAINING BEENDEN, KARTE GEWINNEN', 'DEINE GESCHENKKARTE', '<b>{n}</b> GEHÖRT DIR · <b>G</b> SETZT SIE EIN', '<b>{n}</b> GEHÖRT DIR · <b>ZAUBER</b> SETZT SIE EIN'],
-    fr: ["FINISSEZ L'ENTRAÎNEMENT, GAGNEZ UNE CARTE", 'VOTRE CARTE CADEAU', "<b>{n}</b> EST À VOUS · <b>G</b> L'UTILISE", "<b>{n}</b> EST À VOUS · <b>SORT</b> L'UTILISE"] },
-    K = ['FINISH THE TRAINING, WIN A CARD', 'YOUR GIFT CARD', '<b>{n}</b> IS YOURS · <b>G</b> USES IT', '<b>{n}</b> IS YOURS · <b>SPELL</b> USES IT'];
+{ const W = { tr: ['ANTRENMAN SONU: HEDİYE KART', 'HEDİYE KARTIN', '<b>{n}</b> ARTIK SENİN · <b>G</b> İLE KULLAN', '<b>{n}</b> ARTIK SENİN · <b>BÜYÜ</b> TUŞUYLA KULLAN'],
+    es: ['TRAS EL ENTRENAMIENTO: CARTA DE REGALO', 'TU CARTA DE REGALO', '<b>{n}</b> ES TUYA · ÚSALA CON <b>G</b>', '<b>{n}</b> ES TUYA · ÚSALA CON <b>HECHIZO</b>'],
+    pt: ['DEPOIS DO TREINO: CARTA DE PRESENTE', 'SUA CARTA DE PRESENTE', '<b>{n}</b> É SUA · USE COM <b>G</b>', '<b>{n}</b> É SUA · USE COM <b>MAGIA</b>'],
+    de: ['NACH DEM TRAINING: GESCHENKKARTE', 'DEINE GESCHENKKARTE', '<b>{n}</b> GEHÖRT DIR · <b>G</b> SETZT SIE EIN', '<b>{n}</b> GEHÖRT DIR · <b>ZAUBER</b> SETZT SIE EIN'],
+    fr: ["APRÈS L'ENTRAÎNEMENT : CARTE CADEAU", 'VOTRE CARTE CADEAU', "<b>{n}</b> EST À VOUS · <b>G</b> L'UTILISE", "<b>{n}</b> EST À VOUS · <b>SORT</b> L'UTILISE"] },
+    K = ['AFTER THE TRAINING: A GIFT CARD', 'YOUR GIFT CARD', '<b>{n}</b> IS YOURS · <b>G</b> USES IT', '<b>{n}</b> IS YOURS · <b>SPELL</b> USES IT'];
   for (const l in W) { const D = (window.L10N_DATA || {})[l]; if (!D) continue; D[K[0]] = W[l][0]; D[K[1]] = W[l][1]; const s = D.SPELL;
     for (const c in CARDS) { const n = CARDS[c][1], t = D[n] || n; for (const i of [2, 3]) D[K[i].replace('{n}', n)] = (i === 3 && s ? W[l][3].replace(/<b>[^<{]+<\/b>/, '<b>' + s + '</b>') : W[l][i]).replace('{n}', t); } } }
