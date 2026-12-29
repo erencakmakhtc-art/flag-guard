@@ -72,7 +72,7 @@ rep("""</div>` : ''}</div><div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SK
     const step = ()""")
 rep("if (!SOFT || performance.now() < lockWait) return; grab(); };", "if (!SOFT || game.chap || performance.now() < lockWait) return; grab(); };")
 rep("  #tut .tn { margin: 7px 0 0 12px;", """  #tut .tw { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px -8px 0; padding-top: 8px; border-top: 1px solid rgba(255,210,63,.3); font-size: 12.5px; font-weight: 800; letter-spacing: .06em; line-height: 1.2; color: #ffd23f; }
-  #tut .tw i { flex: none; width: 12px; height: 17px; border-radius: 3px; border: 1.5px solid #ffd23f; background: linear-gradient(135deg, #8a4bff, #3c1a8a); box-shadow: 0 0 8px rgba(255,210,63,.6); transform: rotate(-8deg); } html.touch #tut .tw { margin-top: 7px; padding-top: 6px; font-size: 10.5px; }
+  #tut .tw i { flex: none; width: 12px; height: 17px; border-radius: 3px; border: 1.5px solid #ffd23f; background: linear-gradient(135deg, #8a4bff, #3c1a8a); box-shadow: 0 0 8px rgba(255,210,63,.6); transform: rotate(-8deg); } html.touch #tut .tw { margin: 6px -12px 0; padding-top: 5px; gap: 5px; font-size: 10px; letter-spacing: 0; } html.touch #tut .tw i { width: 9px; height: 13px; }
   .pkh.gf { letter-spacing: .1em; text-indent: 0; white-space: nowrap; font-size: max(12px, calc(var(--ch) / 18)); animation: none !important; opacity: 1 !important; }
   #tut .tn { margin: 7px 0 0 12px;""")
 rep("get LODW() { return LODW; }, EZ, STK, ", "get LODW() { return LODW; }, EZ, STK, GIFT, ")
