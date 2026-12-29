@@ -75,5 +75,8 @@ rep("  #tut .tn { margin: 7px 0 0 12px;", """  #tut .tw { display: flex; align-i
   #tut .tw i { flex: none; width: 12px; height: 17px; border-radius: 3px; border: 1.5px solid #ffd23f; background: linear-gradient(135deg, #8a4bff, #3c1a8a); box-shadow: 0 0 8px rgba(255,210,63,.6); transform: rotate(-8deg); } html.touch #tut .tw { margin: 6px -12px 0; padding-top: 5px; gap: 5px; font-size: 10px; letter-spacing: 0; } html.touch #tut .tw i { width: 9px; height: 13px; }
   .pkh.gf { letter-spacing: .1em; text-indent: 0; white-space: nowrap; font-size: max(12px, calc(var(--ch) / 18)); animation: none !important; opacity: 1 !important; }
   #tut .tn { margin: 7px 0 0 12px;""")
+# 2026-12-29 (Eren: "kart açılırken kartın sağında böyle bir şey kapatıyor kartı"): the glow is a flat sheet standing in the same 3D space as the turning card, so while the card turned, the half that swung
+# behind it was covered by the glow. The glow now comes only once the turn (.8 s) is over.
+rep(".kc.open .qgw { opacity: .95; }", ".kc.open .qgw { opacity: .95; transition: opacity .3s .82s; }")
 rep("get LODW() { return LODW; }, EZ, STK, ", "get LODW() { return LODW; }, EZ, STK, GIFT, ")
 OUT.write_text(s, encoding='utf-8'); print(OUT, len(s.encode()))
