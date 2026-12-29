@@ -54,4 +54,21 @@ rep("""  const stickSet = (dx, dy) => { const m = Math.hypot(dx, dy), R0 = 46, k
     const was = held.has('ShiftLeft'), run = m > (was ? 46 : 54) && uy < (was ? -0.5 : -0.6); setK('ShiftLeft', run); ST.classList.toggle('run', run); };""")
 rep("const stickOff = () => { stick = null;", "const stickOff = () => { stick = null; STK.on = false; STK.f = 1;")
 rep("get LODW() { return LODW; }, ", "get LODW() { return LODW; }, EZ, STK, ")
+# ---- 2026-12-29: the first spinning cards come as a gift the moment the first training ends (7_gift.js)
+rep("if (T.isPlayer && TUT.on) { T.hp", "if (T.isPlayer && (TUT.on || GIFT.on)) { T.hp")
+rep("function deal3(k, w, offer) {", (S / '7_gift.js').read_text(encoding='utf-8') + "function deal3(k, w, offer, gift) {")
+rep("pick: null, here: true }; game.restT = 99;", "pick: null, here: true, gift }; game.restT = 99;")
+rep("' CLEARED'; el('chaph').textContent = 'CHOOSE ONE CARD';", "' CLEARED'; el('chaph').textContent = gift ? 'YOUR GIFT: CHOOSE ONE CARD' : 'CHOOSE ONE CARD';")
+rep("if (H) H.innerHTML = '<b>' + c[1] + '</b> IS YOURS &nbsp;\\u00b7&nbsp; FILL THE CARD, <b>G</b> USES IT'; }", "if (H) H.innerHTML = '<b>' + c[1] + '</b> IS YOURS &nbsp;\\u00b7&nbsp; ' + (ch.gift ? (TOUCH ? '<b>SPELL</b>' : '<b>G</b>') + ' USES IT' : 'FILL THE CARD, <b>G</b> USES IT'); }")
+rep("if (ch.here) { game.phase = 'rest'; game.restT = 1.6; }", "if (ch.gift) { game.phase = ch.gift.ph; game.restT = ch.gift.rt; GIFT.back(); } else if (ch.here) { game.phase = 'rest'; game.restT = 1.6; }")
+rep("const finish = skip => { T.on", "const finish = skip => { if (T.ok && T.i >= STEPS.length - 1) skip = false;   /* the last lesson is done: Enter now is no skip */ T.on")
+rep("if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); } };\n    const thaw", "if (!skip) { toast('TRAINING COMPLETE', '', '#ffd23f', 1.6); sfx('horn', 0.5); GIFT.ask(); } };\n    const thaw")
+rep("""</div>` : ''}</div><div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SKIP TRAINING'}</div>`; };
+    const step = ()""", """</div>` : ''}<div class="tw"><i></i><span>FINISH THE TRAINING, WIN A CARD</span></div></div><div class="tn">${TOUCH ? 'SKIP TRAINING' : 'ENTER: SKIP TRAINING'}</div>`; };
+    const step = ()""")
+rep("if (!SOFT || performance.now() < lockWait) return; grab(); };", "if (!SOFT || game.chap || performance.now() < lockWait) return; grab(); };")
+rep("  #tut .tn { margin: 7px 0 0 12px;", """  #tut .tw { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px -8px 0; padding-top: 8px; border-top: 1px solid rgba(255,210,63,.3); font-size: 12.5px; font-weight: 800; letter-spacing: .06em; line-height: 1.2; color: #ffd23f; }
+  #tut .tw i { flex: none; width: 12px; height: 17px; border-radius: 3px; border: 1.5px solid #ffd23f; background: linear-gradient(135deg, #8a4bff, #3c1a8a); box-shadow: 0 0 8px rgba(255,210,63,.6); transform: rotate(-8deg); } html.touch #tut .tw { margin-top: 7px; padding-top: 6px; font-size: 10.5px; }
+  #tut .tn { margin: 7px 0 0 12px;""")
+rep("get LODW() { return LODW; }, EZ, STK, ", "get LODW() { return LODW; }, EZ, STK, GIFT, ")
 OUT.write_text(s, encoding='utf-8'); print(OUT, len(s.encode()))
