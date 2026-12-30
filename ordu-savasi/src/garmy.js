@@ -25,7 +25,7 @@ a=mix(a,tm*(.55+.35*big)+.02,pt*.88);
 if(k>8.5){float e=length(vec2(L.x,L.y-1.763));if(L.z>.085&&e<.044){a=e<.013?vec3(.01):e<.027?mix(vec3(1.,.45,.05),vec3(.5,.1,.0),smoothstep(.013,.027,e)):e<.041?vec3(.85,.80,.70):vec3(.12,.05,.04);ro=.12;bump=0.;if(e<.027&&e>.013)ec=vec3(1.,.35,.05)*.5;}}
 else if(k>7.5){vec2 q=vec2(ax-.041,(L.y-1.744)*1.15);float e=length(q);if(L.z>.088&&e<.0205){a=e<.0058?vec3(.01):e<.0108?vec3(.05,.17,.36):e<.0170?vec3(.86,.84,.80):vec3(.10,.04,.03);if(L.y>1.7555)a=vec3(.16,.07,.05);ro=.12;bump=0.;}}
 }else if(k<2.5&&k>1.5){vec2 u=vec2(atan(L.x,L.z+.02)*2.2,L.y*1.2);float s=texture(uNoise,u*vec2(3.4,.9)).b,s2=texture(uNoise,u*vec2(9.,1.6)+.4).b;if(L.y>1.52&&t==0){/* every friend has hair of his own colour; the hero's is red */float h=vI.w;float g=g1(a);a=h>.40&&h<.44?a:h<.25?vec3(.30,.26,.24)*g*1.6:h<.5?vec3(1.25,.92,.42)*g*2.2:h<.75?vec3(.95,.92,.88)*g*2.4:vec3(.52,.33,.18)*g*2.;}a*=.42+1.05*s*(.6+.8*s2);lay=5.;sc=5.;bump=1.6;}
-else if(k<3.5&&k>2.5){if(vE.z>.5)a=vC.rgb*vC.rgb*tm*1.05;lay=5.;sc=3.2;bump=.9;a*=.80+.40*texture(uNoise,L.xy*3.+L.z*2.).b;}
+else if(k<3.5&&k>2.5){if(vE.z>.5)a=vC.rgb*vC.rgb*tm*.80;lay=5.;sc=3.2;bump=.9;a*=.80+.40*texture(uNoise,L.xy*3.+L.z*2.).b;}
 else if(k<4.5&&k>3.5){float s=texture(uNoise,vec2(atan(L.y-1.447,L.x+.80)*1.1,L.z*.55)).b,s2=texture(uNoise,vec2(atan(L.y-1.447,L.x+.80)*3.1,L.z*1.4)).r;a*=.38+1.15*s*(.5+s2);lay=2.;sc=1.6;bump=1.8;}
 else if(k<5.5&&k>4.5){a*=.52;lay=2.;sc=1.25;bump=2.2;}
 else if(k<6.5&&k>5.5){float s=texture(uNoise,L.xy*vec2(7.,2.)+L.z*3.).b;ro=sat(ro+(s-.5)*.45);a*=.62+.7*s;float r=smoothstep(.55,.75,texture(uNoise,L.zy*2.3+L.x).r);if(a.r<a.b*1.4){a=mix(a,vec3(.20,.085,.03),r*.55);met*=1.-r*.6;}lay=7.;sc=3.;bump=.6;}

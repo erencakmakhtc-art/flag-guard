@@ -16,7 +16,7 @@ if(k<1.5&&k>.5){/* coat: by the horse, darker below, a sheen along the muscle */
 else if(k<2.5&&k>1.5||k>11.5){vec3 co=c==0?vec3(.50,.48,.43):c==4?vec3(.20,.19,.19):c==3?vec3(.55,.36,.16):vec3(.030,.024,.022);float s=texture(uNoise,vec2(L.x*4.+L.z*3.,L.y*1.2)).b;a=(vE.z>.5?a:co)*(.45+1.1*s);ro=.7;}
 else if(k>5.5&&k<6.5){float s=texture(uNoise,L.xy*vec2(7.,2.)+L.z*3.).b;ro=clamp(ro+(s-.5)*.35,.1,1.);a*=.7+.6*s;}
 else{float s=texture(uNoise,L.xy*6.+L.z*5.).b;a*=.78+.44*s;}
-if(vE.z>.5)a*=uTeam[t]*1.08;
+if(vE.z>.5)a*=uTeam[t]*.80;
 float md=smoothstep(.55,.02,L.y+(texture(uNoise,L.xz*3.).r-.5)*.4)*step(k,3.5);a=mix(a,vec3(.12,.085,.05),md*.55);
 a=mix(a,vec3(.75,.8,.88),uSnow*.5*smoothstep(.5,.95,n.y));ro=mix(ro,ro*.55,uWet);
 float sh=shadow(vP+n*.05,n)*cloudSh(vP);vec3 q=shade(a,met,ro,mix(.18,1.,ao),n,vP,sh);
