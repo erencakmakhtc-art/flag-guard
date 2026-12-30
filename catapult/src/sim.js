@@ -15,7 +15,7 @@ export const WHP=[360,880,2100,4000,5800,7200];
 export class Sim{
   constructor(o){this.o=o;this.B=o.blocks;this.ev=[];this.E=[];this.t=0;this.seed=o.seed||(R()*1e9|0);const u=o.up;this.pw=UP.cata.v(u.cata);this.hm=UP.helm.v(u.helm);this.ar=u.armor;this.wg=u.wings;this.rk=u.rocket;this.pu=UP.purse.v(u.purse)*(1+.5*(o.ng||0));this.whp=WHP.map(h=>h*(1+(o.ng||0)*.9));
     this.h={x:-7.6,y:3.6,vx:0,vy:0,a:PI/2,w:0,roll:0,st:'seat',px:-7.6,py:3.6,t:0,dive:false,fire:0};this.st='aim';this.m=0;this.mt=0;this.arm=0;this.gold=0;this.combo=0;this.best=0;this.max=0;this.rn=this.rk;this.hops=Math.floor((this.ar+1)/2);this.cnt={man:0,giant:0,tent:0,tower:0,dragon:0,coin:0,keg:0,balloon:0,blocks:0,sheep:0,wall:0,skip:0,ember:0,cata:0,house:0,build:0};this.C=new Course(this,this.seed);
-    this.walls=WALLS.map((x,i)=>({x,i,hp:this.whp[i]*(1-(o.dmg?.[i]||0)),max:this.whp[i],s:null,done:(o.dmg?.[i]||0)>=1}));this.wi=0;this.C.to(420);this.wallsTo(420)}
+    this.walls=WALLS.map((x,i)=>({x,i,hp:this.whp[i]*(1-(o.dmg?.[i]||0)),max:this.whp[i],s:null,done:(o.dmg?.[i]||0)>=1}));this.wi=0;this.C.to(430);this.wallsTo(560)}
   ent(k,x,y,z,o={}){const e={k,x,y:y||0,z,r:1,st:'on',t:0,id:this.id=(this.id||0)+1,seed:R(),...o};e.px=x;e.py=e.y;e.pz=z;this.E.push(e);return e}
   build(p,x,z,k){return this.B.add(p,x,0,z,0,{k})}
   wallsTo(X){while(this.wi<this.walls.length&&WALLS[this.wi]<X+60){const w=this.walls[this.wi++],p=w.i<5?plan('great',w.i):plan('keep',0);w.s=this.B.add(p,w.x,0,0,0,{k:'great',wall:w.i});
