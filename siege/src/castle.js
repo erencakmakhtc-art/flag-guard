@@ -3,13 +3,13 @@ import * as W from './terrain.js';
 const {C,WK,DYN}=W;
 // id, icon, first day it is offered, price of each level, the ring on the ground, height of its sign
 export const SPOTS=[
-  {id:'t0',k:'tower',ic:'bow',day:0,cost:[50,85,140],x:-19.6,z:14.0},{id:'t1',k:'tower',ic:'bow',day:0,cost:[50,85,140],x:19.6,z:14.0},
+  {id:'t0',k:'tower',ic:'tower',day:0,cost:[50,85,140],x:-19.6,z:14.0},{id:'t1',k:'tower',ic:'tower',day:0,cost:[50,85,140],x:19.6,z:14.0},
   {id:'bar',k:'bar',ic:'sword',day:0,cost:[60,80,120],x:-11.6,z:-6.4},{id:'f0',k:'farm',ic:'house',day:0,cost:[40,70],x:-24+6.8,z:50-5.2},
   {id:'gate',k:'gate',ic:'gate',day:1,cost:[60,110,150],x:0,z:14.6},{id:'cat',k:'cat',ic:'cata',day:1,cost:[90,110,150],x:-9.5,z:2.6},
   {id:'market',k:'market',ic:'coin',day:1,cost:[60,90,130],x:14.2,z:5.6},{id:'f1',k:'farm',ic:'house',day:1,cost:[40,70],x:26-6.8,z:46-5.2},
   {id:'smith',k:'smith',ic:'anvil',day:1,cost:[70,110,160],x:12.6,z:-4.4},{id:'wall',k:'wall',ic:'wall',day:2,cost:[70,110,160],x:6.2,z:11.4},
-  {id:'fire',k:'fire',ic:'fire',day:2,cost:[60,100,150],x:0,z:4.6},{id:'t2',k:'tower',ic:'bow',day:2,cost:[50,85,140],x:-19.4,z:-13.6},
-  {id:'t3',k:'tower',ic:'bow',day:2,cost:[50,85,140],x:19.4,z:-13.6},{id:'mill',k:'farm',ic:'mill',day:2,cost:[70,110],x:44-6.2,z:66-6.4}];
+  {id:'fire',k:'fire',ic:'fire',day:2,cost:[60,100,150],x:0,z:4.6},{id:'t2',k:'tower',ic:'tower',day:2,cost:[50,85,140],x:-19.4,z:-13.6},
+  {id:'t3',k:'tower',ic:'tower',day:2,cost:[50,85,140],x:19.4,z:-13.6},{id:'mill',k:'farm',ic:'mill',day:2,cost:[70,110],x:44-6.2,z:66-6.4}];
 export const FARMI={f0:0,f1:1,mill:2};
 // gold every dawn, by level
 export const PAY={farm:[0,22,40],mill:[0,34,58],market:[0,25,48,75]};

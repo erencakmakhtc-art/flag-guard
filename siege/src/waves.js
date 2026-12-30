@@ -9,7 +9,7 @@ export function night(n,k,R,K=1){const h=heat(n,k),last=k===nightsOf(n)-1,G=[],r
   const lanes=h<1?[0]:h<2?[0,1+(n+k&1)]:[0,1,2];const men=(c,bow=.2,big=0)=>Array.from({length:Math.max(1,Math.round(c*K))},()=>R()<big?3:R()<bow?2:R()<.45?1:0);
   const total=9+h*5.2+(last?4:0),parts=3+Math.min(3,h*.6|0);let t=1.5;const bow=h<1?0:cl(.12+h*.03,0,.28),big=h<2?0:cl((h-1.4)*.028,0,.16);
   const add=(t,lane,o)=>G.push({t,lane,...o});
-  for(let i=0;i<parts;i++){const w=.7+.6*i/(parts-1||1),c=total/parts*w,lane=i===0?0:lanes[i%lanes.length];add(t,lane,{men:men(c,i?bow:bow*.5,i?big:0)});
+  for(let i=0;i<parts;i++){const w=.7+.6*i/(parts-1||1),c=total/parts*w,lane=i===0?0:lanes[i%lanes.length];add(t,lane,{men:men(c,i?bow:bow*.5,i?big:0),near:h===0&&!i});
     // the gear that comes with the group
     if(i>=1&&(h>=0)){const nl=h<1?1:h<3?1:2;if(i===1||i===parts-1||R()<.5)for(let q=0;q<nl;q++)add(t+1+q*3,q?pick(lanes):lane,{gear:'ladder'})}
     if(h>=1&&i>=1&&R()<.35+.08*h)add(t+4,pick(lanes),{gear:'bomb',c:h<3?1:2});
