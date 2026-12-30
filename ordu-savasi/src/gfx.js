@@ -29,7 +29,7 @@ vec3 fogged(vec3 c,vec3 p){vec3 d=p-uCam;float L=length(d);d/=L;float h=exp(-max
 `;
 export const TONE=`vec3 tone(vec3 c){c*=uExp;c=max(c,0.);vec3 a=c*(2.51*c+.03),b=c*(2.43*c+.59)+.14;c=sat(a/b);return pow(c,vec3(1./2.2));}
 `;
-export const OUT=`out vec4 oC;`+TONE+`void emit(vec3 c,float a){
+export const OUT=`out vec4 oC;`+TONE+`void emit(vec3 c,float a){if(!(dot(abs(c),vec3(1.))<1e5))c=vec3(.2);
 #ifdef DIRECT
 oC=vec4(tone(c),a);
 #else
@@ -72,7 +72,7 @@ export class Gfx{
     this.fx={uSrc:{value:null},uBl:{value:null},uPx:{value:new T.Vector2()},uHurt:{value:0},uSpeed:{value:0},uFlash:{value:0},uFade:{value:0},uSatu:{value:1},uTint:{value:new T.Color(1,1,1)},uFlashC:{value:new T.Color(1,1,1)},uTitan:{value:0}};
     const fv=`precision highp float;in vec3 position;out vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`;const fm=(f,o={})=>new T.RawShaderMaterial({glslVersion:T.GLSL3,vertexShader:fv,fragmentShader:'precision highp float;in vec2 vU;out vec4 oC;uniform sampler2D uSrc,uBl;uniform vec2 uPx;uniform float uT,uExp,uHurt,uSpeed,uFlash,uFade,uSatu,uTitan;uniform vec3 uTint,uFlashC;\n#define sat(x) clamp(x,0.,1.)\n'+f,uniforms:{...this.fx,uT:U.uT,uExp:U.uExp},depthTest:false,depthWrite:false,blending:o.b??T.NoBlending,transparent:o.b!==undefined});
     if(!Q.direct){this.mDown=fm(`void main(){vec3 c=vec3(0.);c+=texture(uSrc,vU+uPx*vec2(-1.,-1.)).rgb;c+=texture(uSrc,vU+uPx*vec2(1.,-1.)).rgb;c+=texture(uSrc,vU+uPx*vec2(-1.,1.)).rgb;c+=texture(uSrc,vU+uPx*vec2(1.,1.)).rgb;c*=.25;oC=vec4(c,1.);}`);
-      this.mPre=fm(`void main(){vec3 c=vec3(0.);float w=0.;for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)*2.-1.;vec3 s=texture(uSrc,vU+uPx*o).rgb;float k=1./(1.+max(s.r,max(s.g,s.b)));c+=s*k;w+=k;}c/=w;float l=max(c.r,max(c.g,c.b));c*=smoothstep(.85,2.4,l);oC=vec4(min(c,vec3(6.)),1.);}`);
+      this.mPre=fm(`void main(){vec3 c=vec3(0.);float w=0.;for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)*2.-1.;vec3 s=texture(uSrc,vU+uPx*o).rgb;if(!(dot(abs(s),vec3(1.))<1e5))s=vec3(0.);float k=1./(1.+max(s.r,max(s.g,s.b)));c+=s*k;w+=k;}c/=w;float l=max(c.r,max(c.g,c.b));c*=smoothstep(.85,2.4,l);oC=vec4(min(c,vec3(6.)),1.);}`);
       this.mUp=fm(`void main(){vec3 c=texture(uSrc,vU).rgb*4.;c+=texture(uSrc,vU+uPx*vec2(-1.,0.)).rgb*2.;c+=texture(uSrc,vU+uPx*vec2(1.,0.)).rgb*2.;c+=texture(uSrc,vU+uPx*vec2(0.,-1.)).rgb*2.;c+=texture(uSrc,vU+uPx*vec2(0.,1.)).rgb*2.;c+=texture(uSrc,vU+uPx).rgb;c+=texture(uSrc,vU-uPx).rgb;c+=texture(uSrc,vU+uPx*vec2(1.,-1.)).rgb;c+=texture(uSrc,vU+uPx*vec2(-1.,1.)).rgb;oC=vec4(c/16.*.82,1.);}`,{b:T.AdditiveBlending});
       // edge smoothing in the last pass: on built-in graphics it costs a tenth of multisampling
       const FX=Q.fxaa?`vec3 cp(vec2 u){vec3 c=texture(uSrc,u).rgb;return c/(1.+max(c.r,max(c.g,c.b)));}
@@ -82,7 +82,8 @@ if(hi-lo>max(.018,hi*.10)){vec2 q=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float k=1./(m
 c+=texture(uBl,u).rgb*.42;c=tone(c);float v=dot(q,q);c*=1.-v*.55;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,uSatu*1.10);c=mix(c,c*c*(3.-2.*c),.22);c*=uTint;
 c=mix(c,vec3(.55,.03,.02)*(.35+l),sat(uHurt*smoothstep(.10,.55,v)*1.7));c+=vec3(1.,.72,.25)*uTitan*smoothstep(.12,.6,v)*.5;c=mix(c,uFlashC,uFlash);c*=1.-uFade;c+=(fract(sin(dot(gl_FragCoord.xy+uT,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;oC=vec4(c,1.);}`)}
     this.mFade=fm(`void main(){float v=dot(vU-.5,vU-.5);vec4 a=vec4(.55,.03,.02,sat(uHurt*smoothstep(.10,.55,v)*1.2));a=mix(a,vec4(1.,.72,.25,.35),uTitan*smoothstep(.12,.6,v)*.6);a=mix(a,vec4(uFlashC,1.),uFlash);a=mix(a,vec4(0.,0.,0.,1.),uFade);oC=a;}`,{b:T.NormalBlending})}
-  size(w,h,dpr){this.w=w;this.h=h;if(Q.px)dpr=Math.min(dpr,Math.sqrt(Q.px*1e6/Math.max(1,w*h)));this.r.setPixelRatio(1);const s=dpr*this.scale;const W=Math.max(2,Math.round(w*s)),H=Math.max(2,Math.round(h*s));if(this.W===W&&this.H===H)return;this.W=W;this.H=H;this.r.setSize(W,H,false);this.cam.aspect=this.vmCam.aspect=w/h;
+  // The canvas keeps its size; only the picture behind it is drawn smaller on a slow machine and stretched in the last pass. Giving a canvas a new size wipes it, and that showed as a flash. Must be called right before a frame is drawn.
+  size(w,h,dpr){this.w=w;this.h=h;if(Q.px)dpr=Math.min(dpr,Math.sqrt(Q.px*1e6/Math.max(1,w*h)));this.r.setPixelRatio(1);const R=k=>[Math.max(2,Math.round(w*dpr*k)),Math.max(2,Math.round(h*dpr*k))],[W,H]=R(this.scale),[CW,CH]=Q.direct?[W,H]:R(1);if(this.CW!==CW||this.CH!==CH){this.CW=CW;this.CH=CH;this.r.setSize(CW,CH,false)}this.cam.aspect=this.vmCam.aspect=w/h;if(this.W===W&&this.H===H)return;this.W=W;this.H=H;
     if(!Q.direct){this.rt?.dispose();this.bl?.forEach(b=>b.dispose());this.rt=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,samples:Q.msaa,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,resolveDepthBuffer:false,resolveStencilBuffer:false});this.bl=[];let a=W>>1,b=H>>1;for(let i=0;i<5;i++){this.bl.push(new T.WebGLRenderTarget(Math.max(a,2),Math.max(b,2),{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}));a>>=1;b>>=1}}}
   pass(m,src,dst,clear){this.fsM.material=m;this.fx.uSrc.value=src;if(src?.image)this.fx.uPx.value.set(1/src.image.width,1/src.image.height);this.r.setRenderTarget(dst);this.r.render(this.fsS,this.fsC)}
   shadowPass(focus){const R=this.shR,c=this.shCam,s=U.uSun.value;c.left=c.bottom=-R;c.right=c.top=R;const up=Math.abs(s.y)>.95?v3(0,0,1):v3(0,1,0);c.up.copy(up);c.position.copy(focus).addScaledVector(s,120);c.lookAt(focus);c.updateMatrixWorld();

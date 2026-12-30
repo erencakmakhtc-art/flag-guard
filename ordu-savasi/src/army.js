@@ -47,6 +47,8 @@ emit(fogged(c,vP),1.);}`;
       W[t]=r0;W[t+1]=r1;W[t+2]=r2;W[t+3]=tx;W[t+4]=r3;W[t+5]=r4;W[t+6]=r5;W[t+7]=ty;W[t+8]=r6;W[t+9]=r7;W[t+10]=r8;W[t+11]=tz;
       D[o]=r0;D[o+1]=r1;D[o+2]=r2;D[o+3]=tx-(r0*jx+r1*jy+r2*jz);D[o+4]=r3;D[o+5]=r4;D[o+6]=r5;D[o+7]=ty-(r3*jx+r4*jy+r5*jz);D[o+8]=r6;D[o+9]=r7;D[o+10]=r8;D[o+11]=tz-(r6*jx+r7*jy+r8*jz);o+=12}
     s.hx=W[3*12+3];s.hy=W[3*12+7]+.12*sc;s.hz=W[3*12+11]}
+  // the same pose carried to where the man stands now
+  slide(s,row,dx,dy,dz){if(!dx&&!dy&&!dz)return;const D=this.data;let o=row*ROW*4+3;for(let b=0;b<NB;b++,o+=12){D[o]+=dx;D[o+4]+=dy;D[o+8]+=dz}}
   begin(cam){this.cnt=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];this.pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.pm);this.cx=cam.position.x;this.cy=cam.position.y;this.cz=cam.position.z;this.tris=0}
   vis(s){this.sp.center.set(s.x,s.y+1,s.z);this.sp.radius=1.7*s.scale;return this.fr.intersectsSphere(this.sp)}
   put(s,row){const d=Math.hypot(s.x-this.cx,s.y-this.cy,s.z-this.cz)/s.scale/Q.lod;const q=d<7?0:d<26?1:d<58?2:3,k=s.kind,L=this.lods[k][q],c=this.cnt[k][q]++,A=L.iA.array,B=L.iB.array,i=c*4;A[i]=row;A[i+1]=s.team;A[i+2]=s.flash||0;A[i+3]=s.seed||0;B[i]=0}
