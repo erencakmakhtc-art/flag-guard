@@ -2,18 +2,18 @@
 import {noise} from './terrain.js';import {drawEmblem} from './emblem.js';
 // x,y in 0..100 by 0..76; n: neighbours; k: home, fort (a strong commander), capital (the last battle)
 export const LANDS=[
-  {x:15,y:60,n:[1,2,3],k:'home',sky:'morning',sky2:'sunset'},
-  {x:31,y:66,n:[0,3,5],sky:'morning',sky2:'sunset'},
-  {x:16,y:40,n:[0,3,4],sky:'day',sky2:'sunset'},
-  {x:33,y:47,n:[0,1,2,4,5,6],sky:'sunset',sky2:'night'},
-  {x:27,y:24,n:[2,3,6,7],sky:'snow',sky2:'snow',k:'fort'},
-  {x:50,y:62,n:[1,3,6,8],sky:'day',sky2:'sunset'},
-  {x:49,y:41,n:[3,4,5,7,8,9],sky:'storm',sky2:'storm'},
-  {x:47,y:18,n:[4,6,9],sky:'snow',sky2:'snow'},
-  {x:69,y:58,n:[5,6,9,10],sky:'sunset',sky2:'night',k:'fort'},
-  {x:67,y:33,n:[6,7,8,10,11],sky:'night',sky2:'morning'},
-  {x:86,y:46,n:[8,9,11],sky:'storm',sky2:'storm'},
-  {x:85,y:21,n:[9,10],sky:'sunset',sky2:'night',k:'capital'}];
+  {f:0,x:15,y:60,n:[1,2,3],k:'home',sky:'morning',sky2:'sunset'},
+  {f:0,x:31,y:66,n:[0,3,5],sky:'morning',sky2:'sunset'},
+  {f:3,x:16,y:40,n:[0,3,4],sky:'day',sky2:'sunset'},
+  {f:1,x:33,y:47,n:[0,1,2,4,5,6],sky:'sunset',sky2:'night'},
+  {f:2,x:27,y:24,n:[2,3,6,7],sky:'snow',sky2:'snow',k:'fort'},
+  {f:0,x:50,y:62,n:[1,3,6,8],sky:'day',sky2:'sunset'},
+  {f:1,x:49,y:41,n:[3,4,5,7,8,9],sky:'storm',sky2:'storm'},
+  {f:3,x:47,y:18,n:[4,6,9],sky:'snow',sky2:'snow'},
+  {f:2,x:69,y:58,n:[5,6,9,10],sky:'sunset',sky2:'night',k:'fort'},
+  {f:1,x:67,y:33,n:[6,7,8,10,11],sky:'night',sky2:'morning'},
+  {f:0,x:86,y:46,n:[8,9,11],sky:'storm',sky2:'storm'},
+  {f:2,x:85,y:21,n:[9,10],sky:'sunset',sky2:'night',k:'capital'}];
 export const HOMELAND=0;
 const W=600,H=456;let ID=null,EDGE=null,SEA=null,HGT=null;
 function build(){if(ID)return;ID=new Int8Array(W*H).fill(-1);EDGE=new Uint8Array(W*H);SEA=new Float32Array(W*H);HGT=new Float32Array(W*H);

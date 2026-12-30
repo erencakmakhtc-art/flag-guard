@@ -28,10 +28,10 @@ export class Save{
   has(i){return this.d.land.includes(i)}
   // lands that can be fought for now: neighbours of ours; the enemy's capital only when nothing else is left to him
   open(){const o=[];for(let i=0;i<LANDS.length;i++){if(this.has(i))continue;const L=LANDS[i];if(L.k==='capital'?this.d.land.length===LANDS.length-1:L.n.some(j=>this.has(j)))o.push(i)}return o}
-  battle(i){const L=LANDS[i],n=this.battleNo;return{...campaign(n,this.d.up,this.d.w,Math.min(4,this.d.row||0),L.k==='fort'||L.k==='capital'),land:i,sky:L.sky,sky2:L.sky2,mid:this.mid(i)}}
+  battle(i){const L=LANDS[i],n=this.battleNo;return{...campaign(n,this.d.up,this.d.w,Math.min(4,this.d.row||0),L.k==='fort'||L.k==='capital'),land:i,field:L.f,sky:L.sky,sky2:L.sky2,mid:this.mid(i)}}
   // a battle broken off by closing the page is taken up again where it stood
-  mid(i){const M=this.d.mid;return M&&M.land===i&&Array.isArray(M.mor)&&M.mor.every(x=>x>0&&x<=100)&&Array.isArray(M.flag)&&Array.isArray(M.loss)&&M.stats?M:null}
-  keepMid(land,s){this.d.mid=s?{land,t:+s.t.toFixed(1),mor:s.morale.map(x=>+x.toFixed(2)),flag:[...s.flag],lean:+s.lean.toFixed(3),front:+s.front.toFixed(1),loss:[...s.loss],drg:+s.p.drg.toFixed(3),stats:{...s.stats}}:{};this.put()}
+  mid(i){const M=this.d.mid;return M&&M.land===i&&Array.isArray(M.army)&&M.army.length===2&&M.army.every(x=>x>0&&x<9999)&&Math.abs(M.pos)<4&&M.rn>0&&Array.isArray(M.flag)&&Array.isArray(M.loss)&&M.stats?M:null}
+  keepMid(land,s){this.d.mid=s?{land,t:+s.t.toFixed(1),army:s.army.map(x=>Math.round(x)),pos:s.pos,rn:s.rd.n,flag:[...s.flag],loss:[...s.loss],drg:+s.p.drg.toFixed(3),stats:{...s.stats}}:{};this.put()}
   finish(cfg,win,s){this.d.mid={};const D=this.d,st=s.stats;let stars=0;if(win){stars=1;if(s.p.hp/s.p.mhp>=.5)stars++;if(s.morale[0]>=40)stars++}const L0=level(D.xp).l;const coins=Math.round(st.kills*1.6+(win?s.morale[0]*.4:0)+st.parry*2+st.titan*15+st.cmd*40+s.loss[1]*.25+(win?110+cfg.n*16:40)+stars*15);const xp=Math.round(st.kills*2+(win?s.morale[0]*.4:0)+st.parry*3+st.titan*20+st.cmd*40+(win?150:50));D.coins+=coins;D.xp+=xp;const L1=level(D.xp).l;const best=st.kills>D.best;D.best=Math.max(D.best,st.kills);D.st.kills+=st.kills;D.st.plays++;D.row=win?0:(D.row||0)+1;let gain=-1;if(win){D.st.wins++;if(cfg.land!==undefined&&!this.has(cfg.land)){D.land.push(cfg.land);gain=cfg.land;D.won++}}
     this.quest('kill',st.kills);this.quest('cmd',st.cmd);this.quest('order',st.ord);this.quest('parry',st.parry);this.quest('best',st.best,1);this.quest('boss',st.titan);if(win)this.quest('win',1);this.put();return{left:s.left[0],felled:s.loss[1],time:s.t,win,stars,coins,xp,L0,L1,best,st,gain}}
   // a new campaign keeps rank, purse and arms
@@ -39,4 +39,4 @@ export class Save{
 }
 // Battle n of the campaign (1..11). Both armies keep about eighty men in the field in every battle, and the fallen are replaced; what grows is the enemy's quality: harder soldiers, more big ones among them, a quicker commander, more riders sent for you, more giants on both sides, and from the third battle a dragon of his own.
 export function campaign(n,U,w='sword',row=0,strong=false){const gi=n<4?1:n<8?2:3,f=80;
-  return{n,strong,diff:Math.max(.62,.84+(n-1)*.05-row*.07),blue:f,red:f,gi:[gi,gi],gi0:n<8?1:2,giT:0,guard:8,guardR:strong?10:6,brR:.03+n*.004,maxAtk:Math.min(5,2+(n/3|0)),raid:n<2?55:42,drag:n<3?0:230-n*8,allyDmg:1+U.army*.025,allyHp:1+U.army*.025,player:{hp:160+U.vit*14,regen:6+U.vit*.8,dmgK:1+U.str*.07,ordK:1+U.cmd*.06,weapon:w}}}
+  return{n,strong,diff:Math.max(.7,1.0+(n-1)*.057-row*.08),men:400,menR:Math.round(395+n*8-row*15),blue:f,red:f,gi:[gi,gi],gi0:n<8?1:2,giT:0,guard:8,guardR:strong?10:6,brR:.03+n*.004,maxAtk:Math.min(5,2+(n/3|0)),raid:n<2?55:42,drag:n<3?0:230-n*8,allyDmg:1+U.army*.025,allyHp:1+U.army*.025,player:{hp:160+U.vit*14,regen:6+U.vit*.8,dmgK:1+U.str*.07,ordK:1+U.cmd*.06,weapon:w}}}

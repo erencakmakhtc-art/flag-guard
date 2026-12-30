@@ -51,6 +51,6 @@ emit(fogged(c,vP),1.);}`;
   slide(s,row,dx,dy,dz){if(!dx&&!dy&&!dz)return;const D=this.data;let o=row*ROW*4+3;for(let b=0;b<NB;b++,o+=12){D[o]+=dx;D[o+4]+=dy;D[o+8]+=dz}}
   begin(cam){this.cnt=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];this.pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.pm);this.cx=cam.position.x;this.cy=cam.position.y;this.cz=cam.position.z;this.tris=0}
   vis(s){this.sp.center.set(s.x,s.y+1,s.z);this.sp.radius=1.7*s.scale;return this.fr.intersectsSphere(this.sp)}
-  put(s,row){const d=Math.hypot(s.x-this.cx,s.y-this.cy,s.z-this.cz)/s.scale/Q.lod;const q=d<7?0:d<26?1:d<58?2:3,k=s.kind,L=this.lods[k][q],c=this.cnt[k][q]++,A=L.iA.array,B=L.iB.array,i=c*4;A[i]=row;A[i+1]=s.team;A[i+2]=s.flash||0;A[i+3]=s.seed||0;B[i]=0}
+  put(s,row,far=1){const d=far*Math.hypot(s.x-this.cx,s.y-this.cy,s.z-this.cz)/s.scale/Q.lod;const q=d<7?0:d<26?1:d<58?2:3,k=s.kind,L=this.lods[k][q],c=this.cnt[k][q]++,A=L.iA.array,B=L.iB.array,i=c*4;A[i]=row;A[i+1]=s.team;A[i+2]=s.flash||0;A[i+3]=s.seed||0;B[i]=0}
   end(){for(let k=0;k<4;k++)for(let q=0;q<4;q++){const L=this.lods[k][q],n=this.cnt[k][q];L.ig.instanceCount=n;L.me.visible=n>0;if(L.sm)L.sm.geometry.instanceCount=n,L.sm.visible=n>0&&(q<2||Q.level>1);if(n){L.iA.needsUpdate=true;L.iA.clearUpdateRanges();L.iA.addUpdateRange(0,n*4)}}this.tex.needsUpdate=true}
 }
