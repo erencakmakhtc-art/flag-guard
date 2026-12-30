@@ -5,7 +5,7 @@ export const WPN=[['sword',0],['falchion',250],['axe',550],['great',1100],['hamm
 export const WLEN={sword:.95,falchion:.9,axe:.72,great:1.12,hammer:.78,axe2:.72,dawn:1.02};
 export const EMB_COST=[0,0,150,150,300,300,600,900];export const COLS=[['#1b5fd0',0],['#1c8f5a',200],['#6a3fc0',200],['#c98a12',300],['#0f8fa8',300],['#30343f',600]];
 export const UPS=['str','vit','cmd','army'];export const upCost=l=>Math.round(60*Math.pow(1.42,l)/5)*5;export const UPMAX=12;
-const fresh=()=>({v:1,coins:0,xp:0,own:['sword'],w:'sword',emb:0,embOwn:[0,1],col:0,colOwn:[0],up:{str:0,vit:0,cmd:0,army:0},land:[HOMELAND],won:0,ends:0,best:0,day:'',streak:0,chest:'',q:[],set:{snd:.8,mus:.6,sens:1,inv:0,lang:'',q:-1},st:{kills:0,wins:0,plays:0},tips:{}});
+const fresh=()=>({v:1,coins:0,xp:0,own:['sword'],w:'sword',emb:0,embOwn:[0,1],col:0,colOwn:[0],up:{str:0,vit:0,cmd:0,army:0},land:[HOMELAND],won:0,ends:0,mid:{},best:0,day:'',streak:0,chest:'',q:[],set:{snd:.8,mus:.6,sens:1,inv:0,lang:'',q:-1},st:{kills:0,wins:0,plays:0},tips:{}});
 export const xpFor=l=>90+l*70;
 export function level(x){let l=1;while(x>=xpFor(l)){x-=xpFor(l);l++}return{l,x,n:xpFor(l)}}
 const Q=[['kill',[25,45,70],[60,90,130]],['cmd',[1,1,2],[80,110,150]],['order',[8,14,20],[60,90,130]],['parry',[3,6,9],[60,90,130]],['win',[1,2,3],[70,110,150]],['best',[4,6,8],[60,90,130]],['boss',[1,2,3],[90,110,150]]];
@@ -28,13 +28,15 @@ export class Save{
   has(i){return this.d.land.includes(i)}
   // lands that can be fought for now: neighbours of ours; the enemy's capital only when nothing else is left to him
   open(){const o=[];for(let i=0;i<LANDS.length;i++){if(this.has(i))continue;const L=LANDS[i];if(L.k==='capital'?this.d.land.length===LANDS.length-1:L.n.some(j=>this.has(j)))o.push(i)}return o}
-  battle(i){const L=LANDS[i],n=this.battleNo;return{...campaign(n,this.d.up,this.d.w,Math.min(4,this.d.row||0),L.k==='fort'||L.k==='capital'),land:i,sky:L.sky,sky2:L.sky2}}
-  finish(cfg,win,s){const D=this.d,st=s.stats;let stars=0;if(win){stars=1;if(s.p.hp/s.p.mhp>=.5)stars++;if(s.morale[0]>=40)stars++}const L0=level(D.xp).l;const coins=Math.round(st.kills*1.6+(win?s.morale[0]*.4:0)+st.parry*2+st.titan*25+st.cmd*40+(win?70+cfg.n*12:25)+stars*15);const xp=Math.round(st.kills*2+(win?s.morale[0]*.4:0)+st.parry*3+st.titan*20+st.cmd*40+(win?90:25));D.coins+=coins;D.xp+=xp;const L1=level(D.xp).l;const best=st.kills>D.best;D.best=Math.max(D.best,st.kills);D.st.kills+=st.kills;D.st.plays++;D.row=win?0:(D.row||0)+1;let gain=-1;if(win){D.st.wins++;if(cfg.land!==undefined&&!this.has(cfg.land)){D.land.push(cfg.land);gain=cfg.land;D.won++}}
-    this.quest('kill',st.kills);this.quest('cmd',st.cmd);this.quest('order',st.ord);this.quest('parry',st.parry);this.quest('best',st.best,1);this.quest('boss',st.titan);if(win)this.quest('win',1);this.put();return{left:s.left[0],win,stars,coins,xp,L0,L1,best,st,gain}}
+  battle(i){const L=LANDS[i],n=this.battleNo;return{...campaign(n,this.d.up,this.d.w,Math.min(4,this.d.row||0),L.k==='fort'||L.k==='capital'),land:i,sky:L.sky,sky2:L.sky2,mid:this.mid(i)}}
+  // a battle broken off by closing the page is taken up again where it stood
+  mid(i){const M=this.d.mid;return M&&M.land===i&&Array.isArray(M.mor)&&M.mor.every(x=>x>0&&x<=100)&&Array.isArray(M.flag)&&Array.isArray(M.loss)&&M.stats?M:null}
+  keepMid(land,s){this.d.mid=s?{land,t:+s.t.toFixed(1),mor:s.morale.map(x=>+x.toFixed(2)),flag:[...s.flag],lean:+s.lean.toFixed(3),front:+s.front.toFixed(1),loss:[...s.loss],drg:+s.p.drg.toFixed(3),stats:{...s.stats}}:{};this.put()}
+  finish(cfg,win,s){this.d.mid={};const D=this.d,st=s.stats;let stars=0;if(win){stars=1;if(s.p.hp/s.p.mhp>=.5)stars++;if(s.morale[0]>=40)stars++}const L0=level(D.xp).l;const coins=Math.round(st.kills*1.6+(win?s.morale[0]*.4:0)+st.parry*2+st.titan*15+st.cmd*40+s.loss[1]*.25+(win?110+cfg.n*16:40)+stars*15);const xp=Math.round(st.kills*2+(win?s.morale[0]*.4:0)+st.parry*3+st.titan*20+st.cmd*40+(win?150:50));D.coins+=coins;D.xp+=xp;const L1=level(D.xp).l;const best=st.kills>D.best;D.best=Math.max(D.best,st.kills);D.st.kills+=st.kills;D.st.plays++;D.row=win?0:(D.row||0)+1;let gain=-1;if(win){D.st.wins++;if(cfg.land!==undefined&&!this.has(cfg.land)){D.land.push(cfg.land);gain=cfg.land;D.won++}}
+    this.quest('kill',st.kills);this.quest('cmd',st.cmd);this.quest('order',st.ord);this.quest('parry',st.parry);this.quest('best',st.best,1);this.quest('boss',st.titan);if(win)this.quest('win',1);this.put();return{left:s.left[0],felled:s.loss[1],time:s.t,win,stars,coins,xp,L0,L1,best,st,gain}}
   // a new campaign keeps rank, purse and arms
-  again(){const D=this.d;D.land=[HOMELAND];D.won=0;D.row=0;D.ends++;this.put()}
+  again(){const D=this.d;D.mid={};D.land=[HOMELAND];D.won=0;D.row=0;D.ends++;this.put()}
 }
-// Battle n of the campaign (1..11). Both armies count a hundred men in every battle; what grows is the enemy's quality: harder soldiers, more big ones among them, a quicker commander, more riders sent for you, and more giants on both sides.
-export const MEN=100;
+// Battle n of the campaign (1..11). Both armies keep about eighty men in the field in every battle, and the fallen are replaced; what grows is the enemy's quality: harder soldiers, more big ones among them, a quicker commander, more riders sent for you, more giants on both sides, and from the third battle a dragon of his own.
 export function campaign(n,U,w='sword',row=0,strong=false){const gi=n<4?1:n<8?2:3,f=80;
-  return{n,strong,diff:Math.max(.62,.84+(n-1)*.085-row*.09),blue:f,red:f,poolB:MEN-f,poolR:MEN-f,gi:[gi,gi],gi0:n<8?1:2,giT:0,guard:8,guardR:strong?10:6,brR:.03+n*.006,maxAtk:Math.min(5,2+(n/3|0)),raid:n<2?48:34,allyDmg:1+U.army*.035,allyHp:1+U.army*.03,player:{hp:160+U.vit*14,regen:6+U.vit*.8,dmgK:1+U.str*.07,ordK:1+U.cmd*.06,weapon:w}}}
+  return{n,strong,diff:Math.max(.62,.84+(n-1)*.05-row*.07),blue:f,red:f,gi:[gi,gi],gi0:n<8?1:2,giT:0,guard:8,guardR:strong?10:6,brR:.03+n*.004,maxAtk:Math.min(5,2+(n/3|0)),raid:n<2?55:42,drag:n<3?0:230-n*8,allyDmg:1+U.army*.025,allyHp:1+U.army*.025,player:{hp:160+U.vit*14,regen:6+U.vit*.8,dmgK:1+U.str*.07,ordK:1+U.cmd*.06,weapon:w}}}

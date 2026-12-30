@@ -105,5 +105,7 @@ vec3 n=normalize(vN);float sh=shadow(vP+uSun*1.9,n)*cloudSh(vP);float th=vA.z;ve
 float w=tl(5.,vU*vec2(3.,2.)).r;a*=.55+w*.75;float sh=cloudSh(vP);float nl=dot(n,uSun);vec3 c=a*(uSunC*(max(nl,0.)+max(-nl,0.)*.45)*sh+amb(n)*1.1);c+=a*vI.z*1.4;emit(fogged(c,vP),1.);}`});
     const me=this.flagM=new T.Mesh(g,m);me.frustumCulled=false;this.g.scene.add(me);if(Q.shadow){const sm=new T.Mesh(g,mat({side:T.DoubleSide,v:v(1),f:`precision highp float;out vec4 o;void main(){o=vec4(1.);}`}));sm.frustumCulled=false;this.g.shScene.add(sm)}
     W.FLAGS.forEach((f,k)=>{iF.array.set([f.x,0,f.z,0],k*4);iG.array.set([f.team,W.landH(f.x,f.z)+8.3,0,0],k*4)});iF.needsUpdate=iG.needsUpdate=true}
+  // a standard: its owner and how high it flies (0..1)
+  standard(k,team,h){const i=W.FLAGS.findIndex(f=>f.st===k);if(i<0)return;const f=W.FLAGS[i],y=h<=0?-60:W.landH(f.x,f.z)+3.6+4.7*h;const G=this.iG;if(G.array[i*4]===team&&G.array[i*4+1]===y)return;G.array[i*4]=Math.max(0,team);G.array[i*4+1]=y;G.needsUpdate=true}
   update(cam,dt,foc){foc=foc||cam.position;const R=this.g.shR;this.grassUpdate(cam);this.cullTrees(cam,foc,R);const cx=cam.position.x,cz=cam.position.z,cr=Q.level===2?1.25:1;for(const c of this.chunks){const g=Math.hypot(c.x-cx,c.z-cz)>c.r*cr?c.g1:c.g0;if(c.q.geometry!==g)c.q.geometry=g}this.cullProps(cam,foc,R);if(this.blades)this.blades.me.material.uniforms.uSpin.value+=dt*.55,this.blades.sm&&(this.blades.sm.material.uniforms.uSpin.value=this.blades.me.material.uniforms.uSpin.value)}
 }

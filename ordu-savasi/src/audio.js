@@ -1,7 +1,7 @@
 // Sound: ElevenLabs takes only (sfx/), distance and side placement. MIX: a need without a take of its own is built from others, [name, volume, rate, delay].
 import {adiff} from './sim.js';
 const SET={swoosh:4,heavy:3,hit:5,hitbig:4,axhit:3,block:4,parry:3,clang:3,fall:4,step:6,xcry:4,vatk:2,pick:3,dodge:2};
-const ONE=['break0','break2','hurt0','charge1','round0','round1','swap0','xhurt0','xhurt2','xhurt3','shatter0','music0'];
+const ONE=['break0','break2','hurt0','charge1','round0','round1','swap0','xhurt0','xhurt2','xhurt3','shatter0','music0','d_roar0','d_roar1','d_flap0','d_flap1','d_flap2','d_l_fire','d_ignite'];
 const MIX={
   launch:[['axhit2',1,.5],['hitbig0',.8,.55,.03],['fall1',.9,.6,.06],['heavy1',1.1,.55,.10]],
   gust:[['heavy',1,.42]],
@@ -15,6 +15,7 @@ const MIX={
   drum:[['stomp',.9,.8],['stomp',.7,.95,.42],['horn',.55,.9,.6]],
   gwhoosh:[['heavy',1.1,.42],['swoosh0',.5,.5]],gstep:[['fall3',1,.55],['fall1',.7,.42]],gslam:[['fall1',1.1,.45],['break0',.5,.7],['hitbig0',.7,.5]],ghit:[['hitbig2',1,.55],['fall2',.8,.7]],groar:[['vatk1',1.2,.38],['xcry1',.8,.42,.04]],gdie:[['vatk0',1.2,.33],['xcry2',.8,.36,.05]],
   neigh:[['xhurt2',.5,1.9],['xhurt2',.4,1.5,.13]],hoof:[['step1',.8,.75],['step3',.45,.62,.09]],volley:[['bow',.7,.9],['bow',.6,1.05,.07],['bow',.6,.95,.15],['bow',.5,1.1,.22]],charge:[['horn',.8,1.05],['xcry0',.7,1,.25],['xcry2',.6,.94,.4]],
+  droar:[['d_roar0',1.1,.72],['d_roar1',.7,.55,.06]],dfire:[['d_ignite',1,.7],['d_l_fire',1,.85],['heavy1',.5,.4]],dflap:[['d_flap1',1,.62]],
   heart:[['step4',.8,.62],['step4',.55,.58,.2]]};
 export class Audio2{
   constructor(){this.b={};this.on=false;this.vs=.8;this.vm=.6;this.last={};this.n=0;this.ut=-1e9}
@@ -32,6 +33,7 @@ export class Audio2{
   // the string being drawn: one take held for as long as the arm pulls, rising with it, cut short when the arrow goes
   pull(d){const c=this.c;if(d>0&&!this.dw){const b=this.b.charge1;if(!b||c.state!=='running'||this.mute)return;const s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();s.buffer=b;s.playbackRate.value=.5;f.type='lowpass';f.frequency.value=1500;g.gain.value=0;s.connect(f);f.connect(g);g.connect(this.sfx);s.start(0,0,.95);this.dw={s,g,f};this.play('dodge',.16,.15,.7)}
     const w=this.dw;if(!w)return;const t=c.currentTime;if(d<=0){w.g.gain.setTargetAtTime(0,t,.018);try{w.s.stop(t+.12)}catch{}this.dw=null;return}w.s.playbackRate.setTargetAtTime(.5+.28*d,t,.04);w.f.frequency.setTargetAtTime(1400+2200*d,t,.04);w.g.gain.setTargetAtTime(d<1?.45+.75*d:.16,t,d<1?.03:.16)}
+  wing(u,d){this.at('dflap',u,d*.6,.9,80)}
   ui(n,v=.5){this.unlock();this.play(n,v)}
   ev(e,d,s){this.sim=s;if(!this.c)return;const R=Math.random;switch(e.t){
     case'whoosh':this.play(e.h?'heavy':'swoosh',e.ti?.9:.5,0,e.ti?.6:e.h?.95:1.05);if(e.h&&R()<.55)this.play('vatk',.5);break;
@@ -50,6 +52,8 @@ export class Audio2{
     case'charge':this.play('charge1',.35);break;case'order':if(!e.team){if(e.k===0)this.play('charge',.7);else if(e.k===1)this.play('volley',.9);else this.play('horn',.6,0,.8)}else if(e.k===1)this.at('volley',e,d*.5,.7,70);else this.play('hornDn',.22,0,1.1);break;
     case'nope':this.play('swap0',.2,0,.7);break;case'raid':if(e.team){this.play('hornDn',.42,0,1.35);this.play('neigh',.3)}break;case'rear':this.play('neigh',.6);break;case'trample':this.play('fall',.7,0,1.1);this.play('hitbig',.4);break;
     case'gcall':this.at('groar',e,d*.5,.9,90);break;case'gstep':this.at('gstep',e,d,.85,95);break;case'gwhoosh':this.at('gwhoosh',e,d,.8,80);break;case'gslam':this.at('gslam',e,d,1.1,110);break;case'gland':this.at('gslam',e,d*.7,1.3,130,.85);break;case'ghit':this.at('ghit',e,d,1.1,110);break;case'gfall':this.at('gslam',e,d*.7,1.3,130,.7);break;case'gkill':this.at('gdie',e,d*.6,1.1,120);break;case'cmddie':this.play('win',.6);break;
+    case'dcall':this.play('droar',e.team?.75:.95);if(e.team)this.play('hornDn',.35);break;case'dfire':this.at('dfire',e,d*.45,1.5,90);this.at('droar',e,d*.5,.6,90,1.15);break;case'drdy':this.play('d_roar1',.4,0,.8);break;
+    case'flag':this.play(e.team?'hornDn':'horn',.32,0,1.2);break;case'assault':this.play('hornDn',.5,0,.9);this.play('xcry',.35);break;case'giant':if(!e.team)this.play('groar',.3);break;case'pback':this.play('neigh',.45);this.play('horn',.3);break;case'kback':this.play('hornDn',.4,0,1.1);break;
     case'alarm':if(!(this.al>0)){this.al=22;this.play('hornDn',.26,0,1.25)}break;
     case'stand':this.play('horn',.7,0,e.team?.8:1);break;
     case'over':this.play(e.win?'win':'hornDn',.9);if(e.win)setTimeout(()=>this.play('xcry',.6),900);break}}

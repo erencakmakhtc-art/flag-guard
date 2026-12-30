@@ -73,6 +73,8 @@ export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={
   for(const t of[0,1]){const s=t?-1:1,yw=t?0:Math.PI;ARMS[t].forEach((a,i)=>{add('cata',a.x,a.z,{yaw:yw+(i?-.10:.10),npc:1,team:t});col(a.x,a.z,1.6)});for(const x of[-11.5,11.5]){add('brazier',x*s,45.5*s,{team:t});col(x*s,45.5*s,.5)}
     for(const x of[-6.5,6.5,-17,17]){const z=Math.abs(x)>10?48:55.5;add('pole',x*s,z*s,{yaw:0,team:t});col(x*s,z*s,.25);FLAGS.push({x:x*s,z:z*s,team:t})}
     add('rack',-11*s,54*s,{yaw:yw+1.2,team:t});col(-11*s,54*s,.8);add('crate',10.8*s,56.5*s,{yaw:.4,team:t});col(10.8*s,56.5*s,.7);add('barrel',11.9*s,55.3*s,{team:t})}
+  // three standards along the road: whoever holds the ground flies his colours there
+  [14,0,-14].forEach((z,k)=>{add('pole',0,z,{yaw:0,team:k?1:0});col(0,z,.25);FLAGS.push({x:0,z,team:k===0?0:k===2?1:-1,st:k})});
   // field
   for(const[x,z,y]of[[28,57,.3],[31.5,56,.25],[56,57,-.9],[58,54,-1.1]]){add('fence',x,z,{yaw:y});add('fence',-x,-z,{yaw:y+Math.PI})}
   for(const[x,z]of[[-24,66],[76,40],[-82,52],[-80,-30],[20,100],[-76,2]])for(const s of[1,-1]){const k='rock'+(r()*3|0),q=.8+r()*1.3;add(k,x*s,z*s,{yaw:r()*6.28,s:q,dy:-.25*q});col(x*s,z*s,1.15*q,1.6*q,(ROCKH[k[4]]-.25)*q)}
