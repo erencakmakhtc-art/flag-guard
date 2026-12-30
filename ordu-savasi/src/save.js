@@ -34,6 +34,7 @@ export class Save{
   // a new campaign keeps rank, purse and arms
   again(){const D=this.d;D.land=[HOMELAND];D.won=0;D.row=0;D.ends++;this.put()}
 }
-// Battle n of the campaign (1..11). Armies stay small enough to follow by eye: forty men a side at first, some hundred and thirty at the end.
-export function campaign(n,U,w='sword',row=0,strong=false){const men=[40,46,54,62,70,78,88,98,108,118,130][n-1]||130,red=men+Math.round((n-1)*1.5),bl=men+U.army*2,f=t=>Math.min(78,Math.round(t*(n<2?1:.72))),gi=n<4?1:n<8?2:3;const b=f(bl),r=f(red);
-  return{n,strong,diff:Math.max(.62,.86+(n-1)*.085-row*.09),blue:b,red:r,poolB:bl-b,poolR:red-r,gi:[gi,gi],gi0:1,giT:0,guard:8,guardR:strong?10:6,maxAtk:Math.min(5,2+(n/3|0)),raid:n<2?48:34,allyDmg:1+U.army*.03,allyHp:1+U.army*.025,player:{hp:160+U.vit*14,regen:6+U.vit*.8,dmgK:1+U.str*.07,ordK:1+U.cmd*.06,weapon:w}}}
+// Battle n of the campaign (1..11). Both armies count a hundred men in every battle; what grows is the enemy's quality: harder soldiers, more big ones among them, a quicker commander, more riders sent for you, and more giants on both sides.
+export const MEN=100;
+export function campaign(n,U,w='sword',row=0,strong=false){const gi=n<4?1:n<8?2:3,f=80;
+  return{n,strong,diff:Math.max(.62,.84+(n-1)*.085-row*.09),blue:f,red:f,poolB:MEN-f,poolR:MEN-f,gi:[gi,gi],gi0:n<8?1:2,giT:0,guard:8,guardR:strong?10:6,brR:.03+n*.006,maxAtk:Math.min(5,2+(n/3|0)),raid:n<2?48:34,allyDmg:1+U.army*.035,allyHp:1+U.army*.03,player:{hp:160+U.vit*14,regen:6+U.vit*.8,dmgK:1+U.str*.07,ordK:1+U.cmd*.06,weapon:w}}}
