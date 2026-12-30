@@ -29,7 +29,7 @@ export class Audio2{
     // steps and creaks
     this.st=(this.st||0)-dt;if(this.st<=0){const u=s.ph==='hide'?s.me:s.kp,v=u.spd||0;if(v>.5){this.st=u.k?Math.max(.24,1.5/v):u.mode==='obj'?(u.run?.17:.2):.25;if(u.mode==='obj'){this.play('scuttle',u.run?1.3:.8);if(Math.random()<.14)this.play('creak',.12,0,1.3)}else this.play('step',.3)}else this.st=.05}
     this.kt=(this.kt||0)-dt;if(this.kt<=0){this.kt=.36;let n=null,d=1e9;for(const k of s.ks)if(!k.me&&k.spd>.6){const q=Math.hypot(k.x-b.look.x,k.z-b.look.z);if(q<d){d=q;n=k}}if(n&&d<13)this.at('step',n.x,n.z,.55,15,.8)}
-    this.f1=(this.f1||0)-dt;if(this.f1<0){this.f1=.5;const L=b.L,q=b.look,D=(x,z)=>Math.max(0,1-Math.hypot(x-q.x,z-q.z)/13);let f=0;for(const p of L.flames)f=Math.max(f,D(p[0],p[2]));this.loop('l_fire',f*.4);let w=0;for(const p of L.props.fountain||[])w=Math.max(w,D(p.x,p.z));this.loop('l_water',w*.16)}
+    this.f1=(this.f1||0)-dt;if(this.f1<0){this.f1=.5;const L=b.L,q=b.look,D=(x,z)=>Math.max(0,1-Math.hypot(x-q.x,z-q.z)/13);let f=0;for(const p of L.flames)f=Math.max(f,D(p[0],p[2]));this.loop('l_fire',f*.32);let w=0;for(const p of L.props.fountain||[])w=Math.max(w,D(p.x,p.z));this.loop('l_water',w*.16)}
     this.an=(this.an||3)-dt;if(this.an<0){this.an=3+Math.random()*6;const A=s.objs.filter(o=>!o.dead&&(o.k==='hen'||o.k==='sheep'));if(A.length){const o=A[Math.random()*A.length|0];this.at(o.k,o.x,o.z,.35,20)}}}
   ev(e,b){this.r=b;const s=b.sim;switch(e.t){
     case'smash':this.at({hen:'hen',sheep:'sheep'}[e.k]||this.br(e.k),e.x,e.z,.9);break;case'burst':this.at(this.br(e.k),e.x,e.z,1);if(!e.soft)this.at(Math.random()<.5?'yelp':'yelp2',e.x,e.z,.8,24,e.h?.me?1:1.15);break;

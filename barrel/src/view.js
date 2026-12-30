@@ -42,7 +42,7 @@ export class View{
     if(h.roll>0){/* on its side: the middle of the thing is the axle */const c=Math.cos(rx),q=Math.sin(rx),m=K.h/2;p.x-=Math.sin(yaw)*q*m;p.z-=Math.cos(yaw)*q*m;p.y=g+K.r*1.02+Math.max(0,Math.abs(c))*(m-K.r)*.9-c*m}
     W.place(slot.it,slot.i);
     if(!(h.roll>0)){const n=this.near(sim,h);const lk=n?[wrap(n.a-yaw)*1.1,n.d<4?.35:.1]:[Math.sin(sim.t*.7+h.id)*.7,0];this.eyes(h,kind,p.x,p.y,p.z,yaw,s,rx,rz,sy,lk,sim,v,dt,n)}
-    W.shade(x,z,K.r*1.35,.50*(1-.4*r));if(h.me&&sim.ph==='hide'&&sim.st!=='end')W.shade(x,z,K.r*1.55+.16,-1);
+    W.shade(x,z,K.r*1.35,.50*(1-.4*r));if(h.me&&!h.ghost&&sim.ph==='hide'&&sim.st!=='end')W.shade(x,z,K.r*1.55+.16,-1);
     if(r>.35){const v2=this.st(h,1);v2.lp=(v2.lp||0)+dt*h.spd/2.63*.80;v2.ph+=dt;this.pose(v2,h,HIDER,x,g,z,yaw,1,'run',v2.lp,'panic',v2.ph,18,dt,cam,[0,-.05])}
     else if(v.p>.05){const v2=this.st(h,2);v2.ph+=dt;const q=v.p;this.pose(v2,h,HIDER,x,g-lerp(1.25,Math.max(-.02,.02+(K.h-1.05)*.9),q)+(K.h>1.2?(K.h-1.2)*q:0),z,yaw,.94,'hIdle',0,'wave',v2.ph,20,dt,cam,[Math.sin(v2.ph*9)*.5,-.2]);if(K.h<1&&q>.4);}
     else if(up>.04&&!(h.roll>0)){const v2=this.st(h,1);v2.ph+=dt;const f=.40+.60*sm(0,.8,up);this.pose(v2,h,LEGS,x,g,z,yaw,K.legs*f,'sneak',v.lp,null,0,30,dt,cam,[0,0])}}

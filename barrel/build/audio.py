@@ -3,12 +3,15 @@
 import sys,wave,subprocess,os
 import numpy as np
 SR=44100;D=sys.argv[1];OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','sfx')
+# the same loudness for every take: the loudest tenth of a second decides, sharp peaks are rounded off
+def level(x,g=.8,db=-10):
+    w=SR//10;x=x/max(1e-4,np.abs(x).max());r=max(np.sqrt((x[i:i+w]**2).mean()) for i in range(0,max(1,len(x)-w//2),w//2));k=min(8,10**(db/20)/max(r,1e-4));return np.tanh(x*k/.95)*.95
 def clip(f,a,b,fi=.004,fo=.06,sp=1.,g=.8):
     w=wave.open(f'{D}/{f}.wav');x=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768;x=x[int(a*SR):int(b*SR)].copy()
     if sp!=1:n=int(len(x)/sp);x=np.interp(np.arange(n)*sp,np.arange(len(x)),x)
-    x-=x.mean();n1,n2=int(fi*SR),int(fo*SR);x[:n1]*=np.linspace(0,1,n1);x[-n2:]*=np.linspace(1,0,n2)**1.5;return x/max(1e-4,np.abs(x).max())*g
+    x-=x.mean();n1,n2=int(fi*SR),int(fo*SR);x=level(x,g);x[:n1]*=np.linspace(0,1,n1);x[-n2:]*=np.linspace(1,0,n2)**1.5;return x
 def loop(f,a,b,x=.5,g=.6):
-    y=clip(f,a,b,.001,.001);n=int(x*SR);k=np.linspace(0,1,n);y[:n]=y[:n]*np.sqrt(k)+y[-n:]*np.sqrt(1-k);y=y[:-n];return y/np.abs(y).max()*g
+    y=clip(f,a,b,.001,.001);n=int(x*SR);k=np.linspace(0,1,n);y[:n]=y[:n]*np.sqrt(k)+y[-n:]*np.sqrt(1-k);y=y[:-n];r=np.sqrt((y**2).mean());return np.tanh(y*min(10,.10/r)/.9)*.9
 S={
  'sneeze0':clip('4-167642-A-21',0,.72),'sneeze1':clip('2-82538-A-21',.27,1.02),'sneeze2':clip('3-156558-A-21',.12,1.08),
  'laugh0':clip('5-244526-A-26',0,1.25),'laugh1':clip('5-263775-B-26',.85,1.62),'laugh2':clip('3-118487-A-26',.95,2.35),
