@@ -26,7 +26,7 @@ svg{display:block;width:100%;height:100%}
 .logo b{display:block;color:#fff;font-size:1.22em;text-shadow:0 .03em 0 #c22d22,0 .06em 0 #8a1b13,0 .09em 0 #4e0c08,0 .16em .22em #000b}
 #bar{width:min(60*var(--vw),26em);height:.75em;border-radius:1em;background:#0008;box-shadow:inset 0 0 0 2px #f3c45a66;overflow:hidden}#bar i{display:block;height:100%;width:0;background:linear-gradient(#ffe39a,#e09a2c);border-radius:1em;transition:width .25s}
 /* HUD */
-#hud{position:fixed;inset:0;pointer-events:none;z-index:5;transition:opacity .4s}#hud.mute>*:not(.ib){opacity:0;transition:opacity .4s}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;transition:opacity .4s}#hud.mute>*{opacity:0!important;pointer-events:none!important;transition:opacity .4s}
 .pl{position:absolute;display:flex;align-items:center;gap:.35em;height:2em;padding:0 .7em 0 .35em;border-radius:.45em;background:#120b06b0;box-shadow:0 0 0 2px #0005;font-size:calc(var(--u)*1.6)}.pl .i{width:1.4em;height:1.4em}
 #cn{left:calc(var(--u)*5.6 + var(--sl));top:calc(var(--u)*1.2 + var(--st));color:#ffe39a}#ft{left:calc(var(--u)*13 + var(--sl));top:calc(var(--u)*1.2 + var(--st));color:#ffe39a}#ck{right:calc(var(--u)*1.6 + var(--sr));top:calc(var(--u)*1.2 + var(--st));color:#fff;font-variant-numeric:tabular-nums}#ck .i{color:#f3c45a}
 /* the tower in small: how high, where the flags are, the best so far */

@@ -19,7 +19,7 @@ class App{
     for(const c of level.coins)c.p=one('coin',{x:c.x,y:c.y,z:c.z,hid:0});for(const c of level.feathers)c.p=one('feather',{x:c.x,y:c.y,z:c.z,s:1.15,hid:0});for(const f of level.flags)f.p=one('fflag',{hid:0});for(const r of level.W.ropes){r.p=one('ropeu',{hid:0});r.kn=one('knob',{hid:0})}
     world.build([...level.props,...A],STYLE);P(.76);await sleep();const pal=['#1f62d8','#48c3b0','#f4ead0','#8d8676','#c8362a','#2f8f5a','#e0a02c','#6a48b8','#e06a9a','#4f9ade','#2f5fa8'];pal.forEach((c,i)=>U.uPal.value[i].set(c));
     const army=new Army(gfx,ap,48),actors=new Actors(army,world,egg),fx=new Fx(gfx);const g=this.g=new Game({gfx,world,level,actors,fx,hud:null,au:null,gooseP:goose});this.dress();
-    g.onFlag=f=>this.save.keep(g);g.onFeather=f=>{this.save.feather(f.id);this.hud.fth();this.hud.title(t('nf',this.save.d.fth.length+'/'+level.feathers.length))};g.onCoin=()=>this.save.coin();g.onHome=()=>this.finish();
+    g.onFlag=f=>this.save.keep(g);g.onFeather=f=>{this.save.feather(f.id);this.hud.fth();this.hud.title(t('lockf',this.save.d.fth.length+'/'+level.feathers.length))};g.onCoin=()=>this.save.coin();g.onHome=()=>this.finish();
     this.hud=new Hud(this);this.menu=new Menu(this);this.input();this.resize();addEventListener('resize',()=>this.rs=1);P(.8);
     const add=m=>{if(!m)return;this.dr=new Dragons(gfx,m[0],m[1]);g.setDragon(this.dr,Dragon);window.__dragon=1};const md=await Promise.race([mother,new Promise(r=>setTimeout(r,2500))]);if(md)add(md);else mother.then(add);P(.84);await sleep();
     if(this.dev){this.state='play';g.update(.001)}else if(this.save.first)this.start({iron:0});else this.home();this.last=performance.now();if(D.sc&&D.scq===tier&&!qs.has('q')){gfx.scale=max(.7,min(1,D.sc));this.resize()}
