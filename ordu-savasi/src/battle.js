@@ -71,7 +71,7 @@ export class Battle{
     case'crash':for(let i=0;i<9;i++)fx.dust((i-4)*4+R()*2,W.landH(0,e.z),e.z+R()*2-1,5,1.5);break;
     case'relief':fx.dust(e.x,e.y,e.z,6,1);break;
     case'burn':{const B=this.scar=this.scar||[];if(B.length>42)B.shift();B.push({x:e.x,y:e.y,z:e.z,t:3.6+R()*1.6});fx.add(e.x,e.y+1,e.z,{ty:2,s:3.4,s1:5,T:.2,c:[.55,.2,.05]});if(R()<.35)fx.ring(e.x,e.z,5,.35,[2.4,.9,.2],.6,.7);if(dist<16)this.shake(.4*(1-dist/16));break}
-    case'dcall':{const C=TC[e.team];for(let i=0;i<3;i++)fx.ring(e.X,e.Z,24-i*6,3.2+i*.4,e.team?[2.6,.5,.2]:C.map(x=>x*1.4),.10,1.1);break}
+    case'dcall':{const C=TC[e.team];fx.ring(e.X,e.Z,9,1.6,e.team?[2.0,.4,.16]:C.map(x=>x*1.1),.14,.55);break}
     case'flag':fx.ring(e.x,e.z,6,1.1,TC[e.team].map(x=>x*1.3),.25,1);fx.dust(e.x,W.landH(e.x,e.z),e.z,8,1);break;
     case'pback':this.cam0=null;this.lv=1;this.I.pitch=-.17;break;
     case'cmddie':fx.boom(e.x,e.y,e.z,7,[2.4,1.6,.6]);this.shake(.6);break;
