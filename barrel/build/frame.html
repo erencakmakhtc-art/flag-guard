@@ -1,0 +1,2 @@
+<!DOCTYPE html><meta charset="utf-8"><title>small screens</title><!-- shows the game in windows of the size of a phone: frame.html?780x340&780x300#ui&go&touch -->
+<body style="margin:8px;background:#555"><script>for(const s of location.search.slice(1).split('&')){const[w,h]=s.split('x'),f=document.createElement('iframe');if(!h)continue;f.style.cssText=`width:${+w}px;height:${+h}px;border:0;display:block;margin-bottom:8px`;f.src='../?'+encodeURI(decodeURI(location.hash.slice(1)));document.body.append(f)}</script>
