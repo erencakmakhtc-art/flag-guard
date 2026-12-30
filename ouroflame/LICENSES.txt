@@ -6,8 +6,11 @@ three.js r180, Copyright 2010-2025 three.js authors, MIT license (text below)
 fflate, Copyright 2026 Arjun Barrett, MIT license (text below)
 CrazyGames SDK v3 is loaded from CrazyGames' own server under their terms.
 
-LAND, DRAGONS, STAFF, SKY, PICTURES, COVER
+LAND, DRAGONS, STAFF, SKY AND ALL PICTURES INSIDE THE GAME
 Shaped and painted by this game's own programs (build/*.py, build/ero.c, src/). No outside models or pictures, no image generator.
+
+COVERS ON THE GAME'S STORE PAGE
+Not part of these files. The original picture and logo were made by the game's owner with ChatGPT; the portrait and square covers were made from it with Gemini, which also filled in the sky and wing where the logo was moved on the landscape cover.
 
 FONTS
 Grenze Gotisch and Grenze, Copyright 2020 The Grenze Gotisch Project Authors and 2019 The Grenze Project Authors (Omnibus-Type), SIL Open Font License 1.1. Full texts: OFL-GrenzeGotisch.txt, OFL-Grenze.txt.
