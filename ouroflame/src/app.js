@@ -17,13 +17,16 @@ let nt;const note=(s)=>{$('note').textContent=s;$('note').classList.add('on');cl
 const say=(s,ok)=>{$('hint').textContent=s;$('hint').classList.toggle('ok',!!ok);$('hint').classList.add('on')};
 const hint=(k,s=6,once=true)=>{if(tr||once&&seen[k])return;if(hk&&hk!==k&&ht>1&&k!=='stag')return;if(once)seen[k]=1;hk=k;ht=s;const a=t('h.'+k+'T');say(touchy()&&a!=='h.'+k+'T'?a:t('h.'+k))};
 // ---------- a very short training: the goal, then each thing done once on one tame dragon. One line at the bottom, Enter skips it ----------
-let tr=null,trWait=0;const TR=['goal','look','fire','spell','boost','gem','claw','bite'],trSay=()=>say(t('tr.'+TR[tr.i]+(touchy()&&TR[tr.i]!=='goal'?'T':'')));
-function step1(){const k=TR[tr.i],P=G.P;tr.a=0;tr.t=0;if(k==='look')tr.y=null;if(k==='fire'){tr.f=G.tame();G.burnt=0}if(k==='spell'){P.mana=Math.max(P.mana,1);P.scd=0;G.hexed=0;tr.s=G.spells||0}if(k==='gem'){tr.g=G.got||0;putGem()}trSay()}
+let tr=null,trWait=0;const TR=['look','goal','fire','spell','boost','gem','claw','bite'],trSay=()=>say(t('tr.'+TR[tr.i]+(touchy()&&TR[tr.i]!=='goal'?'T':'')));
+function step1(){const k=TR[tr.i],P=G.P;tr.a=0;tr.t=0;if(k==='look')tr.y=null;if(k==='fire'){tr.f=G.tame();G.burnt=0}if(k==='spell'){P.mana=Math.max(P.mana,1);P.scd=0;G.hexed=0;tr.s=G.spells||0}if(k==='gem'){tr.g=G.got||0;putGem()}if(k==='goal'&&!near()){tr.h=1;$('hint').classList.remove('on')}else trSay()}
+// the enemies are close enough to point at
+const near=()=>G.foes.some(f=>f.mode==='show'&&G.far(f)<430&&(f.arr||e1.copy(f.d.p).sub(G.P.p).normalize().dot(G.P.aim)>.76));
 const putGem=()=>{const P=G.P;e1.copy(P.p).addScaledVector(P.f,190);e1.y+=6;gems.put(e1)};
 function train(){tr={i:0,a:0,t:0,w:0};G.calm=true;$('hint').classList.remove('on');$('skip').textContent=t(touchy()?'tr.skipT':'tr.skip');$('skip').hidden=false;step1()}
-function endTrain(done){tr=null;G.zone=null;G.calm=false;seen.tr=2;gems.hide();G.P.mana=Math.max(G.P.mana,3);$('skip').hidden=true;if(done){hk='end';ht=6.5;say(t('tr.end'+(touchy()?'T':'')))}else{/* skipped: still say what it is all about */G.untame();hk='end';ht=5.5;say(t('tr.goal'))}G.grace=done?3:6;keep()}
-function tick(dt){if(!tr||!live()||G.dead)return;const P=G.P,k=TR[tr.i],f=tr.f;if(tr.w>0){tr.w-=dt;if(tr.w<=0){tr.i++;step1()}return}tr.t+=dt;let ok=false;
-  if(k==='goal')ok=tr.t>5;else if(k==='look'){tr.a+=Math.abs(P.yaw-(tr.y??P.yaw))+Math.abs(P.pit-(tr.p??P.pit));tr.y=P.yaw;tr.p=P.pit;ok=tr.a>.7&&tr.t>1.2}
+let tell=0;
+function endTrain(done){tr=null;G.zone=null;G.calm=false;seen.tr=2;gems.hide();G.P.mana=Math.max(G.P.mana,3);$('skip').hidden=true;if(done){hk='end';ht=6.5;say(t('tr.end'+(touchy()?'T':'')))}else{/* skipped: still say what it is all about */G.untame();$('hint').classList.remove('on');tell=1}G.grace=done?3:5;keep()}
+function tick(dt){if(tell&&live()&&!tr&&near()){tell=0;hk='end';ht=5.5;say(t('tr.goal'))}if(!tr||!live()||G.dead)return;const P=G.P,k=TR[tr.i],f=tr.f;if(tr.w>0){tr.w-=dt;if(tr.w<=0){tr.i++;step1()}return}tr.t+=dt;let ok=false;
+  if(k==='goal'){if(tr.h){tr.t=0;if(near()){tr.h=0;trSay()}}ok=tr.t>4.6}else if(k==='look'){tr.a+=Math.abs(P.yaw-(tr.y??P.yaw))+Math.abs(P.pit-(tr.p??P.pit));tr.y=P.yaw;tr.p=P.pit;ok=tr.a>.7&&tr.t>1.2||near()}
   else if(k==='fire')ok=G.burnt>14;else if(k==='spell'){if(P.mana<1&&!G.orbs.length&&!(P.cast>0)&&!G.hexed)P.mana=1;ok=!!G.hexed}
   else if(k==='boost'){tr.a+=P.bo?dt:0;ok=tr.a>.6}
   else if(k==='gem'){ok=(G.got||0)>tr.g;const o=gems.own;if(!ok&&(e1.set(o.x-P.p.x,o.y-P.p.y,o.z-P.p.z).dot(P.f)<-12||e1.length()>420))putGem()}
@@ -43,7 +46,7 @@ const ev=(n,o)=>{if(!G)return;switch(n){
 // ---------- eyelids: how you wake, how you die ----------
 let ld=.62,ldT=.62,ldS=1;const lids=(to,sp=1.4)=>{ldT=to;ldS=sp};const lidDraw=()=>{const h=innerHeight,k=ld;$('lt').style.transform=`translateY(${(-1+k*.62)*100}%)`;$('lb').style.transform=`translateY(${(1-k*.62)*100}%)`};
 const live=()=>G&&G.state==='play'&&!paused;
-function play(fresh){if(G.state!=='title')return;snd.unlock();snd.play('ui');if(fresh){G.cleared.clear();for(const w of G.wing)dr.del(w.d);G.wing.length=0;for(const l of G.lairs){l.st=0;l.left=l.n;l.w=undefined}G.diff=0;G.P.max=100}document.body.dataset.s='play';G.start();lids(0,1.1);snd.play('roar',.8,.9);inp.clear();inp.m.on=0;if(!inp.touch&&!phone)inp.lock($('c'));if(phone&&!platform.cg)full(true);platform.play();if((seen.tr||0)<2&&!G.cleared.size||fresh)trWait=1.4;keep()}
+function play(fresh){if(G.state!=='title')return;snd.unlock();snd.play('ui');if(fresh){G.cleared.clear();for(const w of G.wing)dr.del(w.d);G.wing.length=0;for(const l of G.lairs){l.st=0;l.left=l.n;l.w=undefined}G.diff=0;G.P.max=100}document.body.dataset.s='play';G.start();lids(0,1.1);snd.play('roar',.8,.9);inp.clear();inp.m.on=0;if(!inp.touch&&!phone)inp.lock($('c'));if(phone&&!platform.cg)full(true);platform.play();if((seen.tr||0)<2&&!G.cleared.size||fresh)trWait=1.4;else tell=!G.cleared.size;keep()}
 const full=(on)=>{const d=document,e=d.documentElement;try{if(!d.fullscreenElement&&!d.webkitFullscreenElement){(e.requestFullscreen||e.webkitRequestFullscreen)?.call(e)?.catch?.(()=>{});screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}else if(!on)(d.exitFullscreen||d.webkitExitFullscreen)?.call(d)}catch{}};
 function pause(v){if(!G||G.state!=='play'||v===paused)return;paused=v;$('pause').hidden=!v;snd.hold(v);v?platform.stop():platform.play();inp.clear();if(v){document.exitPointerLock?.();$('go').focus({preventScroll:true})}else{if(!inp.touch&&!phone)inp.lock($('c'));last=performance.now()}keep()}
 function win(){platform.stop();G.state='won';$('win').hidden=false;document.exitPointerLock?.();$('again').focus({preventScroll:true})}
