@@ -50,7 +50,8 @@ export class Battle{
     case'hit':if(dist<60){fx.sparks(e.x,e.y,e.z,e.pl?16:5,e.dx||0,e.dz||0);if(e.pl){fx.chips(e.x,e.y,e.z,4,[.45,.46,.5],.8);fx.dust(e.x,e.y-.4,e.z,2,.5)}}break;
     case'kill':if(dist<70){if(e.pl){fx.sparks(e.x,e.y,e.z,22,e.dx,e.dz,undefined,1.25);fx.chips(e.x,e.y,e.z,9,[.5,.5,.55],1.3);fx.chips(e.x,e.y,e.z,4,[.72,.66,.5],1.1)}else fx.sparks(e.x,e.y,e.z,5)}break;
     case'phit':this.shake(e.heavy?.62:e.dead?.42:.30);this.kick-=e.heavy?.030:.012;this.fp.stop=.05;break;
-    case'block':if(dist<50)fx.sparks(e.x,e.y,e.z,e.pl?14:6,0,0,[2.6,2.2,1.4]);if(e.pl===1){this.shake(.4);this.fp.bk=.09}if(e.pl===2)this.shake(.3);break;
+    case'block':if(dist<50)fx.sparks(e.x,e.y,e.z,e.pl?14:6,0,0,[2.6,2.2,1.4]);if(e.pl===1){this.shake(.4);this.fp.bk=.09}if(e.pl===2){this.shake(.4);this.fp.bn=.17;this.kick+=.012}break;
+    case'open':if(dist<14){fx.sparks(e.x,e.y,e.z,10,0,0,[3.2,2.4,.9],1);fx.add(e.x,e.y,e.z,{ty:2,s:.7,s1:1.5,T:.2,c:[2.4,1.8,.7]})}break;case'winded':this.dipB=1;this.shake(.25);break;
     case'parry':fx.sparks(e.x,e.y,e.z,34,0,0,[3.4,2.8,1.4],1.5);fx.add(e.x,e.y,e.z,{ty:2,s:1.6,s1:2.6,T:.22,c:[3,2.4,1.2]});this.shake(.55);this.fp.bk=.12;break;
     case'clank':fx.sparks(e.x,e.y,e.z,10);this.shake(.2);break;
     case'loose':this.kick+=.006+.012*e.d;this.roll+=(R()-.5)*.012;this.shake(.05+.12*e.d);break;
