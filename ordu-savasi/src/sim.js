@@ -44,7 +44,7 @@ export class Sim{
       // shields in front, spears behind them, bows in a loose row at the back; the five squads side by side make one line
       B.forEach((L,q)=>{if(!q)return;const w=C[q],cx=x0+(w-1)*SPX/2;x0+=w*SPX+.9;this.LN[t][q]={x:cx,w};const o=[0,1,3,2],M=L.filter(u=>u.kind!==2).sort((a,b)=>o[a.kind]-o[b.kind]||a.id-b.id),A=L.filter(u=>u.kind===2),rows=Math.ceil(M.length/w);const put=(u,i,L,r0)=>{const r=i/w|0,k=Math.min(w,L.length-r*w);this.set(u,cx+(i%w-(k-1)/2)*SPX+this.rnd(-.1,.1),s*(LINE+(r+r0)*SPZ)+this.rnd(-.1,.1))};M.forEach((u,i)=>put(u,i,M,0));A.forEach((u,i)=>put(u,i,A,rows+1))})}
     this.wing=Math.max(wd[0],wd[1])}
-  squads(){this.lock=[0,0,0,0,0,0,0];this.alarmT=6;this.hab=.3;this.hunt=0;this.sqGoal=[[0,1,2,3,4,5],[0,1,2,3,4,5]];this.sqC=[[],[]];this.form()}
+  squads(){this.lock=[0,0,0,0,0,0,0];this.alarmT=6;this.hab=.3;this.hunt=0;this.sqGoal=[[0,1,2,3,4,5],[0,1,2,3,4,5]];this.sqC=[[],[]];/* every squad gets its share of each kind of soldier */for(const t of[0,1])this.units.filter(u=>u.team===t&&!u.isP&&!u.g&&!u.gi&&!u.cmd).sort((a,b)=>a.kind-b.kind||a.id-b.id).forEach((u,i)=>u.sq=1+i%5);this.form()}
   // ---- commander: which squad goes where
   // what a squad is sent against: an enemy squad, the hero, or the other camp when nobody else is left
   aimOf(t,q){const g=this.sqGoal[t][q],o=this.marks[t*6+q];if(o)return o;if(g===9&&this.p.st==='ground'&&!W.high(this.p.x,this.p.z))return this.p;const c=this.sqC[1-t][g];if(c&&c.n)return c;let b=null,bd=1e9;const m=this.sqC[t][q];for(let i=1;i<=5;i++){const e=this.sqC[1-t][i];if(!e||!e.n)continue;const d=hy(e.x-m.x,e.z-m.z);if(d<bd){bd=d;b=e}}return b||{x:(q-3)*8,z:t?16:-16}}
