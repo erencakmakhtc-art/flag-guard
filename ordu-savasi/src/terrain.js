@@ -23,20 +23,46 @@ function raw(x,z){let h=.9+1.7*(fbm(x*.016,z*.016)+fbm(-x*.016,-z*.016));
   const sd=streamD(x,z),w=3.6+.8*noise(x*.08,3);h=h*(1-ss(17,5,sd)*(1-.55*e))+(-.1)*ss(17,5,sd)*(1-.55*e);h=h*(1-ss(w+3.2,w-1.5,sd))+-1.65*ss(w+3.2,w-1.5,sd);return h}
 let done=false;
 // the page loads the baked field (data/land.z); without it the same field is computed, which takes over a second
-export const baked=()=>{done=true;ford()};
+export const baked=()=>{done=true;ford();mounts()};
 // ankle-deep water from bank to bank, so the lines can meet in the stream
 function ford(){for(let k=0;k<N*N;k++)if(H[k]<-1.05)H[k]=-1.05+(H[k]+1.05)*.12}
+// ---- the two mountains. Each side has one behind its line: a ledge for the commander at TOP metres, a rocky peak behind it, and a way down on either hand.
+// Local coordinates: X to the right, Z away from the stream, so (X,Z) is (x,z) for the blue side and (-x,-z) for the red one.
+export const TOP=19,LED={x:20,z0:44,z1:61},HOME=[{x:0,z:46.6},{x:0,z:-46.6}],RAMP={z:52.5,x1:57,w:3.6};
+// the catapults stand at the two ends of the ledge
+export const ARMS=[[{x:-16.5,z:57.5},{x:16.5,z:57.5}],[{x:16.5,z:-57.5},{x:-16.5,z:-57.5}]];
+const rampH=x=>{const t=cl((Math.abs(x)-LED.x+2)/(RAMP.x1-LED.x+2),0,1);return TOP*(1-t)+1.6*t};
+function mounts(){const box=(X,Z)=>Math.hypot(Math.max(0,Math.abs(X)-LED.x),Math.max(0,LED.z0-Z,Z-LED.z1)),sm=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.max(a,b)+h*h*k*.25};
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2,s=z>0?1:-1,X=x*s,Z=z*s;if(Math.abs(X)>66||Z<18||Z>116)continue;const k=j*N+i,h0=H[k],n1=noise(X*.09+s*3,Z*.09),n2=noise(X*.31,Z*.31+s*7),n3=noise(X*.9,Z*.9);
+    // peak: a broken crest behind the ledge
+    const px=X/31,pz=(Z-79)/24,d=Math.hypot(px,pz)*(1+.10*n1),cr=1-Math.abs(noise(X*.062+5*s,Z*.062+2))*1.35;let m=Math.pow(cl(1-d,0,1),.82)*(34+15*cr)+2.2*n2*ss(1,.7,d);
+    // body of the ledge: steep in front, never undercut
+    const q=box(X*(1+.02*n1),Z)+(n2*.9+n1*.8)*ss(.5,4,box(X,Z));const b=TOP*Math.pow(cl(1-q/14.5,0,1),1.5);m=sm(m,b,3);
+    const rz=Math.abs(Z-RAMP.z)-RAMP.w,rh=rampH(X);if(Math.abs(X)>LED.x-3){const e=Math.max(0,rz)+(n2*.7)*ss(0,3,rz);m=sm(m,rh-Math.max(0,e)*1.25-Math.max(0,Math.abs(X)-RAMP.x1)*.6,2)}
+    let h=sm(h0,m,2.5);if(m<h0-2.5)h=h0;
+    // level ground on the ledge and the ways down
+    const L=ss(1.6,0,box(X,Z)),Rm=Math.abs(X)>LED.x-3?ss(RAMP.w+1.6,RAMP.w-.6,Math.abs(Z-RAMP.z))*ss(RAMP.x1+5,RAMP.x1-4,Math.abs(X)):0;h=h*(1-L)+(TOP+.10*n3)*L;if(L<1)h=h*(1-Rm*(1-L))+(Math.max(rh,h0)+.08*n3)*Rm*(1-L);
+    const on=cl((h-h0)/1.5,0,1);H[k]=h;if(on>0){const pth=Math.max(Rm*.95,L*ss(5.5,2.5,Math.hypot(X*.55,Z-49)+n2)*.9);RD[k]=RD[k]*(1-on)+pth*on;const gz=(1-pth)*ss(27,20,h+3*n1);GM[k]=GM[k]*(1-on)+gz*on;WH[k]*=1-on}}
+  // steep faces carry no grass
+  for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2;if(Math.abs(x)>66||Math.abs(z)<18||Math.abs(z)>116)continue;const k=j*N+i,sl=Math.hypot(H[k+1]-H[k-1],H[k+N]-H[k-N])/(2*CELL);GM[k]*=ss(1.05,.75,sl)}}
+// is this place on the mountain of that side, and how far up
+export const onLedge=(t,x,z)=>{const s=t?-1:1;return Math.abs(x)<LED.x+3&&z*s>LED.z0-4&&z*s<LED.z1+4};
+// the way up to a ledge (or down from it) for whoever walks: the next point to make for, or null when the way is free
+export function climb(ax,az,bx,bz){for(const s of[1,-1]){const X=ax*s,Z=az*s,U=bx*s,V=bz*s,aX=Math.abs(X),up=V>LED.z0-3&&V<66&&Math.abs(U)<LED.x+2,on=Math.abs(Z-RAMP.z)<5.5&&aX>LED.x-1&&aX<RAMP.x1+3,here=Z>LED.z0-2.5&&Z<66&&aX<RAMP.x1-6&&groundH(ax,az)>4.5;if(!up&&!here)continue;const sg=aX>3?Math.sign(X):Math.sign(U)||1;
+    if(up)return aX<LED.x+1&&Z>LED.z0-2&&Z<66?null:on?[sg*(LED.x-2)*s,(RAMP.z-.5)*s]:here&&aX>LED.x?[X*s,RAMP.z*s]:[sg*(RAMP.x1+1)*s,RAMP.z*s];
+    return aX>LED.x-3&&on||aX>LED.x-3&&Math.abs(Z-RAMP.z)<3?[sg*(RAMP.x1+4)*s,RAMP.z*s]:[sg*(LED.x)*s,RAMP.z*s]}return null}
 export function buildTerrain(){if(done)return;done=true;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2,k=j*N+i;H[k]=raw(x,z)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2,k=j*N+i;const a=H[j*N+Math.min(N-1,i+1)]-H[j*N+Math.max(0,i-1)],b=H[Math.min(N-1,j+1)*N+i]-H[Math.max(0,j-1)*N+i],sl=Math.hypot(a,b)/(2*CELL);const rd=Math.abs(x)<120&&Math.abs(z)<160?roadD(x,z)+1.5*noise(x*.22,z*.22)+.5*noise(x*.9,z*.9):99;let p=ss(3.3,1.3,rd);for(const f of PADS){const d=Math.hypot(x-f.x,z-f.z)+noise(x*.5,z*.5);p=Math.max(p,ss(6.2,4.2,d)*.85)}for(const c of CAMP)p=Math.max(p,ss(19,12,Math.hypot(x-c.x,z-c.z)+3*noise(x*.2,z*.2))*.95);
     let g=1-p;g*=ss(-.75,-.25,H[k]);g*=ss(1.12,.86,sl+.2*noise(x*.2,z*.2));GM[k]=cl(g,0,1);RD[k]=p;
     const wx=Math.abs(Math.abs(x)-66),wz=Math.abs(Math.abs(z)-80);WH[k]=x*z>0?ss(1.5,-1.5,Math.max(wx-15+2*noise(x*.1,z*.1),wz-13+2*noise(z*.1,x*.1)))*(1-p):0}
-  ford();return true}
+  ford();mounts();return true}
 const at=(A,x,z)=>{let u=(x+S/2)/CELL-.5,v=(z+S/2)/CELL-.5;u=cl(u,0,N-1.001);v=cl(v,0,N-1.001);const i=u|0,j=v|0,f=u-i,g=v-j,k=j*N+i;return(A[k]*(1-f)+A[k+1]*f)*(1-g)+(A[k+N]*(1-f)+A[k+N+1]*f)*g};
 export const landH=(x,z)=>at(H,x,z),grassAt=(x,z)=>at(GM,x,z);
 export const BR={len:9.6,w:2.6,yaw:Math.atan2(-.0,1)}; // bridge along z over the stream
 export function groundH(x,z){const h=at(H,x,z);if(Math.abs(x)<BR.w&&Math.abs(z)<BR.len){const b=1.55*(1-(z/BR.len)**2)+.18;return b>h?b:h}return h}
 export function slopeN(x,z,o){const e=.6,a=landH(x+e,z)-landH(x-e,z),b=landH(x,z+e)-landH(x,z-e),l=1/Math.hypot(a,2*e,b);o[0]=-a*l;o[1]=2*e*l;o[2]=-b*l;return o}
 export const COL=[]; // circles {x,z,r,h}
+export const FLAGS=[]; // war banners {x,z,team}
 export const PLACE=[]; // props {k,x,z,y,yaw,s,team,ry}
 export const TREES=[]; // {x,z,s,v,far}
 export const cataAt=t=>CATA[t];
@@ -57,13 +83,19 @@ export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={
     put('tent',-13,8,{yaw:2.3},3.0);put('tent',13,8,{yaw:-2.3},3.0);put('tent',-19,-2,{yaw:1.8,s:.85},2.6);put('tent',19,-2,{yaw:-1.8,s:.85},2.6);put('tentbig',0,14,{yaw:Math.PI},4.4);
     for(let i=-9;i<=9;i++){const a=i/9*2.3;put('stake',Math.sin(a)*27,6+Math.cos(a)*21,{yaw:a},1.1)}
     for(const x of[-7,7]){put('brazier',x,-10,{},.5);}put('rack',-8,4,{yaw:.5},.8);put('rack',8,4,{yaw:-.5},.8);put('barrel',-5.5,9,{},.5);put('barrel',-6.5,9.6);put('crate',6,9.4,{yaw:.4},.7);
-    put('cata',0,-8,{yaw:Math.PI});put('cata',-15,-9,{yaw:Math.PI+.12,npc:1},1.6);put('cata',15,-9,{yaw:Math.PI-.12,npc:1},1.6)});
+    });
+  // the ledges: two catapults, braziers at the edge, banners behind the commander, broken rock at the foot of the peak
+  for(const t of[0,1]){const s=t?-1:1,yw=t?0:Math.PI;ARMS[t].forEach((a,i)=>{add('cata',a.x,a.z,{yaw:yw+(i?-.10:.10),npc:1,team:t});col(a.x,a.z,1.6)});for(const x of[-10.5,10.5]){add('brazier',x*s,45.4*s,{team:t});col(x*s,45.4*s,.5)}
+    for(const x of[-6.2,6.2,-19,19]){const z=Math.abs(x)>10?46:54.5;add('pole',x*s,z*s,{yaw:0,team:t});col(x*s,z*s,.25);FLAGS.push({x:x*s,z:z*s,team:t})}
+    for(const[x,z,q,k]of[[-8.5,60.5,1.7,0],[4,61.5,2.1,1],[9.5,60,1.3,2],[-2.5,61.5,1.2,2],[-14,62,1.5,1],[21,59.5,1.6,0],[-21.5,60,1.4,1]]){add('rock'+k,x*s,z*s,{yaw:x*1.7,s:q,dy:-.3*q});col(x*s,z*s,1.1*q)}
+    for(const[x,z,q]of[[-33,36,1.5],[12,31,1.8],[-9,32,1.3],[36,38,1.7],[24,33,1.1]]){const X=x*s,Z=z*s;add('rock'+((x*x|0)%3),X,Z,{yaw:x,s:q,dy:-.35*q});col(X,Z,1.1*q)}
+    add('rack',-13.2*s,51*s,{yaw:yw+1.2,team:t});col(-13.2*s,51*s,.8);add('crate',12.8*s,55.5*s,{yaw:.4,team:t});col(12.8*s,55.5*s,.7);add('barrel',13.9*s,54.3*s,{team:t})}
   // field
   for(const[x,z,y]of[[28,57,.3],[31.5,56,.25],[56,57,-.9],[58,54,-1.1]]){add('fence',x,z,{yaw:y});add('fence',-x,-z,{yaw:y+Math.PI})}
   for(const[x,z]of[[14,38],[-20,60],[24,14],[-26,-2],[76,40],[-82,52],[-80,-30],[20,100],[-72,0]])for(const s of[1,-1]){const k='rock'+(r()*3|0),q=.8+r()*1.3;add(k,x*s,z*s,{yaw:r()*6.28,s:q,dy:-.25*q});col(x*s,z*s,1.15*q,1.6*q,(ROCKH[k[4]]-.25)*q)}
   for(let i=0;i<26;i++){const x=(r()*2-1)*200*.45,z0=streamZ(x),sg=r()<.5?-1:1,z=z0+sg*(4.4+r()*2.2);if(Math.abs(x)<6)continue;const q=.3+r()*.55;const v=r()*3|0;add('rock'+v,x,z,{yaw:r()*6.28,s:q,dy:-.15});if(q>.6)col(x,z,.9*q,1.4*q,ROCKH[v]*q-.15)}
   // trees: clumps inside, forest outside
-  const free=(x,z,m)=>{for(const f of PADS)if(Math.hypot(x-f.x,z-f.z)<(f.hill?20:13)+m)return false;for(const c of CAMP)if(Math.hypot(x-c.x,z-c.z)<30+m)return false;if(at(RD,x,z)>.02||streamD(x,z)<8)return false;for(const p of PLACE)if(Math.hypot(x-p.x,z-p.z)<4+m)return false;return true};
+  const free=(x,z,m)=>{{const s=z>0?1:-1,X=Math.abs(x),Z=z*s;if(X<LED.x+4&&Z>26&&Z<104||X<62&&Z>40&&Z<64||X<34&&Z>26&&Z<100)return false}for(const f of PADS)if(Math.hypot(x-f.x,z-f.z)<(f.hill?20:13)+m)return false;for(const c of CAMP)if(Math.hypot(x-c.x,z-c.z)<30+m)return false;if(at(RD,x,z)>.02||streamD(x,z)<8)return false;for(const p of PLACE)if(Math.hypot(x-p.x,z-p.z)<4+m)return false;return true};
   TREES.push({x:-47,z:88,s:2.6,v:3,y:landH(-47,88)});col(-47,88,1.5);
   for(const[cx,cz,n]of[[-14,34,3],[20,44,3],[-78,66,6],[74,96,5],[-20,104,3],[84,8,5],[-88,28,5],[-62,56,3],[24,28,2],[-36,58,3]])for(const s of[1,-1])for(let i=0,k=0;i<n&&k<40;k++){const x=(cx+(r()-.5)*20)*s,z=(cz+(r()-.5)*20)*s;if(!free(x,z,0)||Math.abs(x)>PX-2)continue;if(TREES.some(t=>Math.hypot(t.x-x,t.z-z)<4.2))continue;const q=.85+r()*.55;TREES.push({x,z,s:q,v:r()*3|0,y:landH(x,z)});col(x,z,.55*q);i++}
   for(let i=0,k=0;i<420&&k<9000;k++){const x=(r()*2-1)*196,z=(r()*2-1)*200;const e=Math.max(Math.abs(x)-PX,Math.abs(z)-PZ);if(e<2||streamD(x,z)<7)continue;if(r()>ss(80,0,e)*.9+.1)continue;if(TREES.some(t=>Math.hypot(t.x-x,t.z-z)<4.6))continue;TREES.push({x,z,s:.9+r()*.8,v:r()*3|0,y:landH(x,z)-.2,far:e>16?1:0});i++}
