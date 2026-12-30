@@ -13,7 +13,7 @@ vP=w;vN=n;vL=p;vC=aC;vE=aE;vI=iA;vJ=iB;vK=aB.w;
 gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
 const FS=HEAD+LIT+OUT+PBR+`uniform vec3 uTeam[2];in vec3 vP,vN,vL;in vec4 vC,vE;flat in vec4 vI,vJ;flat in float vK;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 a=vC.rgb*vC.rgb,L=vL;float met=vE.x,ro=vE.y,ao=vC.a,k=vK;int t=int(vI.y+.5),c=int(vJ.x+.5);
 if(k<1.5&&k>.5){/* coat: by the horse, darker below, a sheen along the muscle */vec3 co=c==0?vec3(.86,.84,.80):c==1?vec3(.30,.135,.055):c==2?vec3(.052,.043,.040):c==3?vec3(.40,.19,.075):vec3(.36,.34,.33);float b=texture(uNoise,L.zy*vec2(.9,1.3)+vI.w).r,g=texture(uNoise,L.zy*vec2(7.,2.2)).b;float lt=smoothstep(.55,.95,a.r);a=mix(co*(.72+.5*b)*(.86+.28*g),a*(.75+.4*g),lt);if(c==4)a*=mix(.8,1.35,smoothstep(.45,.62,texture(uNoise,L.zy*3.1+L.x).b));a*=mix(.62,1.,smoothstep(.3,1.15,L.y))*mix(1.,.9,ao);ro=.50;}
-else if(k<2.5&&k>1.5||k>11.5){vec3 co=c==0?vec3(.80,.77,.70):c==4?vec3(.20,.19,.19):c==3?vec3(.55,.36,.16):vec3(.030,.024,.022);float s=texture(uNoise,vec2(L.x*4.+L.z*3.,L.y*1.2)).b;a=(vE.z>.5?a:co)*(.45+1.1*s);ro=.7;}
+else if(k<2.5&&k>1.5||k>11.5){vec3 co=c==0?vec3(.50,.48,.43):c==4?vec3(.20,.19,.19):c==3?vec3(.55,.36,.16):vec3(.030,.024,.022);float s=texture(uNoise,vec2(L.x*4.+L.z*3.,L.y*1.2)).b;a=(vE.z>.5?a:co)*(.45+1.1*s);ro=.7;}
 else if(k>5.5&&k<6.5){float s=texture(uNoise,L.xy*vec2(7.,2.)+L.z*3.).b;ro=clamp(ro+(s-.5)*.35,.1,1.);a*=.7+.6*s;}
 else{float s=texture(uNoise,L.xy*6.+L.z*5.).b;a*=.78+.44*s;}
 if(vE.z>.5)a*=uTeam[t]*1.08;
