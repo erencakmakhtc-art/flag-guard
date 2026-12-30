@@ -81,7 +81,7 @@ class Dragon{constructor(kind,sc,col,o={}){this.kind=kind;this.sc=sc;this.col=co
   mouth(o,d=1.5){return o.copy(this.p).addScaledVector(this.f,d*this.sc).addScaledVector(this.u,-.1*this.sc)}
   chest(o){return o.copy(this.n[6])}}
 // hide, belly, wing, eye and fire of the two sides
-const COL=[['#2f62b4','#e6d7ae','#3f86e0','#ffd24a'],['#6e1a14','#c9853f','#a52a18','#ffb02a']];
+const COL=[['#24509c','#e0cf9f','#2f6cc8','#ffd24a'],['#6e1a14','#c9853f','#a52a18','#ffb02a']];
 export class Drakes{
   constructor(gfx,buf,scale){this.list=new Map();const s=new T.Texture(scale);s.flipY=false;s.wrapS=s.wrapT=T.RepeatWrapping;s.minFilter=T.LinearMipmapLinearFilter;s.generateMipmaps=true;s.needsUpdate=true;let off=0;this.k={};const u={uSp:{value:tex},tScale:{value:s}};
     for(const l of['hi','lo']){const b=new B();off=b.sculpt(buf,off,0);off=b.sculpt(buf,off,0);off=b.sculpt(buf,off,2);extras(b,KD.king,l==='hi');const g=b.build(),at={};for(const n of['iA','iB','c1','c2','c3','c4']){at[n]=new T.InstancedBufferAttribute(new Float32Array(ROWS*4),4).setUsage(T.DynamicDrawUsage);g.setAttribute(n,at[n])}g.instanceCount=0;const m=new T.Mesh(g,mat({v:VS,f:FS,u,side:T.DoubleSide}));m.frustumCulled=false;gfx.scene.add(m);let sm=null;if(Q.shadow&&l==='lo'){sm=new T.Mesh(g,mat({v:VS,f:`precision highp float;out vec4 o;void main(){o=vec4(1.);}`,u,side:T.DoubleSide,poly:1.5}));sm.frustumCulled=false;gfx.shScene.add(sm)}this.k[l]={g,at,m,sm,n:0}}}
