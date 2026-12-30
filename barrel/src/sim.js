@@ -47,7 +47,7 @@ export class Sim{
     const a=Math.atan2(dx,dz);u.yaw=turn(u.yaw,a,(u.h?9:6)*dt);const k=Math.max(.25,Math.cos(wrap(a-u.yaw)));u.vx=Math.sin(a)*sp*k;u.vz=Math.cos(a)*sp*k;const x=u.x,z=u.z;this.slide(u,dt,u.k?.38:.34);this.bump(u,u.k?.30:.30,u.skip);const got=hyp(u.x-x,u.z-z);if(got<sp*k*dt*.3){u.stuck+=dt;if(u.stuck>.7){u.stuck=0;u.path=null;u.x+=this.rr(-.4,.4);u.z+=this.rr(-.4,.4);this.slide(u,0,.38);if((u.jam=(u.jam||0)+1)>3){u.jam=0;return true}}}else u.stuck=Math.max(0,u.stuck-dt);return false}
   // ---- the clock
   step(dt,inp={}){for(const u of this.hs){u.px=u.x;u.pz=u.z;u.pyaw=u.yaw}for(const u of this.ks){u.px=u.x;u.pz=u.z;u.pyaw=u.yaw}this.inp=inp;
-    if(this.st==='count'){this.cnt-=dt;if(this.cnt<=0){this.st='play';this.ev_('go',{});for(const k of this.ks)if(k.st==='count'){this.set(k,'wake');k.t=-this.rr(0,.5)}}}
+    if(this.st==='count'){this.cnt-=dt;if(this.ph==='hide'&&!this.me.ghost)for(const k of this.ks){k.ct=(k.ct??.5+1.7*k.name)-dt;if(k.ct<0){k.ct=5.2;k.cs=(k.cs??k.name)+1;this.say(k,'k_c'+(k.cs%4+1),2.2)}}if(this.cnt<=0){this.st='play';this.ev_('go',{});for(const k of this.ks)if(k.st==='count'){this.set(k,'wake');k.t=-this.rr(0,.5)}}}
     else if(this.st==='play'){this.t+=dt;if(this.ph==='hide'){if(this.t>=this.T||this.over())this.endHide()}else if(this.t>=this.T||this.hs.every(h=>h.mode==='caged'))this.endSeek()}
     else if(this.st==='end'){this.et+=dt}
     if(this.st!=='end'||this.et<8){this.animals(dt);for(const h of this.hs)h.me?this.player(h,dt,inp):this.rival(h,dt);if(this.ph==='hide'){this.director(dt);for(const k of this.ks)this.think(k,dt);this.purses(dt)}else this.seeker(this.kp,dt,inp);this.after(dt)}
