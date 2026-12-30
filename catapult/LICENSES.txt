@@ -1,0 +1,20 @@
+Absurd Arena: Catapult. Where everything in the game comes from
+
+CODE
+Written for this game family, on top of three.js r188, Copyright 2010-2026 three.js authors, MIT license (text below).
+CrazyGames SDK v3 is used only where the page of the portal loads it, under their terms.
+
+LAND, CASTLES, PEOPLE, CATAPULTS, DRAGONS, SKY, PICTURES
+Shaped and painted by this game family's own programs (build/, src/). The soldiers, trees and part of the props come from Absurd Arena: Capture the Flag and Absurd Arena: Siege, the dragon sculpts from Absurd Arena: Dragons. No outside models, no image generator.
+
+FONTS
+Grenze Gotisch and Alegreya Sans, SIL Open Font License 1.1, the same files as in Absurd Arena: Capture the Flag.
+
+SOUNDS AND MUSIC
+From Absurd Arena: Capture the Flag (music0 and the hits, blows, falls, steps, horns), from Absurd Arena: Dragons (files that start with d_, l_wind, thud, coin): made or cut from takes that were made with the game owner's own ElevenLabs account; use follows the terms of that account's plan.
+win, chest, quest, splash, baa and the bell in coin: played by the FluidR3 GM soundfont, Copyright 2000-2002, 2008 Frank Wen, MIT license (text in sfx/LICENSE-FluidR3.txt). Only the finished recordings are in the game.
+
+MIT LICENSE (three.js)
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
