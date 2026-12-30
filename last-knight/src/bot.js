@@ -1,6 +1,6 @@
 // Stand-in player for balance runs: runs from sinking ground, opens chests, fights with human-like delay and misses.
 import {adiff} from './sim.js';import * as W from './terrain.js';
-export class Bot{constructor(skill=.6,mode='read'){this.k=skill;this.m=mode;this.obs=[];this.t=0;this.n=0;this.auto=true}
+export class Bot{constructor(skill=.6,mode='read'){this.k=skill;this.m=mode;this.obs=[];this.bw=0;this.t=0;this.n=0;this.auto=true}
   drive(s,I,dt){const p=s.p;this.t-=dt;this.n+=dt;if(p.st==='cata'){if(this.n>1){[I.yaw,I.pitch]=s.hot();I.fire=true;this.n=0}return}if(p.st!=='ground'){I.mx=I.mz=0;this.n=0;return}
     const c=W.cellAt(p.x,p.z),hot=c<0||s.cells[c].st>0;let e=null,ed=13;for(const u of s.units){if(u.isP||u.st!=='alive')continue;const uc=W.cellAt(u.x,u.z);if(uc>=0&&s.cells[uc].st>0)continue;const d=Math.hypot(u.x-p.x,u.z-p.z);if(d<ed){ed=d;e=u}}
     let g=null,gd=45;if(hot&&s.cells[Math.max(0,c)].k>1-this.k*.8){const r=s.refuge(p.x,p.z);g=r;e=null}else{for(const q of s.chests){if(q.st||!s.safe(q.c))continue;const d=Math.hypot(q.x-p.x,q.z-p.z)+(W.CELLS[q.c].g!==(c<0?-1:W.CELLS[c].g)?14:0);if(d<gd){gd=d;g=q}}if(!g||s.aliveN<8||gd>16){let b=null,bd=1e9;for(const u of s.units)if(!u.isP&&u.st==='alive'){const d=Math.hypot(u.x-p.x,u.z-p.z);if(d<bd){bd=d;b=u}}if(b)g=b}}
@@ -11,12 +11,12 @@ export class Bot{constructor(skill=.6,mode='read'){this.k=skill;this.m=mode;this
     else if(e&&!far)this.duel(s,I,dt,e,ed);
     else if(0){I.mz=ed>2.1?1:-.1;I.mx=Math.sin(this.n*1.3)*.5;{const sd=I.mx>0?-1:1;if(W.groundH(p.x+Math.cos(p.yaw)*sd*2,p.z-Math.sin(p.yaw)*sd*2)<p.y-3)I.mx*=-1;}const th=s.tok.find(k=>k.act&&k.at>k.act.hit-.35&&k.at<k.act.hit);if(th&&(th.id*7%10)/10<this.k*.75)I.block=true;else if(ed<2.9&&this.t<=0){I.atk=true;this.t=.10+.42*(1-this.k)+(s.rnd(.22))}if(p.valor>=100&&ed<8)I.ult=true;if(ed<2.4&&s.rnd()<dt*(s.brink(e,Math.sin(p.yaw),Math.cos(p.yaw))?3:.25))I.kick=true}
     else{const d=Math.hypot(T.x-p.x,T.z-p.z);I.mz=d>1?1:0;I.mx=0;I.sprint=d>5}if(ahead<p.y-3&&!(c>=0&&s.cells[c].st===2)){I.mz=-.4;I.mx=.8}}
-  // someone who looks before striking: sees what is covered a moment late, steps to the open side, mostly shields in time, spares the breath
+  // someone who looks before striking: sees what is covered a moment late, mostly shields in time, spares the breath
   duel(s,I,dt,e,ed){const p=s.p,k=this.k,lag=.42-.24*k;const f=p.foe||e;this.obs.push([s.t,f,s.cover(f),f.kind]);while(this.obs.length>1&&this.obs[1][0]<=s.t-lag)this.obs.shift();const[,of,cv]=this.obs[0],same=of===f;this.w=(this.w||0)-dt;if(this.w<=0){this.w=.7;this.sd=s.rnd()<.5?-1:1}
     let th=null,tt=9;for(const q of s.units)if(q.act&&q.act.pl&&q.act.hit&&!q.act.done&&q.st==='alive'&&q.act.k!=='shoot'){const l=q.act.hit-q.at,d=Math.hypot(q.x-p.x,q.z-p.z);if(l<tt&&d<5.5){tt=l;th=q}}
     I.mz=ed>2.3?1:ed<1.5?-.5:0;I.mx=this.sd*.4;if(this.bk>0){this.bk-=dt;I.block=true;I.mz=-.4;return}
     if(th&&tt<.20+.05*(1-k)){if(this.tid!==th.act){this.tid=th.act;this.ok=s.rnd()<.25+.65*k;this.er=s.rnd()*(1-k)*.3}if(this.ok&&tt>.02&&tt<.20-this.er*.4){const m=dt*14;I.yaw+=Math.max(-m,Math.min(m,adiff(Math.atan2(th.x-p.x,th.z-p.z),I.yaw)));this.bk=.24;I.block=true;return}}
     if(p.valor>=100&&ed<8)I.ult=true;if(this.ok&&th&&tt<.5&&th.kind===3){I.mx=this.sd;I.mz=-.8;return}const low=p.wind||p.sta<18+20*k;if(low&&cv!==9){I.mz=ed<3.4?-1:0;return}
-    if(ed<2.9&&this.t<=0&&same&&!(th&&tt<.30+.22*k)){this.t=.10+.30*(1-k)+s.rnd(.1);const rd=s.rnd()<.45+.55*k;if(f.kind===3&&cv===2){/* wait for the great blow and step aside */I.mz=-.3;I.mx=this.sd;if(s.rnd()<.25)I.tap=1;return}if(rd&&cv===2||s.brink(f,Math.sin(p.yaw),Math.cos(p.yaw))&&ed<2.4){I.kick=true;return}I.mx=rd&&(cv===1||cv===-1)?-cv:this.sd;I.tap=1}
+    if(ed<2.9&&this.t<=0&&same&&!(th&&tt<.30+.22*k)){this.t=.10+.30*(1-k)+s.rnd(.1);const rd=s.rnd()<.45+.55*k;if(f.kind===3&&cv===2){/* wait for the great blow and step aside */I.mz=-.3;I.mx=this.sd;if(s.rnd()<.25)I.tap=1;return}if(rd&&cv===2||s.brink(f,Math.sin(p.yaw),Math.cos(p.yaw))&&ed<2.4){I.kick=true;return}I.mx=this.sd*.5;I.tap=1;/* two blows, then a look at the answer */if(cv===1&&++this.bw>=2){this.bw=0;this.t=.45+.5*k}}
     else if(p.buf||p.act&&!p.act.done)I.mx=this.lmx||0;this.lmx=I.mx}
 }

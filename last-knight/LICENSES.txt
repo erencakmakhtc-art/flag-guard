@@ -1,0 +1,4 @@
+Absurd Arena: Last Knight
+Fonts: Alegreya Sans and Grenze Gotisch, SIL Open Font License 1.1 (OFL-AlegreyaSans.txt, OFL-GrenzeGotisch.txt).
+three.js, MIT License, Copyright 2010-2024 three.js authors.
+Models, textures and sounds were made for the Absurd Arena games.

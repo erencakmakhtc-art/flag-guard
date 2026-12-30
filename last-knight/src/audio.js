@@ -39,7 +39,7 @@ export class Audio2{
     case'kill':if(e.pl){if(R()<.55)this.play('xhurt'+[0,2,3][R()*3|0],.55);if(e.head)this.play('shatter0',.5,0,1.3)}else if(R()<.4)this.at('xhurt'+[0,2,3][R()*3|0],e,d,.35,30);break;
     case'streak':if(e.n>=2)this.play('pick',.22+.03*Math.min(6,e.n),0,.9+Math.min(8,e.n)*.07);break;
     case'swing':this.at('swoosh',e,d,.35,14,.9);break;case'windup':this.at('dodge',e,d,.35,12,.8);break;
-    case'open':this.at('axhit',e,d,.5,14,.75);break;case'winded':this.play('dodge',.6,0,.55);break;case'nobreath':this.play('step',.3,0,.7);break;case'block':e.pl?this.play(e.pl===2?'clang':'block',.8):this.at('clang',e,d,.35,36);break;case'clank':this.play('clang',.6);break;
+    case'clash':this.play('clang',1);this.play('parry',.5,0,.82);break;case'open':this.at('axhit',e,d,.5,14,.75);break;case'winded':this.play('dodge',.6,0,.55);break;case'nobreath':this.play('step',.3,0,.7);break;case'block':e.pl?this.play(e.pl===2?'clang':'block',.8):this.at('clang',e,d,.35,36);break;case'clank':this.play('clang',.6);break;
     case'parry':this.play('parry',1);this.play('hitbig',.35,0,1.5);break;case'gbreak':this.play('break2',.9);break;case'guard':this.play('swap0',.14,0,1.4);break;
     case'ouch':this.play('hit',.75,0,.8);if(R()<.6)this.play('hurt0',.55);break;case'pdead':this.play('hurt0',.8,0,.85);this.play('fall',.9);this.play('hornDn',.3);break;
     case'thud':this.at('fall',e,d,.7,36);break;case'land':this.at('boom',e,d,.6,60,1.2);break;case'pland':this.play('boom',1.1);this.play('break0',.45);break;
