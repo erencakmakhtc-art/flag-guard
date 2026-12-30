@@ -1,0 +1,66 @@
+Absurd Arena: Barrel. Where everything in the game comes from
+
+CODE
+Written for this game family, on top of three.js r188, Copyright 2010-2026 three.js authors, MIT license (text below).
+CrazyGames SDK v3 is used only where the page of the portal loads it, under their terms.
+
+PLACES, THINGS, PEOPLE, PICTURES
+Shaped and painted by this game's own programs (build/, src/). The soldiers and part of the houses and walls come from Absurd Arena: Capture the Flag. No outside models, no image generator.
+
+FONTS
+Grenze Gotisch and Alegreya Sans, SIL Open Font License 1.1, the same files as in Absurd Arena: Capture the Flag.
+
+SOUNDS FROM ABSURD ARENA: CAPTURE THE FLAG
+sfx/ break, hit, hitbig, swoosh, heavy, fall, step, pick, clang, parry, round, swap, hurt, xhurt, block, dodge. Made with the game owner's own ElevenLabs account; use follows the terms of that account's plan.
+
+RECORDINGS IN THE PUBLIC DOMAIN (CC0 1.0, creativecommons.org/publicdomain/zero/1.0)
+Short cuts of recordings from freesound.org, taken from the clips that the ESC-50 collection (github.com/karolpiczak/ESC-50) lists as CC0. File in sfx/, maker, source:
+sneeze0   SoundCollectah: https://freesound.org/people/SoundCollectah/sounds/167642/
+sneeze1   Electron John: https://freesound.org/people/Electron%20John/sounds/82538/
+sneeze2   bennyConsulting: https://freesound.org/people/bennyConsulting/sounds/156558/
+laugh0    smartxxd: https://freesound.org/people/smartxxd/sounds/244526/
+laugh1    scottemoil: https://freesound.org/people/scottemoil/sounds/263775/
+laugh2    morningfrost: https://freesound.org/people/morningfrost/sounds/118487/
+snore0    Erik Pritzens: https://freesound.org/people/Erik%20Pritzens/sounds/151557/
+snore1    sirplus: https://freesound.org/people/sirplus/sounds/20545/
+inh0      UncleSigmund: https://freesound.org/people/UncleSigmund/sounds/30709/
+exh0      UncleSigmund: https://freesound.org/people/UncleSigmund/sounds/30709/
+gasp0     cidchili: https://freesound.org/people/cidchili/sounds/54962/
+hen0      felix.blume: https://freesound.org/people/felix.blume/sounds/187549/
+hen1      felix.blume: https://freesound.org/people/felix.blume/sounds/187549/
+hen2      leosalom: https://freesound.org/people/leosalom/sounds/234879/
+rooster0  signorvaso: https://freesound.org/people/signorvaso/sounds/154957/
+rooster1  ecfike: https://freesound.org/people/ecfike/sounds/183487/
+sheep0    felix.blume: https://freesound.org/people/felix.blume/sounds/140199/
+sheep1    felix.blume: https://freesound.org/people/felix.blume/sounds/197408/
+pig0      felix.blume: https://freesound.org/people/felix.blume/sounds/208757/
+knock0    semccab: https://freesound.org/people/semccab/sounds/154378/
+knock1    E-Audio: https://freesound.org/people/E-Audio/sounds/118625/
+knock2    hintringer: https://freesound.org/people/hintringer/sounds/250026/
+creak0    kyles: https://freesound.org/people/kyles/sounds/51805/
+creak1    Filipe Chagas: https://freesound.org/people/Filipe%20Chagas/sounds/91912/
+creak2    alienistcog: https://freesound.org/people/alienistcog/sounds/123712/
+pot0      gevaroy: https://freesound.org/people/gevaroy/sounds/173607/
+pot1      C_Rogers: https://freesound.org/people/C_Rogers/sounds/203375/
+slurp0    SGAK: https://freesound.org/people/SGAK/sounds/87565/
+gulp0     alienistcog: https://freesound.org/people/alienistcog/sounds/122763/
+cough0    Sempoo: https://freesound.org/people/Sempoo/sounds/123896/
+bell0     sarson: https://freesound.org/people/sarson/sounds/150364/
+clap0     dianadesim: https://freesound.org/people/dianadesim/sounds/130330/
+fw0       soundmary: https://freesound.org/people/soundmary/sounds/117616/
+fw1       soundmary: https://freesound.org/people/soundmary/sounds/117616/
+flush0    Konamiuss: https://freesound.org/people/Konamiuss/sounds/28005/
+l_birds   keweldog: https://freesound.org/people/keweldog/sounds/181132/
+l_crick   ianjuby: https://freesound.org/people/ianjuby/sounds/134802/
+l_fire    sagetyrtle: https://freesound.org/people/sagetyrtle/sounds/145774/
+l_wind    klangfabrik: https://freesound.org/people/klangfabrik/sounds/117773/
+l_water   Swoboman87: https://freesound.org/people/Swoboman87/sounds/108451/
+l_bees    galeku: https://freesound.org/people/galeku/sounds/104761/
+
+MUSIC
+snd/ is the music of Catvalanche from this same family: own tunes played on the FluidR3 GM instruments by Frank Wen, in the form published at github.com/gleitz/midi-js-soundfonts, Creative Commons Attribution 3.0 (creativecommons.org/licenses/by/3.0).
+
+MIT LICENSE (three.js)
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
