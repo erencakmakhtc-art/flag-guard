@@ -55,7 +55,7 @@ export class Sim{
   // two disguises never stand in one another; the one that came last gives way, without looking as if it walked
   apart(){const L=this.hs;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.mode!=='obj'||b.mode!=='obj')continue;const dx=a.x-b.x,dz=a.z-b.z,R=KINDS[a.kind].r+KINDS[b.kind].r,d2=dx*dx+dz*dz;if(d2>=R*R)continue;const d=Math.sqrt(d2)||.01,m=a.me&&a.still>=b.still?b:b.me&&b.still>=a.still?a:a.still<b.still?a:b,s=m===a?1:-1,e=Math.min(R-d,.12),ux=dx/d||1,uz=dz/d;m.x+=s*ux*e;m.z+=s*uz*e;m.px+=s*ux*e;m.pz+=s*uz*e;this.bump(m,KINDS[m.kind].r)}}
   over(){return this.me.mode==='caged'||this.me.mode==='lead'&&this.me.mt>1.2}
-  after(dt){for(const h of this.hs){h.mt+=dt;h.cd=Math.max(0,h.cd-dt);h.tcd=Math.max(0,h.tcd-dt);h.inv=Math.max(0,h.inv-dt);h.sayT=Math.max(0,h.sayT-dt);h.hop=Math.max(0,h.hop-dt);h.blink-=dt;if(h.blink<-.12)h.blink=this.rr(1.4,5);const s=hyp(h.x-h.px,h.z-h.pz)/dt;h.spd+=(s-h.spd)*Math.min(1,dt*14);if(h.mode==='obj'){const mv=h.spd>.25;h.up+=((mv?1:0)-h.up)*Math.min(1,dt*(mv?16:9));h.still=mv?0:h.still+dt}else h.still=0}
+  after(dt){for(const h of this.hs){h.mt+=dt;h.cd=Math.max(0,h.cd-dt);h.tough=Math.max(0,(h.tough||0)-dt);h.tcd=Math.max(0,h.tcd-dt);h.inv=Math.max(0,h.inv-dt);h.sayT=Math.max(0,h.sayT-dt);h.hop=Math.max(0,h.hop-dt);h.blink-=dt;if(h.blink<-.12)h.blink=this.rr(1.4,5);const s=hyp(h.x-h.px,h.z-h.pz)/dt;h.spd+=(s-h.spd)*Math.min(1,dt*14);if(h.mode==='obj'){const mv=h.spd>.25;h.up+=((mv?1:0)-h.up)*Math.min(1,dt*(mv?16:9));h.still=mv?0:h.still+dt}else h.still=0}
     for(const k of this.ks){k.sayT=Math.max(0,k.sayT-dt);const s=hyp(k.x-k.px,k.z-k.pz)/dt;k.spd+=(s-k.spd)*Math.min(1,dt*12);if(k.act){k.at+=dt;if(k.at>=k.act.dur)k.act=null}}
     for(const c of this.clouds||[])c.t+=dt;if(this.clouds)this.clouds=this.clouds.filter(c=>c.t<c.T)}
   act(k,name,dur){k.act={k:name,dur};k.at=0}
@@ -108,7 +108,7 @@ export class Sim{
   taunt(h){const near=this.ks.filter(k=>dist(k,h)<12&&k.st!=='down').length,close=this.ks.some(k=>dist(k,h)<5.5&&k.st!=='down');h.tcd=2.6;h.hop=.7;const n=15+near*20+(close?40:0);this.add(h,n,'taunt');h.taunts=(h.taunts||0)+1;h.ts=(h.ts||0)+1;this.ev_('taunt',{h,n,x:h.x,z:h.z});this.say(h,this.pick(['h_t1','h_t2','h_t3','h_t4','h_t5']),1.4);for(const k of this.ks)if(k.st==='inspect'&&k.ins.h===h)k.ins.sus+=.6;this.noise(h.x,h.z,11,h,1)}
   cloud(x,z,r,T,kind){(this.clouds=this.clouds||[]).push({x,z,r,T,t:0,kind});this.ev_('cloud',{x,z,r,T,kind})}
   special(h){const K=KINDS[h.kind],m=K.move;h.cd=K.cd;h.moved=this.t;const men=r=>this.ks.filter(k=>dist(k,h)<r&&k.st!=='down');this.ev_('move',{h,m,x:h.x,z:h.z});
-    if(m==='roll'||m==='dash'){h.roll=.85;h.ra=h.yaw}
+    if(m==='roll'||m==='dash'){h.roll=.85;h.ra=h.yaw;h.spin=0;if(!h.me){/* a rival bowls at the nearest knight */const k=men(9).sort((a,b)=>dist(a,h)-dist(b,h))[0];if(k)h.ra=h.yaw=ang(h,k)}}
     else if(m==='puff'){this.cloud(h.x,h.z,3.6,3.2,K.fam);for(const k of men(4.2)){this.set(k,'sneeze');this.add(h,30,'puff')}}
     else if(m==='throw'){let t=null;for(let i=0;i<20;i++){const a=this.rr(-PI,PI),d=this.rr(8,13),x=h.x+Math.sin(a)*d,z=h.z+Math.cos(a)*d;if(Math.abs(x)<this.W-1&&Math.abs(z)<this.D-1){t=[x,z];break}}t=t||[0,0];this.ev_('decoy',{x:t[0],z:t[1]});for(const k of this.ks)if(k.st!=='down'&&k.st!=='chase'){k.ins=null;k.mark=.6;k.lx=t[0];k.lz=t[1];k.heard={x:t[0],z:t[1]};this.set(k,'hear');k.wait=.4}}
     else if(m==='boo'){for(const k of men(7)){this.set(k,'scared');k.fa=ang(h,k);this.say(k,'k_aah',1.6);this.add(h,30,'boo')}}
@@ -220,7 +220,7 @@ export class Sim{
   watched(h,r=1){return this.ph==='seek'?this.eyesOn(h):this.ks.some(k=>k.st!=='chase'&&this.sees(k,h,true)||k.st==='inspect'&&k.ins?.o===h)}
   rival(h,dt){const A=h.ai;if(this.st==='end'){this.ending(h,dt);return}if(this.st==='count'&&A.wait>0){A.wait-=dt;return}
     h.hold=false;h.fear=Math.max(0,h.fear-dt);
-    if(h.mode==='obj'){h.breath=1;if(A.go){const near=this.watched(h);if(near&&this.st!=='count'){A.fz=(A.fz||0)+dt;if(A.fz>A.slow){h.vx=h.vz=0;h.run=false;if(this.R()<dt*.02)A.go=null;return}}else{A.fz=0;A.slow=this.rr(.12,.7)}
+    if(h.mode==='obj'){h.pass=Math.max(0,(h.pass||0)-dt);if(h.roll>0){this.body(h,dt,0,0,0,false,{});return}h.breath=1;if(A.go){const near=this.watched(h);if(near&&this.st!=='count'){A.fz=(A.fz||0)+dt;if(A.fz>A.slow){h.vx=h.vz=0;h.run=false;if(this.R()<dt*.02)A.go=null;return}}else{A.fz=0;A.slow=this.rr(.12,.7)}
         const K=KINDS[h.kind],sp=this.st==='count'?(h.run=true,WADDLE*.92):(h.run=false,K.v*.95);if(h.up<.3){h.up=Math.min(1,h.up+dt*4);h.spd=Math.max(h.spd,.4);return}if(this.walkP(h,A.go[0],A.go[1],sp,dt))A.go=null;return}
       h.vx=h.vz=0;h.run=false;if(this.ph==='seek'){this.hiding(h,dt);return}if(this.st!=='play')return;A.t-=dt;if(A.t>0)return;A.t=this.rr(5,13);const r=this.R(),near=this.watched(h);
       if(near)return;if(r<.30+A.bold*.25){if(h.tcd<=0)this.taunt(h)}else if(r<.72){A.far=this.R()<.3;this.sendOff(h)}else if(r<.80&&this.pur.length){const p=this.pur.slice().sort((a,b)=>dist(a,h)-dist(b,h))[0];if(dist(p,h)<9&&dist(p,h)<dist(p,this.me))A.go=[p.x,p.z]}else if(h.cd<=0&&this.ks.some(k=>dist(k,h)<6))this.special(h)}
