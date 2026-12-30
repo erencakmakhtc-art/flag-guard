@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as d:
     m = (src / 'main.js').read_text(encoding='utf-8')
     if not DEV: m = rep(m, "const DEV=/[?&]dev\\b/.test(location.search);", "const DEV=false;")
     m = rep(m, "H.play=i=>fade(()=>begin(i));H.again=()=>fade(()=>run?.deep!=null?startDeep():begin(cur));",
-        "const br=f=>portal.br(ad=>fade(()=>{f();if(ad&&mode==='play')ready()}));const ready=()=>{mode='pause';au.flow(0,0,1,true);ui.ready()};"
+        "const br=f=>portal.br(ad=>fade(()=>{f();if(ad&&mode==='play')ready()}));const ready=()=>{hudUp(game.G,0);mode='pause';au.flow(0,0,1,true);ui.ready()};"
         "H.start=()=>br(()=>{if(sv.lv[0]?.pop){ui.map(ui.nextLevel()/5|0)}else begin(0)});"
         "H.play=i=>br(()=>begin(i));H.again=()=>{const f=()=>run?.deep!=null?startDeep():begin(cur);mode==='play'?fade(f):br(f)};")
     a = m.index("H.next=async()=>"); b = m.index("H.map=()=>", a)
