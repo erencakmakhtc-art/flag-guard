@@ -65,7 +65,7 @@ export class Battle{
     for(;nr<2;nr++){w.show(DYN.ram[nr],0);w.show(DYN.ramlog[nr],0)}for(;nt<3;nt++){w.show(DYN.stower[nt],0);w.show(DYN.bridge[nt],0)}for(;nc<3;nc++){w.show(DYN.ecata[nc],0);w.show(DYN.earm[nc],0)}
     let nl=0;for(const l of s.lad){if(l.tower||nl>11)continue;const p=DYN.ladder[nl++],lean=Math.atan2(hyp(l.foot[0]-l.top[0],l.foot[1]-l.top[1]),WK+.9-l.fy);if(l.st==='carry')this.place(p,l.x-Math.sin(l.cy)*l.len*.5,l.y,l.z-Math.cos(l.cy)*l.len*.5,l.cy,{rx:PI/2});
       else if(l.st==='rise'){const k=cl(l.t/.9,0,1),e=k*k*(3-2*k);this.place(p,l.foot[0],l.fy+.05,l.foot[1],l.yaw,{rx:-(1.45-(1.45+lean)*e)})}else if(l.st==='fall'){const k=l.drop?1:cl(l.t/1.15,0,1),sk=l.t>1.8?(l.t-1.8)*.5:0;this.place(p,l.drop?l.x:l.foot[0],(l.drop?W.groundH(l.x,l.z)+.1:l.fy+.05)-sk,l.drop?l.z:l.foot[1],l.drop?(l.cy||0):l.yaw,{rx:l.drop?PI/2:lean-(lean+1.5)*k*k})}else this.place(p,l.foot[0],l.fy+.05,l.foot[1],l.yaw,{rx:lean})}for(;nl<12;nl++)w.show(DYN.ladder[nl],0);
-    for(const u of s.units)if(u.role==='bomb'&&u.st==='alive'&&nk<10){const y=L(u,'y')+1.62;this.place(DYN.keg[nk++],L(u,'x')-Math.sin(u.yaw)*.18,y,L(u,'z')-Math.cos(u.yaw)*.18,u.yaw,{rz:PI/2,rx:0});if(R()<dt*40)this.fx.add(L(u,'x'),y+.25,L(u,'z'),{ty:1,vx:R()*2-1,vy:1+R()*2,vz:R()*2-1,g:6,s:.012,T:.3,c:[3,1.6,.5],len:.05})}for(;nk<10;nk++)w.show(DYN.keg[nk],0);
+    for(const u of s.units)if(u.role==='bomb'&&u.st==='alive'&&nk<10){const y=L(u,'y')+1.62;this.place(DYN.keg[nk++],L(u,'x')-Math.sin(u.yaw)*.18,y,L(u,'z')-Math.cos(u.yaw)*.18,u.yaw,{rz:PI/2,rx:0});if(R()<dt*40)this.fx.add(L(u,'x'),y+.25,L(u,'z'),{ty:1,vx:R()*2-1,vy:1+R()*2,vz:R()*2-1,g:6,s:.012,T:.3,c:[3,1.6,.5],len:.05})}for(const k of s.kegs)if(nk<10)this.place(DYN.keg[nk++],k.x,k.y+.02,k.z,k.x,{rz:0,rx:0});for(;nk<10;nk++)w.show(DYN.keg[nk],0);
     let ns=0;for(const q of s.stones){if(ns>9)break;q.a=(q.a||0)+dt*5;this.place(DYN.stone[ns++],q.x,q.y-.35,q.z,q.a,{rx:q.a*1.3,s:.62});if(R()<dt*22)this.fx.add(q.x,q.y,q.z,{ty:0,s:.3,s1:.9,T:.7,c:[.4,.36,.3],a:.25})}for(;ns<10;ns++)w.show(DYN.stone[ns],0)}
   // dragons: the drawn body follows the sim's chest and heading
   wyrms(dt,al,cam){const s=this.sim,D=this.dragons;if(!D)return;const f=new T.Vector3(),seen=new Set();for(const d of s.drag){let v=this.dv.get(d);seen.add(d);const F=s.dfwd(d);f.set(...F);const x=d.px+(d.x-d.px)*al,y=d.py+(d.y-d.py)*al,z=d.pz+(d.z-d.pz)*al,hd=3.1*d.sc;
@@ -137,6 +137,7 @@ export class Battle{
     case'ladup':case'dock':if(dist<50)fx.dust(e.x,e.y,e.z,8,1);break;
     case'oil':for(let i=0;i<26;i++){const a=R()*6.28,r=R()*3.2;fx.add(e.x+(R()-.5)*3,e.y,e.z+.6,{ty:4,vx:Math.sin(a)*r,vy:-4-R()*4,vz:1+R()*3,g:8,s:.5,s1:1.6,T:.7,c:[1.2,1,1]})}break;
     case'bolt':if(dist<40)fx.dust(e.x,e.y,e.z,3,.6);break;
+    case'mend':dress(this.world,s);
     case'built':this.crumble(e.x,e.y,e.z,e.r||3,4);fx.ring(e.x,e.z,(e.r||4)*1.6,.9,[2.2,1.5,.45],.2,1.1,e.y);for(let i=0;i<26;i++){const a=R()*6.28,r=.5+R()*2;fx.add(e.x+Math.sin(a)*r,e.y+.2,e.z+Math.cos(a)*r,{ty:2,vy:2+R()*4,s:.09,s1:.02,T:.7+R()*.6,c:[2.4,1.6,.4]})}this.shake(.25);break;
     // dragons
     case'dhit':fx.sparks(e.x,e.y,e.z,e.pl?18:6,0,0,[3,1.6,.6],1.2);if(e.pl)fx.chips(e.x,e.y,e.z,6,[.2,.07,.04],1.2);break;

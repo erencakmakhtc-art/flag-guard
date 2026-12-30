@@ -10,7 +10,7 @@ export function themes(n){if(n===1)return['ladders','ram','towers','king'];if(n=
 // what will be seen tonight, as icons for the day
 export function threats(n,k){const G=night(n,k,rnd(n*31+k*7)),S=new Set();for(const g of G)if(g.gear)S.add(g.gear);return['king','giant','drake','ram','tower','cata','bomb','ladder'].filter(x=>S.has(x))}
 export function night(n,k,R,K=1){const h=heat(n,k),th=themes(n)[k],last=k===nightsOf(n)-1,G=[],pick=a=>a[R()*a.length|0];
-  const W=(n===1&&k===0?4:5)+(h>3?1:0),total=(n===1?[84,120,150,180][k]:Math.min(260,(104+15*h)*[.7,.95,1.12,1.25,1.35,1.4][k]))*K,bow=n===1&&k===0?.08:cl((k?.13:.07)+h*.012,0,.22),big=h<1?0:cl(.015+h*.012,0,.10);
+  const W=(n===1&&k===0?4:5)+(h>3?1:0),total=(n===1?[88,140,185,215][k]:Math.min(290,(120+17*h)*[.7,.95,1.12,1.25,1.35,1.4][k]))*K,bow=n===1&&k===0?.08:cl((k?.13:.07)+h*.012,0,.22),big=h<1?0:cl(.015+h*.012,0,.10);
   const add=(t,o)=>G.push({t,...o}),gap=n===1&&k===0?17:cl(18-h*.35,14,18);let t=5;
   for(let i=0;i<W;i++){const c=Math.round(total/W*(.72+.56*i/(W-1))),men=[];for(let q=0;q<c;q++)men.push(R()<big?3:R()<bow?2:R()<.5?1:0);men.sort((a,b)=>[0,1,3,2].indexOf(a)-[0,1,3,2].indexOf(b));add(t,{men,wave:i});
     const nl=(th==='ladders'?2:1)+(i>0?1:0)+(h>2.5&&k?1:0);for(let q=0;q<nl;q++)add(t+.4+q*1.3,{gear:'ladder',wave:i});
@@ -21,8 +21,8 @@ export function night(n,k,R,K=1){const h=heat(n,k),th=themes(n)[k],last=k===nigh
     case'cata':add(3,{gear:'cata',s:0});add(5,{gear:'cata',s:1});add(at(.6),{gear:'ram'});add(at(.8),{gear:'drake'});break;
     case'dragons':for(let i=0;i<2+(h>3?1:0);i++)add(at(.08+i*.38),{gear:'drake'});break;
     case'sappers':add(at(.5),{gear:'ram'});add(at(.85),{gear:'drake'});break;
-    case'king':add(at(.42),{gear:'king'});add(at(.15),{gear:'ram'});if(h>4)add(at(.7),{gear:'drake'});if(n>=5)add(at(.95),{gear:'giant'});break;
-    case'giant':add(at(.4),{gear:'giant'});add(at(.15),{gear:'cata',s:1});if(n>=4)add(at(.9),{gear:'giant'});add(at(.7),{gear:'drake'});break;
+    case'king':add(at(1)+2,{gear:'king'});add(at(.15),{gear:'ram'});add(at(.5),{gear:'drake'});if(h>4)add(at(.7),{gear:'drake'});if(n>=5)add(at(.75),{gear:'giant'});break;
+    case'giant':add(at(1)+2,{gear:'giant'});add(at(.15),{gear:'cata',s:1});if(n>=4)add(at(.5),{gear:'giant'});add(at(.7),{gear:'drake'});break;
     default:add(at(1),{gear:'drake',weak:n===1?1:0});if(h>2)add(at(.5),{gear:'ram'})}
   if(h>=4.5&&th!=='cata'&&th!=='towers')add(at(.3),{gear:'cata',s:0});
   return G.sort((a,b)=>a.t-b.t)}

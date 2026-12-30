@@ -36,5 +36,5 @@ export class Save{
     const val=f=>f('kills')*2+f('parry')*2+f('brutes')*6+f('gear')*8+f('dragon')*20+f('titan')*30+f('ladder')*4;
     // a lost night pays for that night alone, a won siege for all of it
     const coins=Math.round(win?val(k=>st[k]||0)*.6+60+cfg.n*10+stars*20:Math.min(90,val(df)*.4)+8),xp=Math.round(win?90+cfg.n*12+stars*15+(st.kills||0)*.8:12+df('kills')*.6);D.coins+=coins;D.xp+=xp;const L1=level(D.xp).l;const best=st.kills>D.best;D.best=Math.max(D.best,st.kills);D.stars[cfg.n]=Math.max(D.stars[cfg.n]||0,stars);D.st.kills+=df('kills');D.st.built+=df('built');D.st.dragons+=df('dragon');D.st.plays++;D.row=win?0:(D.row||0)+1;if(win){D.st.wins++;D.run=null;if(cfg.n===D.battle)D.battle++;this.quest('night',1)}
-    this.quest('kill',df('kills'));this.quest('build',df('built'));this.quest('head',df('head'));this.quest('parry',df('parry'));this.quest('best',st.best,1);this.quest('dragon',df('dragon'));this.put();return{win,got,stars,coins,xp,L0,L1,best,st,day:s.day,nights:s.nights}}
+    this.quest('kill',df('kills'));this.quest('build',df('built'));this.quest('head',df('head'));this.quest('parry',df('parry'));this.quest('best',st.best,1);this.quest('dragon',df('dragon'));this.put();return{win,got,why:win?'':s.cause(),stars,coins,xp,L0,L1,best,st,day:s.day,nights:s.nights}}
 }

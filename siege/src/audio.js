@@ -61,7 +61,7 @@ export class Audio2{
     case'horn2':if(!(this.al>0)){this.al=10;this.play('hornDn',.34,0,1.1)}break;case'dragon':this.play('d_roar',.5,0,1.05);break;
     case'roar':this.at('d_roar',e,d,e.atk?1.1:.9,120,e.hurt?1.25:1);break;case'growl':this.at('d_roar',e,d,.5,40,1.5);break;case'bite':this.at('hitbig',e,d,.8,40,.7);break;case'breath':this.at('d_boom',e,d,.45,80,1.5);break;case'dhit':e.pl?this.play('axhit',.8,0,e.head?1.2:.9):this.at('axhit',e,d,.3,60);if(e.pl&&e.head)this.play('pick',.4,0,1.4);break;
     case'dkill':this.play('d_roar',.9,0,.8);if(e.pl)this.play('win',.3,0,1.3);break;case'dcrash':this.at('smash',e,d,1.4,150,.7);break;case'dland':this.at('boom',e,d,1.1,80,.7);break;
-    case'pour':this.play('coin',.5);this.play('swap0',.2);break;case'nogold':this.play('block',.25,0,.7);break;case'built':this.play('built',.9);break;case'blow':this.play('horn',.5);break;case'nightfall':this.play('dusk',.8);break;
+    case'pour':this.play('coin',.5);this.play('swap0',.2);break;case'nogold':this.play('block',.25,0,.7);break;case'built':case'mend':this.play('built',.9);break;case'order':if(e.id!=='gate')this.play('coin',.6);break;case'blow':this.play('horn',.5);break;case'nightfall':this.play('dusk',.8);break;
     case'dawn':this.play('win',.8);break;case'morning':if(e.g)this.play('coin',.7);break;case'rout':this.play('horn',.4,0,1.1);break;case'risen':this.play('roar',.8,0,1);this.play('boom',.9);break;case'prise':this.play('swap0',.4);break;case'pcata':this.play('axhit',.35,0,.6);break;
     case'over':this.play(e.win?'win':'hornDn',.9);break}}
   frame(s,b,dt){this.sim=s;if(!this.c)return;const p=s.p;this.pull(p.st==='ground'&&p.bow?p.draw:0);if(this.al>0)this.al-=dt;if(this.fw>0)this.fw-=dt;
