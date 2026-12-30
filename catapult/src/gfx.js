@@ -113,7 +113,7 @@ emit(c,1.);}`});
   const g=new T.IcosahedronGeometry(1,4),q=new T.Mesh(g,m);q.frustumCulled=false;q.renderOrder=50;return q}
 export const SKIES={ // sun elevation/azimuth(deg; 0 = from the camera side, 90 = from ahead), colours are linear multipliers of sRGB picks
   meadow:{el:38,az:-24,sun:0xffe6c0,si:3.05,zen:0x3a86d8,hor:0xd9ecf6,glow:0xffe0a0,sky:0xa6ccf2,gnd:0x74764a,ai:1.0,fog:[.00155,.95,6,.012],cl:[.50,.95,.8,0],exp:.84},
-  harvest:{el:25,az:-36,sun:0xffcf92,si:3.0,zen:0x4a8ad0,hor:0xffe2ae,glow:0xffb14e,sky:0xa8bfe4,gnd:0x7e6a3c,ai:.92,fog:[.0018,.95,6,.012],cl:[.52,.92,.7,0],exp:.84},
+  harvest:{el:29,az:-36,sun:0xffd6a0,si:3.2,zen:0x4a8ad0,hor:0xffe2ae,glow:0xffb14e,sky:0xa8bfe4,gnd:0x7e6a3c,ai:1.0,fog:[.0014,.92,6,.012],cl:[.50,.92,.6,0],exp:.90},
   lake:{el:30,az:26,sun:0xfff0dc,si:3.2,zen:0x4a93c4,hor:0xd6ece8,glow:0xfff0c8,sky:0xa8d0dc,gnd:0x5e7258,ai:1.02,fog:[.0024,.97,5,.018],cl:[.56,.95,.55,0],exp:.90},
   frost:{el:26,az:-26,sun:0xffeedd,si:2.9,zen:0x5d93d0,hor:0xe2ebf5,glow:0xffe2b8,sky:0xaecbf0,gnd:0x9fb0c8,ai:.92,fog:[.0024,.97,6,.014],cl:[.56,.9,.5,0],exp:.80,snow:1},
   waste:{el:16,az:30,sun:0xff9a5c,si:3.4,zen:0x3a2438,hor:0xd8744a,glow:0xff5a2a,sky:0x9a6a78,gnd:0x4a2a24,ai:.85,fog:[.0026,.97,5,.014],cl:[.58,.95,.5,0],exp:1.12},
