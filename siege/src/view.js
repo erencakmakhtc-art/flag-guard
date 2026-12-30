@@ -3,10 +3,14 @@ import {Q} from './gfx.js';
 const UP=[['sIdle','sRun'],['pIdle','pRun'],['bIdle','bRun'],['idleM','runM']];const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export class ArmyView{
   constructor(army){this.a=army;this.rows=new Map();this.free=[];for(let i=army.max-1;i>=0;i--)this.free.push(i);this.f=0}
-  reset(){this.rows.clear();this.free.length=0;for(let i=this.a.max-1;i>=0;i--)this.free.push(i)}
+  reset(){this.rows.clear();this.hr=null;this.free.length=0;for(let i=this.a.max-1;i>=0;i--)this.free.push(i)}
   st(u){let v=this.rows.get(u);if(!v){v={row:this.free.pop()??0,q:new Float32Array(64),hp:[0,0,0],fresh:true,ph:u.seed*3,lean:0,s:{},tq:new Float32Array(64),thp:[0,0,0]};this.rows.set(u,v)}return v}
   draw(sim,al,dt,cam,focus,me){const A=this.a;A.begin(cam);this.f++;for(const u of sim.units){if(u.isP&&!me||u.kind>3||u.hidn&&u.st!=='dead')continue;if(u.st==='wait'||(u.isP&&u.st==='cata'))continue;const v=this.st(u),s=v.s;s.x=u.px+(u.x-u.px)*al;s.y=u.py+(u.y-u.py)*al;s.z=u.pz+(u.z-u.pz)*al;if(Math.hypot(u.x-u.px,u.z-u.pz)>3){s.x=u.x;s.y=u.y;s.z=u.z}s.scale=u.scale;const dc=Math.hypot(s.x-cam.position.x,s.z-cam.position.z);const vis=A.vis(s);if(!vis&&dc>26){v.fresh=true;continue}
-      s.kind=u.kind;s.team=u.team;s.seed=u.seed;s.flash=u.flash;const st=dc>120*Q.lod?3:dc>70*Q.lod?2:1;if(st===1||v.fresh||(this.f+u.id)%st===0)this.pose(u,v,s,dt*st);else A.slide(s,v.row,s.x-v.lx,s.y-v.ly,s.z-v.lz);v.lx=s.x;v.ly=s.y;v.lz=s.z;A.put(s,v.row)}A.end()}
+      s.kind=u.kind;s.team=u.team;s.seed=u.seed;s.flash=u.flash;const st=dc>120*Q.lod?3:dc>70*Q.lod?2:1;if(st===1||v.fresh||(this.f+u.id)%st===0)this.pose(u,v,s,dt*st);else A.slide(s,v.row,s.x-v.lx,s.y-v.ly,s.z-v.lz);v.lx=s.x;v.ly=s.y;v.lz=s.z;A.put(s,v.row)}this.host(sim,dt);A.end()}
+  // the ranks that wait before the walls: a few poses, many men. When a wave sets off, the next ones shake their weapons
+  host(sim,dt){const A=this.a,P=A.pack;if(!sim.host.length&&!sim.res.length)return;this.ht=(this.ht||0)+dt;if(!this.hr)this.hr=Array.from({length:10},()=>({row:this.free.pop(),q:new Float32Array(64),hp:[0,0,0]}));if(this.hr.some(h=>h.row===undefined))return;
+    this.hr.forEach((h,i)=>{const k=i===9?3:i/3|0,v=i%3,s={x:0,y:0,z:0,yaw:Math.PI+(v-1)*.08,scale:i===9?1.38:1.1,q:h.q,hp:h.hp,tum:null},t=this.ht+i*.77;A.sample(P.clip(k===3?'idleM':'stand'),t,h.q,h.hp,1,0,16);A.sample(P.clip(UP[k][0]),t,h.q,null,1,1,10);if(v===2&&k<3)A.sample(P.clip('cheer'),(t*.9)%1.35,h.q,null,1,1,10);A.pose(s,h.row)});
+    const S=this.hs=this.hs||{scale:1},go=sim.waveT>0;for(const L of[sim.host,sim.res])for(const m of L){if(m.gone)continue;S.x=m.x;S.y=m.y;S.z=m.z;if(!A.vis(S))continue;const v=go&&m.seed<.5?2:m.seed<.75?0:1;A.stand(m.k,this.hr[m.k===3?9:m.k*3+v].row,m.x,m.y,m.z,m.seed)}}
   pose(u,v,s,dt){const A=this.a,P=A.pack,q=v.tq,hp=v.thp;s.q=v.q;s.hp=v.hp;s.yaw=u.yaw;s.tum=u.tum;let rate=16;const UPc=UP[u.kind];v.ph+=dt;hp[0]=hp[1]=hp[2]=0;
     if(u.st==='fly'){A.sample(P.clip('fly'),v.ph,q,hp,1,0,16);const f=u.fly,k=f?cl(f.t/f.T,0,1):0;s.tum=null;const land=k>.86;if(land)A.sample(P.clip('land'),0,q,hp,(k-.86)/.14,0,16);rate=20}
     else if(u.st==='air'){A.sample(P.clip('fly'),v.ph*1.7+u.seed*3,q,hp,1,0,16);rate=14}

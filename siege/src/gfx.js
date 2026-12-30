@@ -114,7 +114,8 @@ export const SKIES={ // sun or moon elevation/azimuth(deg), colours are linear m
   dawn:{el:14,az:-62,sun:0xffc890,si:3.3,zen:0x5a86c8,hor:0xffd0a4,glow:0xff9a5a,sky:0x9db4e0,gnd:0x6b5a44,ai:.90,fog:[.0030,.96,4,.02],cl:[.50,.92,.6,0],exp:.98},
   morning:{el:34,az:-48,sun:0xffe2b4,si:3.6,zen:0x4d8fd6,hor:0xf3dcb4,glow:0xffb45e,sky:0x9cc3ee,gnd:0x6f6a44,ai:.95,fog:[.0024,.96,4,.02],cl:[.50,.92,.75,0],exp:.92},
   sunset:{el:9,az:64,sun:0xff9a4a,si:3.9,zen:0x4a5fa8,hor:0xffb56b,glow:0xff7a2a,sky:0x9a9cd0,gnd:0x6b4d3a,ai:.80,fog:[.0030,.96,3,.02],cl:[.55,.95,.5,0],exp:1.0},
-  night:{el:38,az:36,sun:0x9db8ff,si:1.0,zen:0x0c1a3c,hor:0x2e4570,glow:0x5f7fc0,sky:0x4a669c,gnd:0x1c2434,ai:.80,fog:[.0036,.96,3,.02],cl:[.42,.7,.5,1],exp:1.35},
+  night:{el:38,az:36,sun:0x8fb0ff,si:1.45,zen:0x0c1a40,hor:0x34508a,glow:0x5f7fc0,sky:0x4c6cc0,gnd:0x1e2848,ai:.72,fog:[.0028,.96,3,.02],cl:[.42,.7,.5,1],exp:1.5},
+  dusk:{el:12,az:58,sun:0xffb48a,si:1.9,zen:0x26346c,hor:0xb88098,glow:0xff8a5a,sky:0x7c8ccc,gnd:0x343a4c,ai:.86,fog:[.0028,.96,3,.02],cl:[.52,.9,.5,.4],exp:1.22},
   blood:{el:34,az:30,sun:0xff9a7a,si:1.05,zen:0x1c1026,hor:0x7a3030,glow:0xe05a3a,sky:0x74506e,gnd:0x2a1c22,ai:.80,fog:[.0040,.96,3,.02],cl:[.50,.8,.5,1],exp:1.32},
   greyday:{el:40,az:-40,sun:0xd8dfe6,si:2.0,zen:0x5a6a7e,hor:0xaab6c2,glow:0x9fb4c8,sky:0x9fb2c6,gnd:0x4c5044,ai:1.05,fog:[.0045,1,3,.015],cl:[.72,1,.4,0],exp:.98,wet:.5},
   gale:{el:42,az:30,sun:0x8fa6d8,si:.80,zen:0x10182a,hor:0x34435c,glow:0x5a74a0,sky:0x46587a,gnd:0x1a2028,ai:.90,fog:[.0065,1,3,.015],cl:[.80,1,.3,0],exp:1.38,wet:1},
@@ -122,6 +123,8 @@ export const SKIES={ // sun or moon elevation/azimuth(deg), colours are linear m
   snowset:{el:10,az:60,sun:0xffb080,si:2.9,zen:0x5a74b0,hor:0xf0c0a8,glow:0xff9a6a,sky:0xa0a8d8,gnd:0x8088a4,ai:.85,fog:[.0048,1,4,.018],cl:[.60,.9,.5,0],exp:.88,snow:1},
   frost:{el:40,az:36,sun:0xa8c4ff,si:.95,zen:0x14264a,hor:0x44608c,glow:0x7f9fd8,sky:0x5474a8,gnd:0x3a4a68,ai:.75,fog:[.0050,1,4,.018],cl:[.50,.8,.5,1],exp:1.12,snow:1}};
 // each siege has a weather of its own: the day, the evening and the night
+// the light a night is fought in, by its theme (clear weather only)
+export const LIGHT={ladders:'sunset',ram:'night',towers:'dusk',cata:'sunset',dragons:'night',sappers:'dusk',giant:'blood',king:'blood'};
 export const WEATHER=[['morning','sunset','night'],['greyday','sunset','gale'],['snowday','snowset','frost']];
 const tmp=new T.Color();
 export function setSky(a,b=a,t=0){const L=(x,y)=>x+(y-x)*t,A=SKIES[a],Z=SKIES[b];const el=L(A.el,Z.el)*Math.PI/180,az=L(A.az,Z.az)*Math.PI/180;U.uSun.value.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));const c=(u,k,m=1)=>{u.value.set(A[k]);tmp.set(Z[k]);u.value.lerp(tmp,t).multiplyScalar(m)};

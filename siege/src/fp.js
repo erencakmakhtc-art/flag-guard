@@ -40,10 +40,10 @@ float sh=mix(1.,shadow(uCam+vec3(0.,.1,0.),vec3(0.,1.,0.)),.85)*cloudSh(uCam);ve
       // the left hand holds the riser out in front, the arrow lies on the hand with its head to the enemy, three fingers of the right hand draw the string back to the cheek
       const d=p.draw,m=(a,b,t=e)=>a+(b-a)*t;this.ds+=(d-this.ds)*(1-Math.exp(-dt*(d>this.ds?26:40)));const e=io(Math.min(1,this.ds));
       const run=this.rn=(this.rn||0)+((p.run?1:0)-(this.rn||0))*Math.min(1,dt*9),jit=d>=1?Math.sin(this.t*43)*.0011:0,kick=Math.exp(-this.rl*11)*(this.rl<1?1:0);
-      const ox=bx*(1-.6*e)-this.sx*.4+jit,oy=by*(1-.6*e)-this.dip-sw*.62+this.sy*.4-run*.10;const tilt=m(.44,.20)+run*.35-this.sx*.8,BZ=m(-.66,-.74)-kick*.05;
+      const ox=bx*(1-.6*e)-this.sx*.4+jit,oy=by*(1-.6*e)-this.dip-sw*.62+this.sy*.4-run*.10;const tilt=m(.50,.16)+run*.35-this.sx*.8,BZ=m(-.96,-.86)-kick*.05;
       const z=V([Math.sin(tilt),Math.cos(tilt),-.05*(1-e)+kick*.10]).normalize(),x=V([0,0,1]);x.addScaledVector(z,-x.dot(z)).normalize();const y=new T.Vector3().crossVectors(z,x);
       const bend=1+.95*e+Math.exp(-this.rl*9)*Math.cos(this.rl*70)*.16*(this.rl<1?1:0);
-      const rest=V([m(-.035,.030)+ox,m(-.205,-.125)+oy,BZ]);const bp=rest.clone().addScaledVector(y,-.024).addScaledVector(z,-.052).addScaledVector(x,.05);this.bow.matrix.makeBasis(x.clone().multiplyScalar(bend),y,z).setPosition(bp);
+      const rest=V([m(.16,.045)+ox,m(-.36,-.175)+oy,BZ]);const bp=rest.clone().addScaledVector(y,-.024).addScaledVector(z,-.052).addScaledVector(x,.05);this.bow.matrix.makeBasis(x.clone().multiplyScalar(bend),y,z).setPosition(bp);
       const tip=k=>bp.clone().addScaledVector(z,.605*k).addScaledVector(x,.060*bend),A=tip(1),B=tip(-1),mid=A.clone().add(B).multiplyScalar(.5).addScaledVector(z,.052);
       // hand on the string: follow-through, down to the quiver, back with the next arrow
       const nk=p.nk>0?1-p.nk/p.nT:1,hold=io(Math.max(0,Math.min(1,(nk-.72)/.28)));const full=V([rest.x+.066,rest.y-.030,BZ+.40]),at=V([rest.x+.088,rest.y-.046,BZ+.185]).lerp(full,e);
