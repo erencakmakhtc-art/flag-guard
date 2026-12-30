@@ -2,7 +2,7 @@ KRAKATOON - where everything comes from
 
 Code (game logic, shaders, interface): written for this game.
 Library: three.js r188 - MIT License, Copyright 2010-2026 three.js authors. https://threejs.org
-Graphics (kraken, ships, islands, sea, icons, logo, cover): made for this game, all drawn by its own code. No model packs, no stock images.
+Graphics (kraken, ships, islands, sea, icons, logo): made for this game, all drawn by its own code. No model packs, no stock images.
 
 Sound effects: "SFX Kit" by Wyzowl, sounds made with code and AI, CC0 1.0 (public domain). Cut and levelled for the game. Full text: LICENSE-sfx-CC0.txt
 Music: arranged for this game from two public domain tunes:

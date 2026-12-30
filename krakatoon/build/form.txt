@@ -54,7 +54,8 @@ SETTINGS TO CHOOSE ON THE FORM
 - Ads: none in this build. No purchases, no accounts, no chat, no links.
 
 WHERE EVERYTHING COMES FROM (for the rights question)
-- Code, kraken, ships, islands, icons, logo, cover, videos: made for this game with AI (Claude)
+- Code, kraken, ships, islands, icons, logo, videos: made for this game with AI (Claude)
+- Cover picture (also the first frame of the videos): made with AI (Google Gemini) from screenshots of this game; the logo on it is the game's own
 - Library: three.js, MIT licence
 - Sound effects: SFX Kit by Wyzowl, sounds made with code and AI, CC0 (public domain)
 - Music: own arrangements of two public domain tunes, "Drunken Sailor" (traditional) and "In the Hall of the Mountain King" (Grieg, 1875), played on MuseScore_General / FluidR3 instrument samples, MIT licence
