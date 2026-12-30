@@ -5,7 +5,7 @@ export const DT=1/120,HS=1.72;const GOLD=[1.9,1.25,.3],RED=[.60,.035,.02],BLUE=[
 const DUST={stone:[.66,.60,.50],wood:[.50,.38,.24],hay:[.82,.64,.26],ice:[.80,.92,1],metal:[.5,.5,.52]};
 export class Flight{
   constructor(S,o){Object.assign(this,S);this.o=o;this.hero=this.heroS||(S.heroS=new Hero(HS,(x,z)=>Math.max(H(x,z),liqAt(x)==='water'?-.9:-9)));this.reset(o)}
-  reset(o){this.o=o;this.B.clear();this.folk.reset();this.fx.P.length=0;this.fx.rings.length=0;this.dragons?.clear();this.dv=new Map();this.cs=o.cs;this.s=new Sim({...o,blocks:this.B});this.acc=0;this.time=0;this.sh=0;this.slow=0;this.stop=0;this.props=[];this.flash=0;this.dead=0;this.pose='sit';this.gold=[];this.kick=0;this.trail.clear();this.cape.fresh=1;this.ck=0;this.cam=null;this.fov=42;this.crowd();const h=this.s.h;this.s.seat();h.px=h.x;h.py=h.y;this.hero.orient(PI/2).place(h.x,h.y,0,'sit');this.sky(-10,1)}
+  reset(o){this.o=o;this.B.clear();this.folk.reset();this.fx.P.length=0;this.fx.rings.length=0;this.dragons?.clear();this.dv=new Map();this.cs=o.cs;this.s=new Sim({...o,blocks:this.B});this.acc=0;this.time=0;this.sh=0;this.slow=0;this.stop=0;this.props=[];this.flash=0;this.dead=0;this.pose='sit';this.up=0;this.gold=[];this.kick=0;this.trail.clear();this.cape.fresh=1;this.ck=0;this.cam=null;this.fov=42;this.crowd();const h=this.s.h;this.s.seat();h.px=h.x;h.py=h.y;this.hero.orient(PI/2).place(h.x,h.y,0,'sit');this.sky(-10,1)}
   // friends around the engine
   crowd(){this.pals=[];const at=[[-13,-4.5],[-11.5,-6.5],[-9.5,-7],[-6,-6.8],[-3,-7],[1.5,-6.6],[4,-7.4],[6.5,-6],[-14.5,-2.2],[-15,1.6],[-8,-8.5],[-1,-8.8],[9,-7.5]],k=this.cs;for(const[x,z]of at){const e={k:'man',id:this.pals.length,x:x*k*.92,y:0,z:z*k*.86,seed:(this.pals.length*.37+.13)%1,st:'on',team:0,kind:this.pals.length%3,cheer:this.pals.length%3>0,t:0};e.y=H(e.x,e.z);e.px=e.x;e.py=e.y;e.pz=e.z;e.yaw=Math.atan2(-2-e.x,-e.z);this.pals.push(e)}}
   sky(x,now){let L=landAt(x),A=LANDS[L].sky,B=A,t=0;const w=LANDS[L].x1;if(L<LANDS.length-1&&x>w-70){B=LANDS[L+1].sky;t=cl((x-w+70)/200,0,1)}if(L>0&&x<LANDS[L].x0+130){A=LANDS[L-1].sky;B=LANDS[L].sky;t=cl((x-LANDS[L].x0+70)/200,0,1)}setSky(A,B,t*t*(3-2*t))}
@@ -23,6 +23,7 @@ export class Flight{
   camera(rd,dt,x,y){const s=this.s,h=s.h,c=this.gfx.cam,W=this.gfx.w/this.gfx.h;const g=this.want=this.want||{};const sp=Math.hypot(h.vx,h.vy);
     if(!s.gone){const k=this.cs;/* the engine from the front quarter, the road behind it */g.yaw=.50+Math.sin(this.time*.23)*.03;g.pit=.17;g.d=25.5*k**.75;g.tx=1.5*k+(this.o.shift||0);g.ty=4.6*k;g.tz=0;g.fov=42}
     else if(s.over&&!s.win){const t=s.over.t;g.yaw=.62+t*.045;g.pit=.26;g.d=17;g.tx=x+1;g.ty=y+1.6;g.tz=0;g.fov=42}
+    else if(s.over){const t=s.over.t;g.yaw=-1.02+t*.05;g.pit=.06;g.d=11.5;g.tx=x-1.4;g.ty=3.1;g.tz=-.6;g.fov=42}
     else if(h.st==='ram'){const k=cl(h.k,0,1);g.yaw=lerp(.90,1.02,k);g.pit=.13;g.d=lerp(27,23,k);g.tx=x+lerp(9,8,k);g.ty=lerp(y,6.5,.35)+1;g.tz=-1;g.fov=lerp(44,50,k)}
     else if(h.st==='splat'){g.yaw=.86;g.pit=.12;g.d=21;g.tx=x+1.5;g.ty=y+1;g.tz=-.5;g.fov=42}
     else if(this.brk>0){/* the far side of the wall: it bursts toward the eye and the knight flies out of the dust */const K=this.bw===5;g.yaw=-.86+(1.9-this.brk)*.10;g.pit=K?.16:.10;g.d=K?47:30;g.tx=lerp(x,this.bx+(K?16:5),.55);g.ty=lerp(y,K?10:8,.6);g.tz=K?-3:-1;g.fov=46}
@@ -33,7 +34,7 @@ export class Flight{
   // ---- the knight
   body(dt,x,y){const s=this.s,h=s.h,b=this.hero;let pose='limp',mus=.35,face=1,o={};const roll=this.roll=(this.roll||0)*Math.exp(-dt*5);
     if(!s.gone){pose='sit';mus=.95;o.ground=false}
-    else if(h.st==='rest'){pose=s.win?'cheer':'limp';mus=.0;}
+    else if(h.st==='rest'){pose=s.win?'cheer':'limp';mus=s.win?.9:0;if(s.win){this.up=Math.min(1,(this.up||0)+dt*1.6);y=H(x,0)+lerp(.62,1.62,this.up)}}
     else if(h.st==='splat'){pose='splat';mus=h.t2<.62?1:.2;o.wallX=h.t2<1.2?x+.75:undefined;face=-1;if(h.t2<.62)o.wind=0}
     else if(h.st==='ride'){pose='hang';mus=.8}
     else if(h.st==='ram'){pose='ram';mus=.92}
@@ -44,7 +45,7 @@ export class Flight{
     else{pose='glide';mus=.55}
     if(!s.gone){b.orient(h.a);const e=s.arm;b.q.setFromAxisAngle(this._z||(this._z=new T.Vector3(0,0,1)),-e).multiply(this._f||(this._f=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),PI/2)))}
     else if(h.st==='splat'){b.orient(PI/2-(h.t2>1.2?(h.t2-1.2)*2.5:0),0,-1)}
-    else b.orient(h.a,this.roll,1);
+    else if(s.win&&h.st==='rest')b.orient(PI/2,0,1);else b.orient(h.a,this.roll,1);
     if(dt>0)b.step(dt,x,y,0,pose,mus,h.vx,h.vy,o);const m=b.bones(this.army.J);b.write(this.army,0);this.army.put({x,y,z:0,scale:4.2,kind:0,team:0,flash:cl((h.fire||0)*.5,0,.5),seed:.5},0);
     if(dt>0)this.cape.step(dt,m,s.gone?-h.vx:-2.5,s.gone?-h.vy*.8:.5,this.time,(X,Z)=>H(X,Z));
     const L=this.o.look||{},W=this.world,g={team:0,clean:1,far:999};if(L.helm)W.putM(['h_ram','h_spike','h_drake'][L.helm-1],m[3].elements,g);if(L.rocket)W.putM('rocket',m[2].elements,g);
@@ -73,7 +74,7 @@ export class Flight{
     for(const b of this.B.L){for(const f of b.p.fx||[]){if(f.i!==undefined){const k=b.at[f.i];if(k<0)continue;const d=b.d,o=k*16;w.flag(d[o],d[o+1]+d[o+9]/2,d[o+2],f.s||1.1,b.wall===undefined||b.wall<5?BLUE:[.45,.28,.02],0)}else if(b.left>.999||(b.wall!==undefined&&b.left>.93))w.flag(b.x+f.x,b.y+f.y,b.z+f.z,f.s||1,BLUE,1)}
       if(b.p.hub){if(!b.bl&&b.have[b.p.hy-3]<b.p.full[b.p.hy-3]*.55){b.bl=1;this.props.push({k:'blades',x:b.x+b.p.hub[0],y:b.p.hub[1],z:b.z,vx:s.h.vx*.4+4,vy:7,vz:2,r:0,w:-3,s:1.05})}if(!b.bl)w.put('blades',b.x+b.p.hub[0],b.p.hub[1],b.z,-PI/2,1.05,{rz:t*.8+b.x})}}
     for(let i=this.props.length-1;i>=0;i--){const p=this.props[i];p.vy-=24*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.r+=p.w*dt;const g=H(p.x,p.z)+.5;if(p.y<g+(p.k==='blades'?1.4:0)){p.y=g+(p.k==='blades'?1.4:0);if(p.vy<-6){p.vy*=-.35;p.w*=.6;this.fx.dust(p.x,p.y-.8,p.z,8,2)}else{p.vy=0;p.vx*=Math.exp(-dt*3);p.vz*=Math.exp(-dt*3);p.w*=Math.exp(-dt*4)}}w.put(p.k,p.x,p.y,p.z,-PI/2+p.r*.4,p.s,{rz:p.r,rx:p.k==='blades'&&p.vy===0?.3:0});if(p.x<hx-90)this.props.splice(i,1)}
-    if(s.win&&this.crown){const c=this.crown;c.vy-=16*dt;c.y+=c.vy*dt;c.x+=(hx-c.x)*Math.min(1,dt*3);c.r+=dt*4;const hd=this.hero.p[2];if(c.vy<0&&c.y<hd.y+.45){c.on=1}if(c.on){const m=this.hero.mt[3].elements;w.putM('crown',new T.Matrix4().fromArray(m).multiply(new T.Matrix4().makeTranslation(0,1.80,0)).elements,{clean:1,glow:.4})}else w.put('crown',c.x,c.y,0,c.r,2,{clean:1,glow:.6,rz:c.r*.3})}
+    if(s.win&&this.crown){const c=this.crown;c.vy-=16*dt;c.y+=c.vy*dt;c.x+=(hx-c.x)*Math.min(1,dt*3);c.r+=dt*4;const hd=this.hero.p[2];if(c.vy<0&&c.y<hd.y+.45){c.on=1}if(c.on){const m=this.hero.mt[3].elements;w.putM('crown',new T.Matrix4().fromArray(m).multiply(new T.Matrix4().makeTranslation(0,1.83,0)).multiply(new T.Matrix4().makeScale(.62,.62,.62)).elements,{clean:1,glow:.4})}else w.put('crown',c.x,c.y,0,c.r,2,{clean:1,glow:.6,rz:c.r*.3})}
     // the target on a great wall
     const h=s.h,tg=this.tg;if(h.st==='ram'&&!h.hit){const k=cl(h.k,0,1),W=h.wl,X=W.x-(W.i<5?3.2:11.5);tg.show(X,W.i<5?6.2:7.5,0,k,this.gfx.cam)}else tg.hide(dt)}
   wyrms(dt,al,cam){const D=this.dragons;if(!D)return;const s=this.s,seen=new Set(),f=new T.Vector3();for(const e of s.E){if(e.k!=='dragon'||e.x-this.hx>420||e.x-this.hx<-90)continue;seen.add(e);let v=this.dv.get(e);const x=e.px+(e.x-e.px)*al,y=e.py+(e.y-e.py)*al,ry=e.st==='away'?.4:e.used?.18:Math.cos(e.t*1.3)*.08;f.set(1,ry,0).normalize();const sc=1.5;if(!v){v=new Dragon('drake',sc,DCOL[['ember','moss','frost','storm','ember','king'][landAt(e.x)]],{lava:landAt(e.x)===4?.5:0});v.place(new T.Vector3(x+5,y,0),f);D.add(v);this.dv.set(e,v)}v.p.set(x+5,y+Math.sin(e.t*2)*.3,0);v.f.lerp(f,Math.min(1,dt*6)).normalize();v.u.set(0,1,0);if(dt>0)v.step(dt,e.used?1:.6,0);v.jaw=e.used&&e.st!=='away'?.5+.4*Math.sin(e.t*7):0}for(const[e,v]of this.dv)if(!seen.has(e)){D.del(v);this.dv.delete(e)}D.flush(cam)}
@@ -107,7 +108,7 @@ export class Flight{
     case'coin':fx.add(e.x,e.y,0,{ty:2,s:1.6,s1:2.4,T:.16,c:[2.2,1.5,.4]});for(let i=0;i<5;i++)fx.add(e.x,e.y,0,{ty:1,vx:h.vx*.6+rr(-6,6),vy:h.vy*.5+rr(-6,6),vz:rr(-6,6),s:.05,T:.3,c:[2.4,1.6,.4],len:.05});break;
     case'thud':fx.dust(e.x,e.y,e.z||0,3,.9,this.dc(e.x));break;
     case'best':fx.confetti(h.x+4,h.y+3,0,[.85,.15,.1]);break;
-    case'stop':if(!s.win)fx.dust(e.x,g,0,10,1.4,this.dc(e.x));break}}
+    case'stop':if(!s.win)fx.dust(e.x,g,0,10,1.4,this.dc(e.x));else{/* the crowning: a clean picture of the new king before the ruin */this.B.sweep(e.x-7,e.x+16,-6,20);this.cut=1;this.gfx.fx.uFlash.value=.5;fx.confetti(e.x,3,0,[.85,.15,.1]);fx.confetti(e.x-2,5,-1,[.95,.75,.2])}break}}
 }
 // a target painted on the air in front of a great wall: a gold band, and a ring that closes on it
 export class Target{constructor(gfx){const g=new T.PlaneGeometry(2,2);this.u={uA:{value:0},uK:{value:0}};const m=mat({transparent:true,depthWrite:false,depthTest:false,u:this.u,v:VH+`out vec2 vU;void main(){vU=position.xy;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}`,f:HEAD+OUT+`in vec2 vU;uniform float uA,uK;void main(){float r=length(vU)*1.02,a=0.;vec3 c=vec3(0.);float G=.40;float b=smoothstep(.055,.035,abs(r-G));c+=vec3(1.7,1.0,.18)*b;a=max(a,b);float d=smoothstep(.028,.012,abs(r-G-.085))*.6+smoothstep(.028,.012,abs(r-G+.085))*.6;c+=vec3(1.1,.8,.4)*d;a=max(a,d);float R=mix(1.45,G,min(uK/.90,1.))-max(0.,uK-.90)*2.6;float w=smoothstep(.040,.018,abs(r-R));vec3 rc=abs(uK-.90)<.045?vec3(2.2,1.9,.9):vec3(1.6);c=mix(c,rc,w);a=max(a,w);float x=step(abs(vU.x),.012)*step(abs(vU.y),.14)+step(abs(vU.y),.012)*step(abs(vU.x),.14);c+=vec3(1.3)*x;a=max(a,min(x,1.)*.9);emit(c,a*uA);}`});const me=this.me=new T.Mesh(g,m);me.renderOrder=95;me.visible=false;me.frustumCulled=false;gfx.scene.add(me)}

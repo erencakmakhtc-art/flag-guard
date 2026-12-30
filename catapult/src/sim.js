@@ -12,6 +12,7 @@ export const UP={
   rocket:{max:8,v:n=>n,cost:n=>Math.round(180*1.78**n/10)*10},
   purse:{max:10,v:n=>1+.12*n,cost:n=>Math.round(110*1.62**n/10)*10}};
 export const WHP=[360,880,2100,4000,5800,7200];
+const h0=s=>s.h.x;
 export class Sim{
   constructor(o){this.o=o;this.B=o.blocks;this.ev=[];this.E=[];this.t=0;this.seed=o.seed||(R()*1e9|0);const u=o.up;this.pw=UP.cata.v(u.cata);this.hm=UP.helm.v(u.helm);this.ar=u.armor;this.wg=u.wings;this.rk=u.rocket;this.pu=UP.purse.v(u.purse)*(1+.5*(o.ng||0));this.whp=WHP.map(h=>h*(1+(o.ng||0)*.9));
     this.h={x:-7.6,y:3.6,vx:0,vy:0,a:PI/2,w:0,roll:0,st:'seat',px:-7.6,py:3.6,t:0,dive:false,fire:0};this.st='aim';this.m=0;this.mt=0;this.arm=0;this.gold=0;this.combo=0;this.best=0;this.max=0;this.rn=this.rk;this.hops=Math.floor((this.ar+1)/2);this.cnt={man:0,giant:0,tent:0,tower:0,dragon:0,coin:0,keg:0,balloon:0,blocks:0,sheep:0,wall:0,skip:0,ember:0,cata:0,house:0,build:0};this.C=new Course(this,this.seed);
@@ -24,14 +25,14 @@ export class Sim{
   emit(t,o={}){this.ev.push({t,x:this.h.x,y:this.h.y,z:0,...o})}
   // where the needle stands, 0..1; the gold is in the middle
   needle(){return .5-.5*Math.cos(this.mt*this.o.rate||this.mt*3.3)}
-  press(){const h=this.h;if(this.st==='aim'){const n=this.needle(),d=Math.abs(n-.5)*2;this.q=d<.13?3:d<.38?2:d<.70?1:0;this.qk=1-.42*Math.max(0,d-.10)/.90;this.st='swing';this.t0=0;this.emit('pull',{q:this.q});return}
+  press(){const h=this.h;if(this.win)return;if(this.st==='aim'){const n=this.needle(),d=Math.abs(n-.5)*2;this.q=d<.13?3:d<.38?2:d<.70?1:0;this.qk=1-.42*Math.max(0,d-.10)/.90;this.st='swing';this.t0=0;this.emit('pull',{q:this.q});return}
     if(this.st==='fly'){if(h.st==='ram'){if(!h.hit){const k=h.k;h.hit=1;const d=Math.abs(k-.90);h.rate=d<.045?3:d<.12?2:1;this.emit('ramhit',{q:h.rate})}return}if(h.st==='ride'){this.letgo();return}if(h.st==='skid'&&this.hops>0&&h.vx>3){this.hops--;h.st='fly';h.vy=10+this.ar*.7;h.vx+=2.5;h.w=-9;this.emit('hop');return}h.dive=true;if(!h.dv){h.dv=1;this.emit('dive')}}}
   release(){this.h.dive=false;this.h.dv=0}
-  rocket(){const h=this.h;if(this.st!=='fly'||this.rn<=0||h.rt>0||!['fly','skid'].includes(h.st))return;this.rn--;h.rt=.62;h.st='fly';if(h.vy<4)h.vy=4;h.dive=false;this.emit('rocket')}
+  rocket(){const h=this.h;if(this.win||this.st!=='fly'||this.rn<=0||h.rt>0||!['fly','skid'].includes(h.st))return;this.rn--;h.rt=.62;h.st='fly';if(h.vy<4)h.vy=4;h.dive=false;this.emit('rocket')}
   add(g,x,y,o={}){g=g*this.pu*(1+.15*Math.min(6,Math.floor(this.combo/3)));this.gold+=g;this.emit('gold',{g:Math.round(g),x,y,...o})}
   hitCombo(){this.combo++;this.best=Math.max(this.best,this.combo);if(this.combo>=3&&this.combo%3===0)this.emit('combo',{n:this.combo})}
   // bounce off something soft or someone hard
-  boing(up,push,k){const h=this.h,d=h.dive||h.vy<-32;const v=Math.abs(h.vy);h.vy=(up+Math.min(20,v*.26))*(d?1:.66);h.vx=Math.max(h.vx+(d?push:-.8),12);h.dive=false;h.dv=0;h.st='fly';h.w=-(5+R()*7);h.spin=.55;h.a0=0;this.hitCombo();this.emit('boing',{k,d,v});return d}
+  boing(up,push,k){/* beyond the castle every bounce gives a little less, so that a flight for distance has an end */if(h0(this)>5700){const f=(this.h.x-5700)*.0028;push-=f;up-=Math.min(9,f*1.1);this.h.vx*=1-Math.min(.10,f*.012)}const h=this.h,d=h.dive||h.vy<-32;const v=Math.abs(h.vy);h.vy=(up+Math.min(20,v*.26))*(d?1:.66);h.vx=Math.max(h.vx+(d?push:-.8),12);h.dive=false;h.dv=0;h.st='fly';h.w=-(5+R()*7);h.spin=.55;h.a0=0;this.hitCombo();this.emit('boing',{k,d,v});return d}
   step(dt){this.t+=dt;const h=this.h;h.px=h.x;h.py=h.y;h.t+=dt;for(const e of this.E){e.px=e.x;e.py=e.y;e.pz=e.z}
     if(this.st==='aim'){this.mt+=dt;this.seat()}
     else if(this.st==='swing'){this.t0+=dt;const t=this.t0;/* the arm winds back a touch, then whips over */if(t<.16)this.arm=-.10*Math.sin(t/.16*PI/2);else{const k=cl((t-.16)/.30,0,1);this.arm=-.10+1.62*k*k*k*.55+1.62*.45*k*k;if(k>.80&&!this.gone)this.throw()}if(!this.gone)this.seat();if(t>.46){this.arm=1.52;this.st='fly'}}
@@ -57,14 +58,14 @@ export class Sim{
     const br=this.B.L;for(const s of br)if(s!==w.s&&s.x1>h.x-2&&s.x0<h.x+2&&s.n)this.B.hit(s,h.px,h.py,h.x,h.y,0,HR,h.v,0);
     if(k>=1){const rate=[1,1.15,1.45,1.9][h.rate],dmg=h.v*this.hm*rate*(1+.03*Math.min(15,this.combo));w.hp-=dmg;const br=w.hp<=0;this.cnt.wall+=br?1:0;const r=br?(w.i<5?5.2:8.5):cl(1.6+dmg/w.max*3.4,1.7,4);const o=this.B.hit(w.s,h.x-6,h.y,h.x+(br?(w.i<5?9:26):1.4),h.y,0,r,br?h.v*.9:14,0,{throw:br?1.05:.35,jolt:br?.8:.35});this.lastWall={i:w.i,br,dmg,q:h.rate,left:Math.max(0,w.hp/w.max),was:Math.min(1,(w.hp+dmg)/w.max)};this.emit('wallhit',{w,dmg,br,q:h.rate,v:h.v,n:o?.n||0,left:Math.max(0,w.hp/w.max),x:w.x,y:h.y});this.hitCombo();
       const share=Math.min(1,dmg/w.max);this.add((br?90+w.i*110:0)+share*(60+w.i*90),w.x,h.y+3,{big:br});
-      if(br){w.done=true;h.st='fly';const ex=cl(-w.hp/w.max,0,1);h.vx=h.v*(.62+.3*ex);h.vy=9;h.spin=.0;h.fire=1.2;if(w.i===5){this.win=true;h.vx=Math.min(h.vx,34);h.vy=13;this.emit('win')}}else{h.st='splat';h.t2=0;h.vx=h.vy=0;h.x=w.x-(w.i<5?2.9:11.6);h.a=PI/2;this.emit('splat')}}}
+      if(br){w.done=true;h.st='fly';const ex=cl(-w.hp/w.max,0,1);h.vx=h.v*(.62+.3*ex);h.vy=9;h.spin=.0;h.fire=1.2;if(w.i===5){this.win=true;h.vx=Math.min(h.vx,30);h.vy=13;this.rn=0;this.emit('win')}}else{h.st='splat';h.t2=0;h.vx=h.vy=0;h.x=w.x-(w.i<5?2.9:11.6);h.a=PI/2;this.emit('splat')}}}
   splat(dt){const h=this.h;h.t2+=dt;if(h.t2<.62){h.y-=dt*.25}else if(h.y>.9){h.vy-=(h.t2<1.25?5:G)*dt;h.y+=h.vy*dt;h.x-=dt*(h.t2<1.25?.1:2.2);if(h.t2>1.25)h.a+=dt*2.6}else{h.y=.62;if(!this.over){this.finish()}}}
   finish(){const h=this.h;if(this.over)return;h.st='rest';h.vx=h.vy=0;this.over={t:0,d:Math.max(0,this.max)};this.emit('stop')}
   // sliding and rolling along the ground
-  skid(dt){const h=this.h,q=liqAt(h.x);h.sk=(h.sk||0)+dt;if(q==='water'){h.vx*=Math.exp(-dt*2.6);h.y+=(-.6-h.y)*Math.min(1,dt*6);h.w=-1}else{const f=(q==='ice'?1.6:15.5)-this.ar*.95;h.vx-=Math.max(q==='ice'?1:5.5,f)*dt;h.w=-h.vx*.42;const g=H(h.x,0)+.62;h.y+=(g-h.y)*Math.min(1,dt*18)}h.a+=h.w*dt;h.x+=h.vx*dt;if(q==='lava'){this.lava();return}this.mow(h.x,h.y,1.9);for(const s of this.B.L)if(s.n&&s.x1>h.x-1&&s.x0<h.x+1.8&&!s.wall&&s.wall!==0){const o=this.B.hit(s,h.px,1,h.x+.8,1.2,0,1.3,h.vx,2);if(o){h.vx*=Math.max(.2,1-o.w*.16/this.hm);this.broke(o,s)}}
+  skid(dt){const h=this.h,q=liqAt(h.x);h.sk=(h.sk||0)+dt;if(q==='water'){h.vx*=Math.exp(-dt*2.6);h.y+=(-.6-h.y)*Math.min(1,dt*6);h.w=-1}else{const f=(q==='ice'?1.6:15.5)-this.ar*.95;h.vx-=(this.win?12:Math.max(q==='ice'?1:5.5,f))*dt;h.w=-h.vx*.42;const g=H(h.x,0)+.62;h.y+=(g-h.y)*Math.min(1,dt*18)}h.a+=h.w*dt;h.x+=h.vx*dt;if(q==='lava'){this.lava();return}if(!this.win)this.mow(h.x,h.y,1.9);if(!this.win)for(const s of this.B.L)if(s.n&&s.x1>h.x-1&&s.x0<h.x+1.8&&!s.wall&&s.wall!==0){const o=this.B.hit(s,h.px,1,h.x+.8,1.2,0,1.3,h.vx,2);if(o){h.vx*=Math.max(.2,1-o.w*.16/this.hm);this.broke(o,s)}}
     if(h.vx<1.2||(q==='water'&&h.vx<4)){this.finish()}}
   lava(){const h=this.h;h.st='fly';h.vy=21+R()*4;h.vx=Math.max(14,h.vx*.86);h.w=-11;h.spin=.7;h.burn=2.2;h.dive=false;this.cnt.ember++;this.emit('lava')}
-  ground(dt){const h=this.h,g=Math.max(H(h.x,0),liqAt(h.x)?-.5:-9);if(h.y>g+.75||h.vy>0)return;const q=liqAt(h.x),v=-h.vy,wet=q==='water'&&H(h.x,0)<-.9;h.y=g+.75;
+  ground(dt){const h=this.h;if(this.win&&h.y<=H(h.x,0)+.8){/* the last landing: one slide out of the dust */h.st='skid';h.vy=0;h.vx=Math.min(h.vx,24);this.emit('earth',{v:18,d:1});return}const g=Math.max(H(h.x,0),liqAt(h.x)?-.5:-9);if(h.y>g+.75||h.vy>0)return;const q=liqAt(h.x),v=-h.vy,wet=q==='water'&&H(h.x,0)<-.9;h.y=g+.75;
     if(q==='lava'&&H(h.x,0)<-.8)return this.lava();
     if(wet){const flat=h.vx/Math.max(1,v);if(flat>1.25&&h.vx>15){h.vy=Math.min(15,v*.52+3.5);h.vx*=.93;h.spin=.3;h.w=-4;h.dive=false;h.dv=0;this.cnt.skip++;this.emit('skip',{v});this.add(2,h.x,2)}else{h.vx*=.42;h.st='skid';h.vy=0;this.combo=0;this.emit('plunge',{v})}return}
     const d=h.dive;this.combo=0;const keep=q==='ice'?.95:cl(.70+.022*this.ar-(d?.10:0),.5,.94);h.vx*=keep;const up=v*(.30+.012*this.ar)*(d?.62:1);h.dive=false;h.dv=0;this.emit('earth',{v,d});if(up>4.6&&h.vx>5){h.vy=Math.min(20,up);h.w=-rr(8,14)*(h.vx>20?1:.6);h.spin=9}else{h.vy=0;h.st='skid'}}
@@ -72,7 +73,7 @@ export class Sim{
   mow(x,y,r){let n=0;for(const e of this.E){if((e.k==='man'||e.k==='sheep')&&e.st!=='air'&&e.st!=='down'&&Math.abs(e.x-x)<r+.6&&y<3.2&&Math.abs(e.z)<4){this.fling(e,1);n++}}return n}
   fling(e,k=1,sx){const h=this.h;e.st='air';e.t=0;const v=Math.max(12,h.vx);e.vx=(sx??v*rr(.45,.95))*k;e.vy=rr(9,19)*k;e.vz=(e.z+rr(-1,1))*rr(1,3);e.sp=[rr(-9,9),rr(-5,5),rr(-9,9)];e.q=[0,0,0,1];this.cnt[e.k]++;this.add(e.k==='man'?2.2:3,e.x,2.2);this.emit(e.k==='man'?'man':'baa',{x:e.x,y:1})}
   broke(o,s){this.cnt.blocks+=o.n;if(!s.paid){s.paid=1;this.cnt.build++;this.hitCombo();this.cnt[s.k]=(this.cnt[s.k]||0)+1;if(['tower','mill','church','black','ship','statue'].includes(s.k))this.cnt.tower+=s.k==='tower'?0:1;this.add(4+Math.min(26,s.p.total*.10),(s.x0+s.x1)/2,Math.min(s.y1,this.h.y+4))}this.emit('break',{n:o.n,w:o.w,snd:o.snd,fell:o.fell,k:s.k,big:s.p.big})}
-  touch(dt){const h=this.h;
+  touch(dt){const h=this.h;if(this.win&&h.x>5600)return;
     for(const s of this.B.L){if(!s.n||s.x1<h.x-3||s.x0>h.x+3||h.y>s.y1+2)continue;if(s.wall!==undefined&&!this.walls[s.wall].done)continue;const o=this.B.hit(s,h.px,h.py,h.x+1,h.y,0,HR+(h.dive?.25:0),h.vx,h.vy);if(!o)continue;const sp=Math.hypot(h.vx,h.vy),c=cl(o.w*(h.fire>0?.35:1)*.62/(this.hm*(10+sp*.32)),0,.5);h.vx*=1-c;h.vy=h.vy*(1-c*1.4)+(h.vy<0&&!h.dive?2.2:0);this.broke(o,s);s.in=1;if(h.vx<7.5){h.vx=Math.max(3,h.vx);if(!h.stuck){h.stuck=1;this.emit('stuck')}}}
     for(const e of this.E){if(e.st!=='on'&&e.st!=='run')continue;const dx=e.x-h.x,D=e.r+HR*.55;if(dx>D+6||dx<-D-2)continue;const pull=h.dive?1.35:1;
       if(e.k==='coin'){if(Math.abs(dx)<D&&Math.abs(e.y-h.y)<D){e.st='off';this.cnt.coin++;this.add(3,e.x,e.y,{coin:1});this.emit('coin',{x:e.x,y:e.y,i:e.i})}continue}

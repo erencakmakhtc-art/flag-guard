@@ -117,7 +117,7 @@ export const SKIES={ // sun elevation/azimuth(deg; 0 = from the camera side, 90 
   lake:{el:30,az:26,sun:0xfff0dc,si:3.2,zen:0x4a93c4,hor:0xd6ece8,glow:0xfff0c8,sky:0xa8d0dc,gnd:0x5e7258,ai:1.02,fog:[.0024,.97,5,.018],cl:[.56,.95,.55,0],exp:.90},
   frost:{el:26,az:-26,sun:0xffeedd,si:2.9,zen:0x5d93d0,hor:0xe2ebf5,glow:0xffe2b8,sky:0xaecbf0,gnd:0x9fb0c8,ai:.92,fog:[.0024,.97,6,.014],cl:[.56,.9,.5,0],exp:.80,snow:1},
   waste:{el:16,az:30,sun:0xff9a5c,si:3.4,zen:0x3a2438,hor:0xd8744a,glow:0xff5a2a,sky:0x9a6a78,gnd:0x4a2a24,ai:.85,fog:[.0026,.97,5,.014],cl:[.58,.95,.5,0],exp:1.12},
-  crown:{el:21,az:38,sun:0xffd9a0,si:3.2,zen:0x4f7fd0,hor:0xffdca0,glow:0xffb04a,sky:0xa8b8e8,gnd:0x7a6448,ai:.95,fog:[.0018,.95,6,.012],cl:[.52,.95,.6,0],exp:.92}};
+  crown:{el:24,az:34,sun:0xffdcac,si:2.7,zen:0x4f7fd0,hor:0xffdca0,glow:0xffb04a,sky:0xa8b8e8,gnd:0x7a6448,ai:.95,fog:[.0018,.95,6,.012],cl:[.52,.95,.6,0],exp:.92}};
 const tmp=new T.Color();
 export function setSky(a,b=a,t=0){const L=(x,y)=>x+(y-x)*t,A=SKIES[a],Z=SKIES[b];const el=L(A.el,Z.el)*Math.PI/180,az=L(A.az,Z.az)*Math.PI/180;U.uSun.value.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));const c=(u,k,m=1)=>{u.value.set(A[k]);tmp.set(Z[k]);u.value.lerp(tmp,t).multiplyScalar(m)};
   c(U.uSunC,'sun',L(A.si,Z.si));c(U.uZen,'zen');c(U.uHor,'hor');c(U.uGlow,'glow');c(U.uSkyA,'sky',L(A.ai,Z.ai));c(U.uGndA,'gnd',L(A.ai,Z.ai)*.8);U.uFog.value.set(...A.fog.map((x,i)=>L(x,Z.fog[i])));U.uCloud.value.set(...A.cl.map((x,i)=>L(x,Z.cl[i])));U.uExp.value=L(A.exp,Z.exp);U.uWet.value=L(A.wet||0,Z.wet||0);U.uSnow.value=L(A.snow||0,Z.snow||0)}

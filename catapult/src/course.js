@@ -11,8 +11,8 @@ const P={ // piece: [weight, ...] by land
 export class Course{
   constructor(sim,seed){this.s=sim;this.R=rng(seed);this.x=36;this.last='';this.coinX=70;this.airX=150;this.drX=420+this.R()*300;this.n=0}
   rr(a,b){return a+(b-a)*this.R()}
-  free(x0,x1){for(const w of WALLS)if(x1>w-26&&x0<w+22)return w+24;return 0}
-  to(X){const s=this.s;while(this.x<X){const L=LANDS.find(l=>this.x<l.x1)||LANDS[5],b=this.free(this.x,this.x+14);if(b){this.x=b;continue}if(this.x>5600){this.x+=60;if(this.x>5720)this.wild();continue}this.piece(L)}
+  free(x0,x1){for(const w of WALLS)if(x1>w-26&&x0<w+42)return w+44;return 0}
+  to(X){const s=this.s;while(this.x<X){const L=LANDS.find(l=>this.x<l.x1)||LANDS[5],b=this.free(this.x,this.x+14);if(b){this.x=b;continue}if(this.x>5600){if(this.x<5720)this.x=5720;this.wild();continue}this.piece(L)}
     while(this.coinX<X){this.coins(this.coinX);this.coinX+=this.rr(46,88)}
     while(this.airX<X){const y=this.rr(17,40);if(!this.free(this.airX-10,this.airX+10))s.ent('balloon',this.airX,y,0,{r:3.6,team:this.R()<.5?0:1});this.airX+=this.rr(150,300)}
     while(this.drX<X){if(!this.free(this.drX-60,this.drX+160))s.ent('dragon',this.drX,this.rr(15,24),0,{r:5});this.drX+=this.rr(620,1050)}}
