@@ -6,7 +6,7 @@ export class ArmyView{
   reset(){this.rows.clear();this.free.length=0;for(let i=this.a.max-1;i>=0;i--)this.free.push(i)}
   st(u){let v=this.rows.get(u);if(!v){v={row:this.free.pop()??0,q:new Float32Array(64),hp:[0,0,0],fresh:true,ph:u.seed*3,lean:0,s:{},tq:new Float32Array(64),thp:[0,0,0]};this.rows.set(u,v)}return v}
   draw(sim,al,dt,cam,focus,me){const A=this.a;A.begin(cam);this.f++;for(const u of sim.units){if(u.isP&&!me)continue;if(u.st==='gone'||(u.isP&&(u.st==='cata'||u.st==='launch')))continue;const v=this.st(u),s=v.s;s.x=u.px+(u.x-u.px)*al;s.y=u.py+(u.y-u.py)*al;s.z=u.pz+(u.z-u.pz)*al;if(Math.hypot(u.x-u.px,u.z-u.pz)>3){s.x=u.x;s.y=u.y;s.z=u.z}s.scale=u.scale;const dc=Math.hypot(s.x-cam.position.x,s.z-cam.position.z);const vis=A.vis(s);if(!vis&&dc>26){v.fresh=true;continue}
-      s.kind=u.kind;s.team=u.tint;s.seed=u.seed;s.flash=u.flash;const st=dc>95*Q.lod?3:dc>50*Q.lod?2:1;if(st===1||v.fresh||(this.f+u.id)%st===0)this.pose(u,v,s,dt*st);A.put(s,v.row)}A.end()}
+      s.kind=u.kind;s.team=u.tint;s.seed=u.seed;s.flash=u.flash;const st=dc>120*Q.lod?3:dc>70*Q.lod?2:1;if(st===1||v.fresh||(this.f+u.id)%st===0)this.pose(u,v,s,dt*st);else A.slide(s,v.row,s.x-v.lx,s.y-v.ly,s.z-v.lz);v.lx=s.x;v.ly=s.y;v.lz=s.z;A.put(s,v.row)}A.end()}
   pose(u,v,s,dt){const A=this.a,P=A.pack,q=v.tq,hp=v.thp;s.q=v.q;s.hp=v.hp;s.yaw=u.yaw;s.tum=u.tum;let rate=16;const UPc=UP[u.kind];v.ph+=dt;hp[0]=hp[1]=hp[2]=0;
     if(u.st==='fly'){A.sample(P.clip('fly'),v.ph,q,hp,1,0,16);const f=u.fly,k=f?cl(f.t/f.T,0,1):0;s.tum=null;const land=k>.86;if(land)A.sample(P.clip('land'),0,q,hp,(k-.86)/.14,0,16);rate=20}
     else if(u.st==='air'){A.sample(P.clip('fly'),v.ph*1.7+u.seed*3,q,hp,1,0,16);rate=14}

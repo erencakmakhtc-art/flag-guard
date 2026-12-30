@@ -38,6 +38,8 @@ emit(fogged(c,vP),1.);}`;
       const l=1/Math.sqrt(x*x+y*y+z*z+v*v);q[o]=x*l;q[o+1]=y*l;q[o+2]=z*l;q[o+3]=v*l}
     if(hp&&b0===0){const e=1-w;for(let k=0;k<3;k++){const p=(a[I+64+k]*(1-u)+a[K+64+k]*u)/8192;hp[k]=hp[k]*e+p*w}}}
   // s: {x,y,z,yaw,scale,q:Float32Array(64),hp:[3], tum:[x,y,z,w]|null}
+  // the same pose carried to where the man stands now
+  slide(s,row,dx,dy,dz){if(!dx&&!dy&&!dz)return;const D=this.data;let o=row*ROW*4+3;for(let b=0;b<NB;b++,o+=12){D[o]+=dx;D[o+4]+=dy;D[o+8]+=dz}}
   pose(s,row){const W=this.W,q=s.q,J=this.J,P=this.PAR,D=this.data,sc=s.scale,cy=Math.cos(s.yaw)*sc,sy=Math.sin(s.yaw)*sc;let o=row*ROW*4;
     for(let b=0;b<NB;b++){const i=b*4;const x=q[i],y=q[i+1],z=q[i+2],w=q[i+3];const a=1-2*(y*y+z*z),e=2*(x*y-z*w),f=2*(x*z+y*w),g=2*(x*y+z*w),h=1-2*(x*x+z*z),k=2*(y*z-x*w),l=2*(x*z-y*w),m=2*(y*z+x*w),n=1-2*(x*x+y*y);const p=P[b],t=b*12;let r0,r1,r2,r3,r4,r5,r6,r7,r8,tx,ty,tz;const jx=J[b][0],jy=J[b][1],jz=J[b][2];
       if(p<0){let A=cy,B=0,C=sy,DD=0,E=sc,F=0,G=-sy,H=0,I=cy;if(s.tum){const[X,Y,Z,V]=s.tum;const a1=1-2*(Y*Y+Z*Z),b1=2*(X*Y-Z*V),c1=2*(X*Z+Y*V),d1=2*(X*Y+Z*V),e1=1-2*(X*X+Z*Z),f1=2*(Y*Z-X*V),g1=2*(X*Z-Y*V),h1=2*(Y*Z+X*V),i1=1-2*(X*X+Y*Y);const c=cy,d=sy;A=a1*c-c1*d;B=b1*sc;C=a1*d+c1*c;DD=d1*c-f1*d;E=e1*sc;F=d1*d+f1*c;G=g1*c-i1*d;H=h1*sc;I=g1*d+i1*c}

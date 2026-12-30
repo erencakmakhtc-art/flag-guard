@@ -4,14 +4,15 @@ const cl=(x,a,b)=>x<a?a:x>b?b:x,R=Math.random;const TC=[[.35,.65,1.6],[1.6,.4,.2
 export class Battle{
   constructor(S,o){Object.assign(this,S);this.o=o;this.sim=new Sim(o);this.I=newInput();if(!o.menu)[this.I.yaw,this.I.pitch]=this.sim.hot();this.acc=0;this.time=0;this.sh=0;this.shx=this.shy=0;this.kick=0;this.roll=0;this.cy=1.7;this.bob=0;this.fov=72;this.arm=Array(10).fill(0);this.armV=Array(10).fill(0);this.view.reset();this.pit=0;this.dy=this.dp=0;this.ly=this.I.yaw;this.lp=this.I.pitch;this.intro=0;this.thr=[];this.sky=o.sky||'morning';this.sky2=o.sky2||'sunset';setSky(this.sky);this.tod=0;this.fires=W.PLACE.filter(p=>p.k==='brazier');this.fp.reset();this.fp.weapon(o.player?.weapon||'sword',this.sim.p.w.head,o.wlen||.95);this.dt=DT;this.simDt=Q.level===0?1/45:DT;this.heart=0;this.last=0;this.world.fresh(this.sim.flats());
     for(let i=0;i<this.world.cataList.length;i++)this.world.setArm(i,0)}
-  shake(a){this.sh=Math.min(1.2,Math.max(this.sh,a))}
+  // only what happens to the player, or right beside him, moves the eye
+  shake(a){a*=.55;this.sh=Math.min(1.2,Math.max(this.sh,a))}
   update(rd){rd=Math.min(rd,.1);this.time+=rd;const s=this.sim,p=s.p;U.uT.value+=rd;let ts=1;if(s.slow>0){s.slow-=rd;ts=.32}if(s.hitstop>0){s.hitstop-=rd;ts*=.06}if(this.pause)ts=0;this.dy=this.I.yaw-this.ly;this.dp=this.I.pitch-this.lp;this.ly=this.I.yaw;this.lp=this.I.pitch;const h=this.simDt;this.acc+=rd*ts;let n=0;while(this.acc>=h&&n<4){this.hook?.(s,this.I,h);s.step(h,this.I);this.acc-=h;n++;if(s.ev.length){for(const e of s.ev)this.event(e);s.ev.length=0}}if(n===4)this.acc=0;const al=this.acc/h;
     // the light changes as the island grows smaller
     const k=cl((s.t-70)/150,0,1);this.tod+=(k-this.tod)*Math.min(1,rd*.25);setSky(this.sky,this.sky2,this.tod);
     if(s.over&&s.over.win&&s.over.t>.5&&p.st==='ground'&&!this.o.menu){if(!this.me){this.me=true;this.orb=this.I.yaw+Math.PI*.8;this.camD=4.8;p.cheer=1;p.titan=0;p.grow=0}this.orb+=rd*.22;this.I.mx=this.I.mz=0}this.camera(rd*(ts>0?Math.max(ts,.5):0),al,rd);const cam=this.gfx.cam;const foc=new T.Vector3(cam.position.x+Math.sin(p.yaw)*18,0,cam.position.z+Math.cos(p.yaw)*18);foc.y=p.st==='cata'?p.y:W.landH(foc.x,foc.z);this.foc=foc;
     this.view.draw(s,al,rd*ts,cam,foc,this.me);this.fp.update(rd*Math.max(ts,.12),s,cam,this.I,{show:!this.me&&!s.over?.hide&&p.st!=='cata',dyaw:this.dy,dpitch:this.dp,land:this.landed});this.landed=0;
     this.fx.arrowsFrom(s.arrows,ts>0);this.fx.aim(p.st==='cata'&&!!p.aim&&!s.over,s.org,p.aim,ts>0);this.world.setCells(s.cells);this.gear(s,rd*ts);const ps=this.world.push;ps[0].set(p.x,p.z,p.titan>0?3.2:1.0,p.st==='ground'?1:0);let i=1;for(const u of s.units){if(i>5)break;if(u.isP||u.st==='gone'||u.st==='perch')continue;if(Math.hypot(u.x-cam.position.x,u.z-cam.position.z)<9)ps[i++].set(u.x,u.z,u.kind===3?1.4:.95,.8)}for(;i<6;i++)ps[i].w=0;
-    this.world.update(cam,rd*ts,foc);this.arms(rd);this.ambient(rd*ts,cam);this.fx.update(rd*ts,cam);const f=this.gfx.fx;f.uHurt.value=cl(Math.max((1-p.hp/p.mhp-.45)*1.5*(p.st==='ground'?1:0)*(.8+.2*Math.sin(this.time*6)),.75*(1-p.hurtT*2.6)),0,1);if(p.st==='dead')f.uHurt.value=s.over?.t>2.45?0:p.off?.3:.8;f.uSatu.value+=((p.st==='dead'&&!(s.over?.t>2.45)?.25:1)-f.uSatu.value)*Math.min(1,rd*5);const spd=p.st==='fly'?cl(Math.hypot(p.vx,p.vy,p.vz)/45,0,1)*1.1:p.run?.22:0;f.uSpeed.value+=(spd-f.uSpeed.value)*Math.min(1,rd*5);f.uFlash.value=Math.max(0,f.uFlash.value-rd*2.2);f.uTitan.value+=((p.titan>0?.5+.2*Math.sin(this.time*5):0)-f.uTitan.value)*Math.min(1,rd*4);
+    this.world.update(cam,rd*ts,foc);this.arms(rd);this.ambient(rd*ts,cam);this.fx.update(rd*ts,cam);const f=this.gfx.fx;f.uHurt.value=cl(Math.max((1-p.hp/p.mhp-.45)*1.5*(p.st==='ground'?1:0)*(.92+.08*Math.sin(this.time*4)),.5*(1-p.hurtT*2.6)),0,1);if(p.st==='dead')f.uHurt.value=s.over?.t>2.45?0:p.off?.3:.8;f.uSatu.value+=((p.st==='dead'&&!(s.over?.t>2.45)?.25:1)-f.uSatu.value)*Math.min(1,rd*5);const spd=p.st==='fly'?cl(Math.hypot(p.vx,p.vy,p.vz)/45,0,1)*1.1:p.run?.22:0;f.uSpeed.value+=(spd-f.uSpeed.value)*Math.min(1,rd*5);f.uFlash.value=Math.max(0,f.uFlash.value-rd*2.2);f.uTitan.value+=((p.titan>0?.5+.2*Math.sin(this.time*5):0)-f.uTitan.value)*Math.min(1,rd*4);
     if(this.au&&ts>0)this.au.frame(s,this,rd);if(this.ui)this.ui.frame(s,this,rd)}
   camera(dt,al,rd){const s=this.sim,p=s.p,c=this.gfx.cam;this.sh=Math.max(0,this.sh-rd*2.4);const q=this.sh*this.sh,t=this.time*31;let ox=Math.sin(t*1.13)*q*.05,oy=Math.sin(t*1.71+2)*q*.05,rl=Math.sin(t*1.37+1)*q*.05;this.kick+=(0-this.kick)*Math.min(1,rd*11);this.roll+=(0-this.roll)*Math.min(1,rd*8);
     const x=p.px+(p.x-p.px)*al,y=p.py+(p.y-p.py)*al,z=p.pz+(p.z-p.pz)*al;let fov=this.base||72;if(this.gfx.w<this.gfx.h)fov=84;
@@ -41,7 +42,7 @@ export class Battle{
     // the crown goes to whoever has felled the most
     const u=s.boss&&s.inPlay(s.boss)?s.boss:s.lead,v=u&&!u.isP&&u.st==='alive'?this.view.rows.get(u):null;if(v&&v.s.hy){const H=v.s;w.put('crown',0,H.hx,H.hy+.30*u.scale,H.hz,T*.7,1.15*u.scale)}else w.hide('crown',0);
     // dust runs along the cuts of a piece that is about to go
-    if(dt>0)for(let i=0;i<s.cells.length;i++){const c=s.cells[i];if(c.st!==1||c.t<c.due-3.5||R()>dt*16)continue;const C=W.CELLS[i],d=Math.hypot(C.x-cam.position.x,C.z-cam.position.z);if(d>75)continue;const[u0,v0]=R()<.5?[R()<.5?0:1,R()]:[R(),R()<.5?0:1],q=W.at2(C.i,C.j,u0,v0);fx.dust(q[0],W.landH(q[0],q[1]),q[1],2,.9);if(d<34&&R()<.4)this.shake(.16*(1-d/40))}}
+    if(dt>0)for(let i=0;i<s.cells.length;i++){const c=s.cells[i];if(c.st!==1||c.t<c.due-3.5||R()>dt*16)continue;const C=W.CELLS[i],d=Math.hypot(C.x-cam.position.x,C.z-cam.position.z);if(d>75)continue;const[u0,v0]=R()<.5?[R()<.5?0:1,R()]:[R(),R()<.5?0:1],q=W.at2(C.i,C.j,u0,v0);fx.dust(q[0],W.landH(q[0],q[1]),q[1],2,.9);}}
   event(e){const fx=this.fx,s=this.sim,p=s.p,au=this.au,cam=this.gfx.cam,dist=e.x!==undefined?Math.hypot(e.x-cam.position.x,e.z-cam.position.z):0;au?.ev(e,dist,s);this.ui?.ev(e,s);this.on?.(e);switch(e.t){
     case'hit':if(dist<60){fx.sparks(e.x,e.y,e.z,e.pl?16:5,e.dx||0,e.dz||0);if(e.pl){fx.chips(e.x,e.y,e.z,4,[.45,.46,.5],.8);fx.dust(e.x,e.y-.4,e.z,2,.5)}}break;
     case'kill':if(dist<70){if(e.pl){fx.sparks(e.x,e.y,e.z,22,e.dx,e.dz,undefined,1.25);fx.chips(e.x,e.y,e.z,9,[.5,.5,.55],1.3);fx.chips(e.x,e.y,e.z,4,[.72,.66,.5],1.1)}else fx.sparks(e.x,e.y,e.z,5)}break;
@@ -53,9 +54,9 @@ export class Battle{
     case'whoosh':this.roll+=e.h?.0:(R()-.5)*.02;break;
     case'ouch':this.shake(.5+Math.min(.4,e.d/60));this.roll+=(R()<.5?-1:1)*.05;break;
     case'gbreak':this.shake(.8);break;
-    case'slam':fx.boom(e.x,e.y,e.z,e.r);if(dist<25)this.shake(.8*(1-dist/28));break;
+    case'slam':fx.boom(e.x,e.y,e.z,e.r);if(dist<16)this.shake(.8*(1-dist/18));break;
     case'pslam':fx.boom(e.x,e.y,e.z,e.r);this.shake(.75);break;
-    case'stomp':fx.ring(e.x,e.z,e.boss?4.5:4,.4,[.9,.75,.5],.5,.6);fx.dust(e.x,e.y,e.z,7,1.6);if(dist<35)this.shake(e.boss?.6*(1-dist/40):.42);break;
+    case'stomp':fx.ring(e.x,e.z,e.boss?4.5:4,.4,[.9,.75,.5],.5,.6);fx.dust(e.x,e.y,e.z,7,1.6);if(dist<14)this.shake(e.boss?.6*(1-dist/16):.42);break;
     case'kick':fx.sparks(e.x,e.y,e.z,8);fx.dust(e.x,e.y-.6,e.z,6,.9);this.shake(.5);break;
     case'thud':if(dist<60)fx.dust(e.x,e.y,e.z,7,.9*e.s);break;
     case'horn':for(let i=0;i<3;i++)fx.ring(e.x,e.z,e.storm?11.5-i*3:8-i*2.4,1.6+i*.35,[2.2,1.5,.45],.16,1.1);break;
@@ -65,7 +66,7 @@ export class Battle{
     case'fling':{this.armV[e.arm]=15;if(dist<60)fx.dust(e.x,e.y-4,e.z,8,1.2);break}
     case'pfoot':if(e.land){this.cy=Math.min(.35,Math.abs(e.v||0)*.022);this.landed=1;fx.dust(p.x,p.y,p.z,4,.7)}else if(p.run)fx.dust(p.x,p.y,p.z,2,.45);break;
     case'titan':fx.boom(e.x,e.y,e.z,7,[2.4,1.7,.6]);for(let i=0;i<40;i++){const a=R()*6.28,r=1+R()*2.5;fx.add(e.x+Math.sin(a)*r,e.y+R()*3,e.z+Math.cos(a)*r,{ty:2,vy:3+R()*6,s:.12,s1:.02,T:.8+R()*.7,c:[2.6,1.7,.5]})}this.gfx.fx.uFlash.value=.35;this.shake(1.1);break;
-    case'break':{const C=W.CELLS[e.i],n=Q.level?26:12;for(let k=0;k<n;k++){const a=k/n,[u0,v0]=a<.25?[a*4,0]:a<.5?[1,a*4-1]:a<.75?[a*4-2,1]:[0,a*4-3],q=W.at2(C.i,C.j,u0,v0);fx.dust(q[0],W.landH(q[0],q[1]),q[1],2,1.8);if(dist<60)fx.chips(q[0],W.landH(q[0],q[1])+.2,q[1],2,[.34,.27,.18],1.2)}this.shake(dist<16?1:dist<60?.75*(1-dist/70):.12);break}
+    case'break':{const C=W.CELLS[e.i],n=Q.level?26:12;for(let k=0;k<n;k++){const a=k/n,[u0,v0]=a<.25?[a*4,0]:a<.5?[1,a*4-1]:a<.75?[a*4-2,1]:[0,a*4-3],q=W.at2(C.i,C.j,u0,v0);fx.dust(q[0],W.landH(q[0],q[1]),q[1],2,1.8);if(dist<60)fx.chips(q[0],W.landH(q[0],q[1])+.2,q[1],2,[.34,.27,.18],1.2)}if(dist<30)this.shake(1-dist/34);break}
     case'sunk':for(let k=0;k<(Q.level?14:7);k++){const a=R()*6.28,r=R()*9;fx.add(e.x+Math.sin(a)*r,-34+R()*3,e.z+Math.cos(a)*r,{vx:Math.sin(a)*4,vy:3+R()*4,vz:Math.cos(a)*4,k:1.2,s:4,s1:10,T:1.8+R(),c:[1.2,1.2,1.25],a:.5})}break;
     case'click':if(dist<30)fx.dust(e.x,e.y,e.z,3,.5);break;
     case'spikes':if(dist<60){fx.sparks(e.x,e.y+.4,e.z,8);fx.dust(e.x,e.y,e.z,5,.8)}break;
@@ -73,12 +74,12 @@ export class Battle{
     case'snare':fx.sparks(e.x,e.y,e.z,14);if(dist<14)this.shake(.4);break;
     case'sling':fx.ring(e.x,e.z,3,.4,[1.6,1.2,.5],.4,.9);fx.dust(e.x,e.y,e.z,10,1.2);if(e.pl){this.shake(.7);this.gfx.fx.uFlash.value=.06}break;
     case'fuse':fx.sparks(e.x,e.y+1.4,e.z,8,0,0,[3.4,1.8,.5],.7);break;
-    case'blast':fx.boom(e.x,e.y+.2,e.z,e.r*1.25,[2.6,1.4,.4]);for(let k=0;k<(Q.level?30:14);k++){const a=R()*6.28,r=R()*1.6,v=3+R()*7;fx.add(e.x+Math.sin(a)*r,e.y+.4+R()*1.6,e.z+Math.cos(a)*r,{ty:4,vx:Math.sin(a)*v,vy:2+R()*7,vz:Math.cos(a)*v,k:2.6,s:.8+R()*.6,s1:.2,T:.45+R()*.4,c:[1.6,1,1],w:2})}fx.add(e.x,e.y+1,e.z,{ty:2,s:5,s1:8,T:.18,c:[4,2.4,1]});if(dist<45)this.shake(1.15*(1-dist/50));break;
+    case'blast':fx.boom(e.x,e.y+.2,e.z,e.r*1.25,[2.6,1.4,.4]);for(let k=0;k<(Q.level?30:14);k++){const a=R()*6.28,r=R()*1.6,v=3+R()*7;fx.add(e.x+Math.sin(a)*r,e.y+.4+R()*1.6,e.z+Math.cos(a)*r,{ty:4,vx:Math.sin(a)*v,vy:2+R()*7,vz:Math.cos(a)*v,k:2.6,s:.8+R()*.6,s1:.2,T:.45+R()*.4,c:[1.6,1,1],w:2})}fx.add(e.x,e.y+1,e.z,{ty:2,s:5,s1:8,T:.18,c:[4,2.4,1]});if(dist<26)this.shake(1.15*(1-dist/30));break;
     case'chest':if(dist<40){fx.sparks(e.x,e.y+.8,e.z,e.g?26:12,0,0,[2.8,2.0,.7],e.g?1.3:.9);if(e.g)fx.ring(e.x,e.z,5,.8,[2.4,1.7,.5],.3,1)}break;
     case'loot':if(e.w){this.fp.weapon(e.k,WEAP[e.k].head,WLEN[e.k]);this.fp.dip=.34}break;
     case'take':break;
     case'gift':break;
-    case'giftland':fx.boom(e.x,e.y,e.z,4,[2.4,1.7,.5]);if(dist<30)this.shake(.6*(1-dist/34));break;
+    case'giftland':fx.boom(e.x,e.y,e.z,4,[2.4,1.7,.5]);if(dist<16)this.shake(.6*(1-dist/18));break;
     case'fallen':if(dist<50)fx.dust(e.x,e.y,e.z,3,.6);break;
     case'sunder':this.shake(1);fx.ring(e.x,e.z,13,1.4,[2.6,.9,.2],.2,1.1);break;
     case'duel':this.gfx.fx.uFlash.value=.10;fx.ring(e.x,e.z,6,1.1,[2.2,1.5,.45],.3,1);break;
