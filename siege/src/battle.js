@@ -8,7 +8,8 @@ export class Battle{
     this.fires=W.PLACE.filter(p=>p.k==='brazier').map(p=>({x:p.x,y:p.y+1.15*p.s,z:p.z,s:p.s,L:{x:p.x,y:p.y+1.9*p.s,z:p.z,r:p.foe?11:9.5,c:p.foe?[2.3,.8,.22]:[2.2,1.15,.42],p:p.lamp?1:.8}}));this.beac={x:FIRE.x,y:C.h+4.6,z:FIRE.z,r:19,c:[3.2,1.6,.55],p:2.2};
     this.dv=new Map();this.rs=new Map();this.leafA=1;this.heroA=0;this.heroV=0;this.mstone=[];this.dir=1;for(const k in DYN)for(const p of[DYN[k]].flat(3))if(p&&p.it){p.sy=1}
     this.dragons?.clear();for(const p of[...DYN.ram,...DYN.ramlog,...DYN.stower,...DYN.bridge,...DYN.ecata,...DYN.earm,...DYN.ladder,...DYN.keg,...DYN.stone])this.world.show(p,false);dress(this.world,this.sim)}
-  shake(a){this.sh=Math.min(1.2,Math.max(this.sh,a))}
+  // only what happens to the player, or close by, moves the eye
+  shake(a){a*=.6;this.sh=Math.min(1.2,Math.max(this.sh,a))}
   // the sky moves through a queue of [from, to, seconds]
   skies(dt){this.sT+=dt;const q=this.sky,d=q[2]||.01,k=cl(this.sT/d,0,1);setSky(q[0],q[1],k*k*(3-2*k));if(k>=1&&this.sq.length){this.sky=this.sq.shift();this.sT=0}}
   goSky(...L){this.sq=L;if(this.sT<(this.sky[2]||0))this.sT=this.sky[2]}
@@ -20,7 +21,7 @@ export class Battle{
     this.view.draw(s,al,rd*ts,cam,foc,this.me);this.fp.update(rd*Math.max(ts,.12),s,cam,this.I,{show:!this.me&&p.st!=='cata'&&p.st!=='rope'&&!this.free,dyaw:this.dy,dpitch:this.dp,land:this.landed});this.landed=0;
     this.fx.arrowsFrom(s.arrows,ts>0);this.fx.aim(p.st==='cata'&&!!p.aim&&!s.over,p,p.aim,ts>0);const ps=this.world.push;ps[0].set(p.x,p.z,p.titan>0?3.2:1.0,p.st==='ground'?1:0);let i=1;for(const u of s.units){if(i>5)break;if(u.isP||u.st==='wait')continue;if(Math.hypot(u.x-cam.position.x,u.z-cam.position.z)<9)ps[i++].set(u.x,u.z,u.boss?3:.95,.8)}for(;i<6;i++)ps[i].w=0;
     this.parts(rd*ts,al);this.wyrms(rd*ts,al,cam);this.ambient(rd*ts,cam);this.rings();this.world.update(cam,rd*ts,foc);this.fx.update(rd*ts,cam);
-    const f=this.gfx.fx;f.uHurt.value=cl(Math.max((1-p.hp/p.mhp-.45)*1.5*(p.st==='ground'?1:0)*(.8+.2*Math.sin(this.time*6)),.75*(1-p.hurtT*2.6)),0,1);if(p.st==='dead')f.uHurt.value=.8;f.uSatu.value+=((p.st==='dead'?.25:1)-f.uSatu.value)*Math.min(1,rd*5);const spd=p.st==='fly'?cl(Math.hypot(p.vx,p.vy,p.vz)/45,0,1)*1.1:p.run?.22:0;f.uSpeed.value+=(spd-f.uSpeed.value)*Math.min(1,rd*5);f.uFlash.value=Math.max(0,f.uFlash.value-rd*2.2);f.uTitan.value+=((p.titan>0?.5+.2*Math.sin(this.time*5):0)-f.uTitan.value)*Math.min(1,rd*4);
+    const f=this.gfx.fx;f.uHurt.value=cl(Math.max((1-p.hp/p.mhp-.45)*1.5*(p.st==='ground'?1:0)*(.92+.08*Math.sin(this.time*4)),.42*(1-p.hurtT*2.6)),0,1);if(p.st==='dead')f.uHurt.value=.8;f.uSatu.value+=((p.st==='dead'?.25:1)-f.uSatu.value)*Math.min(1,rd*5);const spd=p.st==='fly'?cl(Math.hypot(p.vx,p.vy,p.vz)/45,0,1)*1.1:p.run?.22:0;f.uSpeed.value+=(spd-f.uSpeed.value)*Math.min(1,rd*5);f.uFlash.value=Math.max(0,f.uFlash.value-rd*2.2);f.uTitan.value+=((p.titan>0?.5+.2*Math.sin(this.time*5):0)-f.uTitan.value)*Math.min(1,rd*4);
     if(this.au&&ts>0)this.au.frame(s,this,rd);if(this.ui)this.ui.frame(s,this,rd)}
   // a camera behind someone comes closer rather than go through a wall, a trunk or the ground
   back(x,y,z,yaw,pit,d){const ux=-Math.sin(yaw)*Math.cos(pit),uy=-Math.sin(pit),uz=-Math.cos(yaw)*Math.cos(pit);let m=.6;for(;m<d;m+=.25){const X=x+ux*m,Y=y+uy*m,Z=z+uz*m;if(this.sim.wallAt(X,Y-.3,Z)||Y<W.floorAt(X,Z,Y+.2)+.35)break;let hit=false;for(const k of W.COL)if(k.r&&Math.abs(k.x-X)<k.r+.5&&Math.abs(k.z-Z)<k.r+.5&&Y<(k.top??99)+.3&&Math.hypot(k.x-X,k.z-Z)<k.r+.45){hit=true;break}if(hit)break}return Math.max(.8,m-.25)}
@@ -102,7 +103,7 @@ export class Battle{
     case'gbreak':this.shake(.8);break;
     case'slam':fx.boom(e.x,e.y,e.z,e.r);if(dist<25)this.shake(.8*near(28));break;
     case'pslam':fx.boom(e.x,e.y,e.z,e.r);this.shake(.75);break;
-    case'stomp':fx.ring(e.x,e.z,e.boss?4.5:4,.4,[.9,.75,.5],.5,.6,e.y);fx.dust(e.x,e.y,e.z,7,1.6);if(dist<35)this.shake(e.boss?.6*near(40):.42);break;
+    case'stomp':fx.ring(e.x,e.z,e.boss?4.5:4,.4,[.9,.75,.5],.5,.6,e.y);fx.dust(e.x,e.y,e.z,7,1.6);if(dist<16)this.shake(.45*near(16));break;
     case'kick':fx.sparks(e.x,e.y,e.z,8);fx.dust(e.x,e.y-.6,e.z,6,.9);this.shake(.5);break;
     case'thud':if(dist<60)fx.dust(e.x,e.y,e.z,e.soft?3:7,.9*e.s);break;
     case'horn':for(let i=0;i<3;i++)fx.ring(e.x,e.z,e.storm?11.5-i*3:8-i*2.4,1.6+i*.35,[2.2,1.5,.45],.16,1.1,W.groundH(e.x,e.z));break;
@@ -117,23 +118,23 @@ export class Battle{
     case'stick':if(dist<(e.pl?50:25))fx.dust(e.x,e.y,e.z,e.pl?3:2,e.pl?.55:.3);break;
     // the castle under attack
     case'struct':if(dist<90){if(e.k==='gate'||e.k==='farm')fx.chips(e.x,e.y,e.z,e.d>30?14:4,[.36,.24,.13],e.d>30?1.6:1);else if(e.k==='seg')fx.chips(e.x,e.y,e.z,e.d>30?16:4,[.55,.52,.47],e.d>30?1.8:1);else fx.sparks(e.x,e.y,e.z,8,0,0,[3,1.4,.4]);fx.dust(e.x,e.y-.4,e.z,e.d>30?8:2,e.d>30?1.6:.7);if(e.d>30&&dist<28)this.shake(.32*near(30))}break;
-    case'wallbreak':this.crumble(e.x,e.y+1,e.z,7,Q.level?34:18);fx.boom(e.x,e.y,e.z,7);this.shake(1.1*cl(near(90),.2,1));break;
-    case'gatebreak':this.crumble(e.x,e.y+1,e.z,4,8);fx.boom(e.x,e.y,e.z,6);fx.chips(e.x,e.y+2,e.z,40,[.36,.24,.13],2);this.shake(1*cl(near(80),.25,1));break;
+    case'wallbreak':this.crumble(e.x,e.y+1,e.z,7,Q.level?34:18);fx.boom(e.x,e.y,e.z,7);this.shake(1.1*near(45));break;
+    case'gatebreak':this.crumble(e.x,e.y+1,e.z,4,8);fx.boom(e.x,e.y,e.z,6);fx.chips(e.x,e.y+2,e.z,40,[.36,.24,.13],2);this.shake(1*near(45));break;
     case'farmburn':fx.boom(e.x,e.y,e.z,6,[2.4,1.2,.3]);for(let i=0;i<14;i++)this.flameAt(e.x+(R()-.5)*5,e.y+1+R()*2,e.z+(R()-.5)*5,2.6,1,99);break;
-    case'blast':for(let i=0;i<(Q.level?20:10);i++){const a=R()*6.28,v=R()*5;fx.add(e.x,e.y+.8,e.z,{ty:4,vx:Math.sin(a)*v,vy:1+R()*4,vz:Math.cos(a)*v,k:2,s:.8,s1:2.4,T:.5+R()*.4,c:[1.5,1,1]})}fx.boom(e.x,e.y,e.z,6,[3,1.6,.5]);fx.add(e.x,e.y+1,e.z,{ty:2,s:5,s1:8,T:.18,c:[4,2.6,1]});fx.sparks(e.x,e.y+1,e.z,30,0,0,undefined,2);if(dist<60)this.shake(1.1*near(65));break;
-    case'crash':fx.boom(e.x,e.y,e.z,e.r*1.3);this.crumble(e.x,e.y,e.z,2,10);if(dist<50)this.shake(.9*near(55));break;
+    case'blast':for(let i=0;i<(Q.level?20:10);i++){const a=R()*6.28,v=R()*5;fx.add(e.x,e.y+.8,e.z,{ty:4,vx:Math.sin(a)*v,vy:1+R()*4,vz:Math.cos(a)*v,k:2,s:.8,s1:2.4,T:.5+R()*.4,c:[1.5,1,1]})}fx.boom(e.x,e.y,e.z,6,[3,1.6,.5]);fx.add(e.x,e.y+1,e.z,{ty:2,s:5,s1:8,T:.18,c:[4,2.6,1]});fx.sparks(e.x,e.y+1,e.z,30,0,0,undefined,2);if(dist<30)this.shake(1.1*near(30));break;
+    case'crash':fx.boom(e.x,e.y,e.z,e.r*1.3);this.crumble(e.x,e.y,e.z,2,10);if(dist<28)this.shake(.9*near(28));break;
     case'ram':fx.sparks(e.x,e.y,e.z,14);fx.chips(e.x,e.y,e.z,10,[.36,.24,.13],1.6);if(dist<30)this.shake(.4*near(32));break;
-    case'wreck':fx.chips(e.x,e.y+1.5,e.z,40,[.36,.24,.13],2.2);fx.boom(e.x,e.y,e.z,5);if(dist<45)this.shake(.6*near(50));break;
-    case'topple':fx.dust(e.x,e.y,e.z,8,1);fx.chips(e.x,e.y,e.z,8,[.36,.24,.13],1);this.shake(.45);break;
+    case'wreck':fx.chips(e.x,e.y+1.5,e.z,40,[.36,.24,.13],2.2);fx.boom(e.x,e.y,e.z,5);if(dist<24)this.shake(.6*near(24));break;
+    case'topple':fx.dust(e.x,e.y,e.z,8,1);fx.chips(e.x,e.y,e.z,8,[.36,.24,.13],1);this.shake(.45*near(20));break;
     case'ladup':case'dock':if(dist<50)fx.dust(e.x,e.y,e.z,8,1);break;
     case'oil':for(let i=0;i<26;i++){const a=R()*6.28,r=R()*3.2;fx.add(e.x+(R()-.5)*3,e.y,e.z+.6,{ty:4,vx:Math.sin(a)*r,vy:-4-R()*4,vz:1+R()*3,g:8,s:.5,s1:1.6,T:.7,c:[1.2,1,1]})}break;
     case'bolt':if(dist<40)fx.dust(e.x,e.y,e.z,3,.6);break;
     case'built':fx.ring(e.x,e.z,5,.9,[2.2,1.5,.45],.2,1.1,e.y);for(let i=0;i<26;i++){const a=R()*6.28,r=.5+R()*2;fx.add(e.x+Math.sin(a)*r,e.y+.2,e.z+Math.cos(a)*r,{ty:2,vy:2+R()*4,s:.09,s1:.02,T:.7+R()*.6,c:[2.4,1.6,.4]})}this.shake(.25);break;
     // dragons
     case'dhit':fx.sparks(e.x,e.y,e.z,e.pl?18:6,0,0,[3,1.6,.6],1.2);if(e.pl)fx.chips(e.x,e.y,e.z,6,[.2,.07,.04],1.2);break;
-    case'dkill':fx.sparks(e.x,e.y,e.z,40,0,0,[3.4,1.8,.6],2);this.shake(.5);if(e.pl)s.slow=Math.max(s.slow,.45);break;
-    case'dcrash':fx.boom(e.x,e.y,e.z,e.k==='king'?13:8,[1.8,1.3,.8]);this.crumble(e.x,e.y,e.z,5,12);this.shake(1.2*cl(near(90),.15,1));break;
-    case'dland':fx.boom(e.x,e.y,e.z,e.k==='king'?9:6);if(dist<50)this.shake(.8*near(55));break;
+    case'dkill':fx.sparks(e.x,e.y,e.z,40,0,0,[3.4,1.8,.6],2);this.shake(.5*near(40));if(e.pl)s.slow=Math.max(s.slow,.2);break;
+    case'dcrash':fx.boom(e.x,e.y,e.z,e.k==='king'?13:8,[1.8,1.3,.8]);this.crumble(e.x,e.y,e.z,5,12);this.shake(1.2*near(45));break;
+    case'dland':fx.boom(e.x,e.y,e.z,e.k==='king'?9:6);if(dist<35)this.shake(.8*near(35));break;
     case'bite':fx.dust(e.x,e.y,e.z,6,1);if(dist<14)this.shake(.4);break;
     // the hours
     case'nightfall':this.goSky([this.sky[1],this.wth[1],3.2],[this.wth[1],e.last&&!(this.o.weather===2)?'blood':this.wth[2],5]);break;
