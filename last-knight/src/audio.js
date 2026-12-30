@@ -53,6 +53,7 @@ export class Audio2{
     case'sling':this.at('spring',e,d,1,46);break;case'fuse':this.at('fuse',e,d,.8,30);break;case'blast':this.at('blast',e,d,1.5,110);break;
     case'chest':this.at('lid',e,d,1,30);break;case'loot':this.play(e.k==='flask'?'gulp':e.k==='quiver'?'quiv':e.k==='plate'?'armor':'swap',.8);if(e.w)this.play('pick',.3+.15*e.rar,0,1+.18*e.rar);break;
     case'crown':if(e.pl)this.play('win',.4,0,1.15);break;case'count':this.play('tick',.8,0,.9);break;case'duel':this.play('horn',.7,0,.85);this.play('rumble',.4);break;case'avenged':this.play('win',.45,0,.95);break;
+    case'boon':this.play('pick',.6,0,.9);this.play('charge1',.45,0,1.2);break;case'champ':this.play('win',.5,0,1.1);break;case'bolt':this.at('blast',e,d,.8,60,1.5);this.at('shatter0',e,d,.5,50,.7);break;case'ice':this.at('shatter0',e,d,.6,40,1.5);break;case'burn':if(e.big)this.at('fuse',e,d,.8,30);break;case'thorn':this.at('clang',e,d,.6,20,1.4);break;case'life':this.play('win',.7,0,.8);this.play('boom',.8);break;case'wind':this.play('gust',1.2,0,1.1);this.play('charge1',.6,0,.8);break;
     case'empty':this.play('plate',.4,0,1.5);break;case'armbreak':this.play('shatter0',.5,0,.9);break;case'fallen':this.play('gust',.9,0,.7);break;case'bossdie':this.at('boom',e,d,1.3,120,.6);break;
     case'over':this.play(e.win?'win':'hornDn',.9);break}}
   frame(s,b,dt){this.sim=s;if(!this.c)return;const p=s.p;this.pull(p.st==='ground'&&p.bow?p.draw:0);if(this.al>0)this.al-=dt;

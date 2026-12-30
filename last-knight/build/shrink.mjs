@@ -2,7 +2,7 @@
 import fs from 'fs';import zlib from 'zlib';import * as W from '../src/terrain.js';import {mesh,land,STEP} from '../src/zip.js';
 const here=new URL('.',import.meta.url).pathname;const pk=u=>zlib.deflateRawSync(u,{level:9,memLevel:9});
 // triangle budget of the distant version, by prop
-const FAR={tower:1500,chapel:1200,mill:420,blades:700,titanhelm:420,titansword:300,cata:560,cart:320,crate:110,stand:110,rack:150,tent:190,tentbig:230,brazier:80,barrel:70,hay:80,fence:76,rock0:150,rock1:150,rock2:150,mega0:90,trunk0:92,trunk1:92,trunk2:92,trunk3:130,lowwall:120,axegate:260,axeblade:120,chest:90,chestlid:60,keg:110,spikeplate:90,hatchrim:90};
+const FAR={gate:420,span:110,forge:420,anvil:70,grave0:50,grave1:40,grave2:36,tower:1500,chapel:1200,mill:420,blades:700,titanhelm:420,titansword:300,cata:560,cart:320,crate:110,stand:110,rack:150,tent:190,tentbig:230,brazier:80,barrel:70,hay:80,fence:76,rock0:150,rock1:150,rock2:150,mega0:90,trunk0:92,trunk1:92,trunk2:92,trunk3:130,lowwall:120,axegate:260,axeblade:120,chest:90,chestlid:60,keg:110,spikeplate:90,hatchrim:90};
 class Raw{constructor(f){const b=fs.readFileSync(f),n=b.readUInt32LE(0);this.h=JSON.parse(b.subarray(4,4+n));this.d=b.subarray(4+n);this.parts=[this.d];this.n=this.d.length;this.F=[]}
   at(T,o,n){return new T(this.d.buffer.slice(this.d.byteOffset+o,this.d.byteOffset+o+n*T.BYTES_PER_ELEMENT))}
   add(ta){while(this.n%4){this.parts.push(Buffer.from([0]));this.n++}const o=this.n;this.parts.push(Buffer.from(ta.buffer,ta.byteOffset,ta.byteLength));this.n+=ta.byteLength;return o}
