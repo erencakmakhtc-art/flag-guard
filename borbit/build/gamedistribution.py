@@ -38,7 +38,7 @@ export const ready=()=>show('ready',`<div class="scr dim"><div class="ttlp"><but
     for f in [*(R / 'sfx').glob('*.mp3'), *(R / 'fonts').glob('*.woff2'), R / 'fonts/OFL.txt', R / 'icon.png']: shutil.copy(f, out)
     g = (out / 'game.js').read_text(encoding='utf-8'); (out / 'game.js').write_text(rep(g, '`sfx/${', '`${'), encoding='utf-8')
     c = (R / 'style.css').read_text(encoding='utf-8').replace('url(fonts/', 'url(') + """
-.ttlp{margin:auto;display:flex;flex-direction:column;align-items:center;gap:1.5rem;text-align:center}.ttlp .logo{font-size:6.4rem}.ttlp .tag{font-size:1.4rem;color:#d6ccff;text-shadow:0 .1rem 0 var(--ink)}.ttlp .go{font-size:2rem}
+.ttlp{margin:auto;display:flex;flex-direction:column;align-items:center;gap:1.5rem;text-align:center}.ttlp .logo{font-size:6.4rem}.ttlp .tag{font-size:1.4rem;color:#d6ccff;text-shadow:0 .1rem 0 var(--ink)}.ttlp .go{font-size:2rem}.ttlp select,.set select{color:#fff;font-family:inherit}select option{background:#2c2260;color:#fff}
 body.gdhold::after{content:'';position:fixed;inset:0;z-index:90;background:rgba(14,10,40,.72)}body.gdhold::before{content:'';position:fixed;left:50%;top:50%;width:3rem;height:3rem;margin:-1.5rem;z-index:91;border-radius:50%;border:.4rem solid rgba(255,255,255,.25);border-top-color:#ffd23e;animation:gdsp 1s linear infinite}@keyframes gdsp{to{transform:rotate(1turn)}}
 """
     (out / 'style.css').write_text(c, encoding='utf-8')
