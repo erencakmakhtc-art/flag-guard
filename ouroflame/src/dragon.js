@@ -52,7 +52,7 @@ vec2 e=vec2(cos(t1),sin(t1))*inn+vec2(cos(t1+t2),sin(t1+t2))*ou;float tt=ax>wr?t
 q.x+=sg*uMe.x;q.y+=uMe.y;
 #endif
 }
-else if(aT.x>2.5){float r=iB.w;q.y+=mix(-2.6,0.,smoothstep(0.,1.,r));q.z+=mix(-1.4,.0,r)+sin(uT*7.+sign(q.x))*.015;q.x*=mix(1.5,1.,r);}
+
 else if(aT.x>1.5){float j=iB.y*.58,cj=cos(j),sj=sin(j);vec2 o=vec2(q.y+.12,q.z-.05);q.y=o.x*cj-o.y*sj-.12;q.z=o.x*sj+o.y*cj+.05;n.yz=vec2(n.y*cj-n.z*sj,n.y*sj+n.z*cj);}
 q*=iA.y;vec3 W=C+X*q.x+Up*q.y+F*q.z;vP=W;vN=X*n.x+Up*n.y+F*n.z;vR=rest;vX=X;vU=Up;vF=F;vK=aK;v1=c1;v2=c2;v3=c3;v4=c4;gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`;
 const FS=COM+`uniform sampler2D tScale;in vec3 vP,vN,vR,vX,vF,vU;in vec4 vK,v1,v2,v3,v4;in float vW;out vec4 o;
@@ -87,11 +87,11 @@ export const lin=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)/255,(n>>8&25
 export class Dragons{
   constructor(buf,scenes){this.list=[];this.free=[...Array(ROWS).keys()].reverse();U.uSp={value:tex};U.uMe={value:new T.Vector4(1.4,-.5,0,.5)};this.mat=new T.ShaderMaterial({glslVersion:T.GLSL3,uniforms:U,vertexShader:VS,fragmentShader:FS,side:T.DoubleSide});this.matMe=this.mat.clone();this.matMe.uniforms=U;this.matMe.defines={ME:1};this.k={};let off=0;const gs={};for(const k in KD)for(const l of['hi','lo']){const b=gs[k+l]=new B();off=b.sculpt(buf,off,0);off=b.sculpt(buf,off,0);off=b.sculpt(buf,off,2);extras(b,KD[k],l==='hi')}
     const mk=(key,b,cap,sc)=>{const g=b.build(),at={};for(const n of['iA','iB','c1','c2','c3','c4']){at[n]=new T.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(T.DynamicDrawUsage);g.setAttribute(n,at[n])}g.instanceCount=0;const m=new T.Mesh(g,key==='me'?this.matMe:this.mat);m.frustumCulled=false;m.renderOrder=1;sc.add(m);this.k[key]={g,at,cap,m,n:0}};
-    for(const k in KD){mk(k+'hi',gs[k+'hi'],8,scenes[0]);mk(k+'lo',gs[k+'lo'],20,scenes[0])}{const b=new B();b.sculpt(buf,0,0);let o=skip(buf,0,1);b.sculpt(buf,o,0);o=skip(buf,o,1);b.sculpt(buf,o,2);extras(b,KD.drake,true);arms(b);mk('me',b,1,scenes[1])}}
+    for(const k in KD){mk(k+'hi',gs[k+'hi'],8,scenes[0]);mk(k+'lo',gs[k+'lo'],20,scenes[0])}{const b=new B();b.sculpt(buf,0,0);let o=skip(buf,0,1);b.sculpt(buf,o,0);o=skip(buf,o,1);b.sculpt(buf,o,2);extras(b,KD.drake,true);mk('me',b,1,scenes[1])}}
   add(d){d.row=this.free.pop()??-1;this.list.push(d);return d}
   del(d){const i=this.list.indexOf(d);if(i<0)return;this.list.splice(i,1);if(d.row>=0)this.free.push(d.row);d.row=-1}
   flush(cam,near){for(const k in this.k)this.k[k].n=0;for(const d of this.list){if(d.row<0||d.hide)continue;const ds=d.p.distanceTo(cam.position)/d.sc;const K=this.k[d.me?'me':d.kind+(ds<near?'hi':'lo')];if(K.n>=K.cap)continue;const i=K.n++*4,A=K.at;d.write(data,d.row*N*8);const s=(a,x,y,z,w)=>{const q=A[a].array;q[i]=x;q[i+1]=y;q[i+2]=z;q[i+3]=w};
-      s('iA',d.row,d.sc,d.phase,d.amp);s('iB',d.sweep,d.jaw,d.wz||0,d.reach||0);s('c1',...d.col[0],clamp(d.flash));s('c2',...d.col[1],d.lava||0);s('c3',...d.col[2],d.glow);s('c4',...d.col[3],d.burn||0)}
+      s('iA',d.row,d.sc,d.phase,d.amp);s('iB',d.sweep,d.jaw,d.wz||0,0);s('c1',...d.col[0],clamp(d.flash));s('c2',...d.col[1],d.lava||0);s('c3',...d.col[2],d.glow);s('c4',...d.col[3],d.burn||0)}
     for(const k in this.k){const K=this.k[k];K.g.instanceCount=K.n;K.m.visible=K.n>0;if(K.n)for(const a in K.at){K.at[a].clearUpdateRanges();K.at[a].addUpdateRange(0,K.n*4);K.at[a].needsUpdate=true}}tex.needsUpdate=true}}
 const a_=new T.Vector3,b_=new T.Vector3;
 // skull at p, looking along f with up u; the spine trails behind it
@@ -104,7 +104,4 @@ export class Dragon{constructor(kind,sc,col,o={}){this.kind=kind;this.sc=sc;this
   write(a,o){const w=this.sc*.16*(1-this.sweep*.7);for(let i=0;i<N;i++){const f=i/(N-1),q=this.n[i],u=this.up[i],b=(Math.sin(this.phase-2.6-f*4.2)*(f<.15?.35*f/.15:.35+f*1.9)+(i<8?-Math.sin(this.phase)*.35*this.amp:0))*w,s=Math.sin(this.phase*.5-f*6)*f*f*w*3.2;a_.subVectors(this.n[Math.max(0,i-1)],this.n[Math.min(N-1,i+1)]).cross(u).normalize();const j=o+i*4,k=o+(N+i)*4;a[j]=q.x+u.x*b-a_.x*s;a[j+1]=q.y+u.y*b-a_.y*s;a[j+2]=q.z+u.z*b-a_.z*s;a[j+3]=0;a[k]=u.x;a[k+1]=u.y;a[k+2]=u.z;a[k+3]=0}}
   mouth(o,d=1.5){return o.copy(this.p).addScaledVector(this.f,d*this.sc).addScaledVector(this.u,-.1*this.sc)}
   chest(o){return o.copy(this.n[6])}}
-export const COL={me:['#4a2c22','#b88a58','#74361f','#ffb648'],moss:['#3d4a2a','#b9a878','#52662e','#c8f05a'],ember:['#a3361a','#e6b070','#e8782c','#ffc13a'],frost:['#7fa3bd','#eef4f8','#8fd0ee','#9fe8ff'],storm:['#2b2a4c','#8f86b8','#6a5ad0','#f4e85a'],king:['#17141a','#4a3a3c','#5a1614','#ff5a1a']};
-// what a dragon sees of itself when it reaches out: two arms with open talons (skull space, flag 3)
-export function arms(b){for(const m of[-1,1]){const A=bez([[m*.85,-1.35,-.6],[m*1.35,-1.05,.5],[m*1.0,-.62,1.5],[m*.55,-.5,2.15]],16);b.tube(A,A.map((_,i)=>{const t=i/16;return .30-.13*t+.05*Math.sin(t*Math.PI*2.2)+(t>.93?.03:0)}),14,{k:0,f:3});
-  for(let j=0;j<4;j++){const th=j===3,sx=th?-.62:(j-1)*.42,o=[m*(.55+(th?-.02:(j-1)*.09)),-.5+(th?-.05:.03),2.12],P=th?[o,[o[0]-m*.18,-.62,2.3],[o[0]-m*.22,-.60,2.55]]:[o,[o[0]+m*sx*.32,-.36+(1-Math.abs(j-1))*.04,2.42],[o[0]+m*sx*.52,-.40,2.75]];const f=bez(P,8);b.tube(f,f.map((_,i)=>.095-.028*i/8+(i===4?.018:0)),9,{k:0,f:3});const e=f[8],c=bez([e,[e[0]+m*sx*.1,e[1]+.06,e[2]+.2],[e[0]+m*sx*.12,e[1]-.16,e[2]+.42]],9);b.tube(c,c.map((_,i)=>.072*Math.pow(1-i/9,.75)+.002),8,{k:2,f:3})}}}
+export const COL={me:['#4a2c22','#b88a58','#74361f','#ffb648'],moss:['#3d4a2a','#b9a878','#52662e','#c8f05a'],ember:['#a3361a','#e6b070','#e8782c','#ffc13a'],frost:['#7fa3bd','#eef4f8','#8fd0ee','#9fe8ff'],storm:['#2b2a4c','#8f86b8','#6a5ad0','#f4e85a'],mate:['#d9d6cc','#f4f1e8','#12b894','#7dffdc'],king:['#17141a','#4a3a3c','#5a1614','#ff5a1a']};
