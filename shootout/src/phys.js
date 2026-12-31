@@ -11,11 +11,11 @@ export function floor(x,z,y,r=.16,step=STEP){let h=W.landH(x,z);for(const s of n
 export function ceil(x,z,y,r=.2){let h=99;for(const s of near(x,z))if(s.y0>=y&&s.y0<h&&out(s,x,z)<r)h=s.y0;return h}
 const N=[0,0,0];
 // moves a body by (dx,dz): pushed out of walls, no climbing of cliffs, no way into deep water
-export function slide(u,dx,dz,r,h){const L=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(L/.22));dx/=n;dz/=n;let hit=0;for(let k=0;k<n;k++){let x=u.x+dx,z=u.z+dz;const g0=W.landH(u.x,u.z),g=W.landH(x,z);
+export function slide(u,dx,dz,r,h){/* who was carried out over the lake comes back at the pace of the wind, never at a jump */const BX=Math.max(75,Math.abs(u.x)),BZ=Math.max(95,Math.abs(u.z)),L=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(L/.22));dx/=n;dz/=n;let hit=0;for(let k=0;k<n;k++){let x=u.x+dx,z=u.z+dz;const g0=W.landH(u.x,u.z),g=W.landH(x,z);
       // steep ground: only along it
       if(u.y<g+.35&&(g>g0+.0005&&g-g0>Math.hypot(dx,dz)*1.05)||g<DEEP&&g<g0){W.slopeN(x,z,N);const l=Math.hypot(N[0],N[2])||1,nx=N[0]/l,nz=N[2]/l,d=dx*nx+dz*nz;x-=nx*d;z-=nz*d;const g2=W.landH(x,z);if(g2>g0+Math.hypot(dx,dz)*1.3&&u.y<g2+.3||g2<DEEP&&g2<g0-.002){x=u.x;z=u.z}hit=1}
       for(let it=0;it<3;it++){let any=0;for(const s of near(x,z)){if(s.y1<=u.y+STEP||s.y0>=u.y+h)continue;const d=out(s,x,z);if(d<r){x+=nn[0]*(r-d);z+=nn[1]*(r-d);any=1;hit=1;u.wx=nn[0];u.wz=nn[1]}}if(!any)break}
-      u.x=cl(x,-75,75);u.z=cl(z,-95,95)}return hit}
+      u.x=cl(x,-BX,BX);u.z=cl(z,-BZ,BZ)}return hit}
 export const free=(x,z,y,r,h)=>{for(const s of near(x,z))if(s.y1>y+STEP&&s.y0<y+h&&out(s,x,z)<r)return false;return true};
 // ---- a straight line through the world. Answers the distance; R holds what was hit
 export const R={t:0,nx:0,ny:0,nz:0,m:'',s:null};let stamp=0;

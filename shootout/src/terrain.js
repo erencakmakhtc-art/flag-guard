@@ -69,7 +69,7 @@ export function populate(){if(PLACE.length)return;const r=rng(77),g=(x,z)=>raw(x
   // the red arch over the western dragon's rock
   add('march',-66.5,0,{yaw:Math.PI/2,s:1.35,y:-1.4,tint:1});post(-66.5,8.1*1.35,2.4*1.3,-4,9,'rock');post(-66.5,-11.2*1.35,1.4*1.3,-4,9,'rock');
   const free=(x,z,m)=>{for(const s of SOL)if(Math.hypot(x-s.x,z-s.z)<s.r+m)return false;return true};
-  for(let i=0,k=0;i<54&&k<4000;k++){const a=r()*6.283,q=.965+r()*.08,f=Math.pow(Math.abs(Math.cos(a))**4+Math.abs(Math.sin(a))**4,-.25),x=Math.cos(a)*76*q*f,z=Math.sin(a)*96*q*f;if(!free(x,z,.8))continue;const v=.45+r()*.95;add('rock'+(r()*3|0),x,z,{yaw:r()*6.28,s:v,dy:-.2*v,tint:zoneE(x,z)>.5?2:zoneW(x,z)>.5?1:0});if(v>.6)post(x,z,1.0*v,-4,g(x,z)+.8*v,'rock',{soft:1});i++}
+  for(let i=0,k=0;i<54&&k<4000;k++){const a=r()*6.283,q=1.012+r()*.045,f=Math.pow(Math.abs(Math.cos(a))**4+Math.abs(Math.sin(a))**4,-.25),x=Math.cos(a)*76*q*f,z=Math.sin(a)*96*q*f;if(!free(x,z,.8))continue;const v=.45+r()*.95;add('rock'+(r()*3|0),x,z,{yaw:r()*6.28,s:v,dy:-.2*v,tint:zoneE(x,z)>.5?2:zoneW(x,z)>.5?1:0});if(v>.6)post(x,z,1.0*v,-4,g(x,z)+.8*v,'rock',{soft:1});i++}
   // trees: along the rim and by the tents, never in the way
   for(const[x,z,q,v]of[[-24.5,86,1.1,0],[25,87,1.05,1],[-33,80,1.15,2],[35,81,1.1,0],[-52,74,1.2,1],[53,75,1.2,2],[-60,66,1.0,0],[62,64,1.1,1],[59,31,.95,0],[-58,46,1.0,2],[-7.5,90.5,1.0,2],[22,63,1.05,0],[-53.5,24.5,.9,1],[-37,68,1.1,0]])two(s=>{const X=x,Zz=z*s;if(shoreD(X,Zz)>1.0||!free(X,Zz,.8))return;TREES.push({x:X,z:Zz,s:q,v,y:g(X,Zz)-.05});post(X,Zz,.34*q,-1,g(X,Zz)+3.2*q,'wood')});
 }
