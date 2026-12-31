@@ -1,30 +1,35 @@
 // Instanced crowd renderer: every soldier is posed on the CPU (16 bones, layered clips) and drawn with one call per class and detail level.
-import {T,U,mat,VH,HEAD,LIT,OUT,PBR,Q} from './gfx.js';
+import {T,U,mat,VH,HEAD,LIT,OUT,PBR,Q} from './gfx.js';import {TRI} from './world.js';
 const NB=16,ROW=NB*3;
 export const KIND={rifle:0,smg:1,shotgun:2,sniper:3},KN=['rifle','smg','shotgun','sniper'];
-const SV=`uniform highp sampler2D uBones;in vec4 aC,aE,aB;in vec2 aU;in vec4 iA;in vec4 iB;
+const SV=`uniform highp sampler2D uBones;in vec4 aC,aE,aB;in vec4 iA;in vec4 iB;
 mat4 bm(float b,float r){int x=int(b)*3,y=int(r);vec4 a=texelFetch(uBones,ivec2(x,y),0),c=texelFetch(uBones,ivec2(x+1,y),0),d=texelFetch(uBones,ivec2(x+2,y),0);return mat4(a.x,c.x,d.x,0.,a.y,c.y,d.y,0.,a.z,c.z,d.z,0.,a.w,c.w,d.w,1.);}
 `;
 export class Army{
   constructor(gfx,pack,max=128){this.max=max;this.pack=pack;this.gfx=gfx;this.data=new Float32Array(ROW*max*4);this.tex=new T.DataTexture(this.data,ROW,max,T.RGBAFormat,T.FloatType);this.tex.needsUpdate=true;const u={uBones:{value:this.tex},uS:{value:1},uPlHit:{value:0}};
     this.J=pack.h.J;this.PAR=pack.h.PAR;
-    const vs=VH+SV+`uniform float uS;out vec3 vP,vN;out vec4 vC,vE;out vec2 vU;flat out vec4 vI;void main(){vec3 p=position*uS;mat4 A=bm(aB.x,iA.x);vec3 w=(A*vec4(p,1.)).xyz,n=mat3(A)*normal;if(aB.z<254.){mat4 B=bm(aB.y,iA.x);float k=aB.z/255.;w=mix((B*vec4(p,1.)).xyz,w,k);n=mix(mat3(B)*normal,n,k);}
+    const vs=VH+SV+`uniform float uS;out vec3 vP,vN,vL,vLN;out vec4 vC,vE;flat out vec4 vI;flat out float vK;void main(){vec3 p=position*uS;mat4 A=bm(aB.x,iA.x);vec3 w=(A*vec4(p,1.)).xyz,n=mat3(A)*normal;if(aB.z<254.){mat4 B=bm(aB.y,iA.x);float k=aB.z/255.;w=mix((B*vec4(p,1.)).xyz,w,k);n=mix(mat3(B)*normal,n,k);}
 #ifdef DEPTH
 gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 #else
-vP=w;vN=n;vC=aC;vE=aE;vU=aU/4096.;vI=vec4(iA.yzw,iB.x);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+vP=w;vN=n;vC=aC;vE=aE;vL=p;vLN=normal;vK=aB.w;vI=vec4(iA.yzw,iB.x);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 #endif
 }`;
-    const fs=HEAD+LIT+OUT+PBR+`uniform vec3 uTeam[2];in vec3 vP,vN;in vec4 vC,vE;in vec2 vU;flat in vec4 vI;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 a=vC.rgb*vC.rgb;float met=vE.x,ro=vE.y,ao=vC.a;int t=int(vI.x+.5);
-if(vE.z>.5)a*=uTeam[t];
-float g=texture(uNoise,vU*2.+vP.xz*.0+vN.xy*.35).b;a*=mix(.86,1.1,g*.7+vI.z*.3);
+    // vK, the kind of surface: 1 cloth, 2 painted armour, 3 leather, 4 light in the team's colour, 5 bare steel
+    const fs=HEAD+LIT+OUT+PBR+TRI+`uniform vec3 uTeam[2];in vec3 vP,vN,vL,vLN;in vec4 vC,vE;flat in vec4 vI;flat in float vK;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 a=vC.rgb*vC.rgb;float met=vE.x,ro=vE.y,ao=vC.a;int t=int(vI.x+.5),k=int(vK+.5);vec3 V=normalize(uCam-vP);float L=length(uCam-vP),nv=sat(dot(n,V));
+if(k==4){vec3 g=t==1?vec3(3.6,.42,.08):vec3(.22,1.05,3.6);emit(fogged(g*(1.05+.25*nv+1.1*smoothstep(12.,60.,L)),vP),1.);return;}
+if(vE.z>.5)a*=uTeam[t]*(k==2?.80:.90);float g=texture(uNoise,vL.xy*1.9+vL.z).b;
 #ifdef HQ
-a=mix(a,vec3(.16,.12,.08),(1.-met)*.0+.45*smoothstep(.55,.05,vC.a)*step(.01,vC.a)*.5);
+if(L<30.){vec3 ln=normalize(vLN);float f=smoothstep(30.,14.,L);
+if(k==1||k==3){float l=k==1?11.:0.,s=k==1?3.4:5.;l=k==3?9.:l;vec3 x=trip(l,vL,ln,s);float h=dot(x,vec3(.33));a*=mix(1.,k==1?.42+h*2.1:.55+h*5.5,f);if(L<11.){float e=.0022;vec3 T1=normalize(abs(ln.y)<.9?cross(ln,vec3(0.,1.,0.)):cross(ln,vec3(1.,0.,0.))),B1=cross(ln,T1);float h1=dot(trip(l,vL+T1*e,ln,s),vec3(.33)),h2=dot(trip(l,vL+B1*e,ln,s),vec3(.33));/* the slope is known on the still body; close enough for a moving one */vec3 q=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));n=normalize(n+(q*(h-h1)+cross(n,q)*(h-h2))*(k==1?1.5:3.)*(1.-L/11.));}}
+else if(k==2||k==5){/* chips and scratches down to the metal, more of them low and at the rims */float c=texture(uNoise,vL.xy*1.3+vL.z*.7).b*.72+texture(uNoise,vL.zy*4.1+vL.x*2.).b*.28,w=smoothstep(.62,.68,c+.05*smoothstep(.8,.1,vL.y))*f;float sc=smoothstep(.80,.86,texture(uNoise,vec2(vL.x*1.3+vL.y*7.,vL.z*1.3-vL.y*.5)).b)*f;if(k==2){a*=.80+.42*texture(uNoise,vL.xy*.55+vL.z*.4).r;a=mix(a,vec3(.085,.075,.075),w*.75);a=mix(a,vec3(.42,.43,.46),sc*.5);ro=mix(ro,.55,w);}else{ro=mix(ro,.60,w);a*=1.-.40*w;}}}
 #endif
+a*=mix(.84,1.12,g*.7+vI.z*.3);/* dust on the boots */a=mix(a,vec3(.30,.215,.13),smoothstep(.55,.02,vL.y)*.38*(.4+g));met*=1.-smoothstep(.45,.02,vL.y)*.5;
 ro=mix(ro,ro*.55,uWet);
-float sh=shadow(vP,n)*cloudSh(vP);vec3 c=shade(a,met,ro,mix(.18,1.,ao),n,vP,sh);
-c+=vec3(1.,.85,.6)*vI.y*(.35+.65*pow(1.-sat(dot(n,normalize(uCam-vP))),1.5))*.42;
-{float rf=1.-sat(dot(n,normalize(uCam-vP))),L=length(uCam-vP);rf*=rf;if(t==1)c+=vec3(1.,.17,.07)*rf*(.30+.55*smoothstep(6.,30.,L))*(.4+.6*ao)+a*.16;else c+=vec3(.12,.36,1.)*rf*rf*.40*ao;}
+float sh=shadow(vP,n)*cloudSh(vP);vec3 c=shade(a,met,ro,mix(.16,1.,ao),n,vP,sh);
+c+=vec3(1.,.85,.6)*vI.y*(.35+.65*pow(1.-nv,1.5))*.42;
+/* the edge of a body carries its team's light, stronger from afar: nobody has to guess */
+{float rf=1.-nv,far=smoothstep(10.,55.,L);rf*=rf;if(t==1)c+=vec3(1.,.16,.06)*(rf*(.26+.70*far)*(.4+.6*ao)+.05*far)+a*(.06+.26*far);else c+=vec3(.12,.36,1.)*(rf*rf*.40*ao+rf*.25*far)+a*.10*far;}
 emit(fogged(c,vP),1.);}`;
     const mk=(depth)=>mat({v:vs,f:depth?`precision highp float;out vec4 o;void main(){o=vec4(1.);}`:fs,u,defines:depth?{DEPTH:1}:{},side:T.DoubleSide,poly:depth?1.5:0});
     this.lods=[];for(let k=0;k<4;k++){this.lods[k]=[];for(let q=0;q<4;q++){const g0=pack.geo(q<3?KN[k]+(2-q):KN[k]+'0_f'),g=new T.BufferGeometry();for(const n in g0.attributes)g.setAttribute(n,g0.attributes[n]);g.setIndex(g0.index);const ig=new T.InstancedBufferGeometry();ig.index=g.index;ig.attributes=g.attributes;const iA=new T.InstancedBufferAttribute(new Float32Array(max*4),4),iB=new T.InstancedBufferAttribute(new Float32Array(max*4),4);iA.setUsage(T.DynamicDrawUsage);iB.setUsage(T.DynamicDrawUsage);ig.setAttribute('iA',iA);ig.setAttribute('iB',iB);ig.instanceCount=0;const m=mk(false);m.uniforms.uS={value:g0.userData.s};const me=new T.Mesh(ig,m);me.frustumCulled=false;gfx.scene.add(me);let sm=null;if(Q.shadow&&q<3){const gs=pack.geo(KN[k]+Math.max(0,1-q)),d=mk(true),sg=new T.InstancedBufferGeometry();d.uniforms.uS={value:gs.userData.s};sg.index=gs.index;for(const n in gs.attributes)sg.setAttribute(n,gs.attributes[n]);sg.setAttribute('iA',iA);sg.setAttribute('iB',iB);sg.instanceCount=0;sm=new T.Mesh(sg,d);sm.frustumCulled=false;gfx.shScene.add(sm)}this.lods[k][q]={ig,iA,iB,me,sm}}}

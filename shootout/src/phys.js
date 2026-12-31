@@ -1,6 +1,6 @@
 // Walking and shooting against the plain data of the map: solids in a grid, the height field below them.
 import * as W from './terrain.js';
-const {WATER}=W,C=2,GX=48,GZ=68,NX=GX*2/C,NZ=GZ*2/C;let G=null;const cl=(x,a,b)=>x<a?a:x>b?b:x;
+const {WATER}=W,C=2,GX=80,GZ=100,NX=GX*2/C,NZ=GZ*2/C;let G=null;const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export const STEP=.5,DEEP=-1.95;
 export function build(){G=Array.from({length:NX*NZ},()=>[]);W.SOL.forEach((s,id)=>{s.id=id;s.q=0;const ax=s.t?s.r:Math.abs(s.hx*s.c)+Math.abs(s.hz*s.s),az=s.t?s.r:Math.abs(s.hx*s.s)+Math.abs(s.hz*s.c);s.ax=ax;s.az=az;for(let j=cl((s.z-az+GZ)/C|0,0,NZ-1);j<=cl((s.z+az+GZ)/C|0,0,NZ-1);j++)for(let i=cl((s.x-ax+GX)/C|0,0,NX-1);i<=cl((s.x+ax+GX)/C|0,0,NX-1);i++)G[j*NX+i].push(s)})}
 export const near=(x,z)=>G[cl((z+GZ)/C|0,0,NZ-1)*NX+cl((x+GX)/C|0,0,NX-1)];
@@ -15,7 +15,7 @@ export function slide(u,dx,dz,r,h){const L=Math.hypot(dx,dz),n=Math.max(1,Math.c
       // steep ground: only along it
       if(u.y<g+.35&&(g>g0+.0005&&g-g0>Math.hypot(dx,dz)*1.05)||g<DEEP&&g<g0){W.slopeN(x,z,N);const l=Math.hypot(N[0],N[2])||1,nx=N[0]/l,nz=N[2]/l,d=dx*nx+dz*nz;x-=nx*d;z-=nz*d;const g2=W.landH(x,z);if(g2>g0+Math.hypot(dx,dz)*1.3&&u.y<g2+.3||g2<DEEP&&g2<g0-.002){x=u.x;z=u.z}hit=1}
       for(let it=0;it<3;it++){let any=0;for(const s of near(x,z)){if(s.y1<=u.y+STEP||s.y0>=u.y+h)continue;const d=out(s,x,z);if(d<r){x+=nn[0]*(r-d);z+=nn[1]*(r-d);any=1;hit=1;u.wx=nn[0];u.wz=nn[1]}}if(!any)break}
-      u.x=cl(x,-46,46);u.z=cl(z,-66,66)}return hit}
+      u.x=cl(x,-75,75);u.z=cl(z,-95,95)}return hit}
 export const free=(x,z,y,r,h)=>{for(const s of near(x,z))if(s.y1>y+STEP&&s.y0<y+h&&out(s,x,z)<r)return false;return true};
 // ---- a straight line through the world. Answers the distance; R holds what was hit
 export const R={t:0,nx:0,ny:0,nz:0,m:'',s:null};let stamp=0;

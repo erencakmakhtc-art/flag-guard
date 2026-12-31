@@ -2,7 +2,7 @@
 import fs from 'fs';import zlib from 'zlib';import * as W from '../src/terrain.js';import {mesh,land,STEP} from '../src/zip.js';
 const here=new URL('.',import.meta.url).pathname;const pk=u=>zlib.deflateRawSync(u,{level:9,memLevel:9});
 // triangle budget of the distant version, by prop
-const FAR={rock0:150,rock1:150,rock2:150,tent:190,tentbig:230,brazier:80,stand:110,barrel:70,crate:110,trunk0:92,trunk1:92,trunk2:92,trunk3:130,mpillar:300,mrock:180,mroof:1600,march:420,basstep:2600,vert:160,rib:200,skull:1100,rampart:220,rampart2:180,gate:620,lowwall:220,ruin:420,bags:460,acase:140,grack:420,bridge:1500};
+const FAR={rock0:150,rock1:150,rock2:150,tent:190,tentbig:230,brazier:80,stand:110,barrel:70,crate:110,trunk0:92,trunk1:92,trunk2:92,trunk3:130,mpillar:300,mrock:180,mroof:1600,march:420,basstep:2600,vert:160,rib:200,skull:1100,rampart:220,rampart2:180,gate:620,lowwall:220,ruin:420,bags:460,acase:140,grack:420,bridge:1500,bike:900,bikef:420,bikew:190,saddle:220};
 class Raw{constructor(f){const b=fs.readFileSync(f),n=b.readUInt32LE(0);this.h=JSON.parse(b.subarray(4,4+n));this.d=b.subarray(4+n);this.parts=[this.d];this.n=this.d.length;this.F=[]}
   at(T,o,n){return new T(this.d.buffer.slice(this.d.byteOffset+o,this.d.byteOffset+o+n*T.BYTES_PER_ELEMENT))}
   add(ta){while(this.n%4){this.parts.push(Buffer.from([0]));this.n++}const o=this.n;this.parts.push(Buffer.from(ta.buffer,ta.byteOffset,ta.byteLength));this.n+=ta.byteLength;return o}
@@ -19,7 +19,7 @@ class Raw{constructor(f){const b=fs.readFileSync(f),n=b.readUInt32LE(0);this.h=J
     const back=Buffer.from(await mesh(z));if(!back.subarray(4+h.length).equals(ref))throw Error('round trip '+f);console.log(f.split('/').pop(),(ref.length/1024|0)+'KB ->',(z.length/1024|0)+'KB')}}
 const a=new Raw(here+'raw/army.bin');console.log(['rifle0','smg0','shotgun0','sniper0'].map(k=>k+' '+a.h[k].ni/3+'>'+a.far(k,420)).join('  '));await a.save(here+'../data/army.z');
 const g=new Raw(here+'raw/guns.bin');await g.save(here+'../data/guns.z');
-const w=new Raw(here+'raw/world.bin');console.log(Object.entries(FAR).map(([k,b])=>k+' '+w.h[k].ni/3+'>'+w.far(k,b)).join('  '));await w.save(here+'../data/world.z');
+const w=new Raw(here+'raw/world.bin');console.log(Object.entries(FAR).filter(([k])=>w.h[k]).map(([k,b])=>k+' '+w.h[k].ni/3+'>'+w.far(k,b)).join('  '));await w.save(here+'../data/world.z');
 W.populate();W.buildTerrain();const N=W.N,M=N*N,u=Buffer.alloc(M*5),v=Int32Array.from(W.H,x=>Math.round(x*STEP));for(let k=0;k<M;k++){const x=k%N,l=x?v[k-1]:0,t=k>=N?v[k-N]:0,q=x&&k>=N?v[k-N-1]:0,d=v[k]-(x&&k>=N?l+t-q:x?l:t),z=(d<<1^d>>31)&65535;u[k]=z&255;u[M+k]=z>>8}
 [W.GM,W.AO,W.RD].forEach((a,j)=>{const b=Uint8Array.from(a,x=>Math.round(x*255));for(let k=0;k<M;k++){const x=k%N,p=x?b[k-1]:k>=N?b[k-N]:0;u[(2+j)*M+k]=b[k]-p&255}});
 const z=pk(u);fs.writeFileSync(here+'../data/land.z',z);const h=new Float32Array(M),A=[0,1,2].map(()=>new Float32Array(M));await land(z,N,h,A);let e=0;for(let k=0;k<M;k++)e=Math.max(e,Math.abs(h[k]-W.H[k]),Math.abs(A[0][k]-W.GM[k])*.3);console.log('land.z',(z.length/1024|0)+'KB, largest error',e.toFixed(4));
