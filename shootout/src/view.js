@@ -1,0 +1,26 @@
+// Chooses clips for every soldier and hands the poses to the crowd renderer.
+import {Q} from './gfx.js';
+const cl=(x,a,b)=>x<a?a:x>b?b:x;const LEG={stand:'cstand',walk:'cwalk',back:'cback',strL:'cstrL',strR:'cstrR',run:'cwalk'};
+export class ArmyView{
+  constructor(army){this.a=army;this.rows=new Map();this.free=[];for(let i=army.max-1;i>=0;i--)this.free.push(i);this.f=0}
+  reset(){this.rows.clear();this.free.length=0;for(let i=this.a.max-1;i>=0;i--)this.free.push(i)}
+  st(u){let v=this.rows.get(u);if(!v){v={row:this.free.pop()??0,q:new Float32Array(64),hp:[0,0,0],fresh:true,ph:u.seed*3,s:{},tq:new Float32Array(64),thp:[0,0,0],pt:0,cr:0};this.rows.set(u,v)}return v}
+  draw(sim,al,dt,cam,me){const A=this.a;A.begin(cam);this.f++;for(const u of sim.units){if(u.isP&&!me)continue;if(u.st==='gone')continue;const v=this.st(u),s=v.s;const jump=Math.hypot(u.x-u.px,u.z-u.pz)>3;s.x=jump?u.x:u.px+(u.x-u.px)*al;s.y=jump?u.y:u.py+(u.y-u.py)*al;s.z=jump?u.z:u.pz+(u.z-u.pz)*al;if(jump)v.fresh=true;s.scale=u.scale;const dc=Math.hypot(s.x-cam.position.x,s.z-cam.position.z);if(dc<.45&&cam.position.y-s.y<2.2&&cam.position.y>s.y-.2)continue;const zz=0,vis=A.vis(s);u.mzl=[.73,.47,.78,1.03][u.kind];{const f=.45+u.mzl;u.mzx=s.x+Math.sin(u.yaw)*f;u.mzy=s.y+1.46-.45*(u.cr||0);u.mzz=s.z+Math.cos(u.yaw)*f}if(!vis&&dc>26){v.fresh=true;continue}
+      s.kind=u.kind;s.team=u.team;s.seed=u.seed;s.flash=u.flash;const st=dc>70*Q.lod?2:1;v.ad=(v.ad||0)+dt;if(st===1||v.fresh||(this.f+u.id)%st===0){this.pose(u,v,s,v.ad);v.ad=0}else A.slide(s,v.row,s.x-v.lx,s.y-v.ly,s.z-v.lz);v.lx=s.x;v.ly=s.y;v.lz=s.z;A.put(s,v.row)}A.end()}
+  pose(u,v,s,dt){const A=this.a,P=A.pack,q=v.tq,hp=v.thp;s.q=v.q;s.hp=v.hp;s.yaw=u.yaw;let rate=16;v.ph+=dt;hp[0]=hp[1]=hp[2]=0;v.cr+=((u.crouch?1:0)-v.cr)*Math.min(1,dt*11);
+    if(u.st==='dead'){const c=P.clip(u.dieV||'dieBack');A.sample(c,Math.min(c.dur-.001,u.dead*(u.dieS||1)),q,hp,1,0,16);rate=26;v.pt+=(0-v.pt)*Math.min(1,dt*8)}
+    else{const sp=u.spd;let legs,lt;if(!u.grounded){A.sample(P.clip('air'),v.ph,q,hp,1,0,16)}else{if(sp<.35){legs='stand';lt=v.ph}else{const m=Math.atan2(u.vx,u.vz)-u.yaw,f=Math.cos(m),r=Math.sin(m);const run=sp>2.7&&f>.35;legs=f>.45?(run?'run':'walk'):f<-.45?'back':r>0?'strL':'strR';const c=P.clip(legs);v.lp=(v.lp||0)+dt*cl(sp/c.speed,.5,run?2.15:3.0);lt=v.lp}
+        A.sample(P.clip(legs),lt,q,hp,1,0,16);if(v.cr>.01)A.sample(P.clip(LEG[legs]),lt,q,hp,v.cr,0,16)}
+      const run=u.run&&sp>3.4&&u.grounded;A.sample(P.clip(u.cheer?'cheer':run?'runU':u.easy?'low':'aim'),run?(v.lp||0):v.ph+u.seed*4,q,null,1,1,10);v.pt+=((run||u.cheer?0:u.pitch)-v.pt)*Math.min(1,dt*16);
+      const act=(k,t,w=1)=>{const c=P.clip(k);if(t<0||t>=c.dur)return;A.sample(c,t,q,null,w*cl(Math.min(t/.07,(c.dur-t)/.12),0,1),1,10);rate=34};
+      if(u.rl>0){if(u.gun==='shotgun')act('shell',Math.min(.49,(1-u.rl/u.rlT)*.5),1),rate=20;else act('reload',(1-u.rl/u.rlT)*1.98)}else if(u.thr>0)act('throw',(1-u.thr/u.thrT)*.74);else if(u.pump>0&&u.since>.12)act(u.gun==='shotgun'?'pump':'bolt',(1-u.pump/u.pumpT)*P.clip(u.gun==='shotgun'?'pump':'bolt').dur);
+      if(u.since<.2&&!run){A.sample(P.clip('kick'),u.since,q,null,u.gun==='shotgun'||u.gun==='sniper'?1:.55,1,10);rate=60}if(u.flin<.38)act('flinch',u.flin,.85);
+      if(v.cr>.01&&!run){const a=.10*v.cr;turn(q,4,a)}}
+    // look up and down: half at the waist, half at the chest
+    if(Math.abs(v.pt)>.002){turn(q,4,-v.pt*.42);turn(q,8,-v.pt*.58)}
+    const k=v.fresh?1:1-Math.exp(-dt*rate);v.fresh=false;const Q0=v.q;for(let b=0;b<64;b+=4){let x=q[b],y=q[b+1],z=q[b+2],w=q[b+3];if(k<1){const e=1-k,d=x*Q0[b]+y*Q0[b+1]+z*Q0[b+2]+w*Q0[b+3]<0?-k:k;x=Q0[b]*e+x*d;y=Q0[b+1]*e+y*d;z=Q0[b+2]*e+z*d;w=Q0[b+3]*e+w*d;const l=1/Math.sqrt(x*x+y*y+z*z+w*w);x*=l;y*=l;z*=l;w*=l}Q0[b]=x;Q0[b+1]=y;Q0[b+2]=z;Q0[b+3]=w}for(let i=0;i<3;i++)v.hp[i]+=(hp[i]-v.hp[i])*k;A.pose(s,v.row);
+    // the muzzle, for flames and tracers: a little before the right hand, along the barrel
+    const D=A.W,o=9*12;u.mzx=D[o+3]-D[o]*u.mzl;u.mzy=D[o+7]-D[o+4]*u.mzl+.09;u.mzz=D[o+11]-D[o+8]*u.mzl}
+}
+// turns bone b (offset in floats) about the x axis of its parent
+function turn(q,b,a){const s=Math.sin(a/2),c=Math.cos(a/2),x=q[b],y=q[b+1],z=q[b+2],w=q[b+3];q[b]=c*x+s*w;q[b+1]=c*y-s*z;q[b+2]=c*z+s*y;q[b+3]=c*w-s*x}

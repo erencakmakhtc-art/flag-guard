@@ -1,0 +1,19 @@
+Absurd Arena: Shootout. Where everything in the game comes from
+
+CODE
+Written for this game family, on top of three.js r188, Copyright 2010-2026 three.js authors, MIT license (text below).
+CrazyGames SDK v3 is used only where the page of the portal loads it, under their terms.
+
+LAND, BUILDINGS, BONES, SOLDIERS, GUNS, HANDS, DRAGON, SKY, PICTURES
+Shaped and painted by this game family's own programs (build/, src/). The engine, the grass, trees, stones and part of the props come from Absurd Arena: Capture the Flag; the idea of the map, the far mountains and the dragon sculpt come from Absurd Arena: Dragons. The five guns are designs of our own: they copy no real weapon and carry no real name. No outside models, no image generator.
+
+FONTS
+Grenze Gotisch and Alegreya Sans, SIL Open Font License 1.1, the same files as in Absurd Arena: Capture the Flag (texts in fonts/).
+
+SOUNDS AND MUSIC
+Every sound and the music are computed from nothing by our own program, build/sounds.py. No recordings, no sound library, no sound service.
+
+MIT LICENSE (three.js)
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
