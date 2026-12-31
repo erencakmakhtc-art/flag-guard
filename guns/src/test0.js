@@ -1,1 +1,0 @@
-GUN.reset(GORD); plySpawn(); game.phase = 'fight'; globalThis.__g = { game, ply, GUN, foes, IN, camera, renderer, scene, spawnFoe, simStep, drawAll, camStep, VM, UPG, NV, cullFoes, crowdLod, HB: GUNS, THREE, SOL, STSH }; last = performance.now(); requestAnimationFrame(frame); globalThis.__ready = 1;
