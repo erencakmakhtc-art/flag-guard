@@ -46,7 +46,7 @@ export function populate(){if(PLACE.length)return;const r=rng(77),g=(x,z)=>raw(x
   const two=f=>{f(1);f(-1)}; // f(s): s=1 the south (blue) half, s=-1 the north (red)
   const yw=(a,s)=>s>0?a:Math.PI-a; // a yaw seen in the mirror
   // --- the middle: the bones of the first dragon lie along the brook, wide enough to ride through
-  const q=BONES,st=2.55*q,spY=u=>12.4-.0040*u*u;for(let i=-4;i<=4;i++)add('vert',i*st,0,{y:spY(i*st),yaw:Math.PI/2,s:q*(1-.018*Math.abs(i)),rx:-.0080*i*st*-1});
+  const q=BONES,st=2.55*q,spY=u=>12.4-.0040*u*u;for(let i=-4;i<=4;i++){add('vert',i*st,0,{y:spY(i*st),yaw:Math.PI/2,s:q*(1-.018*Math.abs(i)),rx:-.0080*i*st*-1});box(i*st,0,st/2+.05,.85,spY(i*st)-1.0,spY(i*st)+1.3,0,'bone');}
   for(let i=-4;i<=4;i+=2){const u=i*st,k=q*(1-.035*Math.abs(i));for(const s of[-1,1]){add('rib',u,0,{y:spY(u),yaw:s>0?-Math.PI/2:Math.PI/2,s:k});for(const[a,y]of RIB){const Z=s*a*k,Y=spY(u)+y*k;if(Y<4)post(u,Z,.42,Y-.95*q,Y+.95*q,'bone')}}}
   {const x=27.5,k=1.45,y=-.95;add('skull',x,0,{yaw:Math.PI/2,s:k,y});box(x-.2*k,0,2.7*k,1.75*k,-2,y+4.1*k,0,'bone');box(x+3.7*k,0,1.35*k,1.1*k,-2,y+2.4*k,0,'bone')}
   two(s=>{const Z=z=>z*s,tm=s>0?0:1;const wall=(k,x,z,L,h,yaw=0,th=.42,o={})=>{const y=g(x,Z(z));add(k,x,Z(z),{yaw:yw(yaw,s),dy:-.06,...o});return box(x,Z(z),L/2,th,y-.6,y+h-.06,yw(yaw,s),'stone')};const crate=(x,z,q=1.15,yaw=0,dy=0)=>{const y=g(x,Z(z))+dy;add('crate',x,Z(z),{yaw:yw(yaw,s),s:q,dy,team:tm});box(x,Z(z),.52*q,.52*q,y-.1,y+1.02*q,yw(yaw,s),'wood')};const bags=(x,z,yaw)=>{const y=g(x,Z(z));add('bags',x,Z(z),{yaw:yw(yaw,s)});box(x,Z(z),1.35,.38,y-.3,y+1.08,yw(yaw,s),'sand')};const acase=(x,z,yaw,dy=0)=>{const y=g(x,Z(z))+dy;add('acase',x,Z(z),{yaw:yw(yaw,s),dy,team:tm});box(x,Z(z),.66,.38,y,y+.72,yw(yaw,s),'metal')};

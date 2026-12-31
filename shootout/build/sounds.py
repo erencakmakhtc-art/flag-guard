@@ -118,6 +118,31 @@ t=T(.7);save('flap',bp(nz(.7),40,420)*np.sin(np.pi*np.clip(t/.55,0,1))**2.2+bp(n
 def loop(x,n):# the end runs into the beginning
     k=len(x)-n;y=x[:n].copy();w=np.linspace(0,1,k);y[:k]=x[:k]*np.sqrt(w)+x[n:]*np.sqrt(1-w);return y
 d=3.;t=T(d+.5);fl=bp(nz(d+.5),50,500)*(1+.35*bp(nz(d+.5),None,9)*30)+bp(nz(d+.5),500,2600)*.35+bp(nz(d+.5),1500,8000)*(R.random(len(t))<.004)*5;save('fire',loop(fl,int(d*SR)),.8,fade=0)
+# ---- motorbikes and the dragon under the saddle
+def ring(n,x,i,y,g=1.):# lays a piece on a loop that closes on itself
+    k=(int(i)+np.arange(len(x)))%n;np.add.at(y,k,x*g)
+def engine():# a big twin: two strokes a turn, unevenly apart; 24 turns in two seconds exactly
+    n=2*SR;y=np.zeros(n);t=T(.16)
+    for c in range(24):
+        for q,g in((0.,1.),(.415,.86)):
+            j=R.uniform(.92,1.06)*g;p=(sweep(t,128,72,.018)*ex(t,.030)*1.25+sweep(t,236,150,.012)*ex(t,.017)*.7+bp(nz(.16),300,2600)*ex(t,.0085)*.55+bp(nz(.16),90,420)*ex(t,.022)*1.0)
+            ring(n,p,(c+q)/24*n,y,j);ring(n,click(1.5,.03),(c+q+.2)/24*n,y,.035)
+    y=np.tile(y,3);y=np.tanh(y*1.5);y=bp(y,38,4800)[n:2*n];return np.concatenate([y,y[:int(.6*SR)]])
+save('engine',engine(),.85,'96k',fade=0)
+def looped(f,d=2.,x=.5):
+    n=int(d*SR);k=int(x*SR);y=f(d+x);e=np.linspace(0,1,k);y[:k]=y[:k]*np.sqrt(e)+y[n:n+k]*np.sqrt(1-e);y=y[:n];return np.concatenate([y,y[:int(.6*SR)]])
+def blow(d):t=T(d);w=1+.25*np.interp(t,np.arange(0,d+.05,.05),R.normal(0,1,len(np.arange(0,d+.05,.05))));return (bp(nz(d),90,620)*1.4+bp(nz(d),620,2600)*.6+bp(nz(d),2600,7000)*.16)*w
+save('breath',looped(blow),.8,'72k',fade=0)
+def nitro():t=T(1.1);return bp(nz(1.1),300,5200)*np.clip(t/.05,0,1)*ex(t,.42)+sweep(t,90,240,.5)*ex(t,.4)*.35+seq(1.1,[(thud(.8),0,.9)])
+save('nitro',nitro(),.7)
+def crash(i):t=T(.9);return modes(.9,[(R.uniform(330,420),.10,1),(R.uniform(760,900),.08,.8),(R.uniform(1500,1900),.05,.6),(R.uniform(2700,3300),.03,.5)],.55)+bp(nz(.9),200,5200)*ex(t,.045)*1.1+sweep(t,150,55,.03)*ex(t,.10)*1.2+seq(.9,[(click(.8,.08),.11+.02*i,.5),(click(1.1,.08),.23,.35),(click(.7,.08),.36,.2)])
+for i in range(2):save(f'crash{i}',crash(i),.85)
+def kick():# the engine catches: two coughs, then it runs up
+    y=np.zeros(int(1.3*SR));t=T(.16);ts=[.06,.20]+[];x=.32
+    while x<1.15:ts.append(x);x+=max(.021,.060-.05*np.sin(min(1,(x-.32)/.45)*np.pi/1.25))
+    for j,q in enumerate(ts):at(y,sweep(t,150,78,.018)*ex(t,.030)*1.2+bp(nz(.16),200,2600)*ex(t,.010)*.8,q,(.75 if j<2 else 1.)*np.clip((1.22-q)/.35,0,1))
+    at(y,click(.8,.08),.0,.5);return np.tanh(y*1.5)
+save('kick',kick(),.75);save('spring',seq(.4,[(thud(.8,.16),0,1.),(bp(nz(.2),500,2600)*ex(T(.2),.03),.0,.4),(modes(.25,[(310,.05,1),(520,.04,.5)]),.03,.25)]),.7)
 # ---- air of the island: wind, water, a few birds far off
 d=16.;N=int(d*SR);n=int((d+2)*SR);slow=lambda f:np.interp(np.arange(n)/SR,np.arange(0,d+3,1/f),R.random(len(np.arange(0,d+3,1/f))));amb=[]
 for c in range(2):

@@ -1,7 +1,7 @@
 // Sound: the takes of build/sounds.py, placed by distance and side. A shot far away is another take, not a quieter one.
 import {wrap} from './sim.js';
-const SET={s_rifle:3,s_smg:3,s_shotgun:2,s_sniper:2,s_pistol:3,far:3,farbig:2,shell:2,case:3,i_stone:3,i_dirt:3,i_wood:2,i_metal:2,i_glass:2,i_water:2,body:2,whiz:3,st_dirt:4,st_stone:4,st_snow:3,st_water:3,clink:2,boom:2};
-const ONE=['magout','magin','rack','bolt','pump','draw','dry','pin','toss','hitm','headm','killm','hurt','heart','jump','land','slide','fall','boomfar','roar0','roar1','flap','fire','air','theme','go','win','lose','beep','lead','lost','ui','pickup','ready'];
+const SET={s_rifle:3,s_smg:3,s_shotgun:2,s_sniper:2,s_pistol:3,far:3,farbig:2,shell:2,case:3,i_stone:3,i_dirt:3,i_wood:2,i_metal:2,i_glass:2,i_water:2,body:2,whiz:3,st_dirt:4,st_stone:4,st_snow:3,st_water:3,clink:2,boom:2,crash:2};
+const ONE=['magout','magin','rack','bolt','pump','draw','dry','pin','toss','hitm','headm','killm','hurt','heart','jump','land','slide','fall','boomfar','roar0','roar1','flap','fire','air','theme','go','win','lose','beep','lead','lost','ui','pickup','ready','engine','breath','nitro','kick','spring'];
 const GR={stone:'i_stone',rock:'i_stone',bone:'i_wood',wood:'i_wood',sand:'i_dirt',dirt:'i_dirt',grass:'i_dirt',snow:'i_dirt',ash:'i_dirt',cloth:'i_dirt',metal:'i_metal',glass:'i_glass',water:'i_water'},ST={stone:'st_stone',rock:'st_stone',bone:'st_stone',wood:'st_stone',metal:'st_stone',snow:'st_snow',water:'st_water'};
 export class Audio2{
   constructor(){this.b={};this.vs=.8;this.vm=.6;this.last={};this.n=0;this.ut=-1e9;this.lt={}}
@@ -13,6 +13,14 @@ export class Audio2{
   unlock(){this.ut=performance.now();if(this.c){if(this.c.state!=='running')this.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A();this.master=c.createGain();const k=c.createDynamicsCompressor();k.threshold.value=-13;k.ratio.value=6;k.attack.value=.002;k.release.value=.16;this.sfx=c.createGain();this.mus=c.createGain();this.sfx.connect(k);this.mus.connect(k);k.connect(this.master);this.master.connect(c.destination);this.vol(1);this.warm();c.resume();this.beds()}
   vol(now){if(!this.c)return;const t=this.c.currentTime,S=(g,v,k)=>now?g.gain.value=v:g.gain.setTargetAtTime(v,t,k);S(this.sfx,this.vs*.95,.05);S(this.mus,this.vm*.5,.1);S(this.master,this.mute?0:1,.05)}
   bed(n,out,v){const s=this.c.createBufferSource(),g=this.c.createGain();s.buffer=this.b[n];s.loop=true;/* AAC puts a breath of silence at both ends */const d=s.buffer.duration;if(d>5){s.loopStart=.03;s.loopEnd=d-.03}g.gain.value=v;s.connect(g);g.connect(out);s.start();return{s,g,to:(x,k=.4)=>g.gain.setTargetAtTime(x,this.c.currentTime,k)}}
+  // a loop with an exact period: the turn of an engine, a dragon's breath
+  hum(n){if(!this.b[n])return null;const c=this.c,s=c.createBufferSource(),g=c.createGain(),p=c.createStereoPanner?.();s.buffer=this.b[n];s.loop=true;s.loopStart=.25;s.loopEnd=2.25;g.gain.value=0;s.connect(g);if(p){g.connect(p);p.connect(this.sfx)}else g.connect(this.sfx);s.start();let was=0;return{to:(v,r=1,q=0)=>{const t=c.currentTime;if(v<.004&&was<.004)return;was=v;g.gain.setTargetAtTime(v,t,.06);s.playbackRate.setTargetAtTime(r,t,.07);p?.pan.setTargetAtTime(Math.max(-.8,Math.min(.8,q)),t,.08)}}}
+  // the two motorbikes that matter: the own one and the nearest other; breath and wind of a flight
+  motors(s,b,dt){const p=s.p,c=b.gfx.cam.position,L=this.hm2=this.hm2||{};const own=p.st==='alive'&&p.ride?.k==='bike'?p.ride:null;let o=null,od=52;for(const r of s.rides)if(r.k==='bike'&&r.drv&&r!==own){const d=Math.hypot(r.x-c.x,r.z-c.z);if(d<od){od=d;o=r}}const S=(k,n,v,r,q)=>{const h=L[k]||(v>.004?L[k]=this.hum(n):null);h?.to(v,r,q)};
+    const rate=r=>{const v=Math.abs(r.v),g=v<8?v/8:v<14.5?(v-8)/6.5*.55+.42:(v-14.5)/10*.55+.55;/* three gears */r.rv=(r.rv||0)+(g-(r.rv||0))*Math.min(1,dt*7);return .62+r.rv*.78+(r.boost?.16:0)+(r.grounded?0:.12)};const k=s.over||b.pause?.35:1;
+    S('own','engine',own?(.30+Math.min(.16,Math.abs(own.v)*.010)+(own.boost?.08:0))*k:0,own?rate(own):.7,0);S('oth','engine',o?.42*(1-od/52)**2*k:0,o?rate(o):.7,o?this.side(o,b)*Math.min(1,od/5):0);
+    let B=0,bq=0;for(const r of s.rides)if(r.breath){const d=Math.hypot(r.x-c.x,r.z-c.z),v=Math.max(0,1-d/70);if(v>B){B=v;bq=r.drv===p?0:this.side(r,b)*.7}}S('br','breath',B*B*.85,1,bq);
+    const w=p.st==='alive'?p.ride?Math.min(1,Math.abs(p.ride.v)/24):p.chute?.5:0:0;if(this.md!=='menu'&&Math.abs(w-(this.wv||0))>.04){this.wv=w;this.ab?.to(.30+w*.85,.3)}}
   beds(){if(!this.c)return;if(!this.ab&&this.b.air)this.ab=this.bed('air',this.sfx,0);if(!this.mb&&this.b.theme)this.mb=this.bed('theme',this.mus,0);this.mood(this.md||'menu')}
   // music belongs to the menu; in the match there is wind, and the drums come back for the last few points
   mood(m){this.md=m;this.mb?.to(m==='menu'?.8:m==='end'?.42:0,m==='menu'?.5:.9);this.ab?.to(m==='menu'?.12:.30,.6)}
@@ -35,8 +43,11 @@ export class Audio2{
     case'boom':if(d<45)this.at('boom',e,d,1.25,70,b);if(d>22)this.play('boomfar',Math.max(.15,1-d/130)*.8,this.side(e,b)*.5);break;
     case'kill':this.at('fall',e,d,e.v===p?.9:.5,26,b);break;
     case'go':this.play('go',.8);break;case'over':setTimeout(()=>{this.play(e.win===p.team?'win':'lose',.95)},500);this.mood('menu');break;
+    case'mount':if(e.r.k==='bike')mine?this.play('kick',.8):this.at('kick',e,d,.6,34,b);else mine?this.play('roar1',.9):this.at('roar1',e,d,.9,90,b);break;case'leave':if(mine)this.play('slide',.35);break;
+    case'crash':case'ram':{const q=Math.min(1,.35+(e.v||e.s||0)*.03);e.r.drv===p?this.play('crash',q):this.at('crash',e,d,q,40,b);break}case'bland':e.r.drv===p?this.play('spring',Math.min(.8,.2+e.v*.05)):this.at('spring',e,d,.5,24,b);break;case'hop':if(e.r.drv===p)this.play('jump',.4);break;case'nitro':e.r.drv===p?this.play('nitro',.7):this.at('nitro',e,d,.6,40,b);break;
+    case'breathe':this.at('roar1',e,d,.55,80,b,.9);break;case'down':this.at('roar0',e,Math.min(d,60),1.1,120,b,.85);break;case'fell':this.at('boom',e,Math.min(d,50),.9,90,b);break;case'tired':if(mine)this.play('roar1',.5,0,.7);break;
     case'roar':this.play('roar0',1);break;case'dbreath':this.play('roar1',.8,0,.8);break;case'flap':this.at('flap',e,d,1,80,b);break;case'ready':this.play('ready',.8);break;case'bell':this.play(e.good?'lead':'lost',.5);break;case'beep':this.play('beep',.4);break}}
-  frame(s,b,dt){if(!this.c)return;const p=s.p;if(p.st==='alive'&&p.hp<34){this.ht=(this.ht||0)-dt;if(this.ht<=0){this.ht=.95;this.play('heart',.75*(1-p.hp/50))}}
+  frame(s,b,dt){if(!this.c)return;const p=s.p;this.motors(s,b,dt);if(p.st==='alive'&&p.hp<34){this.ht=(this.ht||0)-dt;if(this.ht<=0){this.ht=.95;this.play('heart',.75*(1-p.hp/50))}}
     // the bed of the dragon's fire
     let f=0;for(const q of s.fires)f=Math.max(f,1-Math.hypot(q.x-b.gfx.cam.position.x,q.z-b.gfx.cam.position.z)/40);if(f>0&&!this.fb&&this.b.fire)this.fb=this.bed('fire',this.sfx,0);if(this.fb&&Math.abs((this.fv||0)-f)>.03){this.fv=f;this.fb.to(Math.max(0,f)*.8,.12)}
     const last=Math.max(...s.score)>=s.goal-5&&!s.over;if(last!==this.lastF){this.lastF=last;if(!s.over)this.mood(last?'end':'fight')}}
