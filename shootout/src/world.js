@@ -25,7 +25,7 @@ float sl=1.-n.y;float rk=smoothstep(.24,.38,sl+ed*.16);if(rk>.01){vec3 r=vec3(0.
 #ifdef HQ
 if(D<26.){float e=.0035;vec3 L=vec3(.33);vec2 w=u*.9;float ly=Z.y>.5?9.:1.,l0=dot(tl(ly,w),L),lx=dot(tl(ly,w+vec2(e,0.)),L),lz=dot(tl(ly,w+vec2(0.,e)),L);n=normalize(n+vec3(l0-lx,0.,l0-lz)*1.1*(1.-gd)*(1.-rk)*(1.-D/26.));}
 #endif
-float sn=smoothstep(.34,.62,Z.z+(a-.5)*.5+ed*.35-h.w*.34)*smoothstep(.62,.84,n.y)*smoothstep(.1,.5,wl);c=mix(c,vec3(.43,.485,.59)*(.92+.14*a),sn*.96);
+float sn=smoothstep(.34,.62,Z.z+(a-.5)*.5+ed*.35-h.w*.34)*smoothstep(.62,.84,n.y)*smoothstep(.1,.5,wl);c=mix(c,vec3(.335,.385,.485)*(.92+.14*a),sn*.96);
 float sh=shadow(vP,n)*cloudSh(vP);float nl=max(dot(n,uSun),0.);float ao=h.z;
 vec3 v=normalize(uCam-vP);vec3 l=c*(uSunC*nl*sh*mix(1.,ao,.35)+amb(n)*ao*ao+uGndA*.10);l+=cg*uGlow*pow(sat(dot(-v,uSun)),4.)*.5*gd*sh*(1.-sn);l+=c*lamp(vP,n);
 #ifdef HQ
@@ -99,8 +99,8 @@ vP=w;vN=normalize(vec3(dot(i0.xyz,n),dot(i1.xyz,n),dot(i2.xyz,n)));vC=aC;vE=vec4
 float D=length(vP-uCam);if(D<22.&&(l<4.5||l>8.5)){float e=.012/s;vec3 T1=normalize(abs(ln.y)<.9?cross(ln,vec3(0.,1.,0.)):cross(ln,vec3(1.,0.,0.))),B1=cross(ln,T1);float h0=dot(tx,vec3(.33)),h1=dot(trip(l,LP+T1*e,ln,s),vec3(.33)),h2=dot(trip(l,LP+B1*e,ln,s),vec3(.33));vec3 g=(T1*(h0-h1)+B1*(h0-h2))*1.7*(1.-D/22.);n=normalize(n+g);}
 #endif
 if(!bk&&l>1.5&&l<3.5&&Z.x+Z.y<.5){float mo=smoothstep(.45,.7,texture(uNoise,vP.xz*.09+vP.y*.05).r)*smoothstep(.1,.8,n.y*.6+.35);a=mix(a,vec3(.10,.15,.04),mo*.6);a*=mix(vec3(.72,.74,.62),vec3(1.),smoothstep(0.,1.4,vL.y+texture(uNoise,vP.xz*.2+vP.y*.1).r-.3));}}
-if(vE.z>.5&&vI.x<1.5)a*=uTeam[int(vI.x+.5)]*1.15;if(vE.x>.99&&vC.r>.9&&vC.g<.7)a=a;float sn=smoothstep(.30,.60,Z.z+(texture(uNoise,vP.xz*.09).r-.5)*.5)*smoothstep(.52,.80,n.y)*step(l,39.);a=mix(a,vec3(.43,.485,.59),sn*.92);float ro=mix(vE.y,vE.y*.5,uWet);
-float sh=shadow(vP,n)*cloudSh(vP);vec3 c=shade(a,vE.x,ro,mix(.12,1.,vC.a),n,vP,sh);if(cr){vec3 V=normalize(uCam-vP);float fr=pow(1.-sat(dot(n,V)),2.5),pu=.86+.14*sin(uT*1.7+vP.x+vP.z);float up=sat(vL.y*.32+.25);c=a*(.10+.32*sat(dot(n,uSun))*sh)*uSunC+a*a*(1.6+2.2*up)*pu*.85;c+=skyCol(reflect(-V,n))*(.05+.55*fr);c+=a*pow(sat(dot(-V,uSun)*.5+.5),2.)*sh*1.2*up;}
+if(vE.z>.5&&vI.x<1.5)a*=uTeam[int(vI.x+.5)]*1.15;if(vE.x>.99&&vC.r>.9&&vC.g<.7)a=a;float sn=smoothstep(.30,.60,Z.z+(texture(uNoise,vP.xz*.09).r-.5)*.5)*smoothstep(.50,.80,n.y+(texture(uNoise,vP.xz*.43+vP.y*.2).b-.5)*.55)*step(l,39.);a=mix(a,vec3(.335,.385,.485),sn*.92);float ro=mix(vE.y,vE.y*.5,uWet);
+float sh=shadow(vP,n)*cloudSh(vP);/* bone shines through a little on its dark side */if(l>9.5&&l<10.5)a*=1.+1.15*(1.-sat(dot(n,uSun)*1.6)*sh);vec3 c=shade(a,vE.x,ro,mix(.12,1.,vC.a),n,vP,sh);if(cr){vec3 V=normalize(uCam-vP);float fr=pow(1.-sat(dot(n,V)),2.5),pu=.86+.14*sin(uT*1.7+vP.x+vP.z);float up=sat(vL.y*.32+.25);c=a*(.10+.32*sat(dot(n,uSun))*sh)*uSunC+a*a*(1.6+2.2*up)*pu*.85;c+=skyCol(reflect(-V,n))*(.05+.55*fr);c+=a*pow(sat(dot(-V,uSun)*.5+.5),2.)*sh*1.2*up;}
 #ifdef CLOTHLIT
 c+=a*uSunC*.25*max(dot(-n,uSun),0.)*sh;
 #endif
