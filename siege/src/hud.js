@@ -1,7 +1,7 @@
 // In-battle display: icons and bars; the only words are one guide line at the bottom and the name of the night.
 import {I} from './icons.js';import * as W from './terrain.js';import {adiff,zone,UK} from './sim.js';import {t} from './i18n.js';import {T} from './gfx.js';
 const $=q=>document.querySelector(q),el=(h)=>{const d=document.createElement('div');d.innerHTML=h;return d.firstElementChild},hy=Math.hypot;const MW=300,MH=200,X0=W.PX+8,Z0=W.ZA-4,Z1=W.ZB+4;
-export const GUIDE=['goal','bow','bal','walls','melee','cata','ult','rope','calm'];
+export const GUIDE=['gun','goal','bow','bal','walls','melee','cata','ult','rope','calm'];
 const ORD=[['gate','gate','KeyZ'],['men','sword','KeyX'],['kegs','fire','KeyC']],SI={drake:'dragon',king:'dragon',ram:'ram',tower:'stower',cata:'cata',bomb:'fire',giant:'titan',ladder:'ladder',brute:'hammer2',gate:'breach',wall:'breach',fire:'fire',dead:'heart'};
 export class Hud{
   constructor(app){this.app=app;this.h=$('#hud');$('#vit .h').innerHTML=I.heart;$('#bfs').innerHTML=I.full;$('#bps').innerHTML=I.pause;$('#boss .ic').innerHTML=I.titan;$('#fi').innerHTML=I.fire;$('#fo').innerHTML=I.skull;$('#gold .i').innerHTML=I.coin;this.m=[...document.querySelectorAll('.mor')].map(e=>[e,e.children[1],e.children[0]]);this.hp=$('#vit .vb i');this.shd=$('#vit .s i');this.ring=$('#ring circle');this.hitE=$('#hit');this.stk=$('#stk');this.ultE=$('#ult');this.wpn=$('#wpn');this.gE=$('#gold b');this.gd=$('#gd');this.ttl=$('#ttl');this.mm=$('#mm').getContext('2d');this.v=new T.Vector3();this.hitT=0;this.mt=0;
@@ -59,9 +59,9 @@ export class Hud{
   // one short line at the bottom, only while it is useful and only until it has been done once
   guide(s,b,dt){const p=s.p,D=this.app.save.d.tips,d=this.did,day=s.phase==='day',z=zone(p);let k='';const need=(n,c)=>{if(!k&&!D[n]&&c)k=n};
     if(!s.over&&s.phase!=='dawn'&&!this.app.hush){if(day);
-      else if(p.st==='ground'&&!(b.shot>0)){let nr=1e9;for(const u of s.units)if(u.team===1&&u.st==='alive'&&Math.abs(u.y-p.y)<2.5)nr=Math.min(nr,hy(u.x-p.x,u.z-p.z));need('goal',s.day===0&&s.nt<9);if(k==='goal'&&s.nt>8.5)this.done('goal');need('ult',p.valor>=100&&p.titan<=0&&nr<14);need('melee',nr<7);need('calm',s.quiet);need('rope',z===0&&W.ups.gate&&nr>9);need('walls',z===1&&s.nt<30&&!s.drag.some(d=>d.st==='perch'));need('bal',z===2&&nr>9&&s.nt>8&&!p.bal&&(d.sh||0)>2);need('bow',nr>7&&!p.bal&&p.titan<=0);need('cata',s.day>0&&nr>12&&z===1&&!s.drag.length);if(z===2)this.done('walls')}}
+      else if(p.st==='ground'&&!(b.shot>0)){let nr=1e9;for(const u of s.units)if(u.team===1&&u.st==='alive'&&Math.abs(u.y-p.y)<2.5)nr=Math.min(nr,hy(u.x-p.x,u.z-p.z));if(p.bal&&s.bal.cd>.9){if(!this.bc){this.bc=1;d.bl=(d.bl||0)+1;if(d.bl>2)this.done('gun')}}else this.bc=0;/* the very first thing to do; what is at stake comes after it */need('gun',!!p.bal);need('goal',s.day===0&&s.nt>4);need('ult',p.valor>=100&&p.titan<=0&&nr<14);need('melee',nr<7);need('calm',s.quiet);need('rope',z===0&&W.ups.gate&&nr>9);need('walls',z===1&&s.nt<30&&!s.drag.some(d=>d.st==='perch'));need('bal',z===2&&nr>9&&s.nt>8&&!p.bal&&(d.sh||0)>2);need('bow',nr>7&&!p.bal&&p.titan<=0);need('cata',s.day>0&&nr>12&&z===1&&!s.drag.length);if(z===2)this.done('walls')}}
     // a line that has stood long enough has been read
-    if(k&&k!=='goal'){this.gs[k]=(this.gs[k]||0)+dt;if(this.gs[k]>13)this.done(k)}
+    if(k){this.gs[k]=(this.gs[k]||0)+dt;if(this.gs[k]>(k==='goal'?7:13))this.done(k)}
     if(k===this.gk)return;this.gk=k;document.querySelectorAll('.tb.pls').forEach(e=>e.classList.remove('pls'));const G=this.gd;if(!k){G.classList.add('hid');return}const tc=this.app.touch,kc=x=>`<kbd>${x}</kbd>`;
     if(tc){const m={bal:'#tJ',ult:'#tU',cata:'#tJ',bow:'#tW',melee:'#tA'}[k];if(m)$(m).classList.add('pls')}
     G.innerHTML=`<span>${this.fill(t('g_'+k)+(k==='ult'?' '+t(p.power+'d'):''),k==='bow')}</span><em>${tc?I.skip:kc('Enter')+t('skip')}</em>`;G.classList.remove('hid')}

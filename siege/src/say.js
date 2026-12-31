@@ -2,7 +2,7 @@
 const KEYS=`dayline tx_ladders tx_ram tx_towers tx_cata tx_dragons tx_sappers tx_giant tx_king tbest d_t1 d_t2 d_g1 d_g2 d_g3 d_w d_b d_c1 d_c2 d_c3 d_s d_f d_m d_full
 o_next o_wave o_gate o_men o_kegs s_drake s_king s_ram s_tower s_cata s_bomb s_giant s_ladder s_brute s_gate s_wall s_fire s_dead
 l_gate l_wall l_ladder l_ram l_dragon l_cata l_giant l_again goal g_bow g_bal g_walls g_melee g_cata g_ult g_rope g_calm k_jump k_ord strd vitd bowd armyd titand stormd legiond
-b_fired b_tripled b_vampd b_slamd b_bootd b_shockd b_windd b_irond b_raged b_captaind b_eagled b_taxd b_masond b_whirld b_rised b_hungerd`.split(/\s+/);
+b_fired b_tripled b_vampd b_slamd b_bootd b_shockd b_windd b_irond b_raged b_captaind b_eagled b_taxd b_masond b_whirld b_rised b_hungerd g_gun`.split(/\s+/);
 const S={
 en:`Everything broken has been repaired for free. Spend your gold, then sound the horn: that starts the night.
 They lean ladders on your walls. Kick each ladder down with {F}.
@@ -87,7 +87,8 @@ All your archers shoot 60% faster
 Gate and walls repair themselves during the night
 A heavy blow hits everyone around you
 Once a night you stand up at once instead of falling
-Your power fills 50% faster`,
+Your power fills 50% faster
+{L} fires the great crossbow: one bolt goes through a whole row. {SP} steps away from it.`,
 tr:`Kırılan her şey ücretsiz onarıldı. Altınını harca, sonra boruyu çal: gece böyle başlar.
 Surlarına merdiven dayıyorlar. Her merdiveni {F} ile tekmeleyip devir.
 Kapıya bir koçbaşı geliyor. Yoldayken kapının üstündeki dev yayla parçala.
@@ -171,7 +172,8 @@ Her sabah %25 daha çok altın
 Kapı ve surlar gece boyunca kendini onarır
 Ağır vuruş çevrendeki herkese değer
 Gecede bir kez düşmek yerine hemen ayağa kalkarsın
-Gücün %50 daha hızlı dolar`,
+Gücün %50 daha hızlı dolar
+{L} dev yayı atar: tek ok bütün bir sırayı deler. Başından kalkmak için {SP}.`,
 es:`Todo lo roto se ha reparado gratis. Gasta tu oro y toca el cuerno: así empieza la noche.
 Apoyan escaleras en tus murallas. Derriba cada una de una patada con {F}.
 Un ariete viene hacia la puerta. Rómpelo por el camino con la gran ballesta.
@@ -255,7 +257,8 @@ Un 25% más de oro cada mañana
 La puerta y los muros se reparan solos durante la noche
 El golpe fuerte alcanza a todos a tu alrededor
 Una vez por noche te levantas al momento en vez de caer
-Tu poder se llena un 50% más rápido`,
+Tu poder se llena un 50% más rápido
+{L} dispara la gran ballesta: una flecha atraviesa toda una fila. {SP} para soltarla.`,
 pt:`Tudo o que quebrou foi consertado de graça. Gaste seu ouro e toque a trompa: assim começa a noite.
 Eles encostam escadas nas muralhas. Derrube cada uma com um chute: {F}.
 Um aríete vem para o portão. Quebre-o no caminho com a grande besta.
@@ -339,7 +342,8 @@ Todos os seus arqueiros atiram 60% mais rápido
 Portão e muros se consertam sozinhos durante a noite
 O golpe forte acerta todos à sua volta
 Uma vez por noite você se ergue na hora em vez de cair
-Seu poder enche 50% mais rápido`,
+Seu poder enche 50% mais rápido
+{L} dispara a grande besta: um tiro atravessa uma fila inteira. {SP} para sair dela.`,
 de:`Alles Zerstörte wurde kostenlos repariert. Gib dein Gold aus und blas dann das Horn: So beginnt die Nacht.
 Sie stellen Leitern an deine Mauern. Tritt jede Leiter mit {F} um.
 Ein Rammbock kommt zum Tor. Zerschieß ihn unterwegs mit der Riesenarmbrust.
@@ -423,7 +427,8 @@ Alle deine Schützen schießen 60% schneller
 Tor und Mauern reparieren sich in der Nacht von selbst
 Ein schwerer Hieb trifft alle um dich herum
 Einmal pro Nacht stehst du sofort auf, statt zu fallen
-Deine Macht füllt sich 50% schneller`,
+Deine Macht füllt sich 50% schneller
+{L} schießt die Riesenarmbrust ab: Ein Bolzen durchschlägt eine ganze Reihe. {SP} zum Verlassen.`,
 fr:`Tout ce qui était cassé a été réparé gratuitement. Dépensez votre or, puis sonnez du cor : la nuit commence.
 Ils posent des échelles contre vos murs. Renversez-les d'un coup de pied : {F}.
 Un bélier vient vers la porte. Brisez-le en route avec la grande arbalète.
@@ -507,7 +512,8 @@ Tous vos archers tirent 60% plus vite
 Porte et murs se réparent seuls pendant la nuit
 Un coup lourd touche tous ceux qui vous entourent
 Une fois par nuit, vous vous relevez aussitôt
-Votre pouvoir se remplit 50% plus vite`,
+Votre pouvoir se remplit 50% plus vite
+{L} tire à la grande arbalète : un carreau traverse toute une rangée. {SP} pour la quitter.`,
 it:`Tutto ciò che era rotto è stato riparato gratis. Spendi l'oro, poi suona il corno: così comincia la notte.
 Appoggiano scale alle tue mura. Rovescia ogni scala con un calcio: {F}.
 Un ariete viene verso il portone. Spezzalo per strada con la grande balestra.
@@ -591,6 +597,7 @@ Tutti i tuoi arcieri tirano il 60% più in fretta
 Portone e mura si riparano da soli durante la notte
 Un colpo pesante prende tutti intorno a te
 Una volta per notte ti rialzi subito invece di cadere
-Il tuo potere si riempie il 50% più in fretta`};
+Il tuo potere si riempie il 50% più in fretta
+{L} scocca la grande balestra: un dardo trapassa una fila intera. {SP} per lasciarla.`};
 S.it=S.it.replace('contra la','contro la');
 export const SAY={};for(const l in S){const a=S[l].split('\n');if(a.length!==KEYS.length)console.warn('say',l,a.length,KEYS.length);SAY[l]=Object.fromEntries(KEYS.map((k,i)=>[k,a[i]]));SAY[l].g_goal=SAY[l].goal}

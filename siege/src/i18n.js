@@ -1,4 +1,4 @@
-import {WORDS} from './words.js';import {SAY} from './say.js';
+import {portal} from './portal.js';import {WORDS} from './words.js';import {SAY} from './say.js';
 // Every word of the game, in seven languages. {E} {Q} {F} {SP} {L} {R} {W} {SH} in a guide line become the key or the button to press.
 const K='play cont again retry home arm up ban qst set win lose siege night lastnight kills built dragons best parry rank newbest equip on max claim done chest day snd mus sens gfx lang g0 g1 g2 gfl full resume leave restart sure dbl str vit bow army strd vitd bowd armyd titan titand storm stormd legion legiond power sword falchion axe great hammer axe2 dawn dmg spd rch q_kill q_build q_head q_parry q_night q_best q_dragon how skip k_move lmb rmb k_atk k_blk k_bow k_kick k_jump k_ult k_run k_use k_horn goal load net gl gift nogift'.split(' ');
 const G='goal build horn bow walls melee ladder cata ult dragon ram rope'.split(' ');
@@ -32,5 +32,5 @@ const T={};for(const l in S){const o=T[l]={},[a,g,b]=S[l].map(x=>x.split('/'));K
 export const CHECK=()=>Object.keys(T).map(l=>[l,...T[l].n,K.length,G.length,B.length]);
 let L='en';export const setLang=l=>{L=T[l]?l:'en';document.documentElement.lang=L};export const lang=()=>L;export const LANGS=Object.keys(T);
 // the browser's own language when the game speaks it, English otherwise
-export const guess=()=>{for(const l of navigator.languages||[navigator.language||'en']){const k=String(l).slice(0,2).toLowerCase();if(T[k])return k}return'en'};
+export const guess=()=>{for(const l of[portal.locale,...(navigator.languages||[navigator.language])]){if(!l)continue;const k=String(l).slice(0,2).toLowerCase();if(T[k])return k}return'en'};
 export const t=(k,v)=>{let s=T[L][k]??T.en[k]??k;if(v)for(const q in v)s=s.replace('{'+q+'}',v[q]);return s};export const rank=l=>{const r=T[L].ranks;return r[Math.min(r.length-1,(l-1)/2|0)]};
