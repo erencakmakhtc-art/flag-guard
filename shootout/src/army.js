@@ -27,7 +27,7 @@ else if(k==2||k==5){/* chips and scratches down to the metal, more of them low a
 a*=mix(.84,1.12,g*.7+vI.z*.3);/* dust on the boots */a=mix(a,vec3(.30,.215,.13),smoothstep(.55,.02,vL.y)*.38*(.4+g));met*=1.-smoothstep(.45,.02,vL.y)*.5;
 ro=mix(ro,ro*.55,uWet);
 float sh=shadow(vP,n)*cloudSh(vP);vec3 c=shade(a,met,ro,mix(.16,1.,ao),n,vP,sh);
-c+=vec3(1.,.85,.6)*vI.y*(.35+.65*pow(1.-nv,1.5))*.42;
+c+=vec3(1.,.85,.6)*vI.y*(.30+.70*pow(1.-nv,1.5))*.30;
 /* the edge of a body carries its team's light, stronger from afar: nobody has to guess */
 {float rf=1.-nv,far=smoothstep(10.,55.,L);rf*=rf;if(t==1)c+=vec3(1.,.16,.06)*(rf*(.26+.70*far)*(.4+.6*ao)+.05*far)+a*(.06+.26*far);else c+=vec3(.12,.36,1.)*(rf*rf*.40*ao+rf*.25*far)+a*.10*far;}
 emit(fogged(c,vP),1.);}`;
