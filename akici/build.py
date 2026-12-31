@@ -98,5 +98,8 @@ rep("if (T.isPlayer) { game.over = true; game.overT = 0; game.goneT = -1; SAVE.f
 rep("  if (game.over) { game.overT += raw;", "  GU.step(raw); if (game.over) { game.overT += raw;")
 rep("else if (p.dead && game.down && p.D) {", "else if (p.dead && game.down && p.D && !GU.on) {")
 rep("skip = false;   /* the last lesson is done: Enter now is no skip */", "skip = false;   /* the last lesson is done: Enter now is no skip */ if (skip) try { const S = window.__aaStat; if (S) S.log('training_skip', { stage: 1, step: 's1_' + (T.i + 1) + 'of' + STEPS.length }); } catch (e) {}   /* tells a skip from a finish; tutorial_complete counts both */")
+# 2026-12-31 (Eren: "iki engelleme olsun"): the block lesson asks for two blows met, it was three; nothing else in the training changes
+rep("if (T.bn >= 3) { done(); return; }", "if (T.bn >= 2) { done(); return; }")
+rep("${[0, 1, 2].map(n => `<i${n < T.bn", "${[0, 1].map(n => `<i${n < T.bn")
 rep("get LODW() { return LODW; }, EZ, STK, GIFT, ", "get LODW() { return LODW; }, EZ, STK, GIFT, GU, ")
 OUT.write_text(s, encoding='utf-8'); print(OUT, len(s.encode()))

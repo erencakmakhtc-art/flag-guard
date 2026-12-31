@@ -1,4 +1,4 @@
-/* AKICI 2026-12-31 (Eren: "İkisini de hazırla", then on the training "o zaman eğitimi düzeltme": it stays as it was): a knight who falls in stage 1 gets up by himself where he lies, with 60% of his health and
+/* AKICI 2026-12-31 (Eren: "İkisini de hazırla", then on the training "o zaman eğitimi düzeltme", "iki engelleme olsun": only the number of blocks changes, in build.py): a knight who falls in stage 1 gets up by himself where he lies, with 60% of his health and
    a moment in which nothing can hurt him: no death screen, no menu, the soldiers already beaten stay beaten. From stage 2 on a fall is a fall, as before. The statistics still count it as a fall (aa_death), and
    aa_getup says how often it happened. */
 const GU = { t: 0, on: false, n: 0, LIE: 0.75, HP: 0.6,
