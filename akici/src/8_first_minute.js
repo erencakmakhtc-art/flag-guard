@@ -1,6 +1,6 @@
-/* AKICI 2026-12-31 (Eren: "İkisini de hazırla"): two things for the first minute. 1 the training's block lesson asks for one blow met instead of three, and C blocks beside the right mouse button (the fall-off was
-   largest there: many play on a laptop's touch pad). 2 a knight who falls in stage 1 gets up by himself where he lies, with 60% of his health and a moment in which nothing can hurt him: no death screen, no menu,
-   the soldiers already beaten stay beaten. From stage 2 on a fall is a fall, as before. The statistics still count it as a fall (aa_death), and aa_getup says how often it happened. */
+/* AKICI 2026-12-31 (Eren: "İkisini de hazırla", then on the training "o zaman eğitimi düzeltme": it stays as it was): a knight who falls in stage 1 gets up by himself where he lies, with 60% of his health and
+   a moment in which nothing can hurt him: no death screen, no menu, the soldiers already beaten stay beaten. From stage 2 on a fall is a fall, as before. The statistics still count it as a fall (aa_death), and
+   aa_getup says how often it happened. */
 const GU = { t: 0, on: false, n: 0, LIE: 0.75, HP: 0.6,
   can: () => game.wave === 1 && started && !game.explore && !DEMO && !document.body.classList.contains('ktrun') && !Q.has('nogetup'),
   fall() { GU.on = true; GU.t = 0; GU.n++; game.down = true; game.rev = null; GU.log('aa_death'); GU.log('aa_getup', { n: GU.n }); },
