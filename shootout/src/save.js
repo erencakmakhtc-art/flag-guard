@@ -1,7 +1,7 @@
 // What is kept between visits: settings, rank, hits with every gun and the finishes they open, how well the player shoots.
 import {portal} from './portal.js';import {MAIN} from './guns.js';
 const KEY='as_shootout_1',ALL=[...MAIN,'pistol'];export const FIN=[0,20,60,140,300]; // hits with a gun that open its finishes
-const fresh=()=>({v:1,xp:0,gun:'rifle',k:{rifle:0,smg:0,shotgun:0,sniper:0,pistol:0},f:{rifle:0,smg:0,shotgun:0,sniper:0,pistol:0},skill:.16,st:{plays:0,wins:0,kills:0,deaths:0,heads:0,best:0},tips:0,set:{snd:.8,mus:.6,sens:1,asens:1,fov:74,inv:0,afire:1,lang:'',q:-1}});
+const fresh=()=>({v:1,xp:0,gun:'rifle',k:{rifle:0,smg:0,shotgun:0,sniper:0,pistol:0},f:{rifle:0,smg:0,shotgun:0,sniper:0,pistol:0},skill:.16,st:{plays:0,wins:0,kills:0,deaths:0,heads:0,best:0},tips:0,set:{snd:.8,mus:.6,sens:1,asens:1,fov:70,inv:0,afire:1,lang:'',q:-1}});
 export const need=l=>220+l*140;export function rank(x){let l=0;while(l<60&&x>=need(l)){x-=need(l);l++}return{l,x,n:need(l)}}
 export class Save{
   constructor(){let s=null;try{s=JSON.parse(portal.get(KEY)||'null')}catch{}this.first=!s;const f=fresh();this.d={...f,...(s||{})};for(const g of['k','f','st','set'])this.d[g]={...f[g],...(s?.[g]||{})};

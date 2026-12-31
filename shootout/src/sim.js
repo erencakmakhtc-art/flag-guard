@@ -1,7 +1,7 @@
 // The match: twelve fighters, their guns, their legs and their heads. Nothing here draws or sounds; what happens is told as events.
 import * as W from './terrain.js';import * as P from './phys.js';import * as N from './nav.js';import {GUNS,MAIN} from './guns.js';
 export {GUNS,MAIN};export const DT=1/60;const PI=Math.PI,cl=(x,a,b)=>x<a?a:x>b?b:x,hyp=Math.hypot;export const wrap=a=>{a=(a+PI)%(2*PI);if(a<0)a+=2*PI;return a-PI};
-export const EYE=1.64,LOW=1.10,GRAV=17.5;const SIZE=6,ENG={rifle:44,smg:27,shotgun:20,sniper:80,pistol:26};
+export const EYE=1.64,LOW=1.10,GRAV=17.5;const SIZE=6,ENG={rifle:33,smg:23,shotgun:18,sniper:62,pistol:22};
 export const NAMES=['Kaya','Mira','Tomo','Juno','Rook','Vega','Boran','Lio','Nadia','Orso','Pike','Selin','Ivo','Ayla','Finn','Zeki'];
 export const newInput=()=>({mx:0,mz:0,yaw:PI,pitch:0,fire:false,tap:0,aim:false,run:false,jump:false,crouch:false,rl:false,slot:-1,nade:false,call:false});
 // where fights happen: [x, height, z, which lane]. Mirrored for the other side
@@ -12,8 +12,8 @@ export class Sim{
     this.p=this.unit(0,o.gun||'rifle',true,o.name||'');for(let i=0;i<(o.size||SIZE)-1;i++)this.unit(0,mix[0][i%5],false,nm.pop());for(let i=0;i<(o.size||SIZE);i++)this.unit(1,mix[1][i%6],false,nm.pop());for(const u of this.units)this.spawn(u,true)}
   unit(team,gun,isP,name){const u={id:this.id++,team,isP,name,gun0:gun,kind:MAIN.indexOf(gun),seed:this.R(),scale:1,flash:0,kills:0,deaths:0,assists:0,streak:0,best:0,heads:0,fired:0,hits:0,call:0,x:0,y:0,z:0,yaw:0,pitch:0,mzl:.6,mzx:0,mzy:0,mzz:0,st:'alive',lane:this.id%4};if(!isP){u.sk=cl(team?this.skill+(this.R()-.5)*.24:.40+(this.R()-.5)*.2,.05,1)}this.units.push(u);return u}
   // ---- coming in
-  spawn(u,first){let b=null,bs=-1e9;for(const p of W.SPAWN[u.team]){let s=this.R()*3;for(const v of this.units){if(v===u||v.st!=='alive')continue;const d=hyp(v.x-p[0],v.z-p[1]);if(d<2.2)s-=40;if(v.team!==u.team&&d<26)s-=(26-d)*2}if(s>bs){bs=s;b=p}}
-    u.x=u.px=b[0];u.z=u.pz=b[1];u.y=u.py=P.floor(b[0],b[1],3);u.vx=u.vz=u.vy=0;u.yaw=u.team?0:PI;u.pitch=0;u.hp=100;u.st='alive';u.dead=0;u.grounded=true;u.crouch=false;u.run=false;u.spd=0;u.gun=u.gun0;u.kind=Math.max(0,MAIN.indexOf(u.gun0));u.am={[u.gun0]:GUNS[u.gun0].mag,pistol:GUNS.pistol.mag};u.nade=2;u.rl=0;u.pump=0;u.thr=0;u.cd=0;u.since=9;u.flin=9;u.sw=u.isP?GUNS[u.gun].sw:0;u.swT=GUNS[u.gun].sw;u.next=null;u.ads=0;u.bl=0;u.rp=u.ry=0;u.inv=first?1:1.6;u.hurtT=9;u.by=null;u.dmgBy=new Map();u.cheer=0;u.easy=0;u.slide=0;u.ti=0;u.foot=0;u.ammo=u.am[u.gun];
+  spawn(u,first){let b=null,bs=-1e9;for(const p of W.SPAWN[u.team]){let s=this.R()*3-(u.isP?Math.abs(p[0])*8:0);for(const v of this.units){if(v===u||v.st!=='alive')continue;const d=hyp(v.x-p[0],v.z-p[1]);if(d<2.2)s-=40;if(v.team!==u.team&&d<26)s-=(26-d)*2}if(s>bs){bs=s;b=p}}
+    u.x=u.px=b[0];u.z=u.pz=b[1];u.y=u.py=P.floor(b[0],b[1],3);u.vx=u.vz=u.vy=0;/* facing the gate */u.yaw=Math.atan2(-u.x,(u.team?-34:34)-u.z);u.pitch=0;u.hp=100;u.st='alive';u.dead=0;u.grounded=true;u.crouch=false;u.run=false;u.spd=0;u.gun=u.gun0;u.kind=Math.max(0,MAIN.indexOf(u.gun0));u.am={[u.gun0]:GUNS[u.gun0].mag,pistol:GUNS.pistol.mag};u.nade=2;u.rl=0;u.pump=0;u.thr=0;u.cd=0;u.since=9;u.flin=9;u.sw=u.isP?GUNS[u.gun].sw:0;u.swT=GUNS[u.gun].sw;u.next=null;u.ads=0;u.bl=0;u.rp=u.ry=0;u.inv=first?1:1.6;u.hurtT=9;u.by=null;u.dmgBy=new Map();u.cheer=0;u.easy=0;u.slide=0;u.ti=0;u.foot=0;u.ammo=u.am[u.gun];
     u.ai=u.isP?null:{tgt:null,see:0,react:0,on:0,mem:null,path:null,pi:0,goal:null,hold:first?this.R()*1.2:.2,think:this.R()*.2,burst:0,pause:0,ex:0,ey:0,nx:this.R()*9,ny:this.R()*9,vy:0,vp:0,mode:'go',spot:0,stuck:0,cr:0,lx:0,lz:0,jit:0};if(!first)this.ev.push({t:'spawn',u,x:u.x,y:u.y,z:u.z});if(u.isP)this.ev.push({t:'pspawn'})}
   eye(u){return u.y+EYE-(EYE-LOW)*(u.cr||0)}
   // ---- one tick
