@@ -48,6 +48,18 @@ export const STAIRS=[];// {x0,x1,z,w,dir}: rises along x (ax 0) or z (ax 1) from
   BOX.push({x0:-2.55,x1:2.55,z0:C.d-.5,z1:C.d+.5,y:C.h-2,top:WK,gate:1});
   BOX.push({x0:-9,x1:9,z0:-20,z1:-9.4,y:C.h-2,top:C.h+11},{x0:-11,x1:11,z0:-20,z1:-16.4,y:C.h-2,top:C.h+14})}
 STAIRS.push({ax:0,a:8.6,b:18.2,c:18.05,w:1.05},{ax:0,a:-8.6,b:-18.2,c:18.05,w:1.05},{ax:1,a:3,b:-6.6,c:23.05,w:1.05},{ax:1,a:3,b:-6.6,c:-23.05,w:1.05});
+// the stone teeth on the walls. The models have narrow, low ones close together: every second one goes, the others grow taller than a man, and the gaps between them are wide enough to look, shoot and climb through
+export const TOOTH=2.12;const GT=[[-8,.7,1],[-7.55,2.25],[-6.35,3.3,1],[-4.8,3.5],[-3.35,2.8,1],[-2.45,1.5],[-1.72,1.4,1],[0,1.4],[1.72,1.4,1],[2.4,.7],[2.85,2.25],[4.05,3.3,1],[5.6,3.5],[7.05,2.8,1],[7.95,1.5]],CT=[[-2.85,2.3,1],[-1.55,3.3],[0,3.7,1],[1.55,3.3],[2.85,2.3,1],[3.55,.8],[3.55,-.8,1],[2.85,-2.3]];
+// moves one point of a wall model (its own metres) that belongs to a tooth; false: it belongs to none. c: the middle of the stone the point is part of, where it is known
+export function tooth(k,v,c){const[x,y,z]=v;if(y<5.8||y>7.45)return false;const up=(h)=>y>6.5?6.06+(y-6.06)*h:y;
+  if(k==='wall'){if(z<.93||z>1.78||Math.abs(x)>3.78||y>6.02&&y<6.5)return false;const i=Math.round(x/1.6);if(Math.abs(x-i*1.6)>.56)return false;if(i&1){v[1]=5.8;return true}v[0]=i*1.3+(x-i*1.6)*1.4;v[1]=up(TOOTH/1.1);return true}
+  if(!c){/* the far models melt neighbours together: all their teeth just grow */if(y<6.5||Math.abs(x)<1&&k==='gateh')return false;v[1]=up(TOOTH/1.2);return true}
+  if(y>6.02&&y<6.5&&k==='gateh')return false;let b=null,bd=.5;for(const t of k==='gateh'?GT:CT){const d=Math.hypot(c[0]-t[0],c[1]-t[1]);if(d<bd){bd=d;b=t}}if(!b||y<6.5&&b[2])return false;v[1]=b[2]?up(TOOTH/(Math.abs(b[0])<2?1.1:1.24)):y<6.5?y:6.1;return true}
+// the same teeth for arrows: {x,z,a,b: half sizes, r: or a round one, seg}
+export const TEETH=[];
+for(const s of SEGS)for(const i of[-1,0,1]){const o=i*2.6;TEETH.push(s.ax?{x:s.x+s.nx*1.35,z:s.z+o,a:.36,b:.72,seg:s.i}:{x:s.x+o,z:s.z+s.nz*1.35,a:.72,b:.36,seg:s.i})}
+for(const t of GT)if(t[2])TEETH.push({x:t[0],z:C.d+t[1],r:.6});for(const[i,j]of[[-1,1],[1,1]])for(const t of CT)if(t[2]){const[x,z]=i>0?[t[0],t[1]]:[-t[1],t[0]];TEETH.push({x:i*C.w+x,z:j*C.d+z,r:.6})}
+export function toothAt(x,y,z){if(y<WK||y>WK+TOOTH)return false;for(const t of TEETH){const a=x-t.x,b=z-t.z;if(a>1||a<-1||b>1||b<-1||t.seg!==undefined&&!up[t.seg])continue;if(t.r?a*a+b*b<t.r*t.r:Math.abs(a)<t.a&&Math.abs(b)<t.b)return true}return false}
 export const inside=(x,z,m=0)=>Math.abs(x)<C.w+m&&Math.abs(z)<C.d+m;
 // which wall stretches still stand; the simulation owns the values
 export const up=SEGS.map(()=>1);export const ups={gate:1};

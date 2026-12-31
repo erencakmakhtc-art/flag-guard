@@ -17,8 +17,10 @@ export const HELP={ladders:'bar',ram:'gate',towers:'t0',cata:'cat',dragons:'t1',
 // archers' places on a corner tower of a given level
 export function perches(i,l){const c=[[-1,1],[1,1]][i],n=TW[l],L=[],r=l===1?1.75:l===2?2.75:3.9,y=l===1?W.TOP2:W.TOP3;for(let k=0;k<n;k++){const a=c[0]*.42+(k-(n-1)/2)*(l===1?.95:l===2?.62:.52);L.push([c[0]*C.w+Math.sin(a)*r,y,c[1]*C.d+Math.cos(a)*r,a])}return L}
 // where ladders can stand on the front wall, and the places of the men between them: archers at the battlements, blades behind
-export const SLOTS=[-21,-17.2,-13.4,-9.6,9.6,13.4,17.2,21];
-export const WALLA=[-11.5,11.5,-15.3,15.3,-19.1,19.1,-8.1,8.1],WALLB=[-13.4,13.4,-18,18,-9,9];
+export const SLOTS=[-20.2,-17.6,-12.9,-10.3,10.3,12.9,17.6,20.2];
+// the archers of the front wall: [where he shoots, beside a tooth; where he hides, behind it]. WALLA are the ones gold brings, WALLM the townsmen who always come
+const beside=(c,o)=>[c+o*.98,c+o*.34];export const WALLM=[9,11.6,14.2,16.3,18.9,21.5].flatMap(c=>[beside(-c,-1),beside(c,1)]);
+export const WALLA=[11.6,16.3,21.5,14.2].flatMap(c=>[beside(-c,1),beside(c,-1)]),WALLB=[-13.4,13.4,-18,18,-9,9];
 // shows the castle as the levels say. rise(p) is called for whatever has just appeared
 export function dress(w,s,rise){const lv=s.lv,on=(p,v)=>{if(!p)return;if(v&&p.hid)rise?.(p);w.show(p,v)},L=id=>lv[id]||0;
   for(let i=0;i<2;i++){const l=L('t'+i),[a,b,c]=DYN.corner[i];on(a,l===1);on(b,l>1);on(c,l>2)}for(let i=2;i<4;i++){const[a,b,c]=DYN.corner[i];on(a,false);on(b,true);on(c,false)}

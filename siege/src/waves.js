@@ -10,9 +10,9 @@ export function themes(n){if(n===1)return['ladders','ram','towers','king'];if(n=
 // what will be seen tonight, as icons for the day
 export function threats(n,k){const G=night(n,k,rnd(n*31+k*7)),S=new Set();for(const g of G)if(g.gear)S.add(g.gear);return['king','giant','drake','ram','tower','cata','bomb','ladder'].filter(x=>S.has(x))}
 export function night(n,k,R,K=1){const h=heat(n,k),th=themes(n)[k],last=k===nightsOf(n)-1,G=[],pick=a=>a[R()*a.length|0];
-  const W=(n===1&&k===0?4:5)+(h>3?1:0),total=(n===1?[88,140,185,215][k]:Math.min(290,(120+17*h)*[.7,.95,1.12,1.25,1.35,1.4][k]))*K,bow=n===1&&k===0?.08:cl((k?.13:.07)+h*.012,0,.22),big=h<1?0:cl(.015+h*.012,0,.10);
+  const W=(n===1&&k===0?4:5)+(h>3?1:0),total=(n===1?[88,140,185,215][k]*1.13:Math.min(300,1.13*(120+17*h)*[.7,.95,1.12,1.25,1.35,1.4][k]))*K,bow=n===1&&k===0?.08:cl((k?.13:.07)+h*.012,0,.22),big=h<1?0:cl(.015+h*.012,0,.10);
   const add=(t,o)=>G.push({t,...o}),gap=n===1&&k===0?17:cl(18-h*.35,14,18);let t=5;
-  for(let i=0;i<W;i++){const c=Math.round(total/W*(.72+.56*i/(W-1))),men=[];for(let q=0;q<c;q++)men.push(R()<big?3:R()<bow?2:R()<.5?1:0);men.sort((a,b)=>[0,1,3,2].indexOf(a)-[0,1,3,2].indexOf(b));add(t,{men,wave:i});
+  for(let i=0;i<W;i++){const c=Math.round(total/W*(.72+.56*i/(W-1))),men=[];for(let q=0;q<c;q++)men.push(R()<big?3:R()<bow?2:R()<.5?1:0);/* bowmen on top of that, who stay back and shoot at the wall */for(let q=Math.round(c*.13)+1;q>0;q--)men.push(2);men.sort((a,b)=>[0,1,3,2].indexOf(a)-[0,1,3,2].indexOf(b));add(t,{men,wave:i});
     const nl=(th==='ladders'?2:1)+(i>0?1:0)+(h>2.5&&k?1:0);for(let q=0;q<nl;q++)add(t+.4+q*1.3,{gear:'ladder',wave:i});
     if(th==='sappers'&&i>0||h>=3&&R()<.4)add(t+3,{gear:'bomb',c:th==='sappers'?2+(h>3?1:0):1});t+=gap}
   const T=t-gap,at=f=>5+(T-5)*f;

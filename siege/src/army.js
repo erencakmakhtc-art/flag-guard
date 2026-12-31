@@ -51,7 +51,7 @@ emit(fogged(c,vP),1.);}`;
   vis(s){this.sp.center.set(s.x,s.y+1,s.z);this.sp.radius=1.7*s.scale;return this.fr.intersectsSphere(this.sp)}
   // the same pose carried to where the man stands now
   slide(s,row,dx,dy,dz){if(!dx&&!dy&&!dz)return;const D=this.data;let o=row*ROW*4+3;for(let b=0;b<NB;b++,o+=12){D[o]+=dx;D[o+4]+=dy;D[o+8]+=dz}}
-  put(s,row){const d=Math.hypot(s.x-this.cx,s.y-this.cy,s.z-this.cz)/s.scale/Q.lod;const q=d<7?0:d<26?1:d<58?2:3,k=s.kind,L=this.lods[k][q],c=this.cnt[k][q]++,A=L.iA.array,B=L.iB.array,i=c*4;A[i]=row;A[i+1]=s.team;A[i+2]=s.flash||0;A[i+3]=s.seed||0;if(B[i+1]||B[i+2]||B[i+3]){B[i+1]=B[i+2]=B[i+3]=0;L.bd=1}}
+  put(s,row){const d=Math.hypot(s.x-this.cx,s.y-this.cy,s.z-this.cz)/s.scale/Q.lod*(s.lt||1);const q=d<7?0:d<26?1:d<58?2:3,k=s.kind,L=this.lods[k][q],c=this.cnt[k][q]++,A=L.iA.array,B=L.iB.array,i=c*4;A[i]=row;A[i+1]=s.team;A[i+2]=s.flash||0;A[i+3]=s.seed||0;if(B[i+1]||B[i+2]||B[i+3]){B[i+1]=B[i+2]=B[i+3]=0;L.bd=1}}
   // one pose shared by many men: the row was posed at the origin, each man adds his own place
   stand(k,row,x,y,z,seed){const d=Math.hypot(x-this.cx,y-this.cy,z-this.cz)/Q.lod,q=d<7?0:d<26?1:d<58?2:3,L=this.lods[k][q];if(this.cnt[k][q]>=this.imax)return;const i=this.cnt[k][q]++*4,A=L.iA.array,B=L.iB.array;A[i]=row;A[i+1]=1;A[i+2]=0;A[i+3]=seed;B[i+1]=x;B[i+2]=y;B[i+3]=z;L.bd=1}
   end(){for(let k=0;k<4;k++)for(let q=0;q<4;q++){const L=this.lods[k][q],n=this.cnt[k][q];L.ig.instanceCount=n;L.me.visible=n>0;if(L.sm)L.sm.geometry.instanceCount=n,L.sm.visible=n>0&&(q<2||Q.level>1);if(n){L.iA.needsUpdate=true;L.iA.clearUpdateRanges();L.iA.addUpdateRange(0,n*4);if(L.bd){L.bd=0;L.iB.needsUpdate=true;L.iB.clearUpdateRanges();L.iB.addUpdateRange(0,n*4)}}}this.tex.needsUpdate=true}
