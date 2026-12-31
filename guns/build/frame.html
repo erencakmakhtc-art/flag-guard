@@ -1,0 +1,2 @@
+<!DOCTYPE html><meta charset="utf-8"><title>small screens</title><!-- the game's screens in windows the size of a phone: frame.html?780x360#touch&lang=tr|{"w":3}|{"w":4} -->
+<body style="margin:4px;background:#333;display:flex;flex-wrap:wrap;gap:6px"><script>const[w,h]=location.search.slice(1).split('x'),[o,...L]=decodeURIComponent(location.hash.slice(1)).split('|');for(const j of L){const f=document.createElement('iframe');f.style.cssText=`width:${w}px;height:${h}px;border:0`;f.src='../?dev&nogl&'+o+(j?'&hud='+encodeURIComponent(j):'');document.body.append(f)}</script>
