@@ -29,7 +29,7 @@ const HUD = (() => { const H = { hp: 1, gh: 1, ghT: 0, hm: 0, wv: -1 }, X = el('
       if (H.boss) { const F = H.boss, f2 = clamp(F.hp / F.hpMax, 0, 1); H.bh = damp(H.bh, f2, 9, raw); stl(el('bossb'), 'transform', `scaleX(${H.bh.toFixed(3)})`); }
       if (kx > 0) { kx -= raw * 4; stl(el('wvl'), 'transform', `scale(${(1 + 0.35 * Math.max(0, kx)).toFixed(2)})`); } tutStep(raw); } }; })();
 // ---------------- the lesson: one line at the foot of the picture, a new one only when the last is done, Enter puts it away ----------------
-const TUT = { i: 0, t: 0, L: [
+const TUT = { i: -1, t: 0, L: [
   { k: () => TOUCH ? 'Left thumb runs, right thumb looks. Put the sight on a foe' : 'W A S D runs, the mouse looks, left button shoots', ok: () => game.kills >= 1 },
   { k: () => TOUCH ? 'Aim at the head: it hurts twice as much' : 'Aim at the head: it hurts twice as much', ok: () => game.heads >= 1 || game.kills >= 4 },
   { k: () => TOUCH ? 'Tap the round arrow to reload' : 'R reloads', on: () => GUN.S.ammo[GUN.S.k] < GUN.magOf(GUN.S.k) * 0.6, ok: () => GUN.S.rk >= 0 },
