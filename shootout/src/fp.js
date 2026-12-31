@@ -70,7 +70,7 @@ oC=vec4(c,min(1.,k+g*.7));}`);this.fu={uK:{value:0},uR:{value:0}};
     const id=this.id=p.gun,H=HOLD[id],I=this.inf[id],ads=io(cl(p.ads,0,1));this.u.uTm.value=p.team;
     // walking, breathing, turning
     const go=p.grounded?cl(p.spd/5.6,0,1):0;this.run+=((p.run&&p.grounded&&p.spd>3?1:0)-this.run)*(1-Math.exp(-dt*11));const run=this.run*(1-ads);this.ph+=dt*(p.run?10.6:4.2+p.spd*1.05)*(go>.05?1:0);const ph=this.ph,amp=go*(1-.86*ads);
-    const bx=Math.cos(ph)*.0085*amp*(1+run*1.6),by=-Math.abs(Math.sin(ph))*.0105*amp*(1+run*.9)+Math.sin(this.t*1.55)*.0016*(1-ads*.85);
+    const bx=Math.cos(ph)*.0085*amp*(1+run*1.6),by=-(Math.sin(ph)**2)*.0105*amp*(1+run*.9)+Math.sin(this.t*1.55)*.0016*(1-ads*.85);
     this.sx+=(cl(o.dyaw/Math.max(dt,.004)*.0060,-.055,.055)-this.sx)*Math.min(1,dt*13);this.sy+=(cl(o.dpitch/Math.max(dt,.004)*.0055,-.045,.045)-this.sy)*Math.min(1,dt*13);const lk=1-.80*ads;
     if(o.land)this.land=Math.min(.06,o.land*.010);this.land+=(0-this.land)*Math.min(1,dt*9);this.air+=((p.grounded?0:cl(-p.vy*.006,-.03,.035))-this.air)*Math.min(1,dt*10);
     const kz=this.kz.step(dt),ky=this.ky.step(dt),kp=this.kp.step(dt),kr=this.kr.step(dt);
@@ -79,7 +79,7 @@ oC=vec4(c,min(1.,k+g*.7));}`);this.fu={uK:{value:0},uR:{value:0}};
     // aiming: the sight comes in front of the eye
     const aP=[-I.sight[0],-I.sight[1],I.sight[2]-H.ad];for(let i=0;i<3;i++){P[i]=mix(P[i],aP[i],ads);R[i]*=1-ads}P[1]+=.012*Math.sin(ads*Math.PI);R[2]+=.10*Math.sin(ads*Math.PI);
     // running: the gun swings across the body
-    if(run>.001){const q=Math.sin(ph);P[0]+=run*(-.030+q*.012);P[1]+=run*(-.030);P[2]+=run*.045;R[0]+=run*(-.16+Math.abs(q)*.05);R[1]+=run*(.62+q*.05);R[2]+=run*(-.18+q*.05)}
+    if(run>.001){const q=Math.sin(ph);P[0]+=run*(-.030+q*.012);P[1]+=run*(-.030);P[2]+=run*.045;R[0]+=run*(-.16+q*q*.05);R[1]+=run*(.62+q*.05);R[2]+=run*(-.18+q*.05)}
     P[0]+=bx-this.sx*.42*lk;P[1]+=by+this.sy*.40*lk-this.land-this.air-d*.26+ky;P[2]+=kz+d*.05;R[0]+=kp-this.sy*.9*lk-d*.9+this.land*1.4;R[1]+=this.sx*1.0*lk+d*.25;R[2]+=kr-this.sx*1.1*lk+(p.mx||0)*-.028*lk+d*.35;
     // ---- hands at work
     let hP=[I.fore[0],I.fore[1],I.fore[2]],hR=[0,0,0],mP=I.mag.slice(),mR=[0,0,0],mV=!I.pump,bolt=0,lh=1;if(id==='pistol'){hP=[.004,-.050,.012];hR=[-1.02,.10,-.10]}
