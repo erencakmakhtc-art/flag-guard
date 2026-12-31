@@ -32,7 +32,7 @@ oC.rgb=tone(c)*a;
   confetti(x,y,z,c){for(let i=0;i<46;i++)this.add(x,y,z,{vx:rr(-5,5),vy:rr(4,11),vz:rr(-5,5),g:6,k:1.5,s:rr(.06,.12),T:rr(1.4,2.6),ty:3,c:i%3?c:[1,.8,.3],as:.6,w:rr(-9,9)})}
   // a bullet on its way: a short bright streak that ends where it hits
   tracer(x,y,z,X,Y,Z,o={}){const dx=X-x,dy=Y-y,dz=Z-z,d=Math.hypot(dx,dy,dz);if(d<1.2)return;const v=o.v||270,k=v/d;this.add(x,y,z,{ty:1,vx:dx*k,vy:dy*k,vz:dz*k,s:o.s||.016,s1:o.s||.016,T:d/v,c:o.c||[3.4,2.2,.9],len:(o.L||5)/v});const p=this.P[this.P.length-1];p.tr=1;p.go=0}
-  flash(x,y,z,s,yaw){this.add(x,y,z,{ty:5,s:s*.55,s1:s,T:.050,c:[1,1,1],a:1});this.add(x,y,z,{ty:2,s:s*1.5,s1:s*1.9,T:.07,c:[2.6,1.3,.45],a:.8})}
+  flash(x,y,z,s,yaw){this.add(x,y,z,{ty:5,s:s*.55,s1:s,T:.050,c:[1,1,1],a:1});this.add(x,y,z,{ty:2,s:s*1.1,s1:s*1.4,T:.06,c:[1.5,.75,.26],a:.7})}
   mark(x,y,z,nx,ny,nz,s,kind=0){if(this.marks.length>=this.ND)this.marks.shift();this.marks.push({x,y,z,nx,ny,nz,s,kind,t:0,T:kind?26:16+R()*4,r:R()*.98+.01});this.dirty=1}
   // a spent case flies out of the gun
   shell(x,y,z,vx,vy,vz,s=1){if(this.cases.length>=48)this.cases.shift();this.cases.push({x,y,z,vx,vy,vz,s:s*.030,a:R()*6,b:R()*6,wa:rr(12,30),wb:rr(-20,20),t:0,n:0})}
