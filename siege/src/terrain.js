@@ -47,18 +47,20 @@ export const STAIRS=[];// {x0,x1,z,w,dir}: rises along x (ax 0) or z (ax 1) from
   for(const s of[-1,1]){BOX.push({x0:s*5.2-2.7,x1:s*5.2+2.7,z0:C.d-1.7,z1:C.d+3.3,y:C.h-2,top:WK});for(const q of[-1,1])BOX.push({x0:s*C.w-3.4,x1:s*C.w+3.4,z0:q*C.d-3.4,z1:q*C.d+3.4,y:C.h-2,top:WK,cor:1})}
   BOX.push({x0:-2.55,x1:2.55,z0:C.d-.5,z1:C.d+.5,y:C.h-2,top:WK,gate:1});
   BOX.push({x0:-9,x1:9,z0:-20,z1:-9.4,y:C.h-2,top:C.h+11},{x0:-11,x1:11,z0:-20,z1:-16.4,y:C.h-2,top:C.h+14})}
-STAIRS.push({ax:0,a:8.6,b:18.2,c:18.05,w:1.05},{ax:0,a:-8.6,b:-18.2,c:18.05,w:1.05},{ax:1,a:3,b:-6.6,c:23.05,w:1.05},{ax:1,a:3,b:-6.6,c:-23.05,w:1.05});
-// the stone teeth on the walls. The models have narrow, low ones close together: every second one goes, the others grow taller than a man, and the gaps between them are wide enough to look, shoot and climb through
-export const TOOTH=2.12;const GT=[[-8,.7,1],[-7.55,2.25],[-6.35,3.3,1],[-4.8,3.5],[-3.35,2.8,1],[-2.45,1.5],[-1.72,1.4,1],[0,1.4],[1.72,1.4,1],[2.4,.7],[2.85,2.25],[4.05,3.3,1],[5.6,3.5],[7.05,2.8,1],[7.95,1.5]],CT=[[-2.85,2.3,1],[-1.55,3.3],[0,3.7,1],[1.55,3.3],[2.85,2.3,1],[3.55,.8],[3.55,-.8,1],[2.85,-2.3]];
+// a wooden walk on the yard side of the front wall and the gate, this deep, so that there is room to stand and fight; the stairs come up in front of it
+export const WX=2.4,STZ=C.d-2.95-2.2;
+STAIRS.push({ax:0,a:8.6,b:18.2,c:STZ,w:1.05},{ax:0,a:-8.6,b:-18.2,c:STZ,w:1.05},{ax:1,a:3,b:-6.6,c:23.05,w:1.05},{ax:1,a:3,b:-6.6,c:-23.05,w:1.05});
+// the stone teeth on the walls. The models have narrow, low ones close together: most of them go, two on every stretch grow taller than a man, and the gaps between them are wide. None stands over the gate: who comes to it must be seen from the whole gatehouse
+export const TOOTH=2.12,TX=2.35;const GT=[[-8,.7,1],[-7.55,2.25],[-6.35,3.3,1],[-4.8,3.5],[-3.35,2.8],[-2.45,1.5],[-1.72,1.4],[0,1.4],[1.72,1.4],[2.4,.7],[2.85,2.25],[4.05,3.3],[5.6,3.5],[7.05,2.8,1],[7.95,1.5]],CT=[[-2.85,2.3,1],[-1.55,3.3],[0,3.7,1],[1.55,3.3],[2.85,2.3,1],[3.55,.8],[3.55,-.8,1],[2.85,-2.3]];
 // moves one point of a wall model (its own metres) that belongs to a tooth; false: it belongs to none. c: the middle of the stone the point is part of, where it is known
 export function tooth(k,v,c){const[x,y,z]=v;if(y<5.8||y>7.45)return false;const up=(h)=>y>6.5?6.06+(y-6.06)*h:y;
-  if(k==='wall'){if(z<.93||z>1.78||Math.abs(x)>3.78||y>6.02&&y<6.5)return false;const i=Math.round(x/1.6);if(Math.abs(x-i*1.6)>.56)return false;if(i&1){v[1]=5.8;return true}v[0]=i*1.3+(x-i*1.6)*1.4;v[1]=up(TOOTH/1.1);return true}
-  if(!c){/* the far models melt neighbours together: all their teeth just grow */if(y<6.5||Math.abs(x)<1&&k==='gateh')return false;v[1]=up(TOOTH/1.2);return true}
-  if(y>6.02&&y<6.5&&k==='gateh')return false;let b=null,bd=.5;for(const t of k==='gateh'?GT:CT){const d=Math.hypot(c[0]-t[0],c[1]-t[1]);if(d<bd){bd=d;b=t}}if(!b||y<6.5&&b[2])return false;if(Math.abs(b[0])===1.72)v[0]+=.42*Math.sign(b[0]);v[1]=b[2]?up(TOOTH/(Math.abs(b[0])<2?1.1:1.24)):y<6.5?y:6.1;return true}
+  if(k==='wall'){if(z<.93||z>1.78||Math.abs(x)>3.78||y>6.02&&y<6.5)return false;const i=Math.round(x/1.6);if(Math.abs(x-i*1.6)>.56)return false;if(i&1||!i){v[1]=5.8;return true}v[0]=i*TX/2+(x-i*1.6);v[1]=up(TOOTH/1.1);return true}
+  if(!c){/* the far models melt neighbours together: all their teeth just grow */if(y<6.5||Math.abs(x)<5.5&&k==='gateh')return false;v[1]=up(TOOTH/1.2);return true}
+  if(y>6.02&&y<6.5&&k==='gateh')return false;let b=null,bd=.5;for(const t of k==='gateh'?GT:CT){const d=Math.hypot(c[0]-t[0],c[1]-t[1]);if(d<bd){bd=d;b=t}}if(!b||y<6.5&&b[2])return false;v[1]=b[2]?up(TOOTH/1.24):y<6.5?y:6.1;return true}
 // the same teeth for arrows: {x,z,a,b: half sizes, r: or a round one, seg}
 export const TEETH=[];
-for(const s of SEGS)for(const i of[-1,0,1]){const o=i*2.6;TEETH.push(s.ax?{x:s.x+s.nx*1.35,z:s.z+o,a:.36,b:.72,seg:s.i}:{x:s.x+o,z:s.z+s.nz*1.35,a:.72,b:.36,seg:s.i})}
-for(const t of GT)if(t[2])TEETH.push({x:t[0]+(Math.abs(t[0])===1.72?.42*Math.sign(t[0]):0),z:C.d+t[1],r:.6});for(const[i,j]of[[-1,1],[1,1]])for(const t of CT)if(t[2]){const[x,z]=i>0?[t[0],t[1]]:[-t[1],t[0]];TEETH.push({x:i*C.w+x,z:j*C.d+z,r:.6})}
+for(const s of SEGS)for(const i of[-1,1]){const o=i*TX;TEETH.push(s.ax?{x:s.x+s.nx*1.35,z:s.z+o,a:.36,b:.54,seg:s.i}:{x:s.x+o,z:s.z+s.nz*1.35,a:.54,b:.36,seg:s.i})}
+for(const t of GT)if(t[2])TEETH.push({x:t[0],z:C.d+t[1],r:.6});for(const[i,j]of[[-1,1],[1,1]])for(const t of CT)if(t[2]){const[x,z]=i>0?[t[0],t[1]]:[-t[1],t[0]];TEETH.push({x:i*C.w+x,z:j*C.d+z,r:.6})}
 export function toothAt(x,y,z){if(y<WK||y>WK+TOOTH)return false;for(const t of TEETH){const a=x-t.x,b=z-t.z;if(a>1||a<-1||b>1||b<-1||t.seg!==undefined&&!up[t.seg])continue;if(t.r?a*a+b*b<t.r*t.r:Math.abs(a)<t.a&&Math.abs(b)<t.b)return true}return false}
 export const inside=(x,z,m=0)=>Math.abs(x)<C.w+m&&Math.abs(z)<C.d+m;
 // which wall stretches still stand; the simulation owns the values
@@ -66,8 +68,8 @@ export const up=SEGS.map(()=>1);export const ups={gate:1};
 // the ring of the wall walk: is there a floor at 6 m here?
 export function walkAt(x,z){const a=Math.abs(x),b=Math.abs(z);if(a>C.w+4||b>C.d+4)return false;
   if(Math.hypot(a-C.w,b-C.d)<3.5)return true;if(z>0&&Math.hypot(a-5.2,z-C.d-.7)<2.75)return true;
-  if(z>0&&a<7.9&&z>C.d-1.7&&z<C.d+1.35)return true;
-  if(b>C.d-1.7&&b<C.d+1.35&&a<C.w){for(const s of SEGS)if(!s.ax&&(s.z>0)===(z>0)&&Math.abs(x-s.x)<=4.02&&up[s.i])return true;return false}
+  if(z>0&&a<7.9&&z>C.d-1.7-WX&&z<C.d+1.35)return true;if(z>0&&z>C.d-1.7-WX&&z<C.d-1.5&&a<24.4&&a>=22.5)return!!up[x<0?0:3];
+  if(b>C.d-1.7-(z>0?WX:0)&&b<C.d+1.35&&a<C.w){for(const s of SEGS)if(!s.ax&&(s.z>0)===(z>0)&&Math.abs(x-s.x)<=4.02&&up[s.i])return true;return false}
   if(a>C.w-1.7&&a<C.w+1.35&&b<C.d){for(const s of SEGS)if(s.ax&&(s.x>0)===(x>0)&&Math.abs(z-s.z)<=4.02)return!!up[s.i]}return false}
 const stairAt=(x,z)=>{for(const s of STAIRS){const u=s.ax?z:x,v=s.ax?x:z;if(Math.abs(v-s.c)>s.w)continue;const t=(u-s.a)/(s.b-s.a);if(t>=-.02&&t<=1.02)return C.h+6*cl(t,0,1)}return-1e9};
 // the floor under feet at height y: the highest one not more than a step above them. step: how high this body can step
@@ -84,9 +86,9 @@ const ROCKH=[1.17,.85,1.10],TOPS={hay:1.7,cart:1.7,barrel:1.3,crate:1.2,brazier:
 export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={})=>{const p={k,x,z,yaw:0,s:1,team:2,...o};p.y=(o.abs??landH(x,z))+(o.dy||0);PLACE.push(p);lk=k;return p},col=(x,z,q,h=9,tp)=>{const t=tp??TOPS[lk],c={x,z,r:q,h,...(t?{top:landH(x,z)+t}:{})};COL.push(c);return c};
   const y=C.h,own={team:0,abs:y};
   // the castle itself
-  DYN.seg=SEGS.map(s=>({w:add('wall',s.x,s.z,{...own,yaw:s.yaw}),r:add('rubble',s.x,s.z,{...own,yaw:s.yaw,hid:1})}));
+  DYN.seg=SEGS.map((s,i)=>({k:s.side?[]:[s.x,...(i%3?[]:[s.x+1.62*Math.sign(s.x)])].map((x,j)=>add('deck',x,s.z,{...own,dy:-j*.02})),w:add('wall',s.x,s.z,{...own,yaw:s.yaw}),r:add('rubble',s.x,s.z,{...own,yaw:s.yaw,hid:1})}));
   DYN.corner=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([a,b])=>{const x=a*C.w,z=b*C.d,yaw=a>0?(b>0?0:Math.PI/2):(b>0?-Math.PI/2:Math.PI);add('corner',x,z,{...own,yaw});return['turret','spire','gallery'].map(k=>add(k,x,z,{...own,yaw,hid:1}))});
-  add('gateh',0,C.d,own);DYN.leaf=[-1,1].map(s=>add('leaf',s*2.48,C.d-.35,{abs:y,yaw:s>0?Math.PI:0}));
+  add('gateh',0,C.d,own);for(const s of[-1,1])add('deck',s*3.9,C.d,{...own,dy:-.01});DYN.leaf=[-1,1].map(s=>add('leaf',s*2.48,C.d-.35,{abs:y,yaw:s>0?Math.PI:0}));
   for(const s of STAIRS){const m=(s.a+s.b)/2;s.ax?add('stairs',s.c,m,{abs:y,yaw:s.a>s.b?Math.PI/2:-Math.PI/2}):add('stairs',m,s.c,{abs:y,yaw:s.b>s.a?0:Math.PI})}
   add('keep',0,-14.5,own);add('beacon',FIRE.x,FIRE.z,own);COL.push({x:FIRE.x,z:FIRE.z,r:2.5,h:9,top:y+3.4});
   const put=(k,x,z,o={},q=0,h=1.6)=>{const p=add(k,x,z,{abs:y,...o});if(q)COL.push({x,z,r:q,h:3,top:y+h});return p};

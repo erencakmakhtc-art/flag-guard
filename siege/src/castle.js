@@ -19,14 +19,14 @@ export function perches(i,l){const c=[[-1,1],[1,1]][i],n=TW[l],L=[],r=l===1?1.75
 // where ladders can stand on the front wall, and the places of the men between them: archers at the battlements, blades behind
 export const SLOTS=[-20.2,-17.6,-12.9,-10.3,10.3,12.9,17.6,20.2];
 // the archers of the front wall: [where he shoots, beside a tooth; where he hides, behind it]. WALLA are the ones gold brings, WALLM the townsmen who always come
-const beside=(c,o)=>[c+o*.98,c+o*.34];export const WALLM=[9,11.6,14.2,16.3,18.9,21.5].flatMap(c=>[beside(-c,-1),beside(c,1)]);
-export const WALLA=[11.6,16.3,21.5,14.2].flatMap(c=>[beside(-c,1),beside(c,-1)]),WALLB=[-13.4,13.4,-18,18,-9,9];
+const beside=(c,o)=>[c+o*.9,c+o*.3];export const WALLM=[[9.25,1],[13.95,-1],[16.55,1],[21.25,-1]].flatMap(([c,o])=>[beside(-c,-o),beside(c,o)]).concat([[-11.6],[11.6],[-18.9],[18.9]]);
+export const WALLA=[[13.95,1],[16.55,-1],[21.25,1],[9.25,-1]].flatMap(([c,o])=>[beside(-c,-o),beside(c,o)]),WALLB=[-13.4,13.4,-18,18,-9,9];
 // shows the castle as the levels say. rise(p) is called for whatever has just appeared
 export function dress(w,s,rise){const lv=s.lv,on=(p,v)=>{if(!p)return;if(v&&p.hid)rise?.(p);w.show(p,v)},L=id=>lv[id]||0;
   for(let i=0;i<2;i++){const l=L('t'+i),[a,b,c]=DYN.corner[i];on(a,l===1);on(b,l>1);on(c,l>2)}for(let i=2;i<4;i++){const[a,b,c]=DYN.corner[i];on(a,false);on(b,true);on(c,false)}
   on(DYN.barracks.p,L('bar')>0);DYN.barrRacks.forEach((p,i)=>on(p,L('bar')>i+1));DYN.smith.forEach((p,i)=>on(p,L('smith')>i));DYN.market.forEach((p,i)=>on(p,L('market')>0&&i<=L('market')));
   on(DYN.mango,L('cat')>0);on(DYN.mangoArm,L('cat')>0);DYN.pot.forEach(p=>on(p,L('gate')>0));DYN.ballista.forEach((b,i)=>b.forEach(p=>on(p,L('gate')>(i?1:2))));
   for(const p of DYN.stakes)on(p,L('wall')>0&&W.SEGS[p.seg].side===0&&W.up[p.seg]);
-  W.SEGS.forEach((g,i)=>{const d=DYN.seg[i];on(d.w,W.up[i]);w.show(d.r,!W.up[i])})}
+  W.SEGS.forEach((g,i)=>{const d=DYN.seg[i];on(d.w,W.up[i]);for(const k of d.k)on(k,W.up[i]);w.show(d.r,!W.up[i])})}
 // solid things follow the levels
 export function solids(s){const L=id=>s.lv[id]||0,set=(A,v)=>{for(const c of A)c.r=v?(c.R||(c.R=c.r0||c.r)):0};set(DYN.barracks.cols,L('bar')>0);DYN.mangoC.r=L('cat')>0?1.7:0;DYN.smithC.r=L('smith')?2.4:0;DYN.marketC.forEach((c,i)=>c.r=L('market')>0&&i<=L('market')?1.4:0);DYN.farm.forEach(f=>{for(const c of f.cols)c.r=0})}
