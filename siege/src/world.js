@@ -70,7 +70,11 @@ float D=length(vP-uCam);if(D<22.&&l<4.5){float e=.012/s;vec3 T1=normalize(abs(ln
 #endif
 if(l>1.5&&l<3.5){float mo=smoothstep(.45,.7,texture(uNoise,vP.xz*.09+vP.y*.05).r)*smoothstep(.1,.8,n.y*.6+.35);a=mix(a,vec3(.10,.15,.04),mo*.6);a*=mix(vec3(.72,.74,.62),vec3(1.),smoothstep(0.,1.4,vL.y+texture(uNoise,vP.xz*.2+vP.y*.1).r-.3));}}
 if(vE.z>.5&&vI.x<1.5)a*=uTeam[int(vI.x+.5)]*1.15;if(vE.x>.99&&vC.r>.9&&vC.g<.7)a=a;a=mix(a,vec3(.74,.80,.90),uSnow*smoothstep(.45,.8,n.y)*.9);float ro=mix(vE.y,vE.y*.5,uWet);
-float sh=shadow(vP,n)*cloudSh(vP);vec3 c=shade(a,vE.x,ro,mix(.12,1.,vC.a),n,vP,sh);
+float ck=0.,cg=0.;
+#ifdef CRACK
+if(vI.y>.01){/* cracks: the borders of large uneven cells, wider and glowing the more the tower has taken */vec2 cu=abs(vLN.y)>.6?vL.xz*.8:vec2(atan(vL.z,vL.x)*1.5,vL.y*.95);cu+=(texture(uNoise,cu*.05).rg-.5)*.5;vec2 ci=floor(cu),cf=fract(cu);float d1=9.,d2=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),h=fract(sin(vec2(dot(ci+g,vec2(127.1,311.7)),dot(ci+g,vec2(269.5,183.3))))*437.58);float d=length(g+h-cf);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}float wd=.012+.085*vI.y,sd=texture(uNoise,cu*.03+.3).b;float on=smoothstep(.0,.12,vI.y*1.15-sd);ck=(1.-smoothstep(wd*.45,wd,d2-d1))*on;cg=(1.-smoothstep(0.,wd*.6,d2-d1))*on*smoothstep(.2,.9,vI.y);a*=1.-.92*ck;a*=1.-.3*vI.y;}
+#endif
+float sh=shadow(vP,n)*cloudSh(vP);vec3 c=shade(a,vE.x,ro,mix(.12,1.,vC.a),n,vP,sh);c+=vec3(2.6,.75,.12)*cg*cg;
 #ifdef CLOTHLIT
 c+=a*uSunC*.25*max(dot(-n,uSun),0.)*sh;
 #endif
@@ -88,14 +92,14 @@ emit(fogged(c,vP),1.);}`})}
     const m=mk(false),L=[lay(g0,m,this.g.scene)];if(gf)L.push(lay(gf,m,this.g.scene));let sh=null;if(Q.shadow&&o.shadow!==false)sh=lay(o.near&&gf?gf:g0,mk(true),this.g.shScene);
     const it={L,sh,me:L[0].me,sm:sh?.me,list,s:g0.userData.s,B,far:o.far||0,near:o.near||22+g0.userData.s*4};for(const p of list)p.it=it;(this.insts=this.insts||[]).push(it);return it}
   // write a prop's place again after it was moved, turned, scaled or repainted
-  put(p){const M=this.M4=this.M4||new T.Matrix4(),q=this.Q4=this.Q4||new T.Quaternion(),e=this.E4=this.E4||new T.Euler(),s=p.s||1;e.set(p.rx||0,p.yaw,p.rz||0,'YXZ');q.setFromEuler(e);M.compose((this.V4=this.V4||new T.Vector3()).set(p.x,p.y,p.z),q,(this.V5=this.V5||new T.Vector3()).set(s,s*(p.sy??1),s));const m=M.elements,B=p.it.B,i=p.i*16;for(let r=0;r<3;r++)for(let c=0;c<4;c++)B[i+r*4+c]=m[c*4+r];B[i+12]=p.team??2;p.it.dirty=true}
+  put(p){const M=this.M4=this.M4||new T.Matrix4(),q=this.Q4=this.Q4||new T.Quaternion(),e=this.E4=this.E4||new T.Euler(),s=p.s||1;e.set(p.rx||0,p.yaw,p.rz||0,'YXZ');q.setFromEuler(e);M.compose((this.V4=this.V4||new T.Vector3()).set(p.x,p.y,p.z),q,(this.V5=this.V5||new T.Vector3()).set(s,s*(p.sy??1),s));const m=M.elements,B=p.it.B,i=p.i*16;for(let r=0;r<3;r++)for(let c=0;c<4;c++)B[i+r*4+c]=m[c*4+r];B[i+12]=p.team??2;B[i+13]=p.hl||0;p.it.dirty=true}
   cullProps(cam,foc,R){const F=this.fr,cx=cam.position.x,cz=cam.position.z;for(const it of this.insts){const L=it.list,A=it.L[0],Z=it.L[1],S=it.sh,far=it.far||Math.max(90,it.s*it.s*22)*(Q.level?1.5:.9),near=it.near*(Q.level?1:.6);A.begin();Z?.begin();S?.begin();for(let i=0;i<L.length;i++){const p=L[i];if(p.hid)continue;const rad=it.s*(p.s||1)*1.25,d=Math.hypot(p.x-cx,p.z-cz);this.sp.center.set(p.x,p.y+(it.cy||0),p.z);this.sp.radius=rad;if(d<far+rad&&F.intersectsSphere(this.sp))(Z&&d>near*(p.s||1)?Z:A).put(it.B,i);if(S&&Math.hypot(p.x-foc.x,p.z-foc.z)<R*1.35+rad*1.5)S.put(it.B,i)}
       A.end(it.dirty);Z?.end(it.dirty);S?.end(it.dirty);it.dirty=false}}
   // the planks of the wall walk alone, laid over the yard side: z -4.1 .. -1.2
   deck(){const P=this.p,g0=P.geo('wall'),m=g0.userData.s,a=g0.attributes.position.array,A=new Int16Array(a.length),ix=g0.index.array,I=[],ok=i=>{const y=a[i*4+1]/32767*m,z=a[i*4+2]/32767*m;return y>5.55&&y<6.1&&z<.8},g=new T.BufferGeometry();A.set(a);for(let i=0;i<ix.length;i+=3)if(ok(ix[i])&&ok(ix[i+1])&&ok(ix[i+2]))I.push(ix[i],ix[i+1],ix[i+2]);
     for(const i of new Set(I)){const z=a[i*4+2]/32767*m;A[i*4+2]=Math.round((-W.WX-1.7+(z+1.7)*1.24)*32767/m)}for(const n in g0.attributes)g.setAttribute(n,g0.attributes[n]);g.setAttribute('position',new T.BufferAttribute(A,4,true));g.setIndex(I);Object.assign(g.userData,g0.userData);P.g.deck=g}
   props(){this.deck();const by={};for(const p of W.PLACE)(by[p.k]=by[p.k]||[]).push(p);this.pi={};const cloth=new Set(['tent','tentbig','stand','stall','turret','spire','gallery','gateh']),lodAt={wall:30,corner:34,keep:46,gateh:130,spire:44,turret:34,gallery:36,stairs:26,ram:34,stower:40,house0:34,house1:34,house2:34,beacon:30,forge:26};
-    for(const k in by){if(k==='blades'){for(const p of by[k]){p.y+=8.1;p.x+=Math.sin(p.yaw)*3;p.z+=Math.cos(p.yaw)*3}this.blades=this.inst(k,by[k],{def:{SPIN:1,CLOTHLIT:1},side:T.DoubleSide});continue}this.pi[k]=this.inst(k,by[k],{near:lodAt[k],far:k==='keep'||k==='spire'||k==='wall'||k==='corner'||k==='gateh'?400:0,side:cloth.has(k)?T.DoubleSide:T.FrontSide,def:cloth.has(k)?{CLOTHLIT:1}:{}})}}
+    for(const k in by){if(k==='blades'){for(const p of by[k]){p.y+=8.1;p.x+=Math.sin(p.yaw)*3;p.z+=Math.cos(p.yaw)*3}this.blades=this.inst(k,by[k],{def:{SPIN:1,CLOTHLIT:1},side:T.DoubleSide});continue}this.pi[k]=this.inst(k,by[k],{near:lodAt[k],far:k==='keep'||k==='spire'||k==='wall'||k==='corner'||k==='gateh'?400:0,side:cloth.has(k)?T.DoubleSide:T.FrontSide,def:cloth.has(k)?{CLOTHLIT:1}:k==='beacon'?{CRACK:1}:{}})}}
   show(p,on){if(!p.hid!==!!on){p.hid=on?0:1;p.it.dirty=true}}
   // the arm of a catapult: a 0 lies back .. 1.9 thrown
   arm(p,a){p.rx=a;this.put(p)}
