@@ -18,7 +18,7 @@ const RN=['','','II','III','IV','V','VI','VII','VIII','IX','X'];
 export const castle=n=>{const i=(n-1)%REALM.length,r=(n-1)/REALM.length|0,q=REALM[i];return{...q,i,r,name:q.n+(r?' '+(RN[r+1]||r+1):'')}};
 export const TRI={'':'flag',bows:'bow',horde:'sword',rams:'ram',drakes:'dragon',brutes:'hammer2',towers:'stower',bombs:'fire',stone:'wall',king:'dragon'};
 // what the player can be asked to do in a battle: how often, what it pays
-export const TASKS={bolt:[6,30],kill:[12,40],bow:[6,40],head:[2,45],parry:[2,40],streak:[6,40],vol:[1,25],leap:[1,25],gate2:[10,45],fire2:[8,45],ladder:[2,45],gear:[1,50],dragon:[1,60],ult:[1,35],champ:[1,70]};
+export const TASKS={bolt:[6,30],kill:[12,40],bow:[6,40],head:[2,45],parry:[2,40],streak:[6,40],vol:[1,25],leap:[1,25],gate2:[1,35],fire2:[8,45],ladder:[2,45],gear:[1,50],dragon:[1,60],ult:[1,35],champ:[1,70]};
 const KEYS='tr_ tr_bows tr_horde tr_rams tr_drakes tr_brutes tr_towers tr_bombs tr_stone tr_king m_bolt m_kill m_bow m_head m_parry m_streak m_vol m_leap m_gate2 m_fire2 m_ladder m_gear m_dragon m_ult u_leap taken nextc first2 morrow bonus hit2 hit2s o_squad o_ram s_champ m_champ'.split(' ');
 const S={
 en:`An easy castle to begin with
