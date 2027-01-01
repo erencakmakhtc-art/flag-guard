@@ -28,9 +28,6 @@ slurp0        SGAK: https://freesound.org/people/SGAK/sounds/87565/
 cheer0        AlaskaRobotics: https://freesound.org/people/AlaskaRobotics/sounds/221567/
 cheer1        AlaskaRobotics: https://freesound.org/people/AlaskaRobotics/sounds/221568/
 clap0         dianadesim: https://freesound.org/people/dianadesim/sounds/130330/
-laugh0        smartxxd: https://freesound.org/people/smartxxd/sounds/244526/
-laugh1        scottemoil: https://freesound.org/people/scottemoil/sounds/263775/
-laugh2        morningfrost: https://freesound.org/people/morningfrost/sounds/118487/
 fw0, fw1      soundmary: https://freesound.org/people/soundmary/sounds/117616/
 l_birds       keweldog: https://freesound.org/people/keweldog/sounds/181132/
 l_crick       ianjuby: https://freesound.org/people/ianjuby/sounds/134802/

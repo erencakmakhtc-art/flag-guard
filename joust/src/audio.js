@@ -1,8 +1,8 @@
 // Sound: recordings only (sfx/, see LICENSES.txt), placed by distance and side. Feet fall when the feet on screen fall.
 import {wrap} from './sim.js';import {perchAt} from './terrain.js';
-const SET={break:[0,2],clang:[0,1,2],block:[0,1,2,3],hit:[0,1,2,3,4],hitbig:[0,1,2,3],fall:[0,1,2,3],heavy:[0,1],parry:[0,1,2],step:[0,1,2,3,4,5],swoosh:[0,1,2,3],round:[0,1],pick:[0,1],xhurt:[0,2,3],swap:[0],roar:[0,1],growl:[0,1],thud:[0,1],boom:[0],whiz:[0,1],flap:[0,1],frog:[0,1],sheep:[0,1],slurp:[0],hen:[0,1,2],pig:[0],rooster:[0,1],laugh:[0,1,2],cheer:[0,1],fw:[0,1]};
+const SET={break:[0,2],clang:[0,1,2],block:[0,1,2,3],hit:[0,1,2,3,4],hitbig:[0,1,2,3],fall:[0,1,2,3],heavy:[0,1],parry:[0,1,2],step:[0,1,2,3,4,5],swoosh:[0,1,2,3],round:[0,1],pick:[0,1],xhurt:[0,2,3],swap:[0],roar:[0,1],growl:[0,1],thud:[0,1],boom:[0],whiz:[0,1],flap:[0,1],frog:[0,1],sheep:[0,1],slurp:[0],hen:[0,1,2],pig:[0],rooster:[0,1],cheer:[0,1],fw:[0,1]};
 // what a beast says: take, volume, rate
-const CRY={chicken:['hen',.7,.82],boar:['pig',.8,.9],trex:['roar',.9,1],ostrich:['hen',.8,.58],frog:['frog',1,.8],goat:['sheep',.9,1],snail:['slurp',1,.7],horse:['laugh',.8,.72]};
+const CRY={chicken:['hen',.7,.82],boar:['pig',.8,.9],trex:['roar',.9,1],ostrich:['hen',.8,.58],frog:['frog',1,.8],goat:['sheep',.9,1],snail:['slurp',1,.7],/* no free recording of a horse: it speaks with its hooves */horse:['thud',.75,1.3]};
 // weight of a step: volume, rate
 const FOOT={chicken:[.34,1.15],boar:[.42,.85],trex:[.60,.55],ostrich:[.38,1],frog:[.5,.8],goat:[.34,1.1],snail:[0,1],horse:[.42,.9]};
 const FOUR={boar:1,goat:1,horse:1};
@@ -66,7 +66,7 @@ export class Audio2{
     case'tired':if(e.u===p)this.play('hen',.5,0,1.2);break;case'pluck':if(e.u===p)this.play('hen',.5,0,1.1);break;case'leaves':if(e.b.u===p)this.play('swoosh',.35,0,.6);break;
     case'thud':if(!e.b){this.at('fall',e,d,.6,36,b);break}if(e.b.u===p){this.play('thud',Math.min(.8,.15+e.f*.05));/* he stands on top of something: that calls for a crow */if(perchAt(p.m.x,p.m.z,p.m.y)&&s.t>(this.tp||0)){this.tp=s.t+7;this.crow(.7,0,1.05)}}else this.at('thud',e.b,d,Math.min(.8,.1+e.f*.05),30,b);break;
     case'bonk':{const v=Math.min(.9,.2+e.f*.04),m=e.b?.u===p||e.b2?.u===p;m?this.play(e.m==='body'?'hit':'heavy',v):this.at(e.m==='body'?'hit':'heavy',e,d,v,30,b);break}
-    case'special':{const m=e.u===p;this.cry(e.b.k,e.b,d,m,b);const X={flap:['flap',.8,1],rage:['growl',.8,1.1],bite:['growl',.5,.9],dash:['whiz',.9,1],butt:['swoosh',.7,.7],shell:['block',.8,.6],neigh:['laugh',.9,.8],tongue:['slurp',1,1.25]}[e.k];if(X)m?this.play(X[0],X[1],0,X[2]):this.at(X[0],e.b,d,X[1],44,b,X[2]);if(m)this.play('boom',.5,0,1.2);break}
+    case'special':{const m=e.u===p;this.cry(e.b.k,e.b,d,m,b);const X={flap:['flap',.8,1],rage:['growl',.8,1.1],bite:['growl',.5,.9],dash:['whiz',.9,1],butt:['swoosh',.7,.7],shell:['block',.8,.6],neigh:['heavy',.9,.62],tongue:['slurp',1,1.25]}[e.k];if(X)m?this.play(X[0],X[1],0,X[2]):this.at(X[0],e.b,d,X[1],44,b,X[2]);if(m)this.play('boom',.5,0,1.2);break}
     case'stomp':this.play('boom',e.r>4?.8:.5,0,e.r>4?.95:1.3);break;case'hop2':if(e.b.u===p)this.play('swoosh',.5,0,1.2);break;
     case'butt':e.u===p?(this.play('hitbig',1,0,.8),this.play('heavy',.8,0,.9),this.crowd(.5,1)):0;break;case'lick':this.play('pick',.5,0,.7);break;case'goo':this.at('slurp',e,d,.35,22,b,1.3);break;
     case'bolt':this.at('break',e,d,.9,60,b,1.5);this.at('boom',e,d,.8,70,b,1.5);break;case'quake':this.play('boom',.8,0,1.15);break;case'bubble':this.play('parry',.8,0,1.5);this.play('break',.6,0,1.6);break;case'spike':this.play('clang',.55,0,1.3);break;
@@ -78,7 +78,7 @@ export class Audio2{
   // feet: one beat for every foot that comes down
   frame(s,b,dt){if(!this.c)return;const p=s.p,c=b.gfx.cam.position;for(const m of s.beasts){if(m.off)continue;const v=m.vw,f=FOOT[m.k];if(!v||!f[0])continue;const four=FOUR[m.k],n=Math.floor(v.ph*2);if(n===m.fn||m.air){m.fn=n;continue}m.fn=n;if(Math.abs(m.v)<1.2)continue;const d=Math.hypot(m.x-c.x,m.z-c.z),k=Math.min(1,.45+Math.abs(m.v)/16)*f[0];if(m.u===p){this.play('step',k*.62,0,f[1]);if(four)setTimeout(()=>this.play('step',k*.4,0,f[1]*1.06),62);if(m.k==='trex')this.play('thud',k*.16,0,1.4)}else if(d<24)this.at('step',m,d,k*.9,24,b,f[1])}
     // chickens talk all the time: his own every few seconds, sooner when he is chased or flies, and his guards about him
-    {const t=this.c.currentTime;if(p.st==='ride'&&!s.over){if(t>this.ck){const w=s.cr.by===p,f=p.m.air&&p.m.wing<.98,k=p.m.k,c=CRY[k];if(this.ck)this.play(c[0],(w?.42:.32)*(k==='trex'?.55:k==='horse'?.35:c[1]/.7),0,((f?1.25:w?1.08:.92)+Math.random()*.16)*(k==='chicken'?1:c[2]));this.ck=t+((f?1:w?1.7:2.8)+Math.random()*(w?1.8:3.2))*(k==='chicken'?1:k==='horse'?3.2:2)}
+    {const t=this.c.currentTime;if(p.st==='ride'&&!s.over){if(t>this.ck){const w=s.cr.by===p,f=p.m.air&&p.m.wing<.98,k=p.m.k,c=CRY[k];if(this.ck&&k!=='horse')this.play(c[0],(w?.42:.32)*(k==='trex'?.55:c[1]/.7),0,((f?1.25:w?1.08:.92)+Math.random()*.16)*(k==='chicken'?1:c[2]));this.ck=t+((f?1:w?1.7:2.8)+Math.random()*(w?1.8:3.2))*(k==='chicken'?1:2)}
       if(t>this.cg){let q=null,n=0;for(const m of s.beasts){if(m.off||m.u===p||m.k!=='chicken')continue;const d=Math.hypot(m.x-c.x,m.z-c.z);if(d<26&&Math.random()<1/++n)q=m}if(q)this.at('hen',q,Math.hypot(q.x-c.x,q.z-c.z),.55,34,b,1.15+Math.random()*.3);this.cg=t+1+Math.random()*1.6}}}
     // wind of the ride
     const w=p.st==='ride'?Math.max(0,Math.hypot(p.m.vx,p.m.vz)-6)/16:0;if(Math.abs(w-(this.wv||0))>.05){this.wv=w;this.air?.to((this.sky==='frost'?.14:.04)+w*.36,.25)}

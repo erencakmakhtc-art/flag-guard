@@ -1,7 +1,7 @@
 // What is kept between visits: settings, what has been won and bought, the tasks of the day, how strong the next rivals are.
 import {portal} from './portal.js';import {CUP,PLACES,FREE,PRICE,UPMAX,cost,cup} from './cup.js';import {fansOf,SHARE,levelOf} from './fame.js';import {CARDS,IDS,deal} from './cards.js';import {MOUNT,MPRICE} from './mounts.js';import {COAT,own} from './view.js';
 const KEY='as_joust_1';
-const fresh=()=>({v:5,em:0,coat:0,sword:0,helm:0,mount:'chicken',mc:{},have:{l:[...FREE.l],h:[...FREE.h],c:[...FREE.c],m:['chicken'],x:{}},open:1,cur:0,star:CUP.map(()=>0),ad:0,tips:0,tip2:0,tipm:[],co:0,fans:0,cards:{},offer:[],owed:0,gold:0,up:[0,0,0,0,0],day:'',q:[],egg:'',run:0,st:{plays:0,wins:0,kills:0,hold:0,steal:0,best:0},set:{snd:.8,mus:.6,sens:1,fov:78,inv:0,view:1,lang:'',q:-1}});
+const fresh=()=>({v:5,em:0,coat:0,sword:0,helm:0,mount:'chicken',mc:{},have:{l:[...FREE.l],h:[...FREE.h],c:[...FREE.c],m:['chicken'],x:{}},open:1,cur:0,star:CUP.map(()=>0),ad:0,tips:0,tip2:0,tipm:[],co:0,fans:0,cards:{},offer:[],owed:0,gold:0,gon:0,up:[0,0,0,0,0],day:'',q:[],egg:'',run:0,st:{plays:0,wins:0,kills:0,hold:0,steal:0,best:0},set:{snd:.8,mus:.6,sens:1,fov:78,inv:0,view:1,lang:'',q:-1}});
 // the tasks of a day: what to do, how often (easy, middle, hard), what it pays
 const TASK=[['kills',[40,70,120]],['hold',[90,150,240]],['steal',[6,10,16]],['win',[1,2,3]],['corn',[3,5,7]],['fly',[15,25,40]],['star',[2,3,4]]],PAY=[60,90,130];
 const key=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
