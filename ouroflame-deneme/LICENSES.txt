@@ -1,0 +1,71 @@
+Absurd Arena: Dragons. Where everything in the game comes from
+
+CODE
+Written for this game, on top of two bundled libraries:
+three.js r180, Copyright 2010-2025 three.js authors, MIT license (text below)
+fflate, Copyright 2026 Arjun Barrett, MIT license (text below)
+CrazyGames SDK v3 is loaded from CrazyGames' own server under their terms.
+
+LAND, DRAGONS, STAFF, SKY AND ALL PICTURES INSIDE THE GAME
+Shaped and painted by this game's own programs (build/*.py, build/ero.c, src/). No outside models or pictures, no image generator.
+
+COVERS ON THE GAME'S STORE PAGE
+Not part of these files. The original picture and logo were made by the game's owner with ChatGPT; the portrait and square covers were made from it with Gemini, which also filled in the sky and wing where the logo was moved on the landscape cover.
+
+FONTS
+Grenze Gotisch and Grenze, Copyright 2020 The Grenze Gotisch Project Authors and 2019 The Grenze Project Authors (Omnibus-Type), SIL Open Font License 1.1. Full texts: OFL-GrenzeGotisch.txt, OFL-Grenze.txt.
+
+MUSIC
+music0 is the music of Absurd Arena, the same file as in that game. It was made with ElevenLabs Music on the game owner's own account; use follows the terms of that account's plan.
+
+HORN AND CHAPTER END
+horn and win hold the round signal of Absurd Arena (war drums and a low horn), made with ElevenLabs on the game owner's own account; use follows the terms of that account's plan. The piano in win, gem and ok is Meta Piano by Meta, CC0 1.0: https://github.com/facebookincubator/Meta-open-sound
+
+ALL OTHER SOUNDS: RECORDINGS IN THE PUBLIC DOMAIN (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/)
+Fire, wings, wind, dragon voices, hits, explosions, spells, lightning, water, crystals and buttons were cut, slowed, layered and levelled for this game from the recordings below. CC0 asks for no credit; they are listed with thanks.
+
+Recordings from freesound.org, taken from the clips that the ESC-50 collection (https://github.com/karolpiczak/ESC-50) lists as CC0. Maker, name, source:
+Adam_N: "Fire.wav", https://freesound.org/people/Adam_N/sounds/164661/
+Agaxly: "Breaking Glass #3.wav", https://freesound.org/people/Agaxly/sounds/233605/
+C_Rogers: "glass-explosion_01.ogg", https://freesound.org/people/C_Rogers/sounds/203371/
+C_Rogers: "glass-shattering_01.ogg", https://freesound.org/people/C_Rogers/sounds/203375/
+Carlvus: "CFX-20130331-UK-DorsetSeaBeach02.wav", https://freesound.org/people/Carlvus/sounds/182613/
+chrscrwfrd18: "Thunder.wav", https://freesound.org/people/chrscrwfrd18/sounds/156993/
+chrscrwfrd18: "Lightening.wav", https://freesound.org/people/chrscrwfrd18/sounds/156999/
+daveincamas: "20120720Thunder.wav", https://freesound.org/people/daveincamas/sounds/161519/
+Everard: "Foc.WAV", https://freesound.org/people/Everard/sounds/17808/
+felix.blume: "A pig grunting, grumbling and falling asleep (France, Limousin)", https://freesound.org/people/felix.blume/sounds/158746/
+felix.blume: "Two bulls singing in the desert of Arizona", https://freesound.org/people/felix.blume/sounds/202111/
+felix.blume: "Bulls and cows in a field in Missouri, USA.", https://freesound.org/people/felix.blume/sounds/202795/
+felix.blume: "Cows mooing in a stockyard in St Joseph, Missouri, USA.", https://freesound.org/people/felix.blume/sounds/213915/
+gevaroy: "002.wav", https://freesound.org/people/gevaroy/sounds/173559/
+JarredGibb: "Pig - Scream 5 - 96kHz.wav", https://freesound.org/people/JarredGibb/sounds/233151/
+kingsrow: "Fire Crackling 01.wav", https://freesound.org/people/kingsrow/sounds/181563/
+kingsrow: "Fire Crackling 01.mp3", https://freesound.org/people/kingsrow/sounds/182369/
+klangfabrik: "roaring wind.aiff", https://freesound.org/people/klangfabrik/sounds/117773/
+laribum: "burning-fire-steam.wav", https://freesound.org/people/laribum/sounds/213802/
+laribum: "ps_flighby_02.wav", https://freesound.org/people/laribum/sounds/215445/
+laribum: "ps_fast_flighby_01.wav", https://freesound.org/people/laribum/sounds/215447/
+laribum: "ps_flighby_highgain_01.wav", https://freesound.org/people/laribum/sounds/215449/
+lolamadeus: "Distressed Mother Cow and Calves.wav", https://freesound.org/people/lolamadeus/sounds/194899/
+mffm: "Airliner Flyby.wav", https://freesound.org/people/mffm/sounds/235956/
+monotraum: "sea waves atmo.wav", https://freesound.org/people/monotraum/sounds/208810/
+ReadeOnly: "Fire_Loop.wav", https://freesound.org/people/ReadeOnly/sounds/186924/
+sagetyrtle: "crackling_fire_021012.wav", https://freesound.org/people/sagetyrtle/sounds/145774/
+SoundCollectah: "fire burning.mp3", https://freesound.org/people/SoundCollectah/sounds/158476/
+soundmary: "Fireworks - explode and fizz.wav", https://freesound.org/people/soundmary/sounds/117615/
+soundmary: "fireworks exploding 1.wav", https://freesound.org/people/soundmary/sounds/117616/
+soundmary: "fireworks.wav", https://freesound.org/people/soundmary/sounds/117617/
+TheAcidRomance: "Pig Squealing.mp3", https://freesound.org/people/TheAcidRomance/sounds/260640/
+vhlam: "EXT RED SEA.wav", https://freesound.org/people/vhlam/sounds/133863/
+zolopher: "Airplane Pass.wav", https://freesound.org/people/zolopher/sounds/74361/
+
+Sound packs:
+rubberduck: 80 CC0 RPG SFX, 80 CC0 creature SFX, 100 CC0 SFX, 75 CC0 breaking / falling / hit sfx, 40 CC0 water / splash / slime SFX, 25 CC0 bang / firework SFX, CC0 1.0: https://opengameart.org/content/80-cc0-rpg-sfx and the maker's other packs on the same site
+Ben Burnes (abstractionmusic.com): Micro Pack, Organic Wooshes, "public domain (Creative Commons 0)"
+Both taken from https://github.com/Robj1925/free-sfx-library, which keeps the makers' notes.
+
+MIT LICENSE (three.js, fflate)
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

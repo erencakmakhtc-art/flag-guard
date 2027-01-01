@@ -1,0 +1,10 @@
+// What to do right now, at the right edge: the step of the journey, one small task beside it, and how near the next power is.
+// A task is only handed out when it can be done where you are. Finishing one counts like a beaten dragon towards the next power.
+import {land} from './core.js';import {TAU,hyp,pick} from './lib.js';
+const war=G=>G.foes.some(f=>!f.tame&&(f.mode==='war'||f.boss||f.mode==='show')),deer=G=>{let b=null,m=850;for(const h of G.flora.H)if(!(h.dead>0)){const d=hyp(h.x-G.P.p.x,h.z-G.P.p.z);if(d<m){m=d;b=h}}return b};
+const water=G=>{let n=0;for(let i=0;i<24;i++){const A=i/12*TAU,r=i<12?220:430;if(land.h(G.P.p.x+Math.sin(A)*r,G.P.p.z+Math.cos(A)*r)<-1)n++}return n>7};
+const L=G=>G.foes.find(f=>!f.boss&&f.mode==='war')?.l.id;
+// how many, how many more in later rounds, when it can be done
+export const TASK={spell:{n:2,g:1,ok:war},weak:{n:2,g:1,ok:war},dodge:{n:4,g:1,ok:G=>/moss|frost/.test(L(G)||'')&&G.foes.find(f=>f.mode==='war').l.left>2},gem:{n:1,g:0,ok:G=>G.P.mana<4},deer:{n:1,g:1,ok:G=>!!deer(G)},boost:{n:6,g:2,ok:()=>true},low:{n:4,g:1,ok:water}};
+export const nextTask=(G,was)=>{const d=G.td;let k=d===0?'spell':null;if(!k||!TASK[k].ok(G)){let P=Object.keys(TASK).filter(q=>q!==was&&TASK[q].ok(G));/* in a fight rather something of the fight */if(war(G)){const f=P.filter(q=>/spell|weak|dodge/.test(q));if(f.length&&Math.random()<.7)P=f}k=pick(P)||'boost'}const T=TASK[k];return{k,c:0,n:T.n+T.g*Math.min(3,d/4|0)}};
+export const taskMark=G=>G.task?.k==='deer'?deer(G):null;
