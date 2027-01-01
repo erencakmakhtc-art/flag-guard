@@ -34,8 +34,8 @@ export class Sim{
   step(dt){this.t+=dt;if(this.wait>0){this.wait-=dt;if(this.wait<=0)this.ev.push({t:'go'})}const run=this.wait<=0&&!this.over;
     for(const b of this.beasts){b.px=b.x;b.py=b.y;b.pz=b.z;b.pyaw=b.yaw}
     for(const u of this.units){if(u.st!=='ride'){u.px=u.x;u.py=u.y;u.pz=u.z}u.hitT+=dt;u.brT+=dt;u.safe=Math.max(0,u.safe-dt);u.cheer=Math.max(0,u.cheer-dt);if(u.th>0)u.th=Math.max(0,u.th-dt);if(u.lc>0){u.lc-=dt;if(u.lc<=0){u.lance=1;if(u.isP)this.ev.push({t:'lance',u})}}if(u.st==='ride'&&u.hitT>2.6&&u.bal<u.m.K.bal)u.bal=Math.min(u.m.K.bal,u.bal+dt*8);if(u.show){u.c.mz=0;u.c.yaw=u.m.yaw;u.c.ay=u.m.yaw-.25;u.c.ap=.34}else if(!u.isP)this.think(u,dt,run);else if(!run){u.c.mz=u.c.mx=0;u.c.th=u.c.br=u.c.sp=u.c.jump=false}}
-    for(const b of this.beasts)b.u?this.drive(b,b.u,dt):this.loose(b,dt);this.shove();for(const u of this.units)if(u.st==='ride')this.arms(u,dt);if(run)this.joust();for(const u of this.units){if(u.st==='ride')this.carry(u);else this.body(u,dt)}
-    if(run&&this.o.champ&&!this.chu&&this.left()<this.limit*(1-(this.o.champ.at??.42)))this.enter();if(run&&this.t>=this.limit+(this.o.wait??3)){if(!this.units.some(u=>u.st==='fly'&&u.by))this.finish()}}
+    for(const b of this.beasts)b.u?this.drive(b,b.u,dt):this.loose(b,dt);this.shove();for(const u of this.units)if(u.st==='ride')this.arms(u,dt);/* when the time is up nobody strikes any more, the last ones only finish their flight */if(run&&this.left()>0)this.joust();for(const u of this.units){if(u.st==='ride')this.carry(u);else this.body(u,dt)}
+    if(run&&this.o.champ&&!this.chu&&this.left()<this.limit*(1-(this.o.champ.at??.42)))this.enter();if(run&&this.t>=this.limit+(this.o.wait??3)){if(!this.units.some(u=>u.by&&(u.st==='fly'||u.st==='slide'))||this.t>this.limit+(this.o.wait??3)+7)this.finish()}}
   finish(){const r=this.rank();this.over={place:r.indexOf(this.p)+1,rank:r};this.ev.push({t:'over',place:this.over.place})}
   left(){return Math.max(0,this.limit-Math.max(0,this.t-(this.o.wait??3)))}
   // ---- a beast under its rider
@@ -92,7 +92,7 @@ export class Sim{
       // a touch is enough to mount
       for(const b of this.beasts)if(!b.u&&b.free>.5&&!b.air&&hy(b.x-u.x,b.z-u.z)<b.K.r+.75&&hy(b.vx,b.vz)<10){this.sit(u,b);break}}
     else if(u.st==='grab'){/* held in the jaws: see chew */}}
-  landed(u){const a=u.by;u.by=null;if(!a)return;let d=Math.round(u.dist);if(d<1)d=1;const x=u.champ?2:1;if(u.champ)u.champ=false;a.pts+=d*x;const rec=d>a.best;if(rec)a.best=d;this.ev.push({t:'land',u,a,d,x,rec})}
+  landed(u){const a=u.by;u.by=null;if(!a||this.over)return;let d=Math.round(u.dist);if(d<1)d=1;const x=u.champ?2:1;if(u.champ)u.champ=false;a.pts+=d*x;const rec=d>a.best;if(rec)a.best=d;this.ev.push({t:'land',u,a,d,x,rec})}
   // ---- what each beast can do besides running
   special(b,u){if(b.cd>0||b.spT>0||b.bt>0||b.prey)return;const k=b.K.sp;b.cd=b.K.cd;this.ev.push({t:'special',b,u,k});if(k==='flap'){b.spT=1.9;b.vy=9.6;b.air=true;b.at=0;b.v=Math.max(b.v,11)}else if(k==='rage'){b.spT=1.7;b.hits=0}else if(k==='bite'){b.bt=.52}else if(k==='dash'){b.spT=2.3}else if(k==='butt'){b.spT=.85;b.hits=0;if(!b.air){b.vy=4.6;b.air=true;b.at=0}b.v=Math.max(b.v,13)}else if(k==='shell'){b.spT=2.6}else if(k==='leap'){b.vy=12.5;b.air=true;b.at=0;b.slam=1;b.v=Math.max(b.v,12)}else if(k==='neigh'){/* nobody here has ever seen a horse */b.rear=1;for(const v of this.units){if(v===u||v.st!=='ride'||v.safe>0)continue;const d=hy(v.x-b.x,v.z-b.z);if(d>19)continue;v.daze=2.2;v.br=0;v.ai.bk=false;v.ai.bt=0;v.ai.ph='out';v.ai.t=1.8;v.ai.wy=v.m.yaw;v.ai.g=null;v.hitT=0;v.bal=Math.max(8,v.bal-34*(v.isP?(this.o.soft??1):1));v.sw=.5;v.sx=sin(b.yaw);v.sz=cos(b.yaw);this.ev.push({t:'daze',v,u})}}}
   // the frog comes down
