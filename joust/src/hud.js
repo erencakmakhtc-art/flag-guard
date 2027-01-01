@@ -47,5 +47,5 @@ export class Hud{
   // all the keys on one line, in the pause screen
   keys(){if(this.a.touch)return'';const k=(c,w)=>`<span>${c.length>12?`<kbd class="m">${c}</kbd>`:`<kbd>${esc(c)}</kbd>`}${t(w)}</span>`,A=this.a;return`<div class="ks">${k(A.key('KeyW'),'k_ride')}${k(A.key('KeyS'),'k_back')}${k(I.lmb,'k_lance')}${k(I.rmb,'k_shield')}${k('Space','k_jump')}${k(A.key('KeyQ'),'k_sp')}${k(A.key('KeyV'),'k_view')}</div>`}
   // the whole field, in the pause screen and at the end
-  table(s){const R=s.over?.rank||s.rank();return`<div class="tb"><p class="hd"><i></i><u></u><b></b><em>${t('met')}</em><em>${t('thr')}</em><em>${t('fell')}</em></p>${R.map((u,i)=>`<p class="${u===s.p?'me':''}${i<3?' q':''}"><i>${i+1}</i><u style="background:${css(u.col)}"></u><b>${esc(u===s.p?t('you'):u.name)}${u===s.chu?I.crown:''}</b><em>${u.pts}</em><em>${u.thr}</em><em>${u.fell}</em></p>`).join('')}</div>`}
+  table(s){const R=s.over?.rank||s.rank();return`<div class="tt"><p class="hd"><i></i><u></u><b></b><em>${t('met')}</em><em>${t('thr')}</em><em>${t('fell')}</em></p>${R.map((u,i)=>`<p class="${u===s.p?'me':''}${i<3?' q':''}"><i>${i+1}</i><u style="background:${css(u.col)}"></u><b>${esc(u===s.p?t('you'):u.name)}${u===s.chu?I.crown:''}</b><em>${u.pts}</em><em>${u.thr}</em><em>${u.fell}</em></p>`).join('')}</div>`}
 }

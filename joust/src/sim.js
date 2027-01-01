@@ -4,7 +4,7 @@ const PI=Math.PI,cl=(x,a,b)=>x<a?a:x>b?b:x,hy=Math.hypot,sin=Math.sin,cos=Math.c
 export const G=17;
 // v top speed, acc, turn radians a second, mass how hard it hits and how hard it is to shove, seat height, r body, hop, bal grip of whoever sits on it
 export const KINDS={
-  chicken:{v:13.8,acc:11,turn:2.7,mass:.95,seat:1.70,r:.80,hop:7.6,bal:112,sp:'flap',cd:6.5,tall:2.6,eye:2.88,back:.30},
+  chicken:{v:13.8,acc:11,turn:2.7,mass:.95,seat:1.70,r:.80,hop:7.6,bal:112,sp:'flap',cd:6.5,tall:2.6,eye:3.02,back:.34},
   boar:{v:13.2,acc:11.5,turn:2.25,mass:1.15,seat:1.445,r:.90,hop:5.8,bal:105,sp:'rage',cd:9,tall:1.7,eye:2.42,back:.20},
   trex:{v:11.8,acc:8,turn:1.85,mass:1.75,seat:2.33,r:1.05,hop:5.4,bal:125,sp:'bite',cd:10,tall:2.9,eye:3.42,back:.25},
   goat:{v:13.3,acc:12,turn:2.55,mass:1.0,seat:1.475,r:.82,hop:8.6,bal:100,sp:'butt',cd:7,tall:2.3,eye:2.74,back:.28},

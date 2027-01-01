@@ -12,7 +12,7 @@ const HMG=`uniform sampler2D uHM;vec4 hm(vec2 p){return textureLod(uHM,p/${S.toF
 vec3 hn(vec2 p){float e=${(W.CELL).toFixed(4)};float a=hm(p+vec2(e,0.)).x-hm(p-vec2(e,0.)).x,b=hm(p+vec2(0.,e)).x-hm(p-vec2(0.,e)).x;return normalize(vec3(-a,2.*e,-b));}
 `+LANDU+`// where the corn stands, and where the heather
 float corn(vec2 p){return uLd.x*smoothstep(.52,.56,texture(uNoise,p*.0052+.17).r+.02*sin(p.x*.4+p.y*.3));}
-vec3 grassTint(vec2 p){float a=texture(uNoise,p*.011).r,b=texture(uNoise,p*.043+.3).r;vec3 c=mix(uG[0],uG[1],a);c=mix(c,uG[2],smoothstep(.56,.84,b)*.65);c=mix(c,uG[3],smoothstep(.45,.15,b)*.6);c=mix(c,vec3(.62,.40,.10),corn(p)*.8);c=mix(c,mix(vec3(.30,.10,.26),vec3(.46,.20,.40),b),uLd.z*smoothstep(.42,.60,texture(uNoise,p*.0071+.4).r)*.75);return mix(c,vec3(.50,.56,.66),uSnow*smoothstep(.18,.60,a*.6+b*.55)*.86);}
+vec3 grassTint(vec2 p){float a=texture(uNoise,p*.011).r,b=texture(uNoise,p*.043+.3).r;vec3 c=mix(uG[0],uG[1],a);c=mix(c,uG[2],smoothstep(.56,.84,b)*.65);c=mix(c,uG[3],smoothstep(.45,.15,b)*.6);c=mix(c,vec3(.62,.40,.10),corn(p)*.8);c=mix(c,mix(vec3(.20,.095,.19),vec3(.34,.18,.31),b),uLd.z*smoothstep(.46,.62,texture(uNoise,p*.0071+.4).r)*.70);return mix(c,vec3(.50,.56,.66),uSnow*smoothstep(.18,.60,a*.6+b*.55)*.86);}
 `;
 // instance buffer that remembers what it holds, so an unchanged view uploads nothing
 function dyn(max,st,g,at){const buf=new T.InstancedInterleavedBuffer(new Float32Array(Math.max(1,max)*st),st,1);buf.setUsage(T.DynamicDrawUsage);let o=0;for(const[n,k]of at){g.setAttribute(n,new T.InterleavedBufferAttribute(buf,k,o));o+=k}g.instanceCount=max;let n=0,h=0,H=-1,C=-1;const ids=new Int32Array(max);
