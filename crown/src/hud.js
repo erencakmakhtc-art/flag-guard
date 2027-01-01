@@ -33,6 +33,6 @@ export class Hud{
     const kn=wr&&!wr.isP&&wr.act&&wr.act.k==='gKneel'&&wr.at<2.4&&p.st==='ground'&&Math.hypot(wr.x-p.x,wr.z-p.z)<wr.rad+5.5;if(kn!==this.kn){this.kn=kn;$('#jmp').classList.toggle('hid',!kn);$('#tJ').classList.toggle('go',!!kn)}
     const wi=(p.bow?'bow':'')+p.wid+'/'+p.ammo;if(this.wi!==wi){this.wi=wi;this.am.textContent=p.ammo;$('#tA').innerHTML=I[p.bow?'bow':p.wid];$('#tW').innerHTML=I[p.bow?p.wid:'bow']+(p.bow?'':`<span class="am">${p.ammo}</span>`)}}
   // place on the stage (0..1); what lies outside the view goes to its edge, with the way to turn
-  proj(f,cam){this.v.set(f.x,f.y,f.z).project(cam);let x=this.v.x,y=this.v.y;const beh=this.v.z>1,off=beh||Math.abs(x)>.93||Math.abs(y)>.90;let a=0;if(off){if(beh){x=-x;y=-.15}if(beh||Math.abs(x)>.93){x=(Math.sign(x)||1)*.91;y=Math.max(-.35,Math.min(.55,y));a=x>0?90:-90}else{y=Math.sign(y)*(y>0?.66:.7);a=y>0?0:180}}else if(y>.74)y=.74;return{x:x*.5+.5,y:-y*.5+.5,off,a}}
+  proj(f,cam){this.v.set(f.x,f.y,f.z).project(cam);let x=this.v.x,y=this.v.y;const beh=this.v.z>1,off=beh||Math.abs(x)>.93||Math.abs(y)>.90;let a=0;if(off){if(beh){x=-x;y=-.15}if(beh||Math.abs(x)>.93){x=(Math.sign(x)||1)*.91;y=Math.max(-.35,Math.min(.55,y));a=x>0?90:-90;/* above the thumb's buttons */if(this.app.touch&&x>0)y=Math.max(y,.45)}else{y=Math.sign(y)*(y>0?.46:.7);a=y>0?0:180}}else if(y>.58)y=.58;return{x:x*.5+.5,y:-y*.5+.5,off,a}}
 }
 const wrR=w=>w?w.scale*1.1:3;
