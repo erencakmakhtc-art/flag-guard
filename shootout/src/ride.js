@@ -29,7 +29,7 @@ export const Riding={
     for(const r of this.rides)if(r.k==='dragon'&&r.state==='perch'){const s=Math.sin(r.yaw),c=Math.cos(r.yaw);for(const u of this.units){if(u.st!=='alive'||u.ride)continue;const dx=u.x-r.x,dz=u.z-r.z;if(dx*dx+dz*dz>90||u.y>r.y+1)continue;const a=cl(dx*s+dz*c,-7.5,.2),ox=dx-s*a,oz=dz-c*a,d=hyp(ox,oz),R=(a<-1.2&&a>-5.5?1.45:1.0)+.3;if(d<R){const k=d<.01?[c,-s]:[ox/d,oz/d];P.slide(u,k[0]*(R-d),k[1]*(R-d),.35,1.5);if(u.ai&&(u.ai.psh=(u.ai.psh||0)+dt)>.7){u.ai.path=null;u.ai.hold=0;u.ai.psh=0}}}}
     // who is on foot does not stand inside an animal or a machine: it shoulders him aside
     {const p=this.p;if(p.st==='alive'&&!p.ride&&!p.chute)for(const r of this.rides){if(!r.g||r.shell||Math.abs(r.y-p.y)>2.2)continue;const L=r.k==='trex'?1.5:r.k==='bike'?.7:r.k==='ostrich'?.35:.2,R=(r.k==='trex'?1.05:r.k==='bike'?.45:r.k==='ostrich'?.75:.62)+.3,s=Math.sin(r.yaw),c=Math.cos(r.yaw),dx=p.x-r.x,dz=p.z-r.z,a=cl(dx*s+dz*c,-L,L),ox=dx-s*a,oz=dz-c*a,d=hyp(ox,oz);if(d<R){const k=d<.02?[c,-s]:[ox/d,oz/d],m=Math.min(R-d,9*dt);P.slide(p,k[0]*m,k[1]*m,.34,1.5)}}}
-    const p=this.p;this.can=p.st==='alive'&&!p.ride&&!this.over&&!p.chute?this.nearRide(p):null},
+    const p=this.p;this.can=p.st==='alive'&&!p.ride&&!this.over&&!p.chute&&!p.fly&&!(p.titan>0)?this.nearRide(p):null},
   // ---- an animal: runs along its nose, turns on the spot if need be; a bird's wings carry it a little way, then they must rest
   trot(r,q,dt){const B=BST[r.k],f=[Math.sin(r.yaw),Math.cos(r.yaw)],wet=W.landH(r.x,r.z)<W.WATER-.35;let v=r.vx*f[0]+r.vz*f[1];r.boost=0;r.flap=0;
     const gas=q?cl(q.mz,-1,1):0,run=q&&q.run&&gas>.1&&r.no>0&&!r.noOut&&r.grounded,jump=q&&q.jump;if(!jump)r.cj=0;
