@@ -17,6 +17,8 @@ export const H=new Float32Array(N*N),GM=new Float32Array(N*N),RD=new Float32Arra
 export let L=LANDS[0];export let KNOLL=[],RAMP=[];export const ICE={r:0};
 // ---- solids: posts {x,z,r,y1} only; the fence round the field is a rule of its own
 export const SOL=[],PLACE=[],TREES=[],SPAWN=[],CROWD=[];
+// places to get up on: flat heads {x,z,r,y1}; each of them is a solid too, so from the side it is a wall. And tents, whose roofs throw everybody up again
+export const PERCH=[],TENT=[];
 function raw(x,z){const s=L.seed,rr=Math.hypot(x,z);let h=L.a[0]*(1.0+1.0*noise(x*.017+s,z*.017+s*.7))+L.a[1]*noise(x*.05+s,z*.05)+.07*noise(x*.19,z*.19);
   for(const[a,b,q,r]of KNOLL){const d=((x-a)**2+(z-b)**2)/(r*r);if(d<4)h+=q*Math.exp(-d*1.6)*(1-d/4)}
   if(L.ice){const d=rr+2.2*noise(x*.09,z*.09);h+=(.35-h)*(1-ss(L.ice,L.ice+12,d))}
@@ -28,10 +30,16 @@ function raw(x,z){const s=L.seed,rr=Math.hypot(x,z);let h=L.a[0]*(1.0+1.0*noise(
   return h}
 const at=(A,x,z)=>{let u=(x+S/2)/CELL-.5,v=(z+S/2)/CELL-.5;u=cl(u,0,N-1.001);v=cl(v,0,N-1.001);const i=u|0,j=v|0,f=u-i,g=v-j,k=j*N+i;return(A[k]*(1-f)+A[k+1]*f)*(1-g)+(A[k+N]*(1-f)+A[k+N+1]*f)*g};
 export const groundH=(x,z)=>at(H,x,z),grassAt=(x,z)=>at(GM,x,z);
+// what carries somebody who is at height y: the ground, or the head of whatever he stands on
+export const topH=(x,z,y)=>{let h=groundH(x,z);for(const p of PERCH){if(y<p.y1-.6||p.y1<h)continue;const a=x-p.x,b=z-p.z;if(a*a+b*b<p.r*p.r)h=p.y1}return h};
+// the place he stands on, or flies over at less than four metres
+export const perchAt=(x,z,y)=>{for(const p of PERCH){const a=x-p.x,b=z-p.z;if(a*a+b*b<p.r*p.r&&y>p.y1-.6&&y<p.y1+4)return p}return null};
+// the roof of a round tent at r metres from its pole
+const ROOF=[[3.95,2.62],[2.6,3.5],[1.3,4.75],[.35,6.1],[0,6.9]];export const roofH=r=>{for(let i=1;i<ROOF.length;i++)if(r>=ROOF[i][0]){const[a,b]=ROOF[i-1],[c,d]=ROOF[i];return d+(b-d)*cl((r-c)/(a-c),0,1)}return 6.9};
 export function slopeN(x,z,o){const e=.5,a=groundH(x+e,z)-groundH(x-e,z),b=groundH(x,z+e)-groundH(x,z-e),l=1/Math.hypot(a,2*e,b);o[0]=-a*l;o[1]=2*e*l;o[2]=-b*l;return o}
 export const iceAt=(x,z)=>L.ice?1-ss(L.ice-1,L.ice+1.5,Math.hypot(x,z)+2.2*noise(x*.09,z*.09)):0;
 const post=(x,z,r,y1,m='wood')=>{const s={x,z,r,y1,m};SOL.push(s);return s};
-export function build(i){L=LANDS[i];SOL.length=PLACE.length=TREES.length=SPAWN.length=CROWD.length=0;KNOLL=[];RAMP=[];const r=rng(L.seed*97+5);
+export function build(i){L=LANDS[i];SOL.length=PLACE.length=TREES.length=SPAWN.length=CROWD.length=PERCH.length=TENT.length=0;KNOLL=[];RAMP=[];const r=rng(L.seed*97+5);
   // hills, well apart from each other
   for(let k=0;k<4000&&KNOLL.length<L.hills;k++){const a=r()*6.283,d=Math.sqrt(r())*74,x=Math.sin(a)*d,z=Math.cos(a)*d,q=13+r()*8;if(L.ice&&d<L.ice+18)continue;if(KNOLL.some(n=>Math.hypot(n[0]-x,n[1]-z)<(n[3]+q)*.92))continue;KNOLL.push([x,z,L.hh[0]+(L.hh[1]-L.hh[0])*r(),q])}
   const base=(x,z)=>raw(x,z);const R0=[];for(let k=0;k<4000&&R0.length<L.ramps;k++){const a=(R0.length+.5*r())/L.ramps*6.283+.4,d=(L.ice?40:26)+r()*36,x=Math.sin(a)*d,z=Math.cos(a)*d;if(KNOLL.some(n=>Math.hypot(n[0]-x,n[1]-z)<n[3]*.72))continue;const yaw=a+PI/2*(r()<.5?1:-1)+(r()-.5)*.9,l=8.5,sx=Math.sin(yaw),cz=Math.cos(yaw);R0.push({x,z,yaw,sx,cz,l,w:3.1,h:2.3+r()*.5,y:Math.min(base(x,z),base(x+sx*l,z+cz*l))})}RAMP=R0;
@@ -57,6 +65,12 @@ function place(r){const g=(x,z)=>groundH(x,z),add=(k,x,z,o={})=>{const p={k,x,z,
   for(let i=0,k=0;i<15&&k<400;k++){const a=r()*6.283,d=R+10+r()*11;if(near(a,.17))continue;const[x,z]=ring(a,d);if(PLACE.some(p=>p.k[0]==='t'&&Math.hypot(p.x-x,p.z-z)<10.5))continue;add(i%5<2?'tentR':'tentS',x,z,{yaw:a+PI+(r()-.5)*.6,team:i%9,s:.95+r()*.2,dy:-.25});i++}
   for(let i=0;i<(L.sky==='night'?7:5);i++){const a=i*1.31+.5,d=120+((i*37)%5)*42;const[x,z]=ring(a,d);PLACE.push({k:'balloon',x,z,y:46+((i*23)%4)*13,yaw:i,s:.9+(i%3)*.25,team:[0,2,1,4,5,6,3][i],tint:i*.137})}
   for(const q of RAMP)PLACE.push({k:'lip',x:q.x+q.sx*(q.l-.05),z:q.z+q.cz*(q.l-.05),y:q.y+q.h+.02,yaw:q.yaw,s:.98,team:0,tint:0});
+  // what one can get up on: a stage in the middle of the field, three more round it, and two tents to bounce off. Not in front of where the riders begin
+  {const q=rng(L.seed*53+9),start=[0,1,2].map(i=>[Math.sin(i*2*PI/3)*43,Math.cos(i*2*PI/3)*43]),flat=(x,z,w)=>{let a=1e9,b=-1e9;for(let i=0;i<12;i++){const t=i/12*6.283,h=g(x+Math.sin(t)*w,z+Math.cos(t)*w);a=Math.min(a,h);b=Math.max(b,h)}return b-a},H1={podium:2.77,rick:2.90,slab:2.90},R1={podium:4.55,rick:4.25,slab:4.45};
+    const up=(k,x,z,s,i)=>{const y=g(x,z);add(k,x,z,{yaw:q()*6.28,s,team:[1,3,2,4,5][i%5]});const t=post(x,z,R1[k]*s,y+H1[k]*s,k==='slab'?'rock':k==='rick'?'hay':'wood');t.top=1;PERCH.push(t)};
+    up('podium',0,0,1.12,0);const KS={fair:['podium','rick','slab'],farm:['rick','podium','rick'],canyon:['slab','slab','podium'],frost:['slab','podium','slab'],moor:['slab','podium','slab'],night:['podium','rick','slab']}[L.id],far=(x,z,m,w)=>!start.some(s=>Math.hypot(s[0]-x,s[1]-z)<14)&&!SOL.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+m)&&!SPAWN.some(s=>Math.hypot(s[0]-x,s[1]-z)<w+7)&&!RAMP.some(p=>Math.hypot(p.x+p.sx*4-x,p.z+p.cz*4-z)<w+11)&&!(L.id==='moor'&&Math.abs(Math.hypot(x,z)-31)<w+4);
+    KS.forEach((k,i)=>{let b=null,bs=-1e9;for(let n=0;n<260;n++){const a=(i+.5)/3*2*PI+(q()-.5)*1.5,d=(L.ice?40:24)+q()*(L.ice?20:32),x=Math.sin(a)*d,z=Math.cos(a)*d;if(!far(x,z,18,5))continue;const s=-flat(x,z,4.6)*3-Math.abs(d-36)*.03+q();if(s>bs){bs=s;b=[x,z]}}if(b)up(k,...b,1,i+1)});
+    for(let i=0;i<2;i++){let b=null,bs=-1e9;for(let n=0;n<260;n++){const a=(i+.15)/2*2*PI+(q()-.5)*2.2,d=(L.ice?38:30)+q()*30,x=Math.sin(a)*d,z=Math.cos(a)*d;if(!far(x,z,13,5))continue;const s=-flat(x,z,4)*3+q();if(s>bs){bs=s;b=[x,z]}}if(!b)continue;const[x,z]=b,y=g(x,z);add('tentR',x,z,{yaw:q()*6.28,team:[2,4][i],s:1,dy:-.15});const t=post(x,z,3.55,y+2.5,'wood');t.tent=1;t.y0=y-.15;TENT.push(t)}}
   // each land's own things
   const some=(n,d0,d1,m,f)=>{for(let i=0,k=0;i<n&&k<4000;k++){const a=r()*6.283,d=d0+Math.sqrt(r())*(d1-d0),[x,z]=ring(a,d);if(!free(x,z,m)||SPAWN.some(s=>Math.hypot(s[0]-x,s[1]-z)<7.5))continue;f(x,z,i);i++}};
   if(L.id==='farm'){some(7,16,80,7,(x,z,i)=>{add('bales',x,z,{yaw:r()*6.28});post(x,z,1.75,g(x,z)+3,'hay')});some(5,20,82,5,(x,z)=>{add('pumpk',x,z,{yaw:r()*6.28,s:1.1});post(x,z,1.15,g(x,z)+1.2,'hay')});for(const a of[1.35,4.75]){const[x,z]=ring(a,R+17),y=g(x,z)-.3;add('mill',x,z,{yaw:a+PI,y});PLACE.push({k:'blades',x:x-Math.sin(a)*3.1,z:z-Math.cos(a)*3.1,y:y+8.1,yaw:a+PI,s:1,team:15,tint:0})}}

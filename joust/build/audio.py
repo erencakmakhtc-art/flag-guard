@@ -3,8 +3,8 @@
 import sys,wave,subprocess,os,shutil
 import numpy as np
 SR=44100;D=sys.argv[1];H=os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(H,'..','sfx');G=os.path.join(H,'..','..')
-FROM={'last-knight':'break0 break2 clang0 clang1 clang2 block0 block1 block2 block3 hit0 hit1 hit2 hit3 hit4 hitbig0 hitbig1 hitbig2 hitbig3 fall0 fall1 fall2 fall3 heavy0 heavy1 parry0 parry1 parry2 step0 step1 step2 step3 step4 step5 swoosh0 swoosh1 swoosh2 swoosh3 round0 round1 pick0 pick1 hurt0 xhurt0 xhurt2 xhurt3 swap0 music0',
- 'ouroflame':'roar0 roar1 growl0 growl1 thud0 thud1 boom0 whiz0 whiz1 flap0 flap1','barrel':'hen0 hen1 hen2 rooster0 pig0 sheep0 sheep1 slurp0 gasp0 laugh0 laugh1 laugh2 clap0 l_birds l_wind l_crick fw0 fw1'}
+FROM={'last-knight':'break0 break2 clang0 clang1 clang2 block0 block1 block2 block3 hit0 hit1 hit2 hit3 hit4 hitbig0 hitbig1 hitbig2 hitbig3 fall0 fall1 fall2 fall3 heavy0 heavy1 parry0 parry1 parry2 step0 step1 step2 step3 step4 step5 swoosh0 swoosh1 swoosh2 swoosh3 round0 round1 pick0 pick1 xhurt0 xhurt2 xhurt3 swap0 music0',
+ 'ouroflame':'roar0 roar1 growl0 growl1 thud0 thud1 boom0 whiz0 whiz1 flap0 flap1','barrel':'hen0 hen1 hen2 rooster0 rooster1 pig0 sheep0 sheep1 slurp0 laugh0 laugh1 laugh2 clap0 l_birds l_wind l_crick fw0 fw1'}
 for g,L in FROM.items():
     for n in L.split():shutil.copy(f'{G}/{g}/sfx/{n}.m4a',f'{OUT}/{n}.m4a')
 def clip(f,a,b,fi=.004,fo=.06,sp=1.,db=-12):

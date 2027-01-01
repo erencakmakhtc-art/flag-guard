@@ -1,4 +1,4 @@
-Absurd Arena: Joust. Where everything in the game comes from
+Absurd Arena: Crown Snatchers. Where everything in the game comes from
 
 CODE
 Written for this game family, on top of three.js r188, Copyright 2010-2026 three.js authors, MIT license (text below). The models are thinned out with meshoptimizer, Copyright 2016-2026 Arseny Kapoulkine, MIT license, while the game is built; it is not part of the game.
@@ -11,13 +11,15 @@ FONTS
 Grenze Gotisch and Alegreya Sans, SIL Open Font License 1.1 (texts in fonts/).
 
 SOUNDS AND MUSIC OF THIS FAMILY
-music0, break, clang, block, hit, hitbig, fall, heavy, parry, step, swoosh, round, pick, hurt, xhurt, swap: the files of Absurd Arena: Last Knight and Capture the Flag, made earlier with the game owner's own ElevenLabs account; use follows the terms of that account's plan. Nothing new was made for this game.
+music0, break, clang, block, hit, hitbig, fall, heavy, parry, step, swoosh, round, pick, xhurt, swap: the files of Absurd Arena: Last Knight and Capture the Flag, made earlier with the game owner's own ElevenLabs account; use follows the terms of that account's plan. Nothing new was made for this game.
 
 RECORDINGS IN THE PUBLIC DOMAIN (CC0 1.0, creativecommons.org/publicdomain/zero/1.0)
 roar, growl, thud, boom, whiz, flap: from Absurd Arena: Dragons, cut there from CC0 recordings (freesound.org clips listed as CC0 by the ESC-50 collection, and rubberduck's CC0 packs on opengameart.org). The full list of makers is in ouroflame/LICENSES.txt.
 Cut from freesound.org recordings that the ESC-50 collection (github.com/karolpiczak/ESC-50) lists as CC0:
 hen0, hen1    felix.blume: https://freesound.org/people/felix.blume/sounds/187549/
 hen2          leosalom: https://freesound.org/people/leosalom/sounds/234879/
+rooster0      signorvaso: https://freesound.org/people/signorvaso/sounds/154957/
+rooster1      ecfike: https://freesound.org/people/ecfike/sounds/183487/
 pig0          felix.blume: https://freesound.org/people/felix.blume/sounds/208757/
 cheer0        AlaskaRobotics: https://freesound.org/people/AlaskaRobotics/sounds/221567/
 cheer1        AlaskaRobotics: https://freesound.org/people/AlaskaRobotics/sounds/221568/
@@ -25,7 +27,6 @@ clap0         dianadesim: https://freesound.org/people/dianadesim/sounds/130330/
 laugh0        smartxxd: https://freesound.org/people/smartxxd/sounds/244526/
 laugh1        scottemoil: https://freesound.org/people/scottemoil/sounds/263775/
 laugh2        morningfrost: https://freesound.org/people/morningfrost/sounds/118487/
-gasp0         cidchili: https://freesound.org/people/cidchili/sounds/54962/
 fw0, fw1      soundmary: https://freesound.org/people/soundmary/sounds/117616/
 l_birds       keweldog: https://freesound.org/people/keweldog/sounds/181132/
 l_crick       ianjuby: https://freesound.org/people/ianjuby/sounds/134802/

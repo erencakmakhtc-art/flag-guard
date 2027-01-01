@@ -5,7 +5,7 @@ const fresh=()=>({v:4,em:0,coat:0,sword:0,helm:0,have:{l:[...FREE.l],h:[...FREE.
 // levels: each asks for a little more than the one before
 export const xpFor=l=>70+l*50;export const level=x=>{let l=1;while(x>=xpFor(l)){x-=xpFor(l);l++}return{l,x,n:xpFor(l)}};
 // the tasks of a day: what to do, how often (easy, middle, hard), what it pays
-const TASK=[['kills',[20,35,60]],['hold',[40,60,90]],['steal',[4,6,9]],['win',[2,3,4]],['corn',[2,3,4]],['fly',[8,12,18]],['star',[2,3,4]]],PAY=[60,90,130];
+const TASK=[['kills',[40,70,120]],['hold',[90,150,240]],['steal',[6,10,16]],['win',[1,2,3]],['corn',[3,5,7]],['fly',[15,25,40]],['star',[2,3,4]]],PAY=[60,90,130];
 const key=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 export const EGG=[50,70,90,110,130,160,300];
 export class Save{
@@ -29,7 +29,7 @@ export class Save{
   get news(){return this.d.up.some((_,i)=>this.can(i))}
   // the match is over: what he has won and earned, whether the next one opens, and how strong the next rivals are
   finish(sim){const D=this.d,S=sim.stats,win=sim.over.win===0,i=D.cur,C=cup(i),w=C.win,o={win,team:sim.over.win,un:null,cur:i,next:false,opened:false,star:0,ns:0,done:[]};D.st.plays++;D.st.wins+=win?1:0;D.st.kills+=S.kills;D.st.hold+=Math.round(S.hold);D.st.steal+=S.steal;o.rec=S.best>D.st.best&&S.best>3;D.st.best=Math.max(D.st.best,S.best);
-    if(win){/* three stars: no rival has had the crown for ten seconds; two: none for twenty */const r=Math.max(sim.T[1],sim.T[2])/sim.need;o.star=r<1/3?3:r<2/3?2:1;if(i<CUP.length){o.ns=Math.max(0,o.star-D.star[i]);D.star[i]=Math.max(D.star[i],o.star)}D.ad=Math.min(0,D.ad+.06);if(w){const H=D.have[w[0]];if(!H.includes(w[1])){H.push(w[1]);o.un=w;if(w[0]==='l')D.sword=w[1];else if(w[0]==='h')D.helm=w[1];else D.coat=w[1]}}if(D.open<i+2){D.open=Math.min(999,i+2);o.opened=true}D.cur=Math.min(998,i+1);o.next=true}else D.ad=Math.max(-.36,D.ad-.09);
+    if(win){/* three stars: no rival has had the crown for thirty seconds; two: none for sixty */const r=Math.max(sim.T[1],sim.T[2])/sim.need;o.star=r<1/3?3:r<2/3?2:1;if(i<CUP.length){o.ns=Math.max(0,o.star-D.star[i]);D.star[i]=Math.max(D.star[i],o.star)}D.ad=Math.min(0,D.ad+.06);if(w){const H=D.have[w[0]];if(!H.includes(w[1])){H.push(w[1]);o.un=w;if(w[0]==='l')D.sword=w[1];else if(w[0]==='h')D.helm=w[1];else D.coat=w[1]}}if(D.open<i+2){D.open=Math.min(999,i+2);o.opened=true}D.cur=Math.min(998,i+1);o.next=true}else D.ad=Math.max(-.36,D.ad-.09);
     // coins: for the match, for every second under the crown, every man down, every crown struck off, every new star
     const m=Math.min(i,25);o.pay=[['cup',win?40+m*5:12+m*2],['crown',Math.round(S.hold)],['sword',S.kills*2],['crownx',S.steal*5],['star',o.ns*40]];o.co=o.pay.reduce((a,b)=>a+b[1],0);const L0=level(D.xp);o.xp=(win?60:25)+S.kills+Math.round(S.hold);D.xp+=o.xp;const L1=level(D.xp);o.L0=L0;o.L1=L1;if(L1.l>L0.l){o.lv=(30+10*L1.l)*(L1.l-L0.l);o.co+=o.lv}
     const got=[S.kills,Math.round(S.hold),S.steal,win?1:0,S.corn,S.fly,o.star];for(const q of D.q){if(q.p>=q.n)continue;q.p=Math.min(q.n,q.p+got[q.k]);if(q.p>=q.n){o.co+=q.r;o.done.push(q)}}D.co+=o.co;
