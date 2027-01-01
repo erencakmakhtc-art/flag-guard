@@ -8,7 +8,7 @@ export class Hud{
   // writes only what changed
   set(k,v,f){if(this.v[k]===v)return;this.v[k]=v;f(v)}
   caps(){const k=c=>this.a.key(c);$('#drg kbd').textContent=k('KeyQ');$('#nd kbd').textContent=k('KeyG');this.gl=null;this.v.rk=this.v.us=undefined}
-  start(s){this.v={};this.l5=0;this.ld=0;this.mul=0;this.ht=0;this.s=s;this.caps();this.al=0;this.mt=0;$('#feed').innerHTML='';$('#ban').className='';this.hide('dead');this.show('hud');this.bn=0;this.les=this.a.save.d.tips>=9?[]:['n1','n2','n5','n3','n4'];this.step=0;this.rt=0;document.body.classList.remove('rides','rided');for(const i of['use','rid','rk'])this.hide(i);this.gt=0;this.g0={x:s.p.x,z:s.p.z,f:0,a:0};this.guide(null);this.sb(false)}
+  start(s){this.v={};this.l5=0;this.ld=0;this.mul=0;this.ht=0;this.s=s;this.caps();this.al=0;this.mt=0;$('#feed').innerHTML='';$('#ban').className='';this.hide('dead');this.show('hud');this.bn=0;/* who played the game before there were flags sees only what is new */this.les=this.a.save.d.tips>=9?[]:this.a.save.d.tips===8?['n5','n3','n4']:['n1','n2','n5','n3','n4'];this.step=0;this.rt=0;document.body.classList.remove('rides','rided');for(const i of['use','rid','rk'])this.hide(i);this.gt=0;this.g0={x:s.p.x,z:s.p.z,f:0,a:0};this.guide(null);this.sb(false)}
   show(i){$('#'+i).classList.remove('hid')}hide(i){$('#'+i).classList.add('hid');if(i==='dead')document.body.classList.remove('down')}
   big(x,T=2,c=''){const e=$('#ttl');e.innerHTML=x;e.className='on '+c;e.style.animationDuration=T+'s';clearTimeout(this.bt);this.bt=setTimeout(()=>e.className='hid',T*1000)}
   frame(s,b,dt){const p=s.p,G=GUNS[p.gun],H=this.a.H;this.bases(s,b,dt);

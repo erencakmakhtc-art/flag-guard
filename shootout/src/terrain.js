@@ -16,18 +16,32 @@ export const CAPR=7,CAMP=[{x:0,z:78},{x:0,z:-78}];
 const ROADS=[[[0,84],[1.5,66],[-4,48],[3,30],[0,14],[0,0]],[[0,68],[-18,60],[-34,54],[-41,38],[-42,20],[-48,9],[-56,4]],[[0,68],[18,60],[34,54],[41,38],[42,20],[48,9],[56,4]]];
 const roadD=(x,z)=>{z=Math.abs(z);let m=1e9;for(const r of ROADS)for(let i=0;i+1<r.length;i++){const[a,b]=r[i],[c,d]=r[i+1],ex=c-a,ez=d-b,t=cl(((x-a)*ex+(z-b)*ez)/(ex*ex+ez*ez),0,1),q=Math.hypot(x-a-ex*t,z-b-ez*t);if(q<m)m=q}return m};
 export const shoreD=(x,z)=>Math.pow((Math.abs(x)/76)**4+(Math.abs(z)/96)**4,.25)+.020*noise(x*.05,z*.05)+.010*noise(x*.15,z*.15);
-// soft hills, high enough to hide behind and to jump from: x, z, height, radius
-const KNOLL=[[-25,42,2.7,13],[29,29,2.5,12],[-46,58,2.5,14],[47,62,2.4,13],[9,55,1.5,9],[-12,24,1.7,9],[43,14,1.6,9],[-37,17,1.6,9]];
+// Hills and ridges: nobody sees across the land, every way leads from one shelter to the next, and wherever one side can lie behind a crest the
+// other has a crest over against it. From x, z to x, z, height, half the width. The south half; the north is the same, turned about the middle
+const HILLS=[
+  /* the two banks of the brook, face to face over the bones, with a gap for the road */[-21,20,-6.5,17.5,3.5,6.4],[6.5,16.5,20,18.5,3.5,6.4],
+  /* behind them two hills that look over the banks */[-13,38.5,-10,36,4.4,9.2],[12,41,15.5,39,4.1,8.2],
+  /* over against the sword hill, and the ridge behind it that guards the mill */[32,16.5,36,15.5,4.3,7.8],[28.5,36.5,38.5,34,3.4,6],
+  /* west of the oak */[-53,42,-51,45,3.2,7],
+  /* the far west and the far east */[-61,27,-61,32,3.3,7],[59,34,58,40,3.4,7.4],[51,18,53,20,2.6,6],
+  /* before the camps, so that nobody is shot at while he comes out */[11,58,15,57,2.7,6.4],[-14,58,-17,59,2.6,6.2]];
+// banks of earth round the front of the bases: pole, distance, from and to which angle off the way to the other camp, height, half the width
+const BANKS=[];for(const[k,A]of[['mill',[[-74,-20],[28,70]]],['oak',[[-70,-28],[20,74]]],['helm',[[-60,-12],[32,80],[122,168],[-150,-104]]]])BANKS.push([k,A]);
+const seg=(x,z,a,b,c,d)=>{const ex=c-a,ez=d-b,l=ex*ex+ez*ez,t=l?cl(((x-a)*ex+(z-b)*ez)/l,0,1):0;return(x-a-ex*t)**2+(z-b-ez*t)**2};
+const bump=t=>t<4?Math.exp(-t*1.7)*(1-t/4):0;
+function hills(x,z){let h=0;for(const s of[1,-1]){const X=x*s,Z=z*s;if(Z<-14)continue;for(const[a,b,c,d,q,r]of HILLS)h+=q*(1+.22*noise(X*.13+c,Z*.13))*bump(seg(X+1.5*noise(X*.11,Z*.11+4),Z+1.5*noise(X*.12+9,Z*.12),a,b,c,d)/(r*r))}return h}
 // where a dragon waits: a broad low rock on either side of the middle
 export const PERCH=[[-56,0],[56,0]];export const HIGH=3.2;
+function banks(x,z){let h=0;for(const s of[1,-1]){const X=x*s,Z=z*s;for(const[k,A]of BANKS){const f=FLAGS.find(f=>f.k===k),dx=X-f.x,dz=Z-f.z,d=Math.hypot(dx,dz);if(d>19)continue;const a=Math.atan2(dx,-dz)*57.3,R=f.hill?10.4:12.6,q=f.hill?1.15:1.75,w=f.hill?2.3:2.9;let b=0;for(const[u,v]of A){const o=a<u?(u-a):a>v?(a-v):0,t=o/57.3*R;b=Math.max(b,bump(((d-R)**2+t*t)/(w*w)))}h+=q*b}}return h}
 function raw(x,z){const az=Math.abs(z);let h=1.15+1.15*noise(x*.021+3,az*.021+5)+.36*noise(x*.055,az*.055)+.10*noise(x*.17,az*.17);
-  for(const[a,b,q,r]of KNOLL){const d=((x-a)**2+(az-b)**2)/(r*r);if(d<4)h+=q*Math.exp(-d*1.7)*(1-d/4)}
+  h=h*.8+hills(x,z);
   // the shallow brook under the bones: no deeper than an ankle
   {const m=1-ss(34,46,Math.abs(x)),w=2.2+1.1*noise(x*.07,2),f=-1.17+.06*noise(x*.3,az*.3);h+=(f-h)*(1-ss(w,w+8.5,az))*m}
   for(const[a]of PERCH){const d=Math.hypot(x-a,z)+.9*noise(x*.2,az*.2);h+=(HIGH-h)*(1-ss(7,19,d))}
   h+=(BASE-h)*ss(62,71,az)*ss(40,27,Math.abs(x));
   // the floor of the bases; the two in the middle lie on a hill one sees from far away
   for(const f of FLAGS){const d=Math.hypot(x-f.x,z-f.z);if(f.hill){h+=(4.9-h)*ss(22,8.5,d+1.2*noise(x*.13,z*.13))}else{h+=(2.25-h)*ss(15,8,d);const[a,b,r]=f.l;h+=(2.25-h)*ss(r+6,r,Math.hypot(x-a,z-b))}}
+  h+=banks(x,z);
   const s=shoreD(x,z);h+=(-4.2-h)*ss(.93,1.08,s);return h}
 export function buildTerrain(){for(let j=0;j<N;j++)for(let i=0;i<N;i++){H[j*N+i]=raw((i+.5)*CELL-S/2,(j+.5)*CELL-S/2)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2,k=j*N+i;const a=H[j*N+Math.min(N-1,i+1)]-H[j*N+Math.max(0,i-1)],b=H[Math.min(N-1,j+1)*N+i]-H[Math.max(0,j-1)*N+i],sl=Math.hypot(a,b)/(2*CELL);const s=shoreD(x,z);
@@ -66,15 +80,25 @@ export function populate(){if(PLACE.length)return;const r=rng(77),g=(x,z)=>raw(x
     for(let i=0;i<10;i++)SPAWN[tm].push([(i%5-2)*4.4+(i>4?2.0:0),Z(75.4+(i>4?2.8:0))]);
     for(const[x,z,a]of[[-11.5,71.5,0],[11.5,71.5,0],[22.5,61.5,-.5]])BIKES.push([x*s,Z(z),s>0?Math.PI-a:-a,tm]);
     for(const[x,z,a,k]of[[-4.6,67.5,.25,'chicken'],[4.8,67.2,-.2,'ostrich'],[18.5,70.5,-.3,'trex'],[-22.5,60.5,.5,'ostrich']])BEASTS.push([x*s,Z(z),s>0?Math.PI-a:-a,tm,k]);
-    // cover in the field, far apart: boulders, low walls one can look over, sandbags
     const boul=(k,x,z,q,yaw,tint=0,R=1.18,h=1.55)=>{if(!clear(x,Z(z)))return;add(k,x,Z(z),{s:q,yaw:yw(yaw,s),tint,dy:-.22*q});post(x,Z(z),R*q,-2,g(x,Z(z))+h*q-.22*q,'rock')};
-    boul('rock0',-13.5,51.5,1.6,.4);boul('rock2',19.5,42.5,1.7,1.2);boul('rock1',14.8,17.5,1.7,.9);boul('rock0',37.5,55.0,1.7,2.4,2);boul('rock1',-32.5,49.5,1.5,2.0);boul('mrock',-46.5,33.5,1.35,.8,1,1.36,2.4);boul('mrock',-41.5,8.6,1.25,2.2,1,1.36,2.4);boul('rock2',47.5,30.5,1.8,3.0,2);
-    wall('lowwall',-4.2,38.5,4.4,1.12,.14,.36);wall('lowwall',31.5,12.5,4.4,1.12,-.55,.36);wall('lowwall',-24.5,12.8,4.4,1.04,-1.17,.36,{dy:-.14});bags(8.6,31.5,-.2);bags(-20.5,32.2,.3);bags(3.2,61.0,-.35);
     // the rim: black columns in the east, red rock in the west, two great crystals
     const col=(k,x,z,h,R,yaw=0,q=1)=>{add(k,x,Z(z),{yaw:yw(yaw,s),s:q,dy:-.3*q,tint:2});post(x,Z(z),R*q,-4,g(x,Z(z))+h*q-.3*q,'rock')};
     col('bas2',67.5,15.5,4.6,1.55,1.2,1.5);col('bas1',69.6,20.5,2.75,1.32,.4,1.4);col('bas2',67.0,44.0,4.6,1.55,2.4,1.3);col('bas0',64.4,47.6,1.42,1.40,2.7,1.3);
     add('cry2',68.5,Z(9.5),{yaw:s*3,s:1.1});post(68.5,Z(9.5),1.4,-3,6,'glass');CRY.push([68,g(68.5,Z(9.5))+2,Z(9.5)]);add('cry1',50.8,Z(9.8),{yaw:s*2,s:1.2});CRY.push([50.8,g(50.8,Z(9.8))+1,Z(9.8)]);
     for(const[x,z,q]of[[-69.5,30,1.9],[-68,44,1.5],[-70.5,60,1.6]])boul('mrock',x,z,q,z,1,1.3,2.0)});
+  // shelter in the field, where the ways of the two sides meet: on the crests, in the gaps between them and along the slopes. Turned about the middle like the hills
+  for(const s of[1,-1]){const yaw0=s>0?0:Math.PI,T=(x,z)=>zoneE(x,z)>.5?2:zoneW(x,z)>.5?1:0;
+    const boul=(k,x,z,q,yaw,R=1.18,h=1.55)=>{x*=s;z*=s;if(!clear(x,z,10.5))return;add(k,x,z,{s:q,yaw:yaw+yaw0,tint:T(x,z),dy:-.22*q});post(x,z,R*q,-3,g(x,z)+h*q-.22*q,'rock')};
+    // what is long lies level: as deep in the ground as its lowest end asks for
+    const long=(k,x,z,yaw,hx,hz,h,m)=>{x*=s;z*=s;yaw+=yaw0;const c=Math.cos(yaw),q=Math.sin(yaw),y=g(x,z);let lo=y;for(const a of[-1,1])for(const b of[-1,1])lo=Math.min(lo,g(x+a*hx*c+b*hz*q,z-a*hx*q+b*hz*c));const d=Math.min(.45,Math.max(0,y-lo-.05));add(k,x,z,{yaw,dy:-d-.04});box(x,z,hx,hz,y-1.2,y+h-d-.04,yaw,m)};
+    const wall=(x,z,yaw)=>long('lowwall',x,z,yaw,2.2,.36,1.12,'stone'),bags=(x,z,yaw)=>long('bags',x,z,yaw,1.35,.38,1.08,'sand');
+    /* the bank of the brook */bags(-16,19.4,.17);wall(-9.5,18.2,.17);boul('rock2',-3.4,14.8,1.25,.6);bags(9.6,17.0,-.15);boul('rock1',17,18.1,1.35,.9);
+    /* in the water's edge, half way over */boul('rock0',-24.5,7.5,1.5,2.1);boul('rock2',8.5,9.2,1.2,.3);
+    /* the hollow behind the bank and the two hills */boul('rock0',-1.5,28.5,1.45,1.4);wall(7.5,28.4,-.35);bags(-10.6,35.2,.45);boul('rock2',13.4,39.2,1.45,1.2);boul('rock1',-23.5,30,1.6,2.0);boul('rock0',24.5,28.2,1.6,.4);
+    /* before the sword hill */wall(33.6,14.9,.10);boul('rock2',43.5,11.5,1.4,2.2);
+    /* the ridge before the mill and the slopes of the helmet hill */bags(32.5,35.4,.25);boul('rock2',46.5,29.5,1.7,3.0);boul('rock1',-30.2,10.6,1.5,.7);boul('mrock',-45,34.2,1.3,.8,1.36,2.4);boul('mrock',-41,7.4,1.2,2.2,1.36,2.4);boul('rock0',-55.5,18,1.5,1.2);
+    /* the outer ways */boul('rock1',-60.5,40.5,1.6,2.6);bags(54,27.5,.5);boul('rock0',56.5,49,1.7,2.4);
+    /* behind the hills, on the way out of the camp */boul('rock0',-13.5,50.5,1.6,.4);boul('rock1',18.2,49.8,1.5,2.0);bags(2.6,55.5,-.2)}
   // the red arch over the western dragon's rock
   add('march',-66.5,0,{yaw:Math.PI/2,s:1.35,y:-1.4,tint:1});post(-66.5,8.1*1.35,2.4*1.3,-4,9,'rock');post(-66.5,-11.2*1.35,1.4*1.3,-4,9,'rock');
   const free=(x,z,m)=>{for(const s of SOL)if(Math.hypot(x-s.x,z-s.z)<s.r+m)return false;return true};

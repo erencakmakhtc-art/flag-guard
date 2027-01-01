@@ -10,8 +10,10 @@ export const Cover={
     const look=(x,y,z,m)=>P.ray(x,y,z,s*cp,sp,c*cp,m);
     // something low to sit behind
     if(low){const t=P.ray(u.x,u.y+.62,u.z,s,0,c,2),q=P.R.s;if(t<2&&(q?q.y1-u.y>.7&&q.y1-u.y<1.75:true))o.low=1}
-    const t0=look(u.x,E,u.z,2.6),solid=!!P.R.s;if(t0>=2.5)return o;const need=Math.min(14,t0+6);
-    if(low){for(const h of[1.28,1.46,1.64])if(look(u.x,u.y+h,u.z,need)>=need-.01){o.k='u';o.a=h;return o}}
+    const t0=look(u.x,E,u.z,low?6:2.6),solid=!!P.R.s,hy=E+sp*t0-u.y;if(t0>=(low&&!solid?5.9:2.5))return o;const need=Math.min(14,t0+6);
+    // over a wall just far enough to see; over the brow of a hill a little more, or the grass would fill the view
+    if(low&&!solid&&was==='u'&&u.rise&&hy>.12&&p>-.45){/* once up he stays up while he aims, also when he looks down the far side */o.k='u';o.a=u.rise;return o}
+    if(low&&(solid||hy>.3)){for(const h of[1.28,1.46,1.64])if(look(u.x,u.y+h,u.z,need)>=need-.01){o.k='u';o.a=solid?h:Math.min(EYE,h+.2);return o}if(!solid&&p>-.3&&look(u.x,u.y+EYE,u.z,20)>t0*2+2){o.k='u';o.a=EYE;return o}}
     if(!solid)return o;let b=0,ba=9;for(const d of was==='l'?[-1,1]:[1,-1])for(const a of[.36,.52,.68]){if(a>=ba)break;if(P.ray(u.x,E,u.z,-c*d,0,s*d,a+.24,true)<a+.22)break;if(look(u.x-c*d*a,E-.05,u.z+s*d*a,need)>=need-.01){b=d;ba=a;break}}
     if(b){o.k=b<0?'l':'r';o.a=Math.min(.74,ba+.06)}return o},
   // one tick: q.aim or q.fire brings him out, letting go brings him back. Bots give the side themselves (q.ln)
