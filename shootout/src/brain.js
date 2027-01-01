@@ -10,7 +10,7 @@ export const Brain={
   // ---- eyes and ears
   sense(u,A){const ey=this.eye(u),ex=u.hx,ez=u.hz,s=Math.sin(u.yaw),c=Math.cos(u.yaw),far=ENG[u.gun];let b=null,bs=1e9;const mad0=A.hitBy&&this.t-A.hitBy.t<2?A.hitBy.u:null;
     for(const v of this.units){if(v.team===u.team||v.st!=='alive')continue;const dx=v.x-u.x,dz=v.z-u.z,d=hyp(dx,dz),f=(dx*s+dz*c)/(d||1),mad=mad0===v,old=v===A.tgt;
-      if(d>(mad?100:far)||f<(old?-.2:.35)&&!(d<6&&v.spd>3)&&!mad)continue;const cr=v.cr||0,dk=.3*(v.dk||0),chest=P.see(ex,ey,ez,v.x,v.y+1.05-.4*cr-dk*.6,v.z);if(!chest&&!P.see(ex,ey,ez,v.hx,v.y+1.6-.5*cr-dk,v.hz))continue;
+      if(d>(mad?100:far)||f<(old?-.2:.35)&&!(d<6&&v.spd>3)&&!mad)continue;const cr=v.cr||0,dk=(v.isP?.3:.14)*(v.dk||0),chest=P.see(ex,ey,ez,v.x,v.y+1.05-.4*cr-dk*.6,v.z);if(!chest&&!P.see(ex,ey,ez,v.hx,v.y+1.6-.5*cr-dk,v.hz))continue;
       let sc=d*(old?.62:1)*(mad?.6:1)+(v.inv>0?30:0);if(u.sk>.3&&v.hp<45)sc*=.85;if(sc<bs){bs=sc;b=v;A.part=chest?0:1}}
     if(b){const d=hyp(b.x-u.x,b.z-u.z);if(b!==A.tgt){A.on=0;/* quicker when he knew where to look */const knew=A.mem&&this.t-A.mem.t<3&&hyp(A.mem.x-b.x,A.mem.z-b.z)<7;A.react=((.62-.40*u.sk)*(.75+this.R()*.5)+d*.006+(b.cr>.5?.12:0)+(b.isP&&u.team?.10+(d>30?.15:0):0))*(knew?.7:1);A.tgt=b;A.burst=0;A.tell=this.t+.25+.7*(1-u.wt)}
       A.see=this.t;A.mem={x:b.x,y:b.y,z:b.z,vx:b.vx||0,vz:b.vz||0,t:this.t,u:b};A.vis=true;

@@ -32,7 +32,7 @@ export class Save{
   // the battle one has got to: another sky each time, other bases to begin with, and bit by bit a few more on the other side
   setup(tier,n=this.d.battle){const D=this.d,U=D.up,i=(n-1)%6,sky=SKY[i],to={morning:'noon',noon:'sunset',sunset:'night',storm:'storm',night:'morning',snow:'snow'}[sky];
     const own=n<3?[-1,-1,0,1,0,1,-1]:n%4===0?[1,1,0,1,0,1,-1]:n%4===3?[-1,-1,0,1,0,1,1]:n%4===2?[1,-1,0,1,0,1,-1]:[-1,-1,0,1,0,1,-1];const size=[[13,15],[16,18],[18,20]][tier];
-    return{n,sky,sky2:to,owners:own,skill:D.skill,soft:.62+.38*Math.min(1,D.skill/.7)+.012*Math.min(25,Math.max(0,n-6)),el:[n<2?0:Math.min(4,1+(n-2)/3|0),n<3?0:Math.min(4,1+(n-3)/3|0),U.army>6?2:U.army>2?1:0],size:[size[0]+(U.army/3|0),size[1]+(n<2?-1:Math.min(3,n/5|0))],army:U.army,pl:{hp:150+U.vit*8,regen:55+U.vit*4,mk:{...D.mk},nade:2+(U.nad>2?1:0)+(U.nad>6?1:0),blast:1+.05*U.nad,fill:1+.06*U.pow,T:13+.5*U.pow,power:D.power,call:n===1?.45:0}}}
+    return{n,sky,sky2:to,owners:own,skill:D.skill,soft:.52+.48*Math.min(1,D.skill/.7)+.012*Math.min(25,Math.max(0,n-6)),el:[n<2?0:Math.min(4,1+(n-2)/3|0),n<3?0:Math.min(4,1+(n-3)/3|0),U.army>6?2:U.army>2?1:0],size:[size[0]+(U.army/3|0),size[1]+(n<2?-1:Math.min(3,n/5|0))],army:U.army,pl:{hp:150+U.vit*8,regen:55+U.vit*4,mk:{...D.mk},nade:2+(U.nad>2?1:0)+(U.nad>6?1:0),blast:1+.05*U.nad,fill:1+.06*U.pow,T:13+.5*U.pow,power:D.power,call:n===1?.45:0}}}
   put(){portal.set(KEY,JSON.stringify(this.d))}
   // the best finish that is open for a gun
   open(g){let i=0;while(i<4&&this.d.k[g]>=FIN[i+1])i++;return i}
