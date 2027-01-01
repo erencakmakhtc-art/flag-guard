@@ -1,4 +1,5 @@
 Absurd Arena: Crown
 Fonts: Alegreya Sans and Grenze Gotisch, SIL Open Font License 1.1 (fonts/OFL-AlegreyaSans.txt, fonts/OFL-GrenzeGotisch.txt).
 three.js, MIT License, Copyright 2010-2024 three.js authors.
+fflate, MIT License, Copyright 2023 Arjun Barrett.
 Models, textures and sounds were made for the Absurd Arena games.
