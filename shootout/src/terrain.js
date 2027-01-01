@@ -85,9 +85,9 @@ export function populate(){if(PLACE.length)return;const r=rng(77),g=(x,z)=>raw(x
     // the camp: open to the field, tents at its back, two banners in front
     add('tentbig',0,Z(113.5),{yaw:s>0?Math.PI:0,team:tm});post(0,Z(113.5),3.8,1,BASE+2.2,'cloth');post(0,Z(113.5),2.4,BASE+2.2,BASE+4,'cloth');for(const[x,z,a]of[[-13.5,111.5,2.7],[13.5,111.5,-2.7]]){add('tent',x,Z(z),{yaw:yw(a,s),team:tm});post(x,Z(z),2.35,1,BASE+1.8,'cloth');post(x,Z(z),1.3,BASE+1.8,BASE+3,'cloth')}
     for(const x of[-15,15]){add('stand',x,Z(95.5),{yaw:s>0?Math.PI:0,team:tm,s:1.35});post(x,Z(95.5),.14,1,8,'wood')}
-    for(const[x,z,a]of[[-6.8,110,.5],[6.8,110,-.5]]){add('grack',x,Z(z),{yaw:yw(a,s),team:tm});box(x,Z(z),.95,.3,1.5,3.4,yw(a,s),'wood')}for(const x of[-19.5,19.5]){add('brazier',x,Z(102.5),{});post(x,Z(102.5),.42,1.5,3.2,'metal')}
+    for(const[x,z,a]of[[-6.8,110,.5],[6.8,110,-.5]]){add('grack',x,Z(z),{yaw:yw(a,s),team:tm});box(x,Z(z),.95,.3,1.5,3.4,yw(a,s),'wood',{see:1})}for(const x of[-19.5,19.5]){add('brazier',x,Z(102.5),{});post(x,Z(102.5),.42,1.5,3.2,'metal')}
     acase(-4.4,110.6,.3);crate(18.4,107.5,1.15,.2);crate(-18.6,107.8,1.15,-.3);
-    for(const x of[0,-7.9,7.9]){add('cata',x,Z(96.8),{yaw:s>0?Math.PI:0});box(x,Z(96.8),1.35,2.6,0,g(x,Z(96.8))+2.6,0,'wood')}
+    for(const x of[0,-7.9,7.9]){add('cata',x,Z(96.8),{yaw:s>0?Math.PI:0});box(x,Z(96.8),1.35,2.6,0,g(x,Z(96.8))+2.6,0,'wood',{see:1}/* nothing to hide behind: one looks through it */)}
     for(let i=0;i<24;i++){const r=i>>3;SPAWN[tm].push([(i%8-3.5)*3.8+(r&1?1.9:0),Z(101.6+r*2.6)])}
     for(const[x,z,a]of[[-12,97.5,0],[12,97.5,0],[30,86.5,-.5],[36.5,62.5,.2],[-71,3.5,-1.2]])BIKES.push([x*s,Z(z),s>0?Math.PI-a:-a,tm]);
     for(const[x,z,a,k]of[[-4.6,93.5,.25,'chicken'],[4.8,93.2,-.2,'ostrich'],[21,96.5,-.3,'trex'],[-30.5,86.5,.5,'ostrich'],[-37,62,.3,'chicken'],[-79,0,-1.57,'trex']])BEASTS.push([x*s,Z(z),s>0?Math.PI-a:-a,tm,k]);

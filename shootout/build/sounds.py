@@ -155,7 +155,7 @@ for k in range(9):
         L=R.uniform(.05,.11);q=T(L);ch=np.sin(2*np.pi*np.cumsum(f*(1+.18*np.sin(q/L*np.pi*R.choice([1,2]))))/SR)*np.sin(np.pi*q/L)**2*.10
         for c in range(2):at(amb[c],ch,s+j*.13,(p if c else 1-p))
 save('air',amb,.7,'80k',fade=0)
-# ---- signals and music. D minor, drums of skin and wood, low strings, a horn
+# ---- signals: drums of skin and wood, a horn (the music, sfx/music.m4a, is Absurd Arena's own: ../assets/sfx/music0.m4a)
 def drum(f,k,g=1.,d=.9):t=T(d);return g*(sweep(t,f*2.1,f,.028)*ex(t,k)+bp(nz(d),200,1800)*ex(t,.018)*.55+modes(d,[(f*1.59,k*.5,.3),(f*2.14,k*.4,.2)]))
 def saw(f,t,det=(0,)):
     y=0
@@ -174,21 +174,6 @@ def hall(y,g=.22):
     for c in range(2):
         for dt in(.043,.071,.109,.157,.211,.283,.367):k=int((dt+.007*c)*SR);o[1-c]+=np.roll(bp(y[c],150,2600),k)*g*np.exp(-dt*3.6)
     return o
-B=60/92;BAR=B*4
-def theme(put):
-    prog=[(38,50,57,62),(38,50,57,65),(34,46,58,62),(36,48,55,64),(38,50,57,62),(41,53,57,60),(43,55,58,62),(33,45,57,61)]*2
-    for b,(r,a,c,e) in enumerate(prog):
-        t=b*BAR
-        for nn,p,g in((r,.5,.75),(a,.35,.42),(c,.65,.36),(e,.55,.30)):put(string(m(nn),BAR*.98,.35,.6,700 if b<8 else 1000),t,g*.55,p)
-        pat=[0,12,7,12,0,12,10,7] if b%4!=3 else [0,12,7,10,12,10,7,3]
-        for i,q in enumerate(pat):put(pluck(m(r+12+q)),t+i*B/2,(.34 if i%2 else .46)*(1 if b>1 else .6),.3 if i%2 else .62)
-        put(drum(58,.28),t,.95);put(drum(58,.24),t+B*2.5,.62)
-        if b>=4:
-            for q,g in((1.,.4),(1.75,.24),(3.,.42),(3.5,.28)):put(drum(96,.14),t+B*q,g,.62)
-            for i in range(8):put(bp(nz(.05),5000,None)*ex(T(.05),.010),t+i*B/2,.10 if i%2 else .05,.7)
-    mel=[(8,0,62,1.5),(8,1.5,65,.5),(8,2,69,2),(9,0,67,1),(9,1,65,1),(9,2,64,2),(10,0,65,1.5),(10,1.5,62,.5),(10,2,58,2),(11,0,60,1),(11,1,64,1),(11,2,67,2),(12,0,69,1.5),(12,1.5,72,.5),(12,2,74,2),(13,0,72,1),(13,1,69,1),(13,2,65,2),(14,0,67,1.5),(14,1.5,70,.5),(14,2,74,1.5),(14,3.5,72,.5),(15,0,73,2),(15,2,69,2)]
-    for b,q,nn,L in mel:put(horn(m(nn-12),L*B*.92),b*BAR+q*B,.30,.45)
-save('theme',hall(song(BAR*16,theme)),.86,'96k',fade=0)
 def jing(L,d):
     def f(put):
         for x,t,g,p in L:put(x,t,g,p)
@@ -196,14 +181,8 @@ def jing(L,d):
 save('go',jing([(drum(58,.3),0,.9,.5),(horn(m(50),.8),0,.6,.45),(horn(m(57),.8),0,.45,.6)],1.7),.85)
 save('win',jing([(drum(58,.3),0,.9,.5),(drum(58,.3),.42,.8,.5),(drum(58,.4),.84,1.,.5)]+[(horn(m(n),L),t,.42,p) for n,t,L,p in((50,0,.36,.4),(57,0,.36,.6),(53,.42,.36,.4),(60,.42,.36,.6),(57,.84,1.9,.35),(62,.84,1.9,.5),(66,.84,1.9,.65),(50,.84,1.9,.5))],3.4),.88)
 save('lose',jing([(drum(52,.4),0,.9,.5),(drum(52,.5),.9,.8,.5)]+[(horn(m(n),L,.12),t,.42,p) for n,t,L,p in((50,0,.8,.4),(57,0,.8,.6),(48,.9,.6,.4),(55,.9,.6,.6),(46,1.6,1.5,.4),(53,1.6,1.5,.6),(58,1.6,1.5,.5))],3.6),.85)
-save('beep',modes(.16,[(880,.045,1),(1760,.03,.4)]),.5);save('lead',seq(.5,[(modes(.3,[(587,.09,1),(1174,.06,.4)]),0,.8),(modes(.4,[(880,.12,1),(1760,.08,.4)]),.11,1.)]),.5);save('lost',seq(.5,[(modes(.3,[(587,.09,1),(1174,.06,.4)]),0,.8),(modes(.4,[(440,.12,1),(880,.08,.4)]),.11,1.)]),.5)
 save('ui',click(1.1,.07)*.6+modes(.07,[(620,.02,.5)]),.45);save('pickup',seq(.6,[(modes(.5,[(1174,.12,1),(2348,.08,.5)]),0,.6),(modes(.5,[(1480,.12,1),(2960,.08,.5)]),.07,.7),(modes(.5,[(1760,.16,1),(3520,.1,.5)]),.14,.9)]),.6)
-save('ready',jing([(drum(70,.25),0,.6,.5),(horn(m(57),.25),0,.4,.4),(horn(m(62),.7),.24,.5,.6)],1.4),.75)
 # the bases: a flag of ours goes up, one of ours is lost, one is being taken, and the tick of the hoist
-save('capg',jing([(drum(72,.28),0,.8,.5),(horn(m(57),.20,.03),0,.4,.4),(horn(m(62),.20,.03),.16,.45,.5),(horn(m(69),.85,.04),.32,.5,.6),(horn(m(66),.85,.04),.32,.3,.4)],1.9),.82)
-save('capb',jing([(drum(50,.4),0,.9,.5),(horn(m(57),.22,.04),0,.4,.5),(horn(m(51),.9,.06),.22,.5,.45)],1.7),.72)
-save('alarm',jing([(horn(m(62),.14,.03),0,.4,.5),(horn(m(62),.14,.03),.24,.4,.5)],.9),.5)
-save('tick',modes(.12,[(720,.030,1),(1440,.020,.4),(2300,.010,.25)])+click(.7,.12)*.25,.5)
 print(len(os.listdir(OUT)),'files',sum(os.path.getsize(OUT+f) for f in os.listdir(OUT))//1024,'KB')
 # ---- the catapult, blows on the ground, a gun that grows, giants
 def whoosh(d,lo,hi,pk):t=T(d);return bp(nz(d),lo,hi)*np.exp(-((t-pk*d)/(.26*d))**2)
@@ -212,7 +191,6 @@ def slam():t=T(1.3);return np.tanh(sweep(t,110,30,.07)*ex(t,.26)*1.7+bp(nz(1.3),
 save('slam',slam(),.95)
 save('stomp',seq(.6,[(sweep(T(.6),88,34,.05)*ex(T(.6),.13),0,1.6),(bp(nz(.6),50,500)*ex(T(.6),.06),0,1.2)]),.9)
 for i in range(2):save(f'burst{i}',np.tanh(boom(.9,2100+500*i,.42)*1.3),.9)
-save('level',jing([(drum(84,.16),0,.5,.5)]+[(modes(.9,[(m(n),.22,1),(m(n)*2,.14,.5),(m(n)*3,.07,.25)]),t,.42,q) for n,t,q in((62,0,.3),(66,.07,.45),(69,.14,.6),(74,.21,.5))]+[(horn(m(62),.5,.03),.21,.3,.4),(horn(m(69),.5,.03),.21,.3,.6)],1.3),.8)
 save('titan',seq(2.0,[(sweep(T(.7),40,190,.5)*np.clip(T(.7)/.6,0,1)**2,0,.8),(whoosh(.8,120,1800,.75),0,.9),(slam(),.55,1.2),(horn(m(38),.9,.03),.55,.6),(horn(m(45),.9,.03),.55,.5),(horn(m(50),.9,.03),.55,.4)]),.95)
 save('boss',jing([(drum(46,.6),0,1.,.5),(drum(46,.5),.5,.9,.5),(drum(46,.7),1.,1.,.5),(horn(m(34),1.5,.10),0,.7,.4),(horn(m(41),1.5,.10),0,.5,.6),(horn(m(35),1.0,.05),1.,.6,.5),(horn(m(40),1.0,.05),1.,.45,.55)],2.8),.9)
 save('small',seq(.6,[(whoosh(.6,150,1600,.25),0,1.),(sweep(T(.5),230,70,.16)*ex(T(.5),.14),0,.6)]),.6)
@@ -225,3 +203,22 @@ save('gift',jing([(drum(84,.16),0,.5,.5),(modes(.3,[(230,.05,1),(520,.03,.6)]),0
 for i in range(2):save(f'coin{i}',seq(.5,[(modes(.45,[(1975*(1+.06*i),.07,1),(3950,.05,.4)]),0,.7),(modes(.45,[(2637*(1+.06*i),.14,1),(5274,.07,.35)]),.065,1.)]),.5)
 save('falls',seq(2.2,[(np.sin(2*np.pi*np.cumsum(np.interp(T(2.1),[0,2.1],[1500,420])*(1+.01*np.sin(2*np.pi*9*T(2.1))))/SR)*np.clip(T(2.1)/.5,0,1)*np.clip((2.1-T(2.1))/.1,0,1),0,.5),(whoosh(2.1,200,1500,.9),0,.8)]),.5)
 save('rain',looped(lambda d:bp(nz(d),900,7500)*.5+bp(nz(d),200,900)*.28+bp(nz(d)*(R.random(int(d*SR))<.004),1200,6000)*5,5.,.5),.5,'64k')
+# ---- the flags: skin drums, cloth in the wind and a lute with gut strings, in D as the music is; no horns and no beeps
+def gut(f,d=1.6,k=.996,lp=2300):# a plucked string: noise that goes round a delay as long as one turn of the string and loses its edge on the way
+    N=int(SR/f);sr2=(N+.5)*f;n=int(d*sr2);x=np.zeros(n);e=bp(nz(.2)[:N+200],70,lp)[200:];c=int(N*.18);e=e-.8*np.roll(e,c);x[:N]=e/np.abs(e).max()
+    a=np.zeros(N+2);a[0]=1;a[N]=a[N+1]=-.5*k;y=lfilter([1],a,x);y=np.interp(np.arange(int(d*SR))/SR,np.arange(n)/sr2,y)
+    b=y+1.1*bp(y,90,260)+.5*bp(y,330,620);return bp(b,65,3600)*(1-ex(T(d),.0022))*np.clip((d-T(d))/.25,0,1)
+def cloth(d,n,g=1.):# a flag that catches the wind
+    t=T(d);y=np.zeros(len(t))
+    for i in range(n):q=.02+i*d*.62/n+R.uniform(0,.03);w=R.uniform(.045,.08);u=T(w*4);at(y,bp(nz(w*4),170,1500)*np.sin(np.pi*np.clip(u/(w*4),0,1))**1.6,q,(1-.7*i/n))
+    return y*g+bp(nz(d),220,1700)*np.sin(np.pi*t/d)*.22*g
+def skin(f,k,g=1.,d=.9):t=T(d);return g*(sweep(t,f*1.7,f,.032)*ex(t,k)+bp(nz(d),140,900)*ex(t,.020)*.5+modes(d,[(f*1.59,k*.55,.32),(f*2.30,k*.35,.14)]))
+strum=lambda N,t,g,d=1.9,gap=.030:[(gut(m(n),d-i*gap),t+i*gap,g*(.72+.07*i),.34+.08*i) for i,n in enumerate(N)]
+save('capg',jing([(skin(92,.15),0,.55,.45),(skin(62,.34),.19,1.,.5),(cloth(.95,6),.10,.34,.58)]+strum((50,57,62,66,69,74),.20,.50),2.4),.80)
+save('capb',jing([(skin(54,.42),0,1.,.5),(cloth(.7,3),.05,.20,.42)]+strum((45,51),.03,.42,1.1)+strum((38,45,50),.36,.55,1.6),2.1),.72)
+knock=lambda f,g=1.:g*(skin(f,.11,.8,.5)+modes(.5,[(f*2.02,.050,.55),(f*3.3,.022,.30)]))# skin over wood: high enough for the speaker of a phone
+save('alarm',jing([(knock(158),0,.75,.42),(knock(142),.19,1.,.46),(knock(158),.62,.55,.56),(knock(142),.81,.78,.58)],1.6),.55)
+save('tick',modes(.16,[(262,.036,1),(530,.022,.50),(1110,.008,.14)])+bp(nz(.16),300,1700)*np.sin(np.pi*T(.16)/.16)**2*.20,.5)
+save('ready',jing([(skin(70,.28),0,.55,.5)]+strum((57,62,69,74),.0,.55,1.7,.085),2.0),.72)
+wood=lambda f,d=.9:modes(d,[(f,.20,1),(f*3.93,.035,.16),(f*.5,.10,.12)])*(1-ex(T(d),.002))# a bar of wood over a hollow
+save('level',jing([(skin(84,.16),0,.45,.5)]+[(wood(m(n)),t,.34,q) for n,t,q in((62,0,.32),(66,.07,.46),(69,.14,.58),(74,.21,.5))]+strum((62,69,74),.21,.40,1.3),1.7),.78)

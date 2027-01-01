@@ -82,6 +82,8 @@ oC=vec4(c,min(1.,k+g*.7));}`);this.fu={uK:{value:0},uR:{value:0}};
     const aP=[-I.sight[0],-I.sight[1],I.sight[2]-H.ad];for(let i=0;i<3;i++){P[i]=mix(P[i],aP[i],ads);R[i]*=1-ads}P[1]+=.012*Math.sin(ads*Math.PI);R[2]+=.10*Math.sin(ads*Math.PI);
     // running: the gun swings across the body
     if(run>.001){const q=Math.sin(ph);P[0]+=run*(-.030+q*.012);P[1]+=run*(-.030);P[2]+=run*.045;R[0]+=run*(-.16+q*q*.05);R[1]+=run*(.62+q*.05);R[2]+=run*(-.18+q*.05)}
+    // in cover: the gun close to the body, its muzzle up
+    if(o.tuck>.001){const k=o.tuck*(1-ads)*(p.rl>0||p.thr>0||p.sw>0?.25:1)*(1-run);P[0]+=.035*k;P[1]+=-.055*k;P[2]+=.05*k;R[0]+=.50*k;R[1]+=.02*k;R[2]+=.10*k}
     P[0]+=bx-this.sx*.42*lk;P[1]+=by+this.sy*.40*lk-this.land-this.air-d*.26+ky;P[2]+=kz+d*.05;R[0]+=kp-this.sy*.9*lk-d*.9+this.land*1.4;R[1]+=this.sx*1.0*lk+d*.25;R[2]+=kr-this.sx*1.1*lk+(p.mx||0)*-.028*lk+d*.35;
     // ---- hands at work
     let hP=[I.fore[0],I.fore[1],I.fore[2]],hR=[0,0,0],mP=I.mag.slice(),mR=[0,0,0],mV=!I.pump,bolt=0,lh=1;if(id==='pistol'){hP=[.004,-.050,.012];hR=[-1.02,.10,-.10]}

@@ -1,0 +1,6 @@
+// node clipin.mjs : works out the clips anew and puts them into raw/army.bin; the soldiers stay as they are (pack.mjs army does both, slowly)
+import fs from 'fs';import {buildClips,FPS} from './clips.mjs';
+const f=new URL('.',import.meta.url).pathname+'raw/army.bin',b=fs.readFileSync(f),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n)),d=b.subarray(4+n),C=await buildClips(new URL('.',import.meta.url).pathname+'../..');
+const end=Math.min(...Object.values(h.clips).map(c=>c.o)),parts=[d.subarray(0,end)];let at=end;h.clips={};h.fps=FPS;
+for(const k in C){const c=C[k],m=c.fr.length,a=new Int16Array(m*68);c.fr.forEach((f,i)=>{let o=i*68;f.q.forEach((q,j)=>{if(i&&c.fr[i-1].q[j].dot(q)<0)q.set(-q.x,-q.y,-q.z,-q.w);for(const x of[q.x,q.y,q.z,q.w])a[o++]=Math.round(x*32767)});for(let j=0;j<3;j++)a[o++]=Math.round(f.p[j]*8192)});h.clips[k]={n:m,o:at,loop:c.loop?1:0,dur:+c.dur.toFixed(3),speed:+c.speed.toFixed(2)};const B=Buffer.from(a.buffer);parts.push(B);at+=B.length}
+let H=Buffer.from(JSON.stringify(h));while(H.length%4)H=Buffer.concat([H,Buffer.from(' ')]);const l=Buffer.alloc(4);l.writeUInt32LE(H.length);fs.writeFileSync(f,Buffer.concat([l,H,...parts]));console.log(Object.keys(h.clips).length,'clips')
