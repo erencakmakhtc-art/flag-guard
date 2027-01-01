@@ -69,7 +69,7 @@ export function populate(){if(PLACE.length)return;const r=rng(77),g=(x,z)=>raw(x
     // cover in the field, far apart: boulders, low walls one can look over, sandbags
     const boul=(k,x,z,q,yaw,tint=0,R=1.18,h=1.55)=>{if(!clear(x,Z(z)))return;add(k,x,Z(z),{s:q,yaw:yw(yaw,s),tint,dy:-.22*q});post(x,Z(z),R*q,-2,g(x,Z(z))+h*q-.22*q,'rock')};
     boul('rock0',-13.5,51.5,1.6,.4);boul('rock2',19.5,42.5,1.7,1.2);boul('rock1',14.8,17.5,1.7,.9);boul('rock0',37.5,55.0,1.7,2.4,2);boul('rock1',-32.5,49.5,1.5,2.0);boul('mrock',-46.5,33.5,1.35,.8,1,1.36,2.4);boul('mrock',-41.5,8.6,1.25,2.2,1,1.36,2.4);boul('rock2',47.5,30.5,1.8,3.0,2);
-    wall('lowwall',-4.2,38.5,4.4,1.12,.14,.36);wall('lowwall',31.5,12.5,4.4,1.12,-.55,.36);wall('lowwall',-24.5,12.8,4.4,1.12,.35,.36);bags(8.6,31.5,-.2);bags(-20.5,32.2,.3);bags(3.2,61.0,.05);
+    wall('lowwall',-4.2,38.5,4.4,1.12,.14,.36);wall('lowwall',31.5,12.5,4.4,1.12,-.55,.36);wall('lowwall',-24.5,12.8,4.4,1.04,-1.17,.36,{dy:-.14});bags(8.6,31.5,-.2);bags(-20.5,32.2,.3);bags(3.2,61.0,-.35);
     // the rim: black columns in the east, red rock in the west, two great crystals
     const col=(k,x,z,h,R,yaw=0,q=1)=>{add(k,x,Z(z),{yaw:yw(yaw,s),s:q,dy:-.3*q,tint:2});post(x,Z(z),R*q,-4,g(x,Z(z))+h*q-.3*q,'rock')};
     col('bas2',67.5,15.5,4.6,1.55,1.2,1.5);col('bas1',69.6,20.5,2.75,1.32,.4,1.4);col('bas2',67.0,44.0,4.6,1.55,2.4,1.3);col('bas0',64.4,47.6,1.42,1.40,2.7,1.3);
