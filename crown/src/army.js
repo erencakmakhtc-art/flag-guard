@@ -16,7 +16,10 @@ gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 vP=w;vN=n;vL=p;vC=aC;vE=aE;vU=aU/4096.;vI=vec4(iA.yzw,iB.x);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 #endif
 }`;
-    const fs=HEAD+LIT+OUT+PBR+`uniform vec3 uPal[16];uniform sampler2D uEmA;in vec3 vP,vN,vL;in vec4 vC,vE;in vec2 vU;flat in vec4 vI;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 a=vC.rgb*vC.rgb;float met=vE.x,ro=vE.y,ao=vC.a;int tt=int(vI.x+.5),t=tt&15,eb=tt>>4;
+    const fs=HEAD+LIT+OUT+PBR+`uniform vec3 uPal[16];uniform sampler2D uEmA;in vec3 vP,vN,vL;in vec4 vC,vE;in vec2 vU;flat in vec4 vI;void main(){
+// a giant's cloth right before the eye thins out, so that it never covers the view
+if(vI.w>1.9&&vE.z>.2&&vE.w<.5){float d=distance(vP,uCam);if(d<3.&&smoothstep(1.,3.,d)<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*.98+.01)discard;}
+vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 a=vC.rgb*vC.rgb;float met=vE.x,ro=vE.y,ao=vC.a;int tt=int(vI.x+.5),t=tt&15,eb=tt>>4;
 if(vE.w>.5){vec4 e=texture(uEmA,vec2((clamp(vU.x,.004,.996)+float(eb&3))*.25,(clamp(vU.y,.004,.996)+1.-float(eb>>2))*.5));a=mix(uPal[t],e.rgb*e.rgb,e.a);ro=.5;}else if(vE.z>.5)a*=uPal[t];
 float g=texture(uNoise,vU*2.+vP.xz*.0+vN.xy*.35).b;a*=mix(.86,1.1,g*.7+vI.z*.3);
 if(vI.w>1.9){float k=smoothstep(1.9,3.2,vI.w);float n1=texture(uNoise,vec2(vL.x+vL.z*.7,vL.y)*1.9).r,n2=texture(uNoise,vec2(vL.x-vL.z*.6,vL.y*.35)*9.).b,n3=texture(uNoise,vec2(vL.x*.9+vL.z,vL.y*1.1)*26.).b;
