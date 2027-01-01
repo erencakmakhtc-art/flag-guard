@@ -15,6 +15,8 @@ export const BASE=1.9; // the floor of the two camps
 export const FLAGS=[{k:'helm',x:-58,z:14,own:-1,hill:1},{k:'sword',x:58,z:-14,own:-1,hill:1},{k:'mill',x:46,z:70,own:0,l:[54.6,77.8,4]},{k:'chapel',x:-46,z:-70,own:1,l:[-54.8,-79.6,8.5]},{k:'oak',x:-46,z:70,own:0,l:[-53.8,76.6,3]},{k:'tower',x:46,z:-70,own:1,l:[54.4,-77,4.5]},{k:'bones',x:0,z:0,own:-1,mid:1}]/* l: where its landmark stands */;
 /* the bases from the left of the map to the right, as the row of little flags shows them */export const ROW=[4,2,0,6,1,3,5];
 export const CAPR=7,CAMP=[{x:0,z:104},{x:0,z:-104}],CATA=[{x:0,z:96.8},{x:0,z:-96.8}]; // the catapult the player flies from stands in the middle of his camp
+// giant mushrooms: where they stand and where they throw the soldiers to (he himself flies where he looks)
+export const PAD=[[17,57,7,17],[-17,-57,-7,-17],[-20,58,-47,22],[22,-57,47,-22],[68,43,62,4],[-68,-43,-62,-4],[-38,32,-9,4],[36,-33,9,-4]];
 const ROADS=[[[0,110],[1.5,90],[-4,66],[3,42],[0,20],[0,0]],[[0,92],[-13,76.5],[-30,73],[-46,70],[-54,50],[-57,30],[-58,14],[-68,8],[-78,4]],[[0,92],[13,76.5],[30,73],[46,70],[54,50],[57,30],[58,14],[68,8],[78,4]]];
 const roadD=(x,z)=>{z=Math.abs(z);let m=1e9;for(const r of ROADS)for(let i=0;i+1<r.length;i++){const[a,b]=r[i],[c,d]=r[i+1],ex=c-a,ez=d-b,t=cl(((x-a)*ex+(z-b)*ez)/(ex*ex+ez*ez),0,1),q=Math.hypot(x-a-ex*t,z-b-ez*t);if(q<m)m=q}return m};
 export const shoreD=(x,z)=>Math.pow((Math.abs(x)/RX)**4+(Math.abs(z)/RZ)**4,.25)+.020*noise(x*.05,z*.05)+.010*noise(x*.15,z*.15);

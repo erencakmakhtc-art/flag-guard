@@ -71,9 +71,10 @@ export const Brain={
     if(A.mode==='hunt'||A.mode==='flank'){if(A.path&&A.pi<A.path.length&&A.plan>-3||A.again>0)return;if(A.mode==='flank'&&m&&age<12&&this.R()<.6){A.mode='hunt';A.plan=2;this.go(u,A,N.at(m.x,m.y,m.z),{});return}A.mode='go';A.path=null;A.wait=.5+this.R()*.6}
     if(D.k==='escort'){const p=this.p,d=hyp(u.x-p.x,u.z-p.z);if(A.post<0||hyp(p.x-A.px,p.z-A.pz)>(d>14?4:5.5)&&this.t-A.pt>.5){A.post=this.spot(u,A,D);A.path=null;A.mode='go'}}
     else if(A.post<0||A.far&&(f.n[t]>0&&f.s[1-t]===0||this.t-A.pt>16)||A.mode==='post'&&this.t-A.pt>(A.rest||12)){A.post=this.spot(u,A,D);A.rest=9+this.R()*9;A.path=null;A.mode='go'}
-    if(A.mode==='go'&&!A.path&&!(A.again>0)){const X=N.cx(A.post),Z=N.cz(A.post),d=hyp(X-u.x,Z-u.z);if(d<1.3){A.mode='post';return}if(A.wait>0){A.wait-=el;return}if(d>38&&D.k!=='escort'&&this.wantRide(u,A))return;
+    if(A.mode==='go'&&!A.path&&!(A.again>0)&&!u.va?.pad){const X=N.cx(A.post),Z=N.cz(A.post),d=hyp(X-u.x,Z-u.z);if(d<1.3){A.mode='post';return}if(A.wait>0){A.wait-=el;return}if(d>38&&D.k!=='escort'&&this.wantRide(u,A))return;
       /* whoever comes second takes the other side of a base that is held */
       let g=A.post;if(f&&D.k==='take'&&f.s[1-t]>0&&this.nth(u)===1&&u.wt>.3&&d>30&&this.t-(A.vt||-99)>20){A.vt=this.t;const a=Math.atan2(u.x-f.x,u.z-f.z)+(u.seed<.5?1:-1)*1.35,n=N.at(f.x+Math.sin(a)*17,f.y,f.z+Math.cos(a)*17);if(n>=0&&Math.abs(N.cx(n))<W.PX-2&&Math.abs(N.cz(n))<W.PZ-2)g=n}
+      /* a mushroom on the way saves the walk */A.pad=-1;if(!(m&&m.u&&this.t-m.t<5)&&this.t-(A.pdx||-9)>8&&u.el!=='heavy'&&(u.seed*7%1)<.7){const i=this.viaPad(u,N.cx(g),N.cz(g));if(i>=0){const n=N.at(W.PAD[i][0],this.padY(i),W.PAD[i][1]);if(n>=0&&this.go(u,A,n,{fear:1})){A.pad=i;return}}}
       this.go(u,A,g,{fear:1,veil:m&&m.u&&u.wt>.4?.35:0})}
     else if(A.mode==='go'&&A.path&&A.pi>=A.path.length){const d=hyp(N.cx(A.post)-u.x,N.cz(A.post)-u.z);if(d<1.5)A.mode='post';else A.path=null}
     else if(A.mode==='post'&&hyp(N.cx(A.post)-u.x,N.cz(A.post)-u.z)>2.4){A.mode='go';A.path=null}},
@@ -82,7 +83,7 @@ export const Brain={
     q.mx=q.mz=0;q.run=q.crouch=q.fire=q.aim=q.jump=q.stop=q.dk=false;q.ln=0;
     if(A.mode==='mount'){const r=A.want;if(!r||r.drv||r.shell||r.state==='flee'||A.tgt&&A.vis&&hyp(A.tgt.x-u.x,A.tgt.z-u.z)<24){A.mode='go';A.path=null}else if(this.nearRide(u)===r){A.path=null;A.mode='go';A.post=-1;this.mount(u,r);A.rt=0;A.pc=0;return}else if((!A.path||A.pi>=A.path.length)&&!(A.again>0)){A.mode='go';A.path=null}}
     A.think-=dt;if(A.think<=0){const el=this.t-A.at;A.at=this.t;A.think=.13+this.R()*.06;this.sense(u,A);if(A.mode!=='mount')this.mind(u,A,el)}
-    if(A.again>0){A.again-=dt;if(A.again<=0&&A.ask)this.go(u,A,A.ask[0],A.ask[1])}
+    if(u.va?.pad)A.stuck=0;if(A.again>0){A.again-=dt;if(A.again<=0&&A.ask)this.go(u,A,A.ask[0],A.ask[1])}
     const T=A.tgt,m=A.mem,age=m?this.t-m.t:99,fresh=age<(m?.h?2.2:4.5),busy=A.path&&A.pi<A.path.length;let face=null,pit=0;
     // a bomb at the feet, a giant: away from it
     let flee=null;{const B=this.p.titan>0&&this.p.team!==u.team?this.p:this.boss&&this.boss.team!==u.team?this.boss:null;if(B&&!B.fly&&hyp(B.x-u.x,B.z-u.z)<(B.boss?8:9+6*u.seed))flee=B}for(const g of this.nades)if(g.u.team!==u.team&&hyp(g.x-u.x,g.z-u.z)<6&&g.t<1.3-.6*u.sk)flee=g;

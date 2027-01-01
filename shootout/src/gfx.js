@@ -113,7 +113,10 @@ emit(c,1.);}`});
 export const SKIES={ // sun elevation/azimuth(deg), colours are linear multipliers of sRGB picks
   morning:{el:33,az:-64,sun:0xffdfae,si:3.6,zen:0x4087d8,hor:0xf0dcba,glow:0xffb765,sky:0x9cc3ee,gnd:0x74694a,ai:.95,fog:[.0021,.96,4,.02],cl:[.47,.95,.70,0],exp:.92},
   noon:{el:50,az:-38,sun:0xfff1d6,si:3.5,zen:0x2f7fd8,hor:0xcfe6f7,glow:0xfff0c8,sky:0xa9cdf2,gnd:0x74764a,ai:1.0,fog:[.0018,.95,5,.02],cl:[.48,.95,.8,0],exp:.86},
-  sunset:{el:14,az:-74,sun:0xff9a4a,si:3.9,zen:0x4a5fa8,hor:0xffb56b,glow:0xff7a2a,sky:0x9a9cd0,gnd:0x6b4d3a,ai:.84,fog:[.0024,.96,3,.02],cl:[.55,.95,.5,0],exp:1.0}};
+  sunset:{el:14,az:-74,sun:0xff9a4a,si:3.9,zen:0x4a5fa8,hor:0xffb56b,glow:0xff7a2a,sky:0x9a9cd0,gnd:0x6b4d3a,ai:.84,fog:[.0024,.96,3,.02],cl:[.55,.95,.5,0],exp:1.0},
+  storm:{el:40,az:-50,sun:0xc4d6ea,si:1.35,zen:0x26344a,hor:0x55677d,glow:0x8298b2,sky:0x70869f,gnd:0x3e463f,ai:1.0,fog:[.0044,1,3,.015],cl:[.78,1,.3,0],exp:1.15,wet:1},
+  night:{el:38,az:-64,sun:0xa4bdff,si:1.55,zen:0x0d1c42,hor:0x324c7c,glow:0x6a8bd0,sky:0x5876b4,gnd:0x222c42,ai:1.0,fog:[.0026,.96,3,.02],cl:[.42,.7,.5,1],exp:1.45},
+  snow:{el:30,az:-58,sun:0xffe9d0,si:2.9,zen:0x6d9acb,hor:0xe0e9f2,glow:0xffe2b8,sky:0xb4cdea,gnd:0x9fb0c4,ai:.9,fog:[.0036,1,4,.018],cl:[.60,.9,.5,0],exp:.80,snow:1}};
 const tmp=new T.Color();
 export function setSky(a,b=a,t=0){const L=(x,y)=>x+(y-x)*t,A=SKIES[a],Z=SKIES[b];const el=L(A.el,Z.el)*Math.PI/180,az=L(A.az,Z.az)*Math.PI/180;U.uSun.value.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));const c=(u,k,m=1)=>{u.value.set(A[k]);tmp.set(Z[k]);u.value.lerp(tmp,t).multiplyScalar(m)};
   c(U.uSunC,'sun',L(A.si,Z.si));c(U.uZen,'zen');c(U.uHor,'hor');c(U.uGlow,'glow');c(U.uSkyA,'sky',L(A.ai,Z.ai));c(U.uGndA,'gnd',L(A.ai,Z.ai)*.8);U.uFog.value.set(...A.fog.map((x,i)=>L(x,Z.fog[i])));U.uCloud.value.set(...A.cl.map((x,i)=>L(x,Z.cl[i])));U.uExp.value=L(A.exp,Z.exp);U.uWet.value=L(A.wet||0,Z.wet||0);U.uSnow.value=L(A.snow||0,Z.snow||0)}

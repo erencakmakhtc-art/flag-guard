@@ -2,16 +2,16 @@
 // Who stands at a pole takes it, the more the faster; an enemy beside it slows that down or stops it. Falls, lost flags and, above all, holding fewer flags wear the morale down. At nothing it is over.
 import * as W from './terrain.js';import * as P from './phys.js';import * as N from './nav.js';
 const PI=Math.PI,hyp=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c),cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{a=(a+PI)%(2*PI);if(a<0)a+=2*PI;return a-PI};
-export const FLAGS=W.FLAGS,CAPR=W.CAPR;export const LOSS={fall:.21,mine:.40,cap:2.4,myCap:4.5,hold:.078,champ:10};
+export const FLAGS=W.FLAGS,CAPR=W.CAPR;export const LOSS={fall:.20,mine:.35,cap:2.4,myCap:4.5,hold:.078,champ:10};
 export const Flags={
-  flags0(){this.flags=FLAGS.map((f,i)=>({i,k:f.k,x:f.x,z:f.z,y:W.landH(f.x,f.z),hill:!!f.hill,mid:!!f.mid,owner:f.own,prog:0,taker:-1,h:f.own<0?.15:1,glow:0,n:[0,0],s:[0,0],contest:false,pIn:false,since:0}));this.morale=[100,100];this.cnt=[2,2];this.lead=0;this.cmdT=[0,0];this.scanT=0;this.sq=[[],[]];this.here=-1;
+  flags0(){this.flags=FLAGS.map((f,i)=>({i,k:f.k,x:f.x,z:f.z,y:W.landH(f.x,f.z),hill:!!f.hill,mid:!!f.mid,owner:this.o.owners?.[i]??f.own,prog:0,taker:-1,h:(this.o.owners?.[i]??f.own)<0?.15:1,glow:0,n:[0,0],s:[0,0],contest:false,pIn:false,since:0}));this.morale=[100,100];this.cnt=[0,1].map(t=>this.flags.filter(f=>f.owner===t).length);this.lead=0;this.cmdT=[0,0];this.scanT=0;this.sq=[[],[]];this.here=-1;
     for(const t of[0,1]){const L=this.units.filter(u=>u.team===t&&!u.isP),size=t===0&&this.p.isP?[2,3,3,3,2,3,2,3]:[3,3,3,3,2,3,2,3];let q=0,n=0;for(const u of L){/* the first two of the own side go with the player */u.sq=q;if(++n>=(size[q]||2)){n=0;q++}}this.sq[t]=Array.from({length:q+(n?1:0)},()=>({goal:-1,x:0,z:0,n:0,lock:0,t:0}));if(t===0&&this.p.isP)this.sq[0][0].esc=1}},
   // whoever counts at a pole: on foot or in the saddle
   counts(u){return u.st==='alive'},
   flagStep(dt){const F=this.flags,p=this.p;this.here=-1;for(const f of F){f.n[0]=f.n[1]=0;f.pIn=false;f.glow=Math.max(0,f.glow-dt*1.2);f.since+=dt}
-    for(const u of this.units){if(!this.counts(u))continue;for(const f of F)if(hyp(u.x-f.x,u.z-f.z)<CAPR&&Math.abs(u.y-f.y)<4.5){f.n[u.team]+=u.isP?1.5:1;if(u===p){f.pIn=true;this.here=f.i}}}
+    for(const u of this.units){if(!this.counts(u))continue;for(const f of F)if(hyp(u.x-f.x,u.z-f.z)<CAPR&&Math.abs(u.y-f.y)<4.5){f.n[u.team]+=u.isP?u.pk?.flag?3:1.5:1;if(u===p){f.pIn=true;this.here=f.i}}}
     if(this.over)return;for(const f of F){const a=f.n[0],b=f.n[1],t=a>b?0:b>a?1:-1;f.contest=a>0&&b>0;
-      if(t>=0&&t!==f.owner){if(f.taker!==t){f.prog-=dt*.6;if(f.prog<=0){f.prog=0;f.taker=t;this.ev.push({t:'take',i:f.i,team:t,was:f.owner,x:f.x,y:f.y,z:f.z})}}else f.prog+=dt*(f.pIn&&t===p.team?1.3:1)*cl(.075+.035*Math.abs(a-b),.1,.26)*(f.contest?.40:1)*(f.owner<0?1.35:1)}
+      if(t>=0&&t!==f.owner){if(f.taker!==t){f.prog-=dt*.6;if(f.prog<=0){f.prog=0;f.taker=t;this.ev.push({t:'take',i:f.i,team:t,was:f.owner,x:f.x,y:f.y,z:f.z})}}else f.prog+=dt*(f.pIn&&t===p.team?p.pk?.flag?2:1.3:1)*cl(.075+.035*Math.abs(a-b),.1,.26)*(f.contest?.40:1)*(f.owner<0?1.35:1)}
       else if(f.prog>0){f.prog-=dt*(t<0?.05:.22);if(f.prog<=0){f.prog=0;f.taker=-1}}
       const th=f.owner<0?(f.prog>0?f.prog:.15):f.prog>0?1-f.prog*.85:1;f.h+=(th-f.h)*Math.min(1,dt*3);
       if(f.prog>=1){const was=f.owner,T=f.taker,mine=p.isP&&T===p.team&&f.pIn;f.owner=T;f.prog=0;f.taker=-1;f.glow=1;f.h=.15;f.since=0;if(was>=0||mine)this.wear(1-T,mine?LOSS.myCap:LOSS.cap);for(const u of this.units)if(u.team===T&&this.counts(u)&&hyp(u.x-f.x,u.z-f.z)<CAPR){if(!u.caps)u.caps=0;u.caps++;if(u.hero){this.fill(u,.25);this.earn(u,2)}}this.ev.push({t:'cap',i:f.i,team:T,mine,was,x:f.x,y:f.y,z:f.z});}}
