@@ -8,4 +8,4 @@ export const CUP=[
 // what is open from the start
 export const FREE={l:[0],h:[0],c:[0,1,2]};
 // ad: made easier after defeats; first: the very first match; low: a weak machine gets fewer men
-export const rules=(i,ad=0,first=false,low=false)=>{const L=Math.max(0,Math.min(1,i/11+ad)),mix=(a,b)=>a+(b-a)*L;return{n:Math.min(low?12:18,Math.round(mix(13,18))),str:[mix(1.12,1.0),mix(.86,1.16),mix(.86,1.16)],skill:mix(.08,.95),soft:mix(.62,1.15)*(first?.8:1),press:L<.2?1:L<.65?2:3,big:L<.12?0:L<.7?1:2,arch:mix(.14,.28),slow:mix(1.35,.92),rest:mix(1.5,.8),wary:mix(.03,.28)}};
+export const rules=(i,ad=0,first=false,low=false)=>{const L=Math.max(0,Math.min(1,i/11+ad)),mix=(a,b)=>a+(b-a)*L;return{n:Math.min(low?12:18,Math.round(mix(13,18))),str:[mix(1.10,.94),mix(.86,1.42),mix(.86,1.42)],skill:mix(.08,1),soft:mix(.62,1.28)*(first?.8:1),press:L<.2?1:L<.65?2:3,big:L<.12?0:L<.7?1:2,arch:mix(.14,.28),slow:mix(1.35,.92),rest:mix(1.5,.8),wary:mix(.03,.28)}};
