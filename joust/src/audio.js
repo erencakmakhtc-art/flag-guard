@@ -46,13 +46,13 @@ export class Audio2{
     case'ouch':this.play('hit',.75,0,.8);if(R()<.5)this.play('hurt',.5,0,.95+R()*.1);break;
     case'slam':this.at('boom',e,d,.9,60,b);break;case'pslam':this.play('boom',.9,0,1.1);this.play('break',.4);break;
     case'bow':this.at('whiz',e,d,.35,45,b,1.25);break;case'stick':this.at('clang',e,d,.45,34,b,1.35);break;
-    case'land':this.at('boom',e,d,.45,50,b,1.25);break;case'fling':this.at('whiz',e,d,.5,110,b,.7);break;
+    case'land':if(!(this.ldT>s.t&&this.ldT<s.t+1)){this.ldT=s.t+.45;this.at('boom',e,d,.34,42,b,1.3)}break;case'fling':this.at('whiz',e,d,.5,110,b,.7);break;
     // the crown: gold ringing, and a horn when it is his
     case'take':if(e.u===p){this.play('hen',.6,0,1.08);this.play('round0',.55,0,1.12);this.play('pick',.7,0,1);this.crowd(.8,1)}else{this.at('pick',e,d,.9,90,b,.8);if(e.team===0)this.play('pick',.35,0,1.2);else this.play('round1',.16,0,1.1)}break;
     case'drop':this.at('clang',e,d,.9,80,b,1.5);if(e.by===p){this.play('break',.6,0,1.2);this.play('pick',.6,0,.8);this.crowd(.7,1)}break;
     case'pass':this.at('swoosh',e,d,.8,60,b,.8);this.at('pick',e,d,.5,60,b,1.4);break;case'clink':this.at('clang',e,d,Math.min(.8,e.v*.08),50,b,1.7);break;
     case'sec':{const left=s.need-e.n;if(e.u===p)this.play('pick',left<=6?.38:.15,0,left<=6?1.5+.05*(6-left):1.25);else if(left<=6)this.play('step',.55,0,1.5);if(left>0&&left<=5){/* the last five: a drum under every second, and the stands wake up */this.play('thud',.34+.05*(5-left),0,.8+.05*(5-left));if(left===5)this.crowd(.6,1)}break}
-    case'beat':{const v=e.v,me=v===p;if(me){this.play('hurt',.6);this.play('gasp',.5)}else this.at('xhurt',v.m,d,e.a===p?1:.6,40,b);if(e.a===p){this.play('hitbig',.9,0,.85);this.crowd(.75,1);if(R()<.45)this.play('laugh',.26)}if(me||e.a===p||d<46)setTimeout(()=>this.cry(v.m.k,v.m,d,me,b,.9),420);break}
+    case'beat':{const v=e.v,me=v===p;if(me){this.play('hurt',.6);this.play('gasp',.5)}else this.at('xhurt',v.m,d,e.a===p?1:v.gd?.35:.6,40,b);if(e.a===p){this.play('hitbig',.9,0,.85);this.crowd(.75,1);if(R()<.45)this.play('laugh',.26)}if(me||e.a===p||d<(v.gd?16:46))setTimeout(()=>this.cry(v.m.k,v.m,d,me,b,.9),420);break}
     case'back':if(e.u===p){this.cry(e.m.k,e.m,0,1,b,.7);this.play('round0',.25,0,1.3)}break;
     case'hop':e.b.u===p?this.play('swoosh',.22,0,.8):0;break;
     case'hoop':{const m=e.u===p,v=m?1:Math.max(0,1-d/80)*.5;this.play('parry',.5*v,0,1.5);this.play('pick',.8*v,0,1.5);this.play('round0',.35*v,0,1.35);if(m)this.crowd(.7,.8);break}case'hoopon':if(e.team===0)this.play('pick',.28,0,1.9);break;case'lay':if(e.u===p)this.play('hen',.55,0,1.35);this.at('pick',e,d,.5,40,b,.7);break;case'tailup':this.at('growl',e.b,d,.9,50,b,.9);break;case'tail':this.at('swoosh',e.b,d,1,50,b,.6);this.at('hitbig',e.b,d,.6,50,b,.8);break;case'egg':this.at('thud',e,d,.5,40,b,1.5);break;case'burst':this.at('boom',e,d,.9,90,b,1.35);this.at('break',e,d,.8,60,b,1.4);break;case'claw':if(e.u===p){this.play('hen',.8,0,.85);this.play('hitbig',.6,0,1);this.crowd(1,1.2)}break;
