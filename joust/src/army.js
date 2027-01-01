@@ -1,12 +1,11 @@
 // Instanced crowd renderer: every soldier is posed on the CPU (16 bones, layered clips) and drawn with one call per class and detail level.
 import {T,U,mat,VH,HEAD,LIT,OUT,PBR,Q} from './gfx.js';
 const NB=16,ROW=NB*3;
-export const KN=['r0','r1','r2','r3'];
 const SV=`uniform highp sampler2D uBones;in vec4 aC,aE,aB;in vec2 aU;in vec4 iA;in vec4 iB;
 mat4 bm(float b,float r){int x=int(b)*3,y=int(r);vec4 a=texelFetch(uBones,ivec2(x,y),0),c=texelFetch(uBones,ivec2(x+1,y),0),d=texelFetch(uBones,ivec2(x+2,y),0);return mat4(a.x,c.x,d.x,0.,a.y,c.y,d.y,0.,a.z,c.z,d.z,0.,a.w,c.w,d.w,1.);}
 `;
 export class Army{
-  constructor(gfx,pack,max=128){this.max=max;this.pack=pack;this.gfx=gfx;this.data=new Float32Array(ROW*max*4);this.tex=new T.DataTexture(this.data,ROW,max,T.RGBAFormat,T.FloatType);this.tex.needsUpdate=true;const u={uBones:{value:this.tex},uS:{value:1},uPlHit:{value:0}};
+  constructor(gfx,pack,max=128,KN=['r0','r1','r2','r3']){this.max=max;this.pack=pack;this.gfx=gfx;this.data=new Float32Array(ROW*max*4);this.tex=new T.DataTexture(this.data,ROW,max,T.RGBAFormat,T.FloatType);this.tex.needsUpdate=true;const u={uBones:{value:this.tex},uS:{value:1},uPlHit:{value:0}};
     this.J=pack.h.J;this.PAR=pack.h.PAR;
     const vs=VH+SV+`uniform float uS;out vec3 vP,vN;out vec4 vC,vE;out vec2 vU;flat out vec4 vI;void main(){vec3 p=position*uS;/* the flag on his own back folds away when the eye is right behind it */if(iB.x>0.&&p.y>1.52&&p.z<-.2&&aB.x==2.)p=mix(p,vec3(0.,1.5,-.215),iB.x);mat4 A=bm(aB.x,iA.x);vec3 w=(A*vec4(p,1.)).xyz,n=mat3(A)*normal;if(aB.z<254.){mat4 B=bm(aB.y,iA.x);float k=aB.z/255.;w=mix((B*vec4(p,1.)).xyz,w,k);n=mix(mat3(B)*normal,n,k);}
 #ifdef DEPTH
@@ -23,6 +22,7 @@ a=mix(a,vec3(.16,.12,.08),(1.-met)*.0+.45*smoothstep(.55,.05,vC.a)*step(.01,vC.a
 #endif
 a=mix(a,vec3(.75,.8,.88),uSnow*.5*smoothstep(.4,.9,n.y));ro=mix(ro,ro*.55,uWet);
 float sh=shadow(vP,n)*cloudSh(vP);vec3 c=shade(a,met,ro,mix(.18,1.,ao),n,vP,sh);
+/* dyed cloth lets some light through, so the team still shows from its dark side */if(vE.z>.5||vE.w>.5)c+=a*uSunC*(.12+.26*sat(-dot(n,uSun)));
 c+=vec3(1.,.85,.6)*vI.y*(.35+.65*pow(1.-sat(dot(n,normalize(uCam-vP))),1.5))*.42;
 #ifdef HQ
 c+=uPal[t]*pow(1.-sat(dot(n,normalize(uCam-vP))),4.)*.35*ao;
