@@ -1,7 +1,7 @@
 // Sound: the takes of build/sounds.py, placed by distance and side. A shot far away is another take, not a quieter one.
 import {wrap} from './sim.js';
-const SET={s_rifle:3,s_smg:3,s_shotgun:2,s_sniper:2,s_pistol:3,far:3,farbig:2,shell:2,case:3,i_stone:3,i_dirt:3,i_wood:2,i_metal:2,i_glass:2,i_water:2,body:2,whiz:3,st_dirt:4,st_stone:4,st_snow:3,st_water:3,clink:2,boom:2,crash:2,hen:3,growl:2};
-const ONE=['magout','magin','rack','bolt','pump','draw','dry','pin','toss','hitm','headm','killm','hurt','heart','jump','land','slide','fall','boomfar','roar0','roar1','flap','fire','air','theme','go','win','lose','beep','lead','lost','ui','pickup','ready','engine','breath','nitro','kick','spring','capg','capb','alarm','tick'];
+const SET={s_rifle:3,s_smg:3,s_shotgun:2,s_sniper:2,s_pistol:3,far:3,farbig:2,shell:2,case:3,i_stone:3,i_dirt:3,i_wood:2,i_metal:2,i_glass:2,i_water:2,body:2,whiz:3,st_dirt:4,st_stone:4,st_snow:3,st_water:3,clink:2,boom:2,crash:2,hen:3,growl:2,burst:2};
+const ONE=['magout','magin','rack','bolt','pump','draw','dry','pin','toss','hitm','headm','killm','hurt','heart','jump','land','slide','fall','boomfar','roar0','roar1','flap','fire','air','theme','go','win','lose','beep','lead','lost','ui','pickup','ready','engine','breath','nitro','kick','spring','capg','capb','alarm','tick','launch','slam','stomp','level','titan','boss','small'];
 const GR={stone:'i_stone',rock:'i_stone',bone:'i_wood',wood:'i_wood',sand:'i_dirt',dirt:'i_dirt',grass:'i_dirt',snow:'i_dirt',ash:'i_dirt',cloth:'i_dirt',metal:'i_metal',glass:'i_glass',water:'i_water'},ST={stone:'st_stone',rock:'st_stone',bone:'st_stone',wood:'st_stone',metal:'st_stone',snow:'st_snow',water:'st_water'};
 export class Audio2{
   constructor(){this.b={};this.vs=.8;this.vm=.6;this.last={};this.n=0;this.ut=-1e9;this.lt={}}
@@ -22,7 +22,7 @@ export class Audio2{
     const rate=r=>{const v=Math.abs(r.v),g=v<8?v/8:v<14.5?(v-8)/6.5*.55+.42:(v-14.5)/10*.55+.55;/* three gears */r.rv=(r.rv||0)+(g-(r.rv||0))*Math.min(1,dt*7);return .62+r.rv*.78+(r.boost?.16:0)+(r.grounded?0:.12)};const k=s.over?Math.max(0,.45-s.over.t*.12):1;if((this.mt=(this.mt||0)+dt)<.045)return;dt=this.mt;this.mt=0;
     S('own','engine',own?(.30+Math.min(.16,Math.abs(own.v)*.010)+(own.boost?.08:0))*k:0,own?rate(own):.7,0);S('oth','engine',o?.42*(1-od/52)**2*k:0,o?rate(o):.7,o?this.side(o,b)*Math.min(1,od/5):0);
     let B=0,bq=0;for(const r of s.rides)if(r.breath){const d=Math.hypot(r.x-c.x,r.z-c.z),v=Math.max(0,1-d/70);if(v>B){B=v;bq=r.drv===p?0:this.side(r,b)*.7}}S('br','breath',B*B*.85,1,bq);
-    const w=p.st==='alive'?p.ride?Math.min(1,Math.abs(p.ride.v)/24):p.chute?.5:0:0;if(this.md!=='menu'&&Math.abs(w-(this.wv||0))>.04){this.wv=w;this.ab?.to(.30+w*.85,.3)}}
+    const w=p.st==='alive'?p.ride?Math.min(1,Math.abs(p.ride.v)/24):p.fly?1:p.chute?.5:0:0;if(this.md!=='menu'&&Math.abs(w-(this.wv||0))>.04){this.wv=w;this.ab?.to(.30+w*.85,.3)}}
   beds(){if(!this.c)return;if(!this.ab&&this.b.air)this.ab=this.bed('air',this.sfx,0);if(!this.mb&&this.b.theme)this.mb=this.bed('theme',this.mus,0);this.mood(this.md||'menu')}
   // music belongs to the menu; in the match there is wind, and the drums come back for the last few points
   mood(m){this.md=m;this.mb?.to(m==='menu'?.8:m==='end'?.42:0,m==='menu'?.5:.9);this.ab?.to(m==='menu'?.12:.30,.6)}
@@ -38,13 +38,13 @@ export class Audio2{
     case'phurt':this.play('hurt',.5+Math.min(.4,e.d*.01));this.play('body',.6);break;
     case'whiz':if(performance.now()-(this.wz||0)>90){this.wz=performance.now();this.at('whiz',e,Math.max(1,d),.95,10,b)}break;
     case'snd':{const v={magout:.55,magin:.62,rack:.6,bolt:.62,pump:.75,shell:.6,draw:.5,dry:.5,pin:.55}[e.k]||.5;if(mine)this.play(e.k,v);else this.at(e.k,{x:e.u.x,z:e.u.z},Math.hypot(e.u.x-b.gfx.cam.position.x,e.u.z-b.gfx.cam.position.z),v*.7,13,b);break}
-    case'step':{const n=ST[e.m]||'st_dirt';if(mine)this.play(n,e.cr?.10:e.run?.34:.22);else this.at(n,e,d,e.u.team!==p.team?(e.cr?.12:e.run?1.05:.6):.16,e.u.team!==p.team?19:10,b);break}
+    case'step':{const n=ST[e.m]||'st_dirt';if(e.big){mine?this.play('stomp',.55):this.at('stomp',e,d,1,60,b);break}if(mine)this.play(n,e.cr?.10:e.run?.34:.22);else this.at(n,e,d,e.u.team!==p.team?(e.cr?.12:e.run?1.05:.6):.16,e.u.team!==p.team?19:10,b);break}
     case'case':this.play('case',.10+R()*.08,.3);break;
     case'jump':if(mine)this.play('jump',.3);break;case'land':if(mine)this.play('land',Math.min(.7,.15+e.v*.04));else this.at('land',e,d,.4,14,b);break;case'slide':this.play('slide',.6);break;
     case'toss':mine?this.play('toss',.5):this.at('toss',e,d,.5,18,b);break;case'clink':this.at('clink',e,d,.7*Math.min(1,e.v/5),26,b);break;
     case'boom':if(d<45)this.at('boom',e,d,1.25,70,b);if(d>22)this.play('boomfar',Math.max(.15,1-d/130)*.8,this.side(e,b)*.5);break;
-    case'kill':this.at('fall',e,d,e.v===p?.9:.5,26,b);break;
-    case'go':this.play('go',.8);break;case'over':setTimeout(()=>{this.play(e.win===p.team?'win':'lose',.95)},500);this.mood('menu');break;
+    case'kill':if(e.a===p&&e.v!==p&&d<60)this.play('body',.5,0,.8);this.at('fall',e,d,e.v===p?.9:.5,26,b);break;
+    case'go':this.play('go',.8);break;case'plaunch':e.u===p?this.play('launch',1):this.at('launch',e,d,1,90,b);break;case'slam':e.u===p?this.play('slam',e.big?1:.8):this.at('slam',e,d,1.1,80,b);break;case'burst':e.u===p&&d<12?this.play('burst',.7):this.at('burst',e,d,.9,90,b);break;case'level':this.play('level',.85);break;case'titan':this.play('titan',1);break;case'small':this.play('small',.7);break;case'boss':this.play('boss',.95);setTimeout(()=>this.play('roar0',.5,0,.7),900);break;case'bossdie':this.play('roar0',1,0,.62);setTimeout(()=>this.play('slam',1),620);break;case'windup':this.at('growl',e,d,1,60,b,.7);break;case'spin':this.at('rack',e,d,1.2,60,b,.6);break;case'vault':if(mine)this.play('jump',.35,0,.85);break;case'kicked':mine?this.play('body',1,0,.7):0;break;case'over':setTimeout(()=>{this.play(e.win===p.team?'win':'lose',.95)},500);this.mood('menu');break;
     case'mount':if(e.r.k==='bike')mine?this.play('kick',.8):this.at('kick',e,d,.6,34,b);else if(e.r.b)this.cry(e.r,mine?0:d,b,.9);else mine?this.play('roar1',.9):this.at('roar1',e,d,.9,90,b);break;case'leave':if(mine)this.play('slide',.35);break;
     case'crash':case'ram':{const q=Math.min(1,.35+(e.t==='ram'?e.s:e.v)*.03);if(e.r.b){e.r.k==='trex'?(e.r.drv===p?this.play('growl',q,0,1.2):this.at('growl',e,d,q,50,b,1.2)):e.r.drv===p?this.play('body',q):0;this.at('body',e,d,q,34,b);break}e.r.drv===p?this.play('crash',q):this.at('crash',e,d,q,40,b);break}
     case'foot':{const big=e.r.k==='trex',n=ST[e.m]||'st_dirt',own=e.r.drv===p;own?this.play(n,(big?.55:.30)*(.5+.5*e.q),0,big?.62:.9):this.at(n,e,d,(big?1:.55)*(.5+.5*e.q),big?34:20,b,big?.62:.95);if(big)own?this.play('land',.28*e.q,0,.6):this.at('land',e,d,.9*e.q,32,b,.6);break}
@@ -54,8 +54,8 @@ export class Audio2{
     case'roar':this.play('roar0',1);break;case'dbreath':this.play('roar1',.8,0,.8);break;case'flap':this.at('flap',e,d,1,80,b);break;case'ready':this.play('ready',.8);break;case'beep':this.play('beep',.4);break}}
   // what an animal says
   cry(r,d,b,v){const[n,q,k]=r.k==='trex'?['roar1',.8,1.05]:r.k==='ostrich'?['hen',.7,.62]:['hen',.8,.95];d>1?this.at(n,r,d,v*q,r.k==='trex'?90:38,b,k):this.play(n,v*q*.8,0,k)}
-  frame(s,b,dt){if(!this.c)return;const p=s.p;/* a soft tick while the own side pulls a flag up */{const f=s.here>=0?s.flags[s.here]:null;if(f&&f.taker===p.team&&f.prog>0&&!s.over){this.tk=(this.tk||0)-dt;if(this.tk<=0&&f.n[1-p.team]===0){this.tk=.55-.30*f.prog;this.play('tick',.35,0,.8+.5*f.prog)}}}this.motors(s,b,dt);if(p.st==='alive'&&p.hp<34){this.ht=(this.ht||0)-dt;if(this.ht<=0){this.ht=.95;this.play('heart',.75*(1-p.hp/50))}}
+  frame(s,b,dt){if(!this.c)return;const p=s.p;/* a soft tick while the own side pulls a flag up */{const f=s.here>=0?s.flags[s.here]:null;if(f&&f.taker===p.team&&f.prog>0&&!s.over){this.tk=(this.tk||0)-dt;if(this.tk<=0&&f.n[1-p.team]===0){this.tk=.55-.30*f.prog;this.play('tick',.35,0,.8+.5*f.prog)}}}this.motors(s,b,dt);if(p.st==='alive'&&p.hp<p.mhp*.34){this.ht=(this.ht||0)-dt;if(this.ht<=0){this.ht=.95;this.play('heart',.75*(1-p.hp/p.mhp*2))}}
     // the bed of the dragon's fire
     let f=0;if(!s.over)for(const q of s.fires)f=Math.max(f,1-Math.hypot(q.x-b.gfx.cam.position.x,q.z-b.gfx.cam.position.z)/40);if(f>0&&!this.fb&&this.b.fire)this.fb=this.bed('fire',this.sfx,0);if(this.fb&&Math.abs((this.fv||0)-f)>.03){this.fv=f;this.fb.to(Math.max(0,f)*.8,.12)}
-    const last=(Math.min(...s.morale)<22||s.limit-s.t<40)&&!s.over;if(last!==this.lastF){this.lastF=last;if(!s.over)this.mood(last?'end':'fight')}}
+    const last=(s.boss||Math.min(...s.morale)<22||s.limit-s.t<40)&&!s.over;if(last!==this.lastF){this.lastF=last;if(!s.over)this.mood(last?'end':'fight')}}
 }

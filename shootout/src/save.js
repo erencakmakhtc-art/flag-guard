@@ -11,6 +11,6 @@ export class Save{
   // the best finish that is open for a gun
   open(g){let i=0;while(i<4&&this.d.k[g]>=FIN[i+1])i++;return i}
   // the match is over: points, records, and how strong the next opponents are
-  finish(sim,by){const D=this.d,p=sim.p,w=sim.over?.win===p.team,o={r0:rank(D.xp),un:[]};const xp=Math.round(p.caps*25+p.kills*10+p.assists*4+p.heads*3+(w?60:20));for(const g in by){const a=this.open(g);D.k[g]=(D.k[g]||0)+by[g];const b=this.open(g);if(b>a){o.un.push([g,b]);D.f[g]=b}}D.xp+=xp;D.st.plays++;D.st.wins+=w?1:0;D.st.kills+=p.kills;D.st.deaths+=p.deaths;D.st.heads+=p.heads;o.rec=p.best>D.st.best&&p.best>2;D.st.best=Math.max(D.st.best,p.best);
-    const q=(p.kills+p.assists*.4+p.caps*.8)/(p.deaths+1.5);D.skill=Math.max(.08,Math.min(.95,D.skill+Math.max(-.10,Math.min(.11,(q-1.25)*.065+(w?.03:-.045)))));o.xp=xp;o.r1=rank(D.xp);o.win=w;this.put();return o}
+  finish(sim,by){const D=this.d,p=sim.p,w=sim.over?.win===p.team,o={r0:rank(D.xp),un:[]};const xp=Math.round(p.caps*25+p.kills*5+p.assists*2+p.heads*2+(w?60:20));for(const g in by){const a=this.open(g);D.k[g]=(D.k[g]||0)+by[g];const b=this.open(g);if(b>a){o.un.push([g,b]);D.f[g]=b}}D.xp+=xp;D.st.plays++;D.st.wins+=w?1:0;D.st.kills+=p.kills;D.st.deaths+=p.deaths;D.st.heads+=p.heads;o.rec=p.best>D.st.best&&p.best>2;D.st.best=Math.max(D.st.best,p.best);
+    const q=(p.kills+p.assists*.4+p.caps*.8)/(p.deaths+1.5);D.skill=Math.max(.08,Math.min(.95,D.skill+Math.max(-.10,Math.min(.11,(q-5)*.012+(w?.05:-.07)))));o.xp=xp;o.r1=rank(D.xp);o.win=w;this.put();return o}
 }

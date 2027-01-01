@@ -1,0 +1,57 @@
+// What makes the player more than one soldier among many, the way Capture the Flag does it: he comes flying from a catapult, his gun grows with what he does,
+// a full ring turns him into a giant or brings the dragon, and when a side is half beaten its champion drops in. Part of the Sim (mixed into it): nothing here draws or sounds.
+import * as W from './terrain.js';import * as P from './phys.js';import * as N from './nav.js';import {GUNS} from './guns.js';
+const PI=Math.PI,hyp=Math.hypot,cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{a=(a+PI)%(2*PI);if(a<0)a+=2*PI;return a-PI};
+export const LV=[5,13,26],TITAN={T:13,sc:2.9,hp:700},CHAMP={sc:2.5,hp:1700},HP=150;
+// the gun at each stage: faster, harder, more in the magazine; from the third stage on whoever falls blows up
+const TAB=new Map(),K={rpm:[1,1.14,1.20,1.34],dmg:[1,1.12,1.28,1.5],mag:[1,1.35,1.6,2]};
+const grown=(g,l,ti)=>{const A=GUNS[g],G={...A,rpm:A.rpm*K.rpm[l],dmg:A.dmg*K.dmg[l],mag:Math.round(A.mag*K.mag[l]),rl:A.rl*(1-.08*l),lv:l,burst:l>1};if(ti)Object.assign(G,{auto:1,pump:0,scope:0,pel:0,shell:0,rl:1.2,rpm:A.rpm>350?420:280,dmg:Math.max(44,Math.min(90,G.dmg)),hip:.016,aim:.005,max:.02,bloom:.0008,up:.006,side:.002,mag:90,far:[70,130,.7],zoom:54,boom:2.7});return G};
+const BIG={...GUNS.rifle,auto:1,rpm:430,dmg:13,mag:9999,hip:.034,aim:.030,max:.02,far:[46,90,.6],move:.62};
+export const Hero={LV,TT:TITAN.T,
+  // another gun in hand while he waits in the spoon
+  arm(u){u.gun=u.gun0;u.kind=Math.max(0,['rifle','smg','shotgun','sniper'].indexOf(u.gun0));u.am={[u.gun0]:this.gs(u).mag,pistol:GUNS.pistol.mag};u.ammo=u.am[u.gun];u.next=null},
+  // what the gun in his hands can do just now
+  gs(u){if(u.boss)return BIG;if(!u.hero)return GUNS[u.gun];const l=u.lv|0,ti=u.titan>0?1:0,k=u.gun+l+ti;let G=TAB.get(k);if(!G)TAB.set(k,G=grown(u.gun,l,ti));return G},
+  hero0(){const p=this.p;p.hero=p.isP&&!this.o.plain;p.lv=0;p.xp=0;p.pk=0;p.titan=0;p.mhp=p.hero?HP:100;this.boss=null;this.stand=[false,false]},
+  // ---- the catapult: look at a base, let go, be there two seconds later
+  sit(u){const C=W.CATA[u.team],k=u.team?-1:1;u.st='cata';u.x=u.px=C.x;u.z=u.pz=C.z+k*3.3;u.y=u.py=W.landH(C.x,C.z)+1.5;u.cw=0;u.aim=null;u.aimT=0;u.spd=0;u.vx=u.vy=u.vz=0;u.inv=9;u.grounded=true},
+  aimed(u,yaw){const h=this.hot(u.team),e=1-u.team;let b=h,bs=.7;for(const f of this.flags){if(f!==h&&f.owner===u.team&&!f.n[e]&&f.taker!==e)continue;/* not where nothing goes on */const a=Math.abs(wrap(Math.atan2(f.x-u.x,f.z-u.z)-yaw)),s=a-(f===h?.10:0);if(s<bs){bs=s;b=f}}return b},
+  landing(u,f){const back=Math.atan2(W.CAMP[u.team].x-f.x,W.CAMP[u.team].z-f.z);let b=[f.x+2,f.y,f.z],bs=-1e9;for(let k=0;k<20;k++){const a=back+(this.R()-.5)*2.5,r=7+this.R()*5,n=N.at(f.x+Math.sin(a)*r,f.y,f.z+Math.cos(a)*r);if(n<0)continue;const x=N.cx(n),z=N.cz(n),y=N.HT[n];if(!P.free(x,z,y,.5,1.8))continue;let s=this.R()-Math.abs(wrap(a-back))*.5;if(!P.see(x,y+1.6,z,f.x,f.y+2.5,f.z))s-=1;for(const v of this.units)if(v!==u&&v.st==='alive'){const d=hyp(v.x-x,v.z-z);if(d<2.5)s-=v.team===u.team?2:.6}if(s>bs){bs=s;b=[x,y,z]}}return b},
+  onCata(u,I,dt,go){u.yaw=I.yaw;u.pitch=I.pitch;u.aimT-=dt;if(u.aimT<=0||!u.aim){u.aimT=.12;const f=this.aimed(u,I.yaw);if(!u.aim||u.aim.f!==f){const[x,y,z]=this.landing(u,f);u.aim={f,x,y,z}}}if(!go||this.over){I.tap=0;return}u.cw+=dt;if(u.cw>.25&&(I.tap>0||I.fire||I.jump||I.use)||u.cw>2.6){I.tap=0;I.fire=I.jump=I.use=false;this.throw(u,u.aim)}},
+  throw(u,a){const g=19,x0=u.x,z0=u.z-(u.team?-1:1)*2.2,y0=W.landH(u.x,u.z)+4.2,d=hyp(a.x-x0,a.z-z0),T=1.15+d*.0125;u.st='alive';u.fly={t:0,T,x0,y0,z0,g,vx:(a.x-x0)/T,vz:(a.z-z0)/T,vy:(a.y-y0)/T+.5*g*T,a};u.grounded=false;u.inv=T+.9;u.sw=0;this.ev.push({t:'plaunch',u,x:x0,y:y0,z:z0})},
+  flight(u,dt){const f=u.fly;f.t=Math.min(f.T,f.t+dt);u.x=f.x0+f.vx*f.t;u.y=f.y0+f.vy*f.t-.5*f.g*f.t*f.t;u.z=f.z0+f.vz*f.t;u.vx=f.vx;u.vz=f.vz;u.vy=f.vy-f.g*f.t;u.spd=0;u.hx=u.x;u.hz=u.z;if(f.t>=f.T){u.fly=null;u.x=f.a.x;u.z=f.a.z;u.y=f.a.y;u.grounded=true;u.vx*=.25;u.vz*=.25;u.vy=0;this.slam(u,u.boss?7:5.4,u.boss?55:65)}},
+  // a blow on the ground that throws back whoever stands near
+  slam(u,r,d,big){this.ev.push({t:'slam',u,x:u.x,y:u.y,z:u.z,r,big});for(const v of this.units){if(v.team===u.team||v.st!=='alive'||v.ride?.k==='dragon')continue;const q=hyp(v.x-u.x,v.z-u.z);if(q>r||Math.abs(v.y-u.y)>3)continue;const k=1-q/r*.55;this.push(v,v.x-u.x,v.z-u.z,8*k,4.5*k);this.hurt(v,u,d*k,{gun:'slam'})}},
+  push(v,x,z,k,up){if(v.boss||v.ride||v.titan>0)return;const l=hyp(x,z)||1;v.vx+=x/l*k;v.vz+=z/l*k;if(up>1.5&&v.grounded){v.vy=up;v.grounded=false}},
+  // a small explosion that only the other side feels
+  blast(x,y,z,u,r,d,g='burst'){this.ev.push({t:'burst',x,y,z,u,r});for(const v of this.units){if(v.team===u.team||v.st!=='alive')continue;const q=hyp(v.x-x,v.y+1*(v.scale||1)-y,v.z-z)-(v.boss?1.2:0);if(q>r)continue;this.push(v,v.x-x,v.z-z,5,2.5);this.hurt(v,u,d*(1-.5*Math.max(0,q)/r),{gun:g})}},
+  // ---- what he has done so far makes his gun grow; what he does in between fills the ring
+  earn(u,v){if(!u.hero)return;u.xp+=v;while(u.lv<3&&u.xp>=LV[u.lv]){u.lv++;const G=this.gs(u);if(!(u.titan>0)){u.ammo=G.mag;u.rl=0}u.am[u.gun]=u.ammo;u.nade=Math.min(3,u.nade+1);this.ev.push({t:'level',u,lv:u.lv})}},
+  fill(u,v){if(u.titan>0||u.call>=1)return;u.call=Math.min(1,u.call+v+1e-6);if(u.isP&&u.call>=1)this.ev.push({t:'ready'})},
+  power(u){if(u.call<1||u.st!=='alive'||this.over||u.fly)return false;if(u.pk===1){if(!this.summon(u))return false;u.pk=0;return true}if(u.ride)this.leave(u);u.call=0;u.pk=1;u.titan=TITAN.T;u.mhp=u.hp=TITAN.hp;u.crouch=false;u.slide=0;u.rl=u.pump=u.thr=0;u.sw=0;u.next=null;u.ammo=this.gs(u).mag;u.inv=Math.max(u.inv,.6);this.ev.push({t:'titan',u,x:u.x,y:u.y,z:u.z});this.slam(u,8,95,1);return true},
+  shrink(u){if(!(u.mhp>HP))return;u.titan=0;u.hp=u.st==='alive'?Math.max(60,Math.min(HP,u.hp/TITAN.hp*HP+50)):0;u.mhp=HP;u.ammo=Math.min(u.ammo,this.gs(u).mag);u.am[u.gun]=u.ammo;u.inv=Math.max(u.inv,.5);this.ev.push({t:'small',u,x:u.x,y:u.y,z:u.z})},
+  heroStep(dt){const p=this.p,b=this.boss;
+    if(p.hero){const want=p.titan>0?TITAN.sc:1;p.scale+=(want-p.scale)*Math.min(1,dt*(want>1?5:7));if(Math.abs(want-p.scale)<.01)p.scale=want;
+      if(p.titan>0){p.titan-=dt;if(p.st!=='alive'||p.titan<=0)this.shrink(p);else for(const v of this.units)if(v.team!==p.team&&v.st==='alive'&&!v.boss&&v.ride?.k!=='dragon'&&hyp(v.x-p.x,v.z-p.z)<1.7&&Math.abs(v.y-p.y)<2.6){this.push(v,v.x-p.x,v.z-p.z,9,6);this.hurt(v,p,400,{gun:'stomp'})}}}
+    // half beaten, a side sends its champion
+    if(!this.over&&!this.o.forever&&!this.o.auto)for(const t of[0,1])if(!this.stand[t]&&this.morale[t]<=(t===p.team?38:52)&&!b){this.stand[t]=true;this.champ(t)}
+    if(b){const t=b.team;if(b.st!=='alive')this.boss=null;else{this.morale[t]=Math.max(this.morale[t],3);if(this.morale[t]<=3.01)this.hurt(b,null,b.mhp*.04*dt,{quiet:1})}}},
+  champ(t){let u=null,d=-1;for(const v of this.units)if(v.team===t&&!v.isP&&!v.ride){const q=v.st==='dead'?1e3+v.dead:hyp(v.x-this.p.x,v.z-this.p.z);if(q>d){d=q;u=v}}if(!u)return;u.gun0='rifle';this.spawn(u);u.boss=true;this.boss=u;u.scale=CHAMP.sc;u.mhp=u.hp=CHAMP.hp*(t===this.p.team?.75:.75+.55*this.skill);u.guard=undefined;u.ammo=9999;u.bt=1;u.bp='';const C=W.CATA[t];u.x=u.px=C.x;u.z=u.pz=C.z+(t?-1:1)*3.3;u.y=u.py=W.landH(C.x,C.z)+1.5;const f=this.hot(t),[x,y,z]=this.landing(u,f);this.throw(u,{x,y,z,f});u.fly.T+=.5;{const F=u.fly;F.vx=(x-F.x0)/F.T;F.vz=(z-F.z0)/F.T;F.vy=(y-F.y0)/F.T+.5*F.g*F.T}u.yaw=Math.atan2(x-u.x,z-u.z);this.ev.push({t:'boss',u,team:t})},
+  // the head of a champion: walks at whoever is near, winds up, fires long bursts he can't swing round quickly, and brings his foot down on who comes too close
+  bossThink(u,dt){const A=u.ai,q=u.q,p=this.p;q.mx=q.mz=0;q.run=q.crouch=q.fire=q.aim=q.jump=q.dk=q.nade=q.rl=false;q.ln=0;A.think-=dt;
+    if(A.think<=0){A.think=.35;let b=null,bs=1e9;const ey=this.eye(u);for(const v of this.units){if(v.team===u.team||v.st!=='alive'||v.fly)continue;const d=hyp(v.x-u.x,v.z-u.z);if(d>70)continue;const see=P.see(u.x,ey,u.z,v.x,v.y+1.2,v.z);const s=d*(v===A.tgt?.7:1)*(v.isP?.75:1)+(see?0:25);if(s<bs){bs=s;b=v;A.vis=see}}A.tgt=b;if(!b)A.vis=false;
+      const f=this.hot(u.team),T=b||f,d=hyp(T.x-u.x,T.z-u.z);if(d>(b&&A.vis?15:3)&&(!A.path||A.pi>=A.path.length||(A.bw=(A.bw||0)-.35)<0)){A.bw=2;const n=N.at(T.x,T.y,T.z);if(n>=0)this.go(u,A,n,{})}}
+    if(A.again>0){A.again-=dt;if(A.again<=0&&A.ask)this.go(u,A,A.ask[0],A.ask[1])}
+    const T=A.tgt,d=T?hyp(T.x-u.x,T.z-u.z):99;let face=null;
+    if(A.path&&A.pi<A.path.length&&!(T&&A.vis&&d<13)){const n=A.path[A.pi],tx=N.cx(n),tz=N.cz(n);if(hyp(tx-u.x,tz-u.z)<1.3)A.pi++;face=Math.atan2(tx-u.x,tz-u.z);const r=wrap(face-u.yaw);q.mz=Math.cos(r);q.mx=-Math.sin(r);if(u.spd<.5&&u.bp!=='foot'){A.stuck+=dt;if(A.stuck>.5){q.jump=true;if(A.stuck>1.4){A.path=null;A.stuck=0}}}else A.stuck=0}
+    if(T&&A.vis)face=Math.atan2(T.x+(T.vx||0)*.12-u.x,T.z+(T.vz||0)*.12-u.z);u.bt-=dt;
+    if(u.bp==='foot'){q.mx=q.mz=0;if(u.bt<=0){this.slam(u,7.5,60);u.bp='';u.bt=1.3}}
+    else if(u.bp==='fire'){q.fire=!!T;q.mx*=.5;q.mz*=.5;if(u.bt<=0){u.bp='';u.bt=1.0+this.R()*.8;if(T&&d>10&&d<38&&this.R()<.6)for(let i=-1;i<2;i++){/* three bombs, apart */const e={x:T.x+i*2.6,y:T.y,z:T.z+(this.R()-.5)*3},y=Math.atan2(e.x-u.x,e.z-u.z),D=hyp(e.x-u.x,e.z-u.z),a=.85,v=this.heave(D-.4,this.eye(u)-e.y,a),c=Math.cos(a);this.nades.push({x:u.x,y:this.eye(u),z:u.z,vx:Math.sin(y)*c*v,vy:Math.sin(a)*v+1.6,vz:Math.cos(y)*c*v,t:1.95+i*.12,u,to:[e.x,e.y,e.z],a:0,px:u.x,py:u.y+3,pz:u.z,n:0})}}}
+    else if(u.bp==='wind'){if(u.bt<=0){u.bp='fire';u.bt=1.5+this.R()*.7}}
+    else if(u.bt<=0&&T){if(d<6.5){u.bp='foot';u.bt=.75;this.ev.push({t:'windup',u,x:u.x,y:u.y,z:u.z})}else if(A.vis){u.bp='wind';u.bt=.55;this.ev.push({t:'spin',u,x:u.x,y:u.y+3,z:u.z})}else u.bt=.3}
+    if(face!==null){const r=wrap(face-u.yaw),m=dt*(u.bp==='fire'?1.15:2.6);u.yaw=wrap(u.yaw+cl(r,-m,m));const e=T&&A.vis?Math.atan2(T.y+1.1-this.eye(u),Math.max(1,d)):0;u.pitch+=(e-u.pitch)*Math.min(1,dt*5)}},
+  // over a low wall without a key: whoever runs against it climbs it
+  vault(u,x,z,dt){const l=hyp(x,z);if(l<2||!u.grounded||u.spd>l*.5){u.vt=0;return}u.vt=(u.vt||0)+dt;if(u.vt<.07)return;u.vt=0;const dx=x/l,dz=z/l,lim=u.titan>0||u.boss?3.4:1.55;for(const h of[.35,.9]){const t=P.ray(u.x,u.y+h,u.z,dx,0,dz,.95),s=P.R.s;if(t>.9||!s)continue;const top=s.y1-u.y;if(top<.3||top>lim||P.ceil(u.x,u.z,u.y+.6)<u.y+top+1.5)return;u.vy=Math.sqrt(2*17.5*(top+.30));u.grounded=false;u.cj=1;u.va={x:dx*Math.max(4.6,l*.8),z:dz*Math.max(4.6,l*.8),t:.55};this.ev.push({t:'vault',u,x:u.x,y:u.y,z:u.z});return}},
+  // where a soldier stands when the match begins: with his squad, already on the way to the first work
+  front(u){const T=u.team,F=this.flags.filter(f=>f.owner===T),O=this.flags.filter(f=>f.owner<0),L=[...O,...F,...O],f=L[(u.sq||0)%L.length];if(!f)return null;const own=f.owner===T,back=Math.atan2(W.CAMP[T].x-f.x,W.CAMP[T].z-f.z);let b=null,bs=-1e9;for(let k=0;k<24;k++){const a=back+(this.R()-.5)*(own?3:1.1),r=own?4+this.R()*7:17+this.R()*7,n=N.at(f.x+Math.sin(a)*r,f.y,f.z+Math.cos(a)*r);if(n<0)continue;const x=N.cx(n),z=N.cz(n),y=N.HT[n];if(!P.free(x,z,y,.5,1.8))continue;let s=this.R();for(const v of this.units)if(v!==u&&v.st==='alive'&&v.px0){const d=hyp(v.x-x,v.z-z);if(d<2.4)s-=4;if(v.team!==T&&d<30)s-=(30-d)*.2;else if(v.sq===u.sq&&v.team===T)s-=d*.05}if(s>bs){bs=s;b=[x,z,y]}}u.px0=1;return b}
+};

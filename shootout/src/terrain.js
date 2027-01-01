@@ -12,7 +12,7 @@ export const H=new Float32Array(N*N),GM=new Float32Array(N*N),RD=new Float32Arra
 export const BASE=1.9; // the floor of the two camps
 // the six bases, as in Capture the Flag: two of each side, and two on hills in the middle that belong to nobody at first. Turned about the middle, so the way is the same for both
 export const FLAGS=[{k:'helm',x:-42,z:20,own:-1,hill:1},{k:'sword',x:42,z:-20,own:-1,hill:1},{k:'mill',x:34,z:54,own:0,l:[42.6,61.8,4]},{k:'chapel',x:-34,z:-54,own:1,l:[-42.8,-63.6,8.5]},{k:'oak',x:-34,z:54,own:0,l:[-41.8,60.6,3]},{k:'tower',x:34,z:-54,own:1,l:[42.4,-61,4.5]}]/* l: where its landmark stands */;
-export const CAPR=7,CAMP=[{x:0,z:78},{x:0,z:-78}];
+export const CAPR=7,CAMP=[{x:0,z:78},{x:0,z:-78}],CATA=[{x:0,z:70.8},{x:0,z:-70.8}]; // the catapult the player flies from stands in the middle of his camp
 const ROADS=[[[0,84],[1.5,66],[-4,48],[3,30],[0,14],[0,0]],[[0,68],[-18,60],[-34,54],[-41,38],[-42,20],[-48,9],[-56,4]],[[0,68],[18,60],[34,54],[41,38],[42,20],[48,9],[56,4]]];
 const roadD=(x,z)=>{z=Math.abs(z);let m=1e9;for(const r of ROADS)for(let i=0;i+1<r.length;i++){const[a,b]=r[i],[c,d]=r[i+1],ex=c-a,ez=d-b,t=cl(((x-a)*ex+(z-b)*ez)/(ex*ex+ez*ez),0,1),q=Math.hypot(x-a-ex*t,z-b-ez*t);if(q<m)m=q}return m};
 export const shoreD=(x,z)=>Math.pow((Math.abs(x)/76)**4+(Math.abs(z)/96)**4,.25)+.020*noise(x*.05,z*.05)+.010*noise(x*.15,z*.15);
@@ -77,7 +77,8 @@ export function populate(){if(PLACE.length)return;const r=rng(77),g=(x,z)=>raw(x
     for(const x of[-15,15]){add('stand',x,Z(69.5),{yaw:s>0?Math.PI:0,team:tm,s:1.35});post(x,Z(69.5),.14,1,8,'wood')}
     for(const[x,z,a]of[[-6.8,82.6,.5],[6.8,82.6,-.5]]){add('grack',x,Z(z),{yaw:yw(a,s),team:tm});box(x,Z(z),.95,.3,1.5,3.4,yw(a,s),'wood')}for(const x of[-19.5,19.5]){add('brazier',x,Z(76.5),{});post(x,Z(76.5),.42,1.5,3.2,'metal')}
     acase(-4.4,84.0,.3);crate(18.4,81.5,1.15,.2);crate(-18.6,81.8,1.15,-.3);
-    for(let i=0;i<10;i++)SPAWN[tm].push([(i%5-2)*4.4+(i>4?2.0:0),Z(75.4+(i>4?2.8:0))]);
+    for(const x of[0,-7.9,7.9]){add('cata',x,Z(70.8),{yaw:s>0?Math.PI:0});box(x,Z(70.8),1.35,2.6,0,g(x,Z(70.8))+2.6,0,'wood')}
+    for(let i=0;i<14;i++)SPAWN[tm].push([(i%7-3)*3.9+(i>6?1.8:0),Z(75.4+(i>6?2.8:0))]);
     for(const[x,z,a]of[[-11.5,71.5,0],[11.5,71.5,0],[22.5,61.5,-.5]])BIKES.push([x*s,Z(z),s>0?Math.PI-a:-a,tm]);
     for(const[x,z,a,k]of[[-4.6,67.5,.25,'chicken'],[4.8,67.2,-.2,'ostrich'],[18.5,70.5,-.3,'trex'],[-22.5,60.5,.5,'ostrich']])BEASTS.push([x*s,Z(z),s>0?Math.PI-a:-a,tm,k]);
     const boul=(k,x,z,q,yaw,tint=0,R=1.18,h=1.55)=>{if(!clear(x,Z(z)))return;add(k,x,Z(z),{s:q,yaw:yw(yaw,s),tint,dy:-.22*q});post(x,Z(z),R*q,-2,g(x,Z(z))+h*q-.22*q,'rock')};
