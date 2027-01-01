@@ -1,11 +1,13 @@
 // The powers you pick from on the way: name and how often each can grow. Two are offered at a time.
 import {pick} from './lib.js';
-export const POW={fire:3,reach:2,breath:3,hide:3,wing:2,stars:2,mana:2,leech:2,blast:2,mate:2};
+export const POW={fire:5,reach:3,breath:4,hide:5,wing:3,stars:3,mana:2,leech:3,blast:3,mate:3,siege:4,wise:3};
 let was=[];
 // the first choice is always the same two, because both can be seen at once; after that two that were not just offered
 export function offer(pw,ask,n=1){const L=Object.keys(POW).filter(k=>(pw[k]||0)<POW[k]);if(ask)return L.length>0;if(!L.length)return null;if(!n){was=['reach','stars'];return was}let M=L.filter(k=>!was.includes(k));if(M.length<2)M=L;const a=pick(M),R=M.filter(k=>k!==a);was=R.length?[a,pick(R)]:[a];return was}
 const S=(d,x='')=>`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="${d}"/>${x}</svg>`;
 export const ICON={
+ siege:S('M6 44V20H4v-9h5v4h5v-4h6v4h0v5h-2v24zM30 44l3-17-7 4 3-12-6-3 9-4 1-9 6 7 8-1-4 8 4 7-7-2 3 8-4 0z'),
+ wise:S('M24 2l6 13 14 1-10 9 4 14-14-8-14 8 4-14L4 16l14-1zM14 42h20v4H14z'),
  fire:S('M25 3c2 9 13 14 13 26a14 14 0 0 1-28 0c0-6 3-10 6-13 .5 4 2 6 4 7-1-8 0-14 5-20zM24 41a6.500 6.500 0 0 0 6.500-6.500c0-4-3.500-6-4.700-9.500-3.800 2.500-8.300 5.300-8.300 10A6.300 6.300 0 0 0 24 41z'),
  reach:S('M1 15h11v4H1zM1 30h11v4H1zM4 22.500h11v4H4z',`<path transform="translate(54 2) rotate(90) scale(.92)" d="M25 3c2 9 13 14 13 26a14 14 0 0 1-28 0c0-6 3-10 6-13 .5 4 2 6 4 7-1-8 0-14 5-20zM24 41a6.500 6.500 0 0 0 6.500-6.500c0-4-3.500-6-4.700-9.500-3.800 2.500-8.300 5.300-8.300 10A6.300 6.300 0 0 0 24 41z"/>`),
  breath:S('M24 3a21 21 0 1 0 0 42 21 21 0 0 0 0-42zm0 6a15 15 0 0 1 0 30V9z'),
