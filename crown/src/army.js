@@ -17,8 +17,10 @@ vP=w;vN=n;vL=p;vC=aC;vE=aE;vU=aU/4096.;vI=vec4(iA.yzw,iB.x);gl_Position=projecti
 #endif
 }`;
     const fs=HEAD+LIT+OUT+PBR+`uniform vec3 uPal[16];uniform sampler2D uEmA;in vec3 vP,vN,vL;in vec4 vC,vE;in vec2 vU;flat in vec4 vI;void main(){
-// a giant's cloth right before the eye thins out, so that it never covers the view
+#ifdef NEAR
+// a giant's cloth right before the eye thins out, so that it never covers the view; only in the king's own program, because a discard costs phones their early depth test
 if(vI.w>1.9&&vE.z>.2&&vE.w<.5){float d=distance(vP,uCam);if(d<3.&&smoothstep(1.,3.,d)<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*.98+.01)discard;}
+#endif
 vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 a=vC.rgb*vC.rgb;float met=vE.x,ro=vE.y,ao=vC.a;int tt=int(vI.x+.5),t=tt&15,eb=tt>>4;
 if(vE.w>.5){vec4 e=texture(uEmA,vec2((clamp(vU.x,.004,.996)+float(eb&3))*.25,(clamp(vU.y,.004,.996)+1.-float(eb>>2))*.5));a=mix(uPal[t],e.rgb*e.rgb,e.a);ro=.5;}else if(vE.z>.5)a*=uPal[t];
 float g=texture(uNoise,vU*2.+vP.xz*.0+vN.xy*.35).b;a*=mix(.86,1.1,g*.7+vI.z*.3);
@@ -34,8 +36,8 @@ c+=vec3(1.,.85,.6)*vI.y*(.35+.65*pow(1.-sat(dot(n,normalize(uCam-vP))),1.5))*.42
 c+=uPal[t]*pow(1.-sat(dot(n,normalize(uCam-vP))),4.)*.35*ao;
 #endif
 emit(fogged(c,vP),1.);}`;
-    const mk=(depth)=>mat({v:vs,f:depth?`precision highp float;out vec4 o;void main(){o=vec4(1.);}`:fs,u,defines:depth?{DEPTH:1}:{},side:T.DoubleSide,poly:depth?1.5:0});
-    this.lods=[];for(let k=0;k<6;k++){this.lods[k]=[];for(let q=0;q<4;q++){const g0=pack.geo(MESH(k,q)),g=new T.BufferGeometry();for(const n in g0.attributes)g.setAttribute(n,g0.attributes[n]);g.setIndex(g0.index);const ig=new T.InstancedBufferGeometry();ig.index=g.index;ig.attributes=g.attributes;const iA=new T.InstancedBufferAttribute(new Float32Array(max*4),4),iB=new T.InstancedBufferAttribute(new Float32Array(max*4),4);iA.setUsage(T.DynamicDrawUsage);iB.setUsage(T.DynamicDrawUsage);ig.setAttribute('iA',iA);ig.setAttribute('iB',iB);ig.instanceCount=0;const m=mk(false);m.uniforms.uS={value:g0.userData.s};const me=new T.Mesh(ig,m);me.frustumCulled=false;gfx.scene.add(me);let sm=null;if(Q.shadow&&q<3){const gs=pack.geo(KN[k]+Math.max(0,1-q)),d=mk(true),sg=new T.InstancedBufferGeometry();d.uniforms.uS={value:gs.userData.s};sg.index=gs.index;for(const n in gs.attributes)sg.setAttribute(n,gs.attributes[n]);sg.setAttribute('iA',iA);sg.setAttribute('iB',iB);sg.instanceCount=0;sm=new T.Mesh(sg,d);sm.frustumCulled=false;gfx.shScene.add(sm)}this.lods[k][q]={ig,iA,iB,me,sm}}}
+    const mk=(depth,near)=>mat({v:vs,f:depth?`precision highp float;out vec4 o;void main(){o=vec4(1.);}`:fs,u,defines:depth?{DEPTH:1}:near?{NEAR:1}:{},side:T.DoubleSide,poly:depth?1.5:0});
+    this.lods=[];for(let k=0;k<6;k++){this.lods[k]=[];for(let q=0;q<4;q++){const g0=pack.geo(MESH(k,q)),g=new T.BufferGeometry();for(const n in g0.attributes)g.setAttribute(n,g0.attributes[n]);g.setIndex(g0.index);const ig=new T.InstancedBufferGeometry();ig.index=g.index;ig.attributes=g.attributes;const iA=new T.InstancedBufferAttribute(new Float32Array(max*4),4),iB=new T.InstancedBufferAttribute(new Float32Array(max*4),4);iA.setUsage(T.DynamicDrawUsage);iB.setUsage(T.DynamicDrawUsage);ig.setAttribute('iA',iA);ig.setAttribute('iB',iB);ig.instanceCount=0;const m=mk(false,KN[k]==='king');m.uniforms.uS={value:g0.userData.s};const me=new T.Mesh(ig,m);me.frustumCulled=false;gfx.scene.add(me);let sm=null;if(Q.shadow&&q<3){const gs=pack.geo(KN[k]+Math.max(0,1-q)),d=mk(true),sg=new T.InstancedBufferGeometry();d.uniforms.uS={value:gs.userData.s};sg.index=gs.index;for(const n in gs.attributes)sg.setAttribute(n,gs.attributes[n]);sg.setAttribute('iA',iA);sg.setAttribute('iB',iB);sg.instanceCount=0;sm=new T.Mesh(sg,d);sm.frustumCulled=false;gfx.shScene.add(sm)}this.lods[k][q]={ig,iA,iB,me,sm}}}
     this.W=new Float32Array(NB*12);this.lq=new Float32Array(NB*4);this.fr=new T.Frustum();this.pm=new T.Matrix4();this.sp=new T.Sphere(new T.Vector3(),1.6)}
   // blends clip c at time t into quaternion buffer q with weight w for bones [b0,b1)
   sample(c,t,q,hp,w,b0,b1){const n=c.n;let f=t*20;if(c.loop){f%=n;if(f<0)f+=n}else f=Math.min(Math.max(f,0),n-1.001);const i=Math.min(f|0,n-1),j=c.loop?(i+1)%n:Math.min(i+1,n-1),u=f-i,a=c.a,I=i*68,K=j*68;
