@@ -1,6 +1,6 @@
 // Sound: recordings only (sfx/, see LICENSES.txt), placed by distance and side. Feet fall when the feet on screen fall.
 import {wrap} from './sim.js';
-const SET={break:[0,2],clang:[0,1,2],block:[0,1],hit:[0,1],hitbig:[0,1,2],fall:[0,1,2,3],heavy:[0,1],parry:[0,1],step:[0,1,2,3,4,5],swoosh:[0,1,2],round:[0,1],pick:[0,1],hurt:[0],xhurt:[0,2,3],swap:[0],roar:[0,1],growl:[0,1],thud:[0,1],boom:[0],whiz:[0,1],flap:[0,1],hen:[0,1,2],rooster:[0],pig:[0],sheep:[0,1],slurp:[0],gasp:[0],laugh:[0,1,2],cheer:[0,1],frog:[0,1],fw:[0,1]};
+const SET={break:[0,2],clang:[0,1,2],block:[0,1,2,3],hit:[0,1,2,3,4],hitbig:[0,1,2,3],fall:[0,1,2,3],heavy:[0,1],parry:[0,1,2],step:[0,1,2,3,4,5],swoosh:[0,1,2,3],round:[0,1],pick:[0,1],hurt:[0],xhurt:[0,2,3],swap:[0],roar:[0,1],growl:[0,1],thud:[0,1],boom:[0],whiz:[0,1],flap:[0,1],hen:[0,1,2],rooster:[0],pig:[0],sheep:[0,1],slurp:[0],gasp:[0],laugh:[0,1,2],cheer:[0,1],frog:[0,1],fw:[0,1]};
 // what a beast says: take, volume, rate
 const CRY={chicken:['hen',.7,.82],boar:['pig',.8,.9],trex:['roar',.9,1],goat:['sheep',.8,1],ostrich:['hen',.7,.6],snail:['slurp',.9,.7],frog:['frog',1,.8],horse:['gasp',.8,1]};
 // weight of a step: volume, rate
@@ -10,7 +10,7 @@ export class Audio2{
   // fetched and decoded while the game loads, before any click: a browser only refuses to play without one
   warm(){if(this.wm)return this.wm;const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;let d=null;try{d=O&&new O(1,1,44100)}catch{}
     const get=async n=>{if(this.b[n])return;try{const a=await(await fetch('sfx/'+n+'.m4a'+(window.__ver||''))).arrayBuffer(),k=this.c||d;if(k)this.b[n]=await new Promise((o,x)=>{const r=k.decodeAudioData(a,o,x);r?.then?.(o,x)});if(/^(music|l_)/.test(n))this.beds()}catch{}};
-    const L=[];for(const k in SET)for(const i of SET[k])L.push(k+i);const F=L.filter(n=>/^(step|break|hit|cla|blo|swo|round0|hen|fall|cheer0)/.test(n)),rest=['music0','l_birds','l_wind','l_crick',...L.filter(n=>!F.includes(n))];
+    const L=[];for(const k in SET)for(const i of SET[k])L.push(k+i);const F=L.filter(n=>/^(step|hit|cla|blo|swo|par|round0|hen|cheer0)/.test(n)),rest=['music0','l_birds','l_wind','l_crick',...L.filter(n=>!F.includes(n))];
     const all=async A=>{let i=0;await Promise.all(Array.from({length:8},async()=>{while(i<A.length)await get(A[i++])}))};this.wm=all(F);this.wm.then(()=>all(rest));return this.wm}
   unlock(){this.ut=performance.now();if(this.c){if(this.c.state!=='running')this.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A();this.master=c.createGain();const k=c.createDynamicsCompressor();k.threshold.value=-13;k.ratio.value=6;k.attack.value=.002;k.release.value=.16;this.sfx=c.createGain();this.mus=c.createGain();this.sfx.connect(k);this.mus.connect(k);k.connect(this.master);this.master.connect(c.destination);this.vol(1);this.warm();c.resume();this.beds()}
   vol(now){if(!this.c)return;const t=this.c.currentTime,S=(g,v,k)=>now?g.gain.value=v:g.gain.setTargetAtTime(v,t,k);S(this.sfx,this.vs*.95,.05);S(this.mus,this.vm*.5,.1);S(this.master,this.mute?0:1,.05)}
@@ -27,16 +27,19 @@ export class Audio2{
   cry(k,e,d,mine,b,v=1){const c=CRY[k];if(mine)this.play(c[0],c[1]*v,0,c[2]);else this.at(c[0],e,d,c[1]*v*1.1,48,b,c[2])}
   // the stands
   crowd(v,big){const n=performance.now();if(n-(this.cw||-1e9)<(big?900:2600))return;this.cw=n;this.play('cheer',v,0,big?1:.94)}
-  ev(e,d,s,b){if(!this.c)return;const p=s.p,R=Math.random;switch(e.t){
+  ev(e,d,s,b){if(!this.c)return;const p=s.p,R=Math.random,mine=e=>e.a===p||e.v===p;switch(e.t){
     case'go':this.play('round0',.8);this.crowd(.55,1);break;
-    case'thrust':if(e.u===p)this.play('swoosh',.42,0,1.25);break;
-    case'hit':{const m=e.a===p||e.v===p,k=Math.min(1,.35+e.f/26);if(m){if(e.hard){this.play('break',.95*k,0,.95);this.play('hitbig',.9*k,0,.95);if(R()<.6)this.play('clang',.28,0,1)}else{this.play('block',.6);this.play('hit',.4)}}else{this.at(e.hard?'break':'block',e,d,.9*k,46,b);if(e.hard)this.at('hit',e,d,.6,34,b)}break}
-    case'parry':{const m=e.a===p||e.v===p;m?(this.play('parry',.9),this.play('break',.6)):this.at('parry',e,d,.8,44,b);break}
-    case'block':e.v===p||e.a===p?this.play('block',.85,0,.85):this.at('block',e,d,.7,36,b);break;
-    case'off':{const v=e.v,me=v===p;me?this.play('hurt0',.55):this.at('xhurt',v,d,e.a===p?1:.6,40,b);if(e.a===p){this.play('swoosh',.5,0,.7);this.crowd(.7,1)}else if(me)this.play('gasp',.5);break}
-    case'fall':if(e.u===p)this.play('fall',e.n===1?.9:.4);else this.at('fall',e.u,d,e.n===1?.9:.4,52,b);break;
-    case'land':if(e.a===p){if(e.d>=25)this.play('laugh',.30);this.play('pick0',.45,0,Math.min(1.9,.9+e.d/60))}else if(e.u===p&&e.d>12)this.play('laugh',.5);break;
-    case'mount':{const m=e.u===p;m?this.play('swap0',.6):this.at('swap0',e.u,d,.4,16,b);if(m)this.cry(e.m.k,e.m,d,1,b,.8);break}
+    case'swing':{const h=e.k==='O'||e.k==='H';if(e.u===p)this.play('swoosh',h?.55:.42,0,(h?.82:1.12)+R()*.1);else if(d<26)setTimeout(()=>this.at('swoosh',e.u.m,d,e.v===p?.7:.35,26,b,h?.8:1),Math.max(0,(e.w-.05)*1000));break}
+    case'hit':{if(e.ram)break;const m=e.a===p||e.v===p,k=Math.min(1,.4+e.d/50),big=e.hv||e.cg||e.rip;if(m){this.play('hit',.85*k,0,e.v===p?.86:1);if(big)this.play('hitbig',.85*k);else this.play('clang',.20,0,1.1);if(e.v===p&&R()<.45)this.play('hurt0',.4,0,.95+R()*.1)}else this.at(big?'hitbig':'hit',e,d,.7*k,40,b);break}
+    case'clash':mine(e)?(this.play('clang',.95,0,.95),this.play('parry',.45,0,1.1)):this.at('clang',e,d,.8,52,b);break;
+    case'parry':mine(e)?(this.play('parry',1),this.play('clang',.5,0,1.15)):this.at('parry',e,d,.8,46,b);break;
+    case'block':mine(e)?this.play('block',.9,0,e.shell?.7:.95):this.at('block',e,d,.7,38,b,e.shell?.7:1);break;
+    case'gbreak':mine(e)?(this.play('break',.85),this.play('heavy',.8)):this.at('break',e,d,.8,42,b);break;
+    case'guard':if(e.u===p)this.play('swap0',.22,0,1.3);break;
+    case'charge':if(e.u===p)this.play('swap0',.35,0,.9);break;
+    case'stick':this.at('clang',e,d,.45,34,b,1.35);break;
+    case'beat':{const v=e.v,me=v===p;if(me){this.play('hurt0',.6);this.play('gasp',.5)}else this.at('xhurt',v.m,d,e.a===p?1:.6,40,b);if(e.a===p){this.play('hitbig',.9,0,.85);this.crowd(.75,1);this.play('pick0',.45,0,1+Math.min(.5,(e.a.run||1)*.08));if(R()<.45)this.play('laugh',.26)}if(me||e.a===p||d<46)setTimeout(()=>this.cry(v.m.k,v.m,d,me,b,.9),420);break}
+    case'back':if(e.u===p){this.cry(e.m.k,e.m,0,1,b,.7);this.play('round0',.25,0,1.3)}break;
     case'hop':e.b.u===p?this.play('swoosh',.22,0,.8):0;break;
     case'thud':if(e.b.u===p)this.play('thud',Math.min(.8,.15+e.f*.05));else this.at('thud',e.b,d,Math.min(.8,.1+e.f*.05),30,b);break;
     case'bonk':{const v=Math.min(.9,.2+e.f*.04),m=e.b?.u===p||e.b2?.u===p;m?this.play(e.m==='body'?'hit':'heavy',v):this.at(e.m==='body'?'hit':'heavy',e,d,v,30,b);break}
@@ -44,13 +47,12 @@ export class Audio2{
     case'ram':e.u===p||e.v===p?this.play('hitbig',1,0,.8):this.at('hitbig',e,d,.9,44,b,.8);break;
     case'snap':if(e.v){e.u===p||e.v===p?(this.play('heavy',.9,0,.7),this.play('growl',.7)):this.at('heavy',e.b,d,.9,44,b,.7)}else if(e.u===p)this.play('swoosh',.5,0,.6);break;
     case'quake':e.u===p?(this.play('boom0',.55),this.play('thud',.8)):this.at('boom0',e.b,d,.8,60,b);break;
-    case'lance':if(e.u===p)this.play('pick1',.30,0,1.1);break;
     case'champ':this.play('round0',.95);this.play('rooster0',.35,0,.8);this.crowd(.8,1);break;
     case'rank':this.play('pick',.5,0,e.up?1.3:.7);break;case'tick':this.play('step',.5,0,1.6);break;
     case'over':this.play('round1',.9);this.crowd(.9,1);if(e.place<=3)for(let i=0;i<4;i++)setTimeout(()=>this.play('fw',.5,R()-.5),700+i*520);this.mood('res');break}}
   // feet: one beat for every foot that comes down
-  frame(s,b,dt){if(!this.c)return;const p=s.p,c=b.gfx.cam.position;for(const m of s.beasts){const v=m.vw,f=FOOT[m.k];if(!v||!f[0])continue;const four=!(m.k==='chicken'||m.k==='trex'||m.k==='ostrich'),n=Math.floor(v.ph*(m.k==='frog'?1:2));if(n===m.fn||m.air){m.fn=n;continue}m.fn=n;if(Math.abs(m.v)<1.2)continue;const d=Math.hypot(m.x-c.x,m.z-c.z),k=Math.min(1,.45+Math.abs(m.v)/16)*f[0];if(m.u===p){this.play('step',k*.62,0,f[1]);if(four)setTimeout(()=>this.play('step',k*.4,0,f[1]*1.06),62);if(m.k==='trex')this.play('thud',k*.16,0,1.4)}else if(d<24)this.at('step',m,d,k*.9,24,b,f[1])}
-    // wind of the ride, and of the flight
-    const w=p.st==='ride'?Math.max(0,Math.hypot(p.m.vx,p.m.vz)-6)/16:p.st==='fly'?.9:0;if(Math.abs(w-(this.wv||0))>.05){this.wv=w;this.air?.to((this.sky==='frost'?.14:.04)+w*.36,.25)}
+  frame(s,b,dt){if(!this.c)return;const p=s.p,c=b.gfx.cam.position;for(const m of s.beasts){if(m.off)continue;const v=m.vw,f=FOOT[m.k];if(!v||!f[0])continue;const four=!(m.k==='chicken'||m.k==='trex'||m.k==='ostrich'),n=Math.floor(v.ph*(m.k==='frog'?1:2));if(n===m.fn||m.air){m.fn=n;continue}m.fn=n;if(Math.abs(m.v)<1.2)continue;const d=Math.hypot(m.x-c.x,m.z-c.z),k=Math.min(1,.45+Math.abs(m.v)/16)*f[0];if(m.u===p){this.play('step',k*.62,0,f[1]);if(four)setTimeout(()=>this.play('step',k*.4,0,f[1]*1.06),62);if(m.k==='trex')this.play('thud',k*.16,0,1.4)}else if(d<24)this.at('step',m,d,k*.9,24,b,f[1])}
+    // wind of the ride
+    const w=p.st==='ride'?Math.max(0,Math.hypot(p.m.vx,p.m.vz)-6)/16:0;if(Math.abs(w-(this.wv||0))>.05){this.wv=w;this.air?.to((this.sky==='frost'?.14:.04)+w*.36,.25)}
     const last=s.left()<30&&!s.over&&!(s.wait>0);if(last!==this.lf){this.lf=last;if(!s.over)this.mood(last?'end':'fight')}}
 }

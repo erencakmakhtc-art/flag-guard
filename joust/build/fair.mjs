@@ -1,42 +1,43 @@
-// What the tournament needs that no other game of ours has: lances, good and silly, the riders' helmets, pavilions, the stand, fence, banners, balloons.
+// What the tournament needs that no other game of ours has: swords, good and silly, the riders' helmets, pavilions, the stand, fence, banners, balloons.
 import {Mesh,V,hex} from './mesh.mjs';import {tube,soldier,CLASSES,M as SM,B,helmet} from './soldiers.mjs';
 const L=(h,r,layer,team=0,met=0)=>[hex(h),met,r,team,layer+1],P=(h,r=.7,team=0,met=0,k=0)=>[hex(h),met,r,team,k];
 const M={wood:L(0xffffff,.8,4),woodD:L(0xa89684,.85,4),woodL:L(0xfff0dc,.8,4),cloth:L(0xffffff,.85,5,1),clothW:L(0xf4ead2,.85,5),hay:L(0xe0b04c,.95,5),rock:L(0xffffff,.92,2),stone:L(0xffffff,.9,3),stoneD:L(0xc9c2b6,.92,3),gold:P(0xe0b04a,.30,0,1),iron:P(0x54565e,.5,0,1),rope:P(0xb89a66,.9),dark:P(0x15120f,.95),lamp:[hex(0xffb04a),0,1,0,44],lampR:[hex(0xff5a3a),0,1,0,44]};
 const bx=(m,c,s,mt,rot,bv)=>m.box(c,s,{m:mt,b:0,rot,bevel:bv??Math.min(.05,Math.min(...s)*.18)});const PI=Math.PI,sin=Math.sin,cos=Math.cos;
 let sd=7;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},rr=(a,b)=>a+(b-a)*R();
-// ---- lances: the grip at the origin, the point along +z; kind 20 flutters in the wind (src/lance.js)
-const TIP=3.9,team=P(0xf4f4f4,.55,1),teamD=P(0x9a9a9a,.6,1),white=P(0xf6efe0,.5),wood=P(0x9a6a38,.6),woodL=P(0xc79a5e,.6),red=P(0xd8231c,.35),pen=[hex(0xffffff),0,.8,1,20];
-const Z=(z,rx,m)=>({c:[0,0,z],rx,m});
-function shaft(m,z1,q,a=team,b=white){const S=q>1?14:q?9:5,n=q>1?30:q?12:3,tw=q?2.6:0,z0=.34,rows=[];
-  // a barber's pole: two bands wind round the shaft
-  const r=z=>.064-.030*(z-z0)/(TIP-z0);for(let i=0;i<=n;i++){const z=z0+(z1-z0)*i/n,row=[];for(let j=0;j<S;j++){const t=j/S*2*PI+z*tw;row.push([cos(t)*r(z),sin(t)*r(z),z])}rows.push(row)}
-  for(let i=0;i<n;i++)for(let j=0;j<S;j++){const k=(j+1)%S,mt=q?(Math.floor(j/S*4)%2?a:b):a,v=p=>m.v(p,mt,0);m.quad(v(rows[i][j]),v(rows[i][k]),v(rows[i+1][k]),v(rows[i+1][j]))}
-  // behind the hand: a thick butt, in front of it the round guard
-  m.loft([Z(-.95,.030),Z(-.90,.052),Z(-.45,.062),Z(-.14,.040),Z(.10,.036)],{axis:'z',seg:S,m:a,b:0,cap0:1});if(q)m.loft([Z(-.52,.068),Z(-.44,.068)],{axis:'z',seg:S,m:SM.gold,b:0});
-  m.loft([Z(.10,.038),Z(.13,.135),Z(.17,.140),Z(.36,.066)],{axis:'z',seg:q>1?18:q?12:7,m:SM.steel,b:0});if(q>1)m.loft([Z(.135,.142),Z(.155,.146),Z(.172,.141)],{axis:'z',seg:18,m:SM.gold,b:0})}
-function pennant(m,z,q){const n=q>1?9:q?5:2,rows=[];for(let i=0;i<=n;i++){const t=i/n,h=.17*(1-t*.86);rows.push([m.v([0,.05+h+.02*t,z-.02-t*.78],pen,0),m.v([0,.05,z-.02-t*.78-.0],pen,0),m.v([0,.05-h+.16*t*0,z-.02-t*.78],pen,0)])}m.grid(rows,false,false);m.grid(rows.map(r=>r.map(v=>({...v,p:[-.004,v.p[1],v.p[2]]}))),false,true)}
-const HEADS=[
-  // 0 the knight's own: a little crown, so nobody gets hurt
-  (m,q)=>{m.loft([Z(3.62,.036),Z(3.66,.058),Z(3.72,.060),Z(3.76,.045)],{axis:'z',seg:q>1?12:6,m:SM.gold,b:0,cap1:1});for(let i=0;i<3;i++){const a=i/3*2*PI;m.loft([{c:[cos(a)*.035,sin(a)*.035,3.72],rx:.022},{c:[cos(a)*.055,sin(a)*.055,3.82],rx:.018},{c:[cos(a)*.060,sin(a)*.060,TIP],rx:.005}],{axis:'z',seg:q>1?7:4,m:SM.gold,b:0,cap1:1})}},
-  // 1 a boxing glove
-  (m,q)=>{m.loft([Z(3.28,.040),Z(3.30,.105),Z(3.44,.110),Z(3.46,.095)],{axis:'z',seg:q>1?14:7,m:white,b:0});m.ball([0,0,3.66],[.165,.150,.23],{m:red,b:0,seg:q>1?16:8,stacks:q>1?10:5});m.ball([.115,.06,3.56],[.065,.070,.14],{m:red,b:0,seg:q>1?10:6,stacks:5});if(q>1)m.loft([Z(3.33,.113),Z(3.37,.113)],{axis:'z',seg:14,m:SM.gold,b:0})},
-  // 2 a baguette
-  (m,q)=>{const c=P(0xd08a3a,.7),d=P(0xf0d29a,.8);const n=q>1?14:6,rows=[];m.loft([Z(2.25,.02),Z(2.30,.075),Z(2.55,.105),Z(3.1,.115),Z(3.6,.105),Z(3.84,.070),Z(TIP,.012)].map((r,i)=>({...r,c:[0,.02*sin(i*1.1),r.c[2]]})),{axis:'z',seg:n,m:c,b:0,cap0:1,cap1:1});if(q)for(let i=0;i<5;i++)m.ball([0,.088,2.55+i*.25],[.060,.040,.085],{m:d,b:0,seg:q>1?8:5,stacks:4,rot:[0,.55,0]})},
-  // 3 a pencil
-  (m,q)=>{const y=P(0xf2b21c,.45),w=P(0xe8c590,.7),g=P(0x2a2a30,.4);m.loft([Z(2.3,.095),Z(3.45,.095)],{axis:'z',seg:6,m:y,b:0,cap0:1});m.loft([Z(3.45,.095),Z(3.76,.030)],{axis:'z',seg:q>1?12:6,m:w,b:0});m.loft([Z(3.76,.030),Z(TIP,.004)],{axis:'z',seg:q>1?10:5,m:g,b:0});m.loft([Z(2.16,.098),Z(2.30,.098)],{axis:'z',seg:q>1?12:6,m:SM.steel,b:0});m.loft([Z(2.0,.070),Z(2.04,.092),Z(2.17,.092)],{axis:'z',seg:q>1?12:6,m:P(0xe8808a,.8),b:0,cap0:1})},
-  // 4 a giant fork
-  (m,q)=>{const s=SM.steel;m.loft([Z(2.9,.036),Z(3.1,.048),Z(3.28,.040)],{axis:'z',seg:q>1?10:5,m:s,b:0});bx(m,[0,0,3.34],[.34,.035,.14],s,null,.016);for(let i=0;i<4;i++)m.loft([{c:[-.144+i*.096,0,3.36],rx:.022,rz:.017},{c:[-.144+i*.096,0,3.75],rx:.018,rz:.014},{c:[-.144+i*.096,0,TIP],rx:.005}],{axis:'z',seg:q>1?7:4,m:s,b:0,cap1:1})},
-  // 5 a fish, not quite fresh
-  (m,q)=>{const b=P(0x4a86a8,.28,0,.25),w=P(0xe4ecee,.3,0,.2),e=P(0xffffff,.3),k=P(0x101014,.2);m.loft([Z(2.72,.03),Z(2.9,.05),Z(3.2,.16),Z(3.5,.20),Z(3.74,.15),Z(3.86,.08),Z(TIP,.02)].map(r=>({...r,rz:r.rx*.62})).map(r=>({c:r.c,rx:r.rz,rz:r.rx})),{axis:'z',seg:q>1?14:7,m:b,b:0,cap0:1,cap1:1});m.loft([Z(3.0,.05),Z(3.25,.13),Z(3.5,.165),Z(3.74,.12),Z(3.86,.06)].map(r=>({c:[0,-.045,r.c[2]],rx:r.rx*.60,rz:r.rx})),{axis:'z',seg:q>1?12:6,m:w,b:0});for(const s of[-1,1]){const r=[[0,0,2.78],[0,s*.20,2.58],[0,s*.16,2.66],[0,s*.06,2.72]].map(p=>m.v(p,b,0));m.quad(r[0],r[1],r[2],r[3]);m.quad(r[3],r[2],r[1],r[0]);m.ball([s*.095,.055,3.68],.034,{m:e,b:0,seg:8,stacks:5});m.ball([s*.118,.058,3.69],.020,{m:k,b:0,seg:6,stacks:4})}const f=[[0,.16,3.3],[0,.32,3.22],[0,.19,3.55]].map(p=>m.v(p,b,0));m.tri(...f);m.tri(f[2],f[1],f[0])},
-  // 6 a carrot with its leaves on
-  (m,q)=>{const o=P(0xee7a1c,.6),g=P(0x3f9a2c,.7);m.loft([Z(2.75,.05),Z(2.80,.115),Z(2.95,.130),Z(3.3,.095),Z(3.7,.045),Z(TIP,.008)],{axis:'z',seg:q>1?14:7,m:o,b:0,cap0:1});for(let i=0;i<(q>1?7:4);i++){const a=i*2.4,r=.10+.05*(i%3);tube(m,[{c:[0,0,2.80],rx:.014},{c:[cos(a)*r,sin(a)*r+.02,2.58],rx:.030},{c:[cos(a)*r*2.1,sin(a)*r*2.1+.03,2.36],rx:.006}],g,0,q>1?5:3)}},
-  // 7 a plunger
-  (m,q)=>{const r=P(0xc8321e,.5);m.loft([Z(3.42,.036),Z(3.46,.060),Z(3.52,.085),Z(3.60,.170),Z(3.74,.205),Z(3.88,.200),Z(TIP,.215)],{axis:'z',seg:q>1?18:9,m:r,b:0});m.loft([Z(TIP,.215),Z(TIP,.190),Z(3.76,.180),Z(3.62,.05)],{axis:'z',seg:q>1?18:9,m:P(0x7a1a10,.6),b:0,flip:1})}];
-export const LANCES=HEADS.length;
-const ENDS=[3.66,3.30,2.35,2.1,2.95,2.78,2.80,3.46];
-export function lance(i,q){const m=new Mesh(),sil=i===7||i===4||i===1;shaft(m,ENDS[i],q,team,i===0||i===1?white:i===2?woodL:i===7?woodL:white);HEADS[i](m,q);pennant(m,Math.min(3.45,ENDS[i]-.05),q);return m}
-// what is left in the hand after a good hit
-export function stub(q){const m=new Mesh();shaft(m,1.25,q);for(let i=0;i<7;i++){const a=i*.9;m.loft([{c:[cos(a)*.034,sin(a)*.034,1.2],rx:.020},{c:[cos(a)*.046,sin(a)*.046,1.36+.16*((i*5)%7)/7],rx:.002}],{axis:'z',seg:3,m:woodL,b:0})}return m}
+// ---- swords: the grip at the origin, the blade along +z, its edges along y; half as long again as a sword should be, so that a blow between two saddles can be seen from afar. Kind 21 is the white cloth (src/sword.js)
+const team=P(0xf4f4f4,.55,1),teamD=P(0x9a9a9a,.6,1),ST=P(0xd3d9e2,.24,0,1),SD=P(0x8a919d,.40,0,1),SE=P(0xf3f6fa,.16,0,1),GO=P(0xe6b24a,.26,0,1),GD=P(0xa8741f,.36,0,1),LE=P(0x5a3820,.75),RU=P(0xc81e28,.16),white=P(0xfbf8ef,.8),woodL=P(0xc79a5e,.6),wc=[hex(0xe4e4de),0,.9,0,21];
+const Z=(z,rx,rz)=>({c:[0,0,z],rx,rz});
+// a blade from rows of [z, front edge, back edge, half thickness]: bright edges, a darker hollow along the middle
+function edge(m,R,o={}){const rows=[],mt=o.m||ST,md=o.d||SD,me=o.e||SE,u=o.u??.62,w=o.w??.24;for(const[z,f,b,t]of R){const c=(f+b)/2,h=(f-b)/2,v=(y,x,mm)=>m.v([x,c+h*y,z],mm,0);rows.push([v(1,0,me),v(u,t*.72,mt),v(w,t,mt),v(w*.7,t*.55,md),v(-w*.7,t*.55,md),v(-w,t,mt),v(-u,t*.72,mt),v(-1,0,o.one?md:me),v(-u,-t*.72,mt),v(-w,-t,mt),v(-w*.7,-t*.55,md),v(w*.7,-t*.55,md),v(w,-t,mt),v(u,-t*.72,mt)])}
+  const n=rows[0].length;for(let i=0;i+1<rows.length;i++)for(let j=0;j<n;j++){const k=(j+1)%n,mm=rows[i][j].m===me||rows[i][k].m===me?me:j===3||j===10?md:mt;const q=v=>({...v,m:mm});m.quad(q(rows[i][j]),q(rows[i+1][j]),q(rows[i+1][k]),q(rows[i][k]))}}
+const lin=(n,f)=>[...Array(n+1)].map((_,i)=>f(i/n));
+// hilt: grip wound with a cord, pommel, and a cross guard that bends to the blade
+function hilt(m,q,o={}){const S=q>1?10:q?7:5,g=o.g||GO,w=o.w||.17;m.loft([Z(-.155,.022,.026),Z(-.06,.027,.031),Z(.05,.024,.028),Z(.095,.022,.026)],{axis:'z',seg:S,m:o.grip||team,b:0});if(q>1)for(let i=0;i<5;i++)m.loft([Z(-.135+i*.05,.0285,.0325),Z(-.12+i*.05,.0285,.0325)],{axis:'z',seg:S,m:GD,b:0});
+  m.ball([0,0,-.20],[.036,.046,.046],{m:g,b:0,seg:q>1?12:6,stacks:q>1?7:4});if(q>1)m.ball([.032,0,-.20],[.012,.022,.022],{m:o.jewel||RU,b:0,seg:8,stacks:5});
+  if(o.guard!==0)for(const s of[-1,1])tube(m,[{c:[0,0,.110],rx:.034,rz:.030},{c:[0,s*w*.55,.115],rx:.026,rz:.024},{c:[0,s*w,.145+(o.up??.02)],rx:.020,rz:.020},{c:[0,s*(w+.03),.175+(o.up??.02)*1.6],rx:.026,rz:.026},{c:[0,s*(w+.045),.19+(o.up??.02)*1.6],rx:.004}],g,0,q>1?8:4)}
+const SW=[
+  // 0 the knight's own long sword
+  (m,q)=>{hilt(m,q);edge(m,lin(q>1?8:q?5:3,t=>{const z=.12+t*1.48,k=t>.86?(1-t)/.14:1,h=(.066-.018*t)*Math.pow(Math.max(k,0),.75);return[z,Math.max(h,.0015),-Math.max(h,.0015),.019*(1-.45*t)*Math.max(.12,k)]}))},
+  // 1 a wide bent sabre with a notch at the back of its point
+  (m,q)=>{hilt(m,q,{w:.13,up:.05,jewel:P(0x2f8f5a,.2)});const C=t=>.20*t*t-.02*t;edge(m,lin(q>1?14:q?8:4,t=>{const z=.12+t*1.40,w=.050+.062*Math.sin(Math.min(1,t*1.04)*2.25)**1.5,tip=t>.84?(1-t)/.16:1,b=C(t)+.045,f=C(t)-w*Math.pow(tip,.8)+(1-tip)*.045;return[z,Math.max(b-(t>.70?.030*Math.min(1,(t-.70)/.05):0),f+.003),f,.017*Math.max(.12,tip)]}),{one:0})},
+  // 2 a baguette, this morning's
+  (m,q)=>{hilt(m,q,{guard:0});const c=P(0xd18d3c,.72),d=P(0xf3d8a2,.85),n=q>1?16:q?9:6;m.loft([Z(.085,.07),Z(.10,.115),Z(.125,.115),Z(.14,.07)],{axis:'z',seg:n,m:GO,b:0,cap0:1,cap1:1});m.loft([Z(.12,.03),Z(.18,.072),Z(.40,.092),Z(.90,.098),Z(1.34,.088),Z(1.56,.058),Z(1.64,.010)].map((r,i)=>({...r,c:[0,.022*sin(i*1.3),r.c[2]],rz:r.rx*.82})),{axis:'z',seg:n,m:c,b:0,cap0:1,cap1:1});if(q)for(let i=0;i<7;i++)for(const s of[-1,1])m.ball([s*.070,.012*sin(i*1.3),.36+i*.165],[.030,.050,.060],{m:d,b:0,seg:q>1?8:5,stacks:4,rot:[s*.62,0,0]})},
+  // 3 a flame-bladed great sword: both edges run in waves
+  (m,q)=>{hilt(m,q,{w:.22,up:.03,g:SD,jewel:P(0xe88a1e,.2)});for(const s of[-1,1])m.loft([{c:[0,s*.10,.30],rx:.014,rz:.014},{c:[0,s*.125,.345],rx:.003}],{axis:'z',seg:5,m:ST,b:0});edge(m,lin(q>1?34:q?16:5,t=>{const z=.12+t*1.58,w=q?.026*Math.sin(t*24.5)*Math.min(1,t*5)*(1-t*.55):0,k=t>.9?(1-t)/.1:1,h=(.074-.024*t)*Math.pow(Math.max(k,0),.8);return[z,Math.max(h,.0015)+w*k,-Math.max(h,.0015)+w*k,.020*(1-.4*t)*Math.max(.12,k)]}))},
+  // 4 a fork from a giant's table
+  (m,q)=>{const s=ST;m.loft([Z(-.24,.020,.045),Z(-.10,.022,.038),Z(.35,.022,.026),Z(.80,.024,.030),Z(1.02,.026,.05)],{axis:'z',seg:q>1?12:6,m:s,b:0,cap0:1});m.loft([Z(-.13,.030,.036),Z(.10,.030,.036)],{axis:'z',seg:q>1?10:6,m:team,b:0});m.loft([Z(1.00,.026,.05),Z(1.10,.030,.16),Z(1.20,.026,.185),Z(1.27,.022,.185)],{axis:'z',seg:q>1?16:8,m:s,b:0,cap1:1});for(let i=0;i<4;i++){const y=-.153+i*.102;m.loft([{c:[0,y,1.25],rx:.022,rz:.030},{c:[0,y,1.55],rx:.018,rz:.022},{c:[0,y,1.70],rx:.005,rz:.005}],{axis:'z',seg:q>1?8:4,m:s,b:0,cap1:1})}},
+  // 5 a swordfish, held by the tail
+  (m,q)=>{const b=P(0x2f6c94,.28,0,.25),w=P(0xe6eef0,.3,0,.2),e=P(0xffffff,.3),k=P(0x101014,.2),f=P(0x1f4d70,.4);const S=q>1?16:q?10:6,F=(...L)=>{const v=L.map(p=>m.v(p,f,0));for(let i=1;i+1<v.length;i++){m.tri(v[0],v[i],v[i+1]);m.tri(v[0],v[i+1],v[i])}};
+    F([0,0,-.02],[0,.30,-.34],[0,.20,-.16],[0,.05,-.02]);F([0,0,-.02],[0,-.30,-.34],[0,-.20,-.16],[0,-.05,-.02]);m.loft([Z(-.10,.026,.03),Z(.06,.030,.036),Z(.16,.050,.062),Z(.40,.082,.120),Z(.66,.092,.140),Z(.86,.074,.105),Z(.98,.044,.060),Z(1.06,.024,.026)],{axis:'z',seg:S,m:b,b:0,cap0:1});m.loft([Z(.18,.040,.040),Z(.42,.076,.088),Z(.66,.086,.104),Z(.86,.070,.078),Z(.97,.040,.044)].map(r=>({...r,c:[0,-.040,r.c[2]]})),{axis:'z',seg:S,m:w,b:0});
+    m.loft([Z(1.04,.016,.027),Z(1.35,.010,.018),Z(1.74,.002,.003)],{axis:'z',seg:q>1?8:5,m:b,b:0});F([0,.12,.44],[0,.33,.40],[0,.25,.52],[0,.14,.72]);F([0,-.10,.52],[0,-.25,.42],[0,-.11,.62]);if(q)for(const s of[-1,1]){m.ball([s*.060,.030,.90],[.018,.030,.030],{m:e,b:0,seg:10,stacks:6});m.ball([s*.074,.030,.905],[.008,.016,.016],{m:k,b:0,seg:8,stacks:5});F([s*.07,-.05,.66],[s*.22,-.11,.50],[s*.16,-.08,.62])}},
+  // 6 a blade of ice
+  (m,q)=>{hilt(m,q,{w:.15,g:SD,grip:team,jewel:P(0x58c8f0,.1)});const a=P(0xa9e4fb,.06,0,.15),b=P(0x5fb4de,.10,0,.2),c=P(0xeefaff,.05,0,.1);m.crease=cos(20*PI/180);edge(m,[[.12,.075,-.075,.045],[.34,.098,-.082,.050],[.62,.070,-.094,.044],[.92,.086,-.062,.040],[1.22,.050,-.070,.032],[1.48,.040,-.030,.020],[1.68,.002,-.002,.002]],{m:a,d:b,e:c,u:.5,w:.18});if(q)for(const[y,z,l,s]of[[.06,.26,.24,1],[-.07,.44,.22,-1],[.055,.76,.18,1],[-.05,1.02,.16,-1]])m.loft([{c:[0,y,z],rx:.030,rz:.034},{c:[0,y+s*l*.42,z+l],rx:.002}],{axis:'z',seg:5,m:c,b:0})},
+  // 7 the golden sword of the last champion
+  (m,q)=>{const g=P(0xffcf5e,.16,0,1),gd=P(0xc98a26,.28,0,1),ge=P(0xfff0b4,.10,0,1);hilt(m,q,{w:.20,up:.05,jewel:P(0x3aa0ff,.1),grip:P(0x2a2f6a,.5)});m.ball([0,0,.14],[.040,.055,.060],{m:GO,b:0,seg:q>1?12:6,stacks:6});if(q>1)for(const s of[-1,1])m.ball([s*.036,0,.145],[.016,.030,.030],{m:P(0x3aa0ff,.1),b:0,seg:10,stacks:6});edge(m,lin(q>1?14:q?8:4,t=>{const z=.17+t*1.48,leaf=.058+.030*Math.sin(Math.min(1,t/.9)*3.1)**2*(t>.35?1:.5),k=t>.80?(1-t)/.20:1,h=leaf*Math.pow(Math.max(k,0),.8);return[z,Math.max(h,.0015),-Math.max(h,.0015),.021*(1-.4*t)*Math.max(.12,k)]}),{m:g,d:gd,e:ge})}];
+export const SWORDS=SW.length;
+export function sword(i,q){const m=new Mesh();SW[i](m,q);return m}
+// what the beaten one waves: a white cloth on a stick
+export function wflag(q){const m=new Mesh();m.loft([Z(-.30,.020),Z(.60,.019),Z(1.55,.015)],{axis:'z',seg:q>1?8:5,m:woodL,b:0,cap0:1});m.ball([0,0,1.57],.030,{m:GO,b:0,seg:q>1?8:5,stacks:5});const nx=q>1?9:5,ny=q>1?5:2,rows=[];for(let i=0;i<=nx;i++)rows.push([...Array(ny+1)].map((_,j)=>m.v([0,.012+i/nx*.95,1.50-j/ny*.66],wc,0)));m.grid(rows,false,false);m.grid(rows.map(r=>r.map(v=>({...v,p:[-.004,v.p[1],v.p[2]]}))),false,true);return m}
 // ---- riders: the knight of the other games without his sword, with a flag on his back; four helmets to tell them apart from far away
 function back(m,q){const C=B.chest;tube(m,[{c:[.0,1.16,-.185],rx:.016},{c:[0,1.5,-.215],rx:.015},{c:[0,2.72,-.33],rx:.012}],SM.wood,C,q>1?7:4);m.ball([0,2.74,-.332],.030,{m:SM.gold,b:C,seg:q>1?8:5,stacks:4});tube(m,[{c:[0,2.66,-.325],rx:.011},{c:[-.50,2.66,-.325],rx:.009}],SM.wood,C,q>1?6:3);
   const nx=q>1?7:q?4:2,ny=q>1?9:q?5:2,F=[],K=[];for(let j=0;j<=ny;j++){const a=[],b=[];for(let i=0;i<=nx;i++){const u=i/nx,v=j/ny,x=-.015-u*.48,y=2.655-v*.74-(v>.99?.075*Math.abs(u-.5)*2-.04:0),z=-.325-.045*v+.022*sin(u*7+v*2.2)*v*2;a.push(m.v([x,y,z],SM.emblem,C,[u,1-v*.98]));b.push(m.v([x,y,z-.006],SM.teamD,C))}F.push(a);K.push(b)}m.grid(F,false,true);m.grid(K,false,false)}

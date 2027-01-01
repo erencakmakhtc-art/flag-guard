@@ -4,7 +4,7 @@ CODE
 Written for this game family, on top of three.js r188, Copyright 2010-2026 three.js authors, MIT license (text below). The models are thinned out with meshoptimizer, Copyright 2016-2026 Arseny Kapoulkine, MIT license, while the game is built; it is not part of the game.
 CrazyGames SDK v3 is used only where the page of the portal loads it, under their terms.
 
-LANDS, BEASTS, RIDERS, LANCES, SKY, PICTURES
+LANDS, BEASTS, RIDERS, SWORDS, SKY, PICTURES
 Shaped and painted by this game family's own programs (build/, src/). The engine, grass, trees and part of the props come from Absurd Arena: Capture the Flag and Absurd Arena: Shootout, the riders' armour and hands from Absurd Arena: Last Knight, the plain horse from the family's army game. No outside models, no image generator.
 
 FONTS
