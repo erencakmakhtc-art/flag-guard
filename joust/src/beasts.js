@@ -14,7 +14,7 @@ float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 // feathers or scales lying over each other like tiles, tips towards +y: x how near to the tip's edge, y the quill, z its own number
 vec3 tile(vec2 p){float r=floor(p.y);vec2 q=vec2(p.x+.5*mod(r-1.,2.),p.y-r+1.);float i=floor(q.x);vec2 l=vec2(fract(q.x)-.5,q.y-.52);float d=length(l*vec2(1.25,1.))/.70;if(d<1.)return vec3(d,abs(l.x),h1(vec2(i,r-1.)));q=vec2(p.x+.5*mod(r,2.),p.y-r);i=floor(q.x);l=vec2(fract(q.x)-.5,q.y-.52);return vec3(min(1.,length(l*vec2(1.25,1.))/.70)*.6,abs(l.x),h1(vec2(i,r)));}
 void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 a=vC.rgb*vC.rgb,L=vL,ln=normalize(vLN);float met=vE.x,ro=vE.y,ao=vC.a;int k=int(vK+.5);vec3 V=normalize(uCam-vP);float D=length(uCam-vP),nv=sat(dot(n,V)),sheen=0.,sss=0.;
-if(k==7)a*=mix(vec3(1.),uPal[int(vI.y+.5)]*.92,smoothstep(.35,.65,vE.z));else a*=mix(vec3(1.),vJ.rgb,sat(vE.z*2.));
+if(k==7)a*=mix(vec3(1.),uPal[min(15,int(vI.y+.5))]*.92,smoothstep(.35,.65,vE.z));else a*=mix(vec3(1.),vJ.rgb,sat(vE.z*2.));
 float big=texture(uNoise,L.zy*.55+L.x*.3+vI.w).r,near=smoothstep(34.,12.,D);
 vec2 fl;{vec3 w=abs(ln);fl=w.y>max(w.x,w.z)*1.05?vec2(L.x,-L.z):w.z>w.x*1.25?vec2(L.x,-L.y*sign(ln.z)):vec2(L.y*.88-L.z*.40,-L.z*.88-L.y*.40);}
 if(k==1){vec3 t=tile(fl*vec2(8.6,7.0));vec3 u=tile(fl*vec2(8.6,7.0)+vec2(.02,.03));a*=mix(1.,(.80+.34*t.z)*mix(1.10,.60,smoothstep(.62,1.,t.x))*(1.-.10*smoothstep(.05,.0,t.y)),near);a*=.86+.30*big;n=normalize(n+near*.34*(t.x-.5)*vec3(0.,-.6,0.)+near*.30*(u.x-t.x)*vec3(4.,2.,4.)*.3);ro=.72;sheen=.35;}
@@ -28,12 +28,12 @@ else if(k==9){float s=texture(uNoise,L.xy*vec2(7.,2.)+L.z*3.).b;ro=clamp(ro+(s-.
 else if(k==10){/* the spiral of the shell */float r=length(vec2(L.z+.30,L.y-1.24)),an=atan(L.y-1.24,L.z+.30),sp=r*7.2-an*1.0/6.2832*6.2832*.9+an*.0;float b=smoothstep(.1,.6,sin(r*15.-an))*.6+.3*big;a=mix(a,a*vec3(.44,.30,.20),b);a*=.86+.22*texture(uNoise,vec2(an*1.6,r*5.)).b;ro=.28+.2*big;}
 else if(k==11){float s=texture(uNoise,L.zy*2.4+L.x*1.7).b,w=texture(uNoise,L.zy*7.+L.x*5.).r;a*=.72+.5*s;a=mix(a,a*vec3(.42,.46,.36),smoothstep(.60,.66,s)*.75*step(.3,vE.z));ro=.20+.20*w;n=normalize(n+(w-.5)*.35*near);sss=.25;}
 else if(k==12){float s=texture(uNoise,vec2(L.z*9.,L.y*1.6)).b;a*=.45+1.0*s;ro=.8;}
-a=mix(a,vec3(.16,.115,.07),smoothstep(.42,.0,L.y+(texture(uNoise,L.xz*3.).r-.5)*.35)*(k==4||k==3||k==2||k==11?.45:0.));
+if(vI.y>16.5){/* a statue, all of gold */float g=dot(a,vec3(.35,.5,.15));a=vec3(1.,.62,.15)*(.55+.9*sqrt(g));met=1.;ro=.34;sheen=0.;sss=0.;}else a=mix(a,vec3(.16,.115,.07),smoothstep(.42,.0,L.y+(texture(uNoise,L.xz*3.).r-.5)*.35)*(k==4||k==3||k==2||k==11?.45:0.));
 a=mix(a,vec3(.75,.8,.88),uSnow*.10*smoothstep(.6,.95,n.y)*step(k==6?1.:0.,.5));
 float sh=shadow(vP+n*.05,n)*cloudSh(vP);vec3 q=shade(a,met,ro,mix(.20,1.,ao),n,vP,sh);
 q+=a*uSunC*(sss*.5*pow(1.-nv,2.)+.10*sss)*sh;q+=a*(uSkyA*.5+uSunC*.18*sh)*sheen*pow(1.-nv,3.);if(k==7)q+=a*uSunC*.16*max(dot(-n,uSun),0.)*sh;
 q+=vec3(1.,.9,.7)*vI.z*(.25+.75*pow(1.-nv,1.5))*.6;
-/* who rides it shows at the rim, more from afar */q+=uPal[int(vI.y+.5)]*pow(1.-nv,3.)*(.14+.30*smoothstep(14.,70.,D))*ao*step(vI.y,15.);
+/* who rides it shows at the rim, more from afar */q+=uPal[min(15,int(vI.y+.5))]*pow(1.-nv,3.)*(.14+.30*smoothstep(14.,70.,D))*ao*step(vI.y,15.);
 emit(fogged(q,vP),1.);}`;
 // 2D leg geometry from the resting skeleton: angle of a link measured from straight down, turning backwards
 const ang=(y,z)=>Math.atan2(-z,-y);
@@ -51,11 +51,11 @@ const qx=(q,b,a)=>{const i=b*4;q[i]=sin(a/2);q[i+1]=q[i+2]=0;q[i+3]=cos(a/2)};
 // x first, then z, y last
 export const qe=(q,b,x,y,z)=>{const i=b*4,a=sin(x/2),b1=sin(y/2),c=sin(z/2),A=cos(x/2),B=cos(y/2),C=cos(z/2);const w=C*A,X=C*a,Y=c*a,Z=c*A;q[i]=B*X+b1*Z;q[i+1]=B*Y+b1*w;q[i+2]=B*Z-b1*X;q[i+3]=B*w-b1*Y};
 export class Beasts{
-  constructor(gfx,pack,max=40){this.max=max;this.K=pack.h.K;this.data=new Float32Array(ROW*max*4);this.tex=new T.DataTexture(this.data,ROW,max,T.RGBAFormat,T.FloatType);this.tex.needsUpdate=true;this.W=new Float32Array(NB*12);this.fr=new T.Frustum();this.pm=new T.Matrix4();this.sp=new T.Sphere(new T.Vector3(),1);this.P={};
-    for(const k in this.K){const J=this.K[k].J,G=GAIT[k];if(G)G.S=G.legs.map(([b,pr,pw,kn])=>{const q=[0,1,2].map(i=>{const a=J[b+i],c=i<2?J[b+i+1]:G.bip?J[b+3]:[a[0],0,a[2]+.03];return{l:Math.hypot(c[1]-a[1],c[2]-a[2]),r:ang(c[1]-a[1],c[2]-a[2])}});return{b,pr,pw,kn,q,H:J[b],F:G.bip?J[b+3]:[J[b+2][0],0,J[b+2][2]+.03]}});
+  constructor(gfx,pack,max=40){this.gx=gfx;this.max=max;this.K={};this.data=new Float32Array(ROW*max*4);this.tex=new T.DataTexture(this.data,ROW,max,T.RGBAFormat,T.FloatType);this.tex.needsUpdate=true;this.W=new Float32Array(NB*12);this.fr=new T.Frustum();this.pm=new T.Matrix4();this.sp=new T.Sphere(new T.Vector3(),1);this.P={};this.free=[...Array(max).keys()].reverse();this.rows=new Map();this.add(pack)}
+  // the beasts of one file; a second file may come later
+  add(pack){const gfx=this.gx,max=this.max;for(const k in pack.h.K){this.K[k]=pack.h.K[k];const J=this.K[k].J,G=GAIT[k];if(G)G.S=G.legs.map(([b,pr,pw,kn])=>{const q=[0,1,2].map(i=>{const a=J[b+i],c=i<2?J[b+i+1]:G.bip?J[b+3]:[a[0],0,a[2]+.03];return{l:Math.hypot(c[1]-a[1],c[2]-a[2]),r:ang(c[1]-a[1],c[2]-a[2])}});return{b,pr,pw,kn,q,H:J[b],F:G.bip?J[b+3]:[J[b+2][0],0,J[b+2][2]+.03]}});
       const lods=[];for(let q=0;q<4;q++){if(!pack.h[k+(3-q)])continue;const g0=pack.geo(k+(3-q)),mk=()=>{const g=new T.InstancedBufferGeometry();g.index=g0.index;for(const n in g0.attributes)g.setAttribute(n,g0.attributes[n]);return g},at=()=>{const a=new T.InstancedBufferAttribute(new Float32Array(max*4),4);a.setUsage(T.DynamicDrawUsage);return a};const g=mk(),a=at(),b=at();g.setAttribute('iA',a);g.setAttribute('iB',b);g.instanceCount=0;const mm=d=>mat({v:VS,f:d?`precision highp float;out vec4 o;void main(){o=vec4(1.);}`:FS,u:{uBones:{value:this.tex},uS:{value:g0.userData.s}},defines:d?{DEPTH:1}:{},side:T.DoubleSide,poly:d?1.5:0});const me=new T.Mesh(g,mm());me.frustumCulled=false;gfx.scene.add(me);const L={g,a,b,me,n:0};
-        if(Q.shadow&&q>0){const s=mk(),sa=at();s.setAttribute('iA',sa);s.instanceCount=0;const sm=new T.Mesh(s,mm(1));sm.frustumCulled=false;gfx.shScene.add(sm);L.s={g:s,a:sa,me:sm,n:0}}lods.push(L)}this.P[k]=lods}
-    this.free=[...Array(max).keys()].reverse();this.rows=new Map()}
+        if(Q.shadow&&q>0){const s=mk(),sa=at();s.setAttribute('iA',sa);s.instanceCount=0;const sm=new T.Mesh(s,mm(1));sm.frustumCulled=false;gfx.shScene.add(sm);L.s={g:s,a:sa,me:sm,n:0}}lods.push(L)}this.P[k]=lods}}
   reset(){this.rows.clear();this.free=[...Array(this.max).keys()].reverse()}
   drop(b){const v=this.rows.get(b);if(v){this.rows.delete(b);this.free.push(v.row)}}
   st(b){let v=this.rows.get(b);if(!v){v={row:this.free.pop()??0,q:new Float32Array(64),ph:(b.seed||0)*7,t:(b.seed||0)*9,sp:0,run:0,m:0,air:0,ro:0,pt:0,ya:b.yaw||0,wf:0,jaw:0,up:0,cr:0,hd:0,ws:0,sx:0,seat:{x:0,y:0,z:0,q:[0,0,0,1]},R:new Float32Array(9),bob:0};for(let i=0;i<16;i++)v.q[i*4+3]=1;this.rows.set(b,v)}return v}

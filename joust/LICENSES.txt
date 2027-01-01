@@ -21,6 +21,10 @@ hen2          leosalom: https://freesound.org/people/leosalom/sounds/234879/
 rooster0      signorvaso: https://freesound.org/people/signorvaso/sounds/154957/
 rooster1      ecfike: https://freesound.org/people/ecfike/sounds/183487/
 pig0          felix.blume: https://freesound.org/people/felix.blume/sounds/208757/
+sheep0        felix.blume: https://freesound.org/people/felix.blume/sounds/140199/
+sheep1        felix.blume: https://freesound.org/people/felix.blume/sounds/197408/
+frog0, frog1  maphill: https://freesound.org/people/maphill/sounds/187201/
+slurp0        SGAK: https://freesound.org/people/SGAK/sounds/87565/
 cheer0        AlaskaRobotics: https://freesound.org/people/AlaskaRobotics/sounds/221567/
 cheer1        AlaskaRobotics: https://freesound.org/people/AlaskaRobotics/sounds/221568/
 clap0         dianadesim: https://freesound.org/people/dianadesim/sounds/130330/
