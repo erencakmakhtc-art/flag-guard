@@ -2,7 +2,7 @@
 // shoot for you and you wake there after a fall. Now and then a clan comes to take one of yours back.
 import * as T from 'three';import {U,land} from './core.js';import {TAU,clamp,hyp,rnd,pick} from './lib.js';import {PLAT,ARC} from './castle.js';
 const V=()=>new T.Vector3,a=V(),b=V(),c=V(),RED='#ff4a36';
-export const RANGE=430;
+export const RANGE=540;
 export const Siege={
   // towers that can be burnt now: those of the enemy castles around you
   scan(){const P=this.P,o=[];let q=null,m=1000;if(!this.calm)for(const c of this.castles.L)if(!c.own&&!c.up){const D=hyp(c.x-P.p.x,c.z-P.p.z);if(D<m){m=D;q=c}}if(q){for(const t of q.tw)if(!t.dead)o.push(t);if(this.left(q))for(const w of q.out)if(!w.dead)o.push(w)}this.sg=this.left(q)?q:null;this.tows=o},
@@ -25,15 +25,16 @@ export const Siege={
   capture(q,why){q.own=true;q.by=null;this.arm(q);for(const h of q.hs)h.on=h.l=0;this.castles.paint(q);q.up=.9;q.ui=0;this.P.hp=this.P.max;if(why){this.snd.play('win',.9);this.ev(why,q);this.gain(50)}},
   // arrows: a short volley with a little lead, high enough to see them coming
   volley(t,tg,own){const pw=Math.min(4,this.power+this.diff),n=own?2:2+(pw>1?1:0),sp=own?215:190+pw*6;a.set(t.x,t.y+PLAT+3,t.z);const D=a.distanceTo(tg.p||tg.d.p),tt=D/sp;c.copy(tg.p||tg.d.p).addScaledVector(tg.vel,tt*rnd(.8,1.05)).sub(a);const A=Math.atan2(c.x,c.z);for(let i=0;i<n;i++){const s=D*.035+2.5;b.copy(c);b.x+=rnd(-s,s);b.y+=rnd(-s,s)+.5*14*tt*tt;b.z+=rnd(-s,s);b.divideScalar(tt);const B=A+(i-1)*.4;this.shots.push({p:V().set(t.x+Math.sin(B)*ARC,t.y+PLAT+4,t.z+Math.cos(B)*ARC),v:b.clone(),l:tt+1.2,dmg:own?7+pw*2:3+pw*.55,sz:.34,c:0,own:own?1:0,ar:1,g:14,trail:0,by:{l:t.c},d0:i*.07})}this.snd.at('whiz',a,.7,1.5)},
+  ballista(t){const P=this.P,pw=Math.min(4,this.power+this.diff),sp=165;a.set(t.x,t.y+PLAT+9,t.z);const tt=a.distanceTo(P.p)/sp;b.copy(P.p).addScaledVector(P.vel,tt*rnd(.9,1.02)).sub(a).normalize();a.addScaledVector(b,16);this.shots.push({p:a.clone(),v:b.clone().multiplyScalar(sp),l:tt+1.2,dmg:7.5+pw*1.3,sz:1.75,c:0,own:0,by:{l:t.c},trail:0});this.fx.p(5,a.x,a.y,a.z,0,0,0,22,46,.3,0);this.fx.burst(1,a,8,30,.8,.5,0,14);this.snd.at('shot',a,1,.7)},
   archer(t){const q=t.c,tg=q.own?t.tg:this.P;if(!tg)return null;const p=tg.p||tg.d?.p;return p?Math.atan2(p.x-t.x,p.z-t.z):null},
   siege(dt){const P=this.P,C=this.castles,play=this.state==='play'&&!this.dead&&!this.calm;
-    for(const q of C.L){const D=hyp(q.x-P.p.x,q.z-P.p.z);
+    for(const q of C.L){const D=hyp(q.x-P.p.x,q.z-P.p.z);if(play&&!q.own&&!q.up&&this.left(q)){/* they see you coming: the horn, and everyone runs to the walls */if(D<700){if(!q.saw){q.saw=1;this.snd.at('horn',a.set(q.x,q.top,q.z),1.6,1.1);for(const t of q.tw)t.cd=Math.min(t.cd,rnd(.4,1.8))}q.alarm=Math.max(q.alarm||0,2)}else if(D>1000)q.saw=0}
       if(q.up!=null){/* new roofs over the burnt towers, one after the other */q.up-=dt;if(q.up<=0){const t=q.tw[q.ui++];if(t){C.raise(t,this.towerHp(q));t.gone=0;a.set(t.x,t.y+PLAT+4,t.z);this.fx.burst(1,a,20,40,1.4,.9,5,6);this.fx.burst(2,a,9,22,13,1.6,0,0,28);this.snd.at('thud',a,.8);q.up=.3}if(q.ui>3)q.up=null}}
       if(D>1300&&!(this.raid?.c===q))continue;
       for(const t of q.tw){if(t.dead){if(D<900&&Math.random()<dt*5){const s=Math.random();this.fx.p(s<.45?0:2,t.x+rnd(-10,10),t.y+PLAT-8,t.z+rnd(-10,10),rnd(-2,2),rnd(10,20),rnd(-2,2),s<.45?8:11,s<.45?18:40,s<.45?.9:2.6,0,.4)}continue}
         {const r=t.hp/t.max;if(r<.8&&D<1100&&Math.random()<dt*16*(1-r)){const A=rnd(TAU),s=Math.random()<.55;this.fx.p(s?0:2,t.x+Math.sin(A)*18,t.y+PLAT+rnd(2,r<.5?8:24),t.z+Math.cos(A)*18,rnd(-2,2),rnd(8,15),rnd(-2,2),s?5:7,s?13:26,s?.8:2.1,0,.4)}}
         t.cd-=dt;if(q.own){/* your archers look after the sky around them */if(t.cd<=0){let m=RANGE,g=null;for(const f of this.foes)if(!f.tame&&f.mode!=='show'){const d=hyp(f.d.p.x-t.x,f.d.p.y-t.y-PLAT,f.d.p.z-t.z);if(d<m){m=d;g=f}}t.tg=g;if(g&&play)this.volley(t,g,1);t.cd=g?rnd(1.8,2.6):.7}}
-        else if(play&&!(this.rest>0)&&!this.pick&&!P.rush&&D<RANGE+160&&t.cd<=0){const d=hyp(P.p.x-t.x,P.p.y-t.y-PLAT,P.p.z-t.z);if(d<RANGE&&d>26){this.volley(t,P,0);t.cd=rnd(2.3,3.7)/(1+Math.min(4,this.power)*.07)}else t.cd=.4}}
+        else if(play&&!(this.rest>0)&&!this.pick&&!P.rush&&D<RANGE+160&&t.cd<=0){const d=hyp(P.p.x-t.x,P.p.y-t.y-PLAT,P.p.z-t.z);if(d<RANGE&&d>26){/* every third time a heavy burning bolt: bright, slower, and it hurts */if((t.vn=(t.vn||0)+1)%3)this.volley(t,P,0);else this.ballista(t);t.cd=rnd(1.7,2.9)/(1+Math.min(4,this.power)*.07)}else t.cd=.4}}
       if(D<1100)for(const t of q.tw)if(t.dead&&t.sk<39&&t.sk>0&&Math.random()<dt*40){const A=rnd(TAU);this.fx.p(2,t.x+Math.sin(A)*22,t.y+rnd(2,10),t.z+Math.cos(A)*22,Math.sin(A)*14,rnd(4,10),Math.cos(A)*14,6,30,1.8,1,.8)}
       if(D<700){/* smoke from the chimneys, or from what is left */if(Math.random()<dt*2.2){const h=pick(q.hs);if(!h.on)this.fx.p(2,h.x,h.y+9,h.z,1.5,4,0,1.2,7,3.2,1,.1)}for(const h of q.hs)if(h.on&&h.t<1&&Math.random()<dt*7){const s=Math.random()<.65;this.fx.p(s?0:2,h.x+rnd(-5,5),h.y+rnd(-2,4),h.z+rnd(-5,5),rnd(-1,1),rnd(6,12),rnd(-1,1),s?3:4,s?10:16,s?.8:2,0,.4)}}
       if(!q.own&&q.kind&&D<RANGE+160&&this.left(q))this.works(q,dt,play&&!(this.rest>0)&&!this.pick&&!P.rush);
