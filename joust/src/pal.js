@@ -1,0 +1,3 @@
+// The colours of the riders; the last one is the white of cloth and of beasts nobody rides.
+export const PAL=[0xd42a1e,0x2462dc,0xf2b418,0x2a9440,0x7c34c0,0xf06a14,0x16a6b0,0xe8529a,0x24242c,0x8a4a22,0x8cc820,0x1c2f80,0x7a1028,0x9aa4b2,0x58c8f0,0xf2ecdc];
+export const css=i=>'#'+PAL[i].toString(16).padStart(6,'0');
