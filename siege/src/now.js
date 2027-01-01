@@ -18,7 +18,7 @@ Their gate is broken!|Go in and put out the fire in their yard.
 Our ram is rolling!|Walk beside it to their gate and keep them off it.
 Put out the great fire in their castle. If they put out yours, you lose.
 It is our turn: go down and march to their gate with your men. Our gate opens when you walk up to it.
-On our turn: repair, bring men back, powder kegs
+On our turn: repair, men back, powder kegs, knights, ram
 You earn 25% more gold
 Our gate and walls repair themselves
 Once a battle you stand up at once instead of falling
@@ -48,7 +48,7 @@ Kapıları kırıldı!|İçeri gir, avludaki ateşi söndür.
 Koçbaşımız yola çıktı!|Yanında yürü, kapılarına kadar koru.
 Onların kalesindeki büyük ateşi söndür. Onlar seninkini söndürürse kaybedersin.
 Sıra bizde: aşağı in, askerlerinle kapılarına yürü. Yaklaşınca kapımız sana açılır.
-Sıra bizdeyken: onarım, düşen askerler, barut fıçıları
+Sıra bizdeyken: onarım, askerler, fıçılar, şövalyeler, koçbaşı
 %25 daha çok altın kazanırsın
 Kapımız ve surlarımız kendini onarır
 Savaşta bir kez düşmek yerine hemen ayağa kalkarsın
@@ -78,7 +78,7 @@ Nos toca
 ¡Nuestro ariete avanza!|Camina a su lado hasta su puerta y protégelo.
 Apaga el gran fuego de su castillo. Si apagan el tuyo, pierdes.
 Nos toca: baja y marcha con tus hombres hasta su puerta. La nuestra se abre cuando te acercas.
-Cuando nos toca: reparar, recuperar hombres, barriles
+Cuando nos toca: reparar, hombres, barriles, caballeros, ariete
 Ganas un 25% más de oro
 Nuestra puerta y murallas se reparan solas
 Una vez por batalla te levantas al instante en vez de caer
@@ -108,7 +108,7 @@ O portão deles caiu!|Entre e apague o fogo no pátio deles.
 Nosso aríete está a caminho!|Ande ao lado dele até o portão e proteja-o.
 Apague o grande fogo no castelo deles. Se apagarem o seu, você perde.
 É a nossa vez: desça e marche com seus homens até o portão deles. O nosso se abre quando você chega perto.
-Na nossa vez: consertar, trazer homens de volta, barris
+Na nossa vez: consertar, homens, barris, cavaleiros, aríete
 Você ganha 25% mais ouro
 Nosso portão e muralhas se consertam sozinhos
 Uma vez por batalha você se levanta na hora em vez de cair
@@ -138,7 +138,7 @@ Ihr Tor ist zerstört!|Geh hinein und lösch das Feuer in ihrem Hof.
 Unser Rammbock rollt!|Geh neben ihm zu ihrem Tor und beschütze ihn.
 Lösch das große Feuer in ihrer Burg. Löschen sie deins, hast du verloren.
 Wir sind dran: Geh hinunter und zieh mit deinen Männern zu ihrem Tor. Unseres öffnet sich, wenn du davorstehst.
-Wenn wir dran sind: reparieren, Männer holen, Fässer
+Wenn wir dran sind: reparieren, Männer, Fässer, Ritter, Rammbock
 Du verdienst 25% mehr Gold
 Unser Tor und unsere Mauern reparieren sich selbst
 Einmal pro Schlacht stehst du sofort auf, statt zu fallen
@@ -168,7 +168,7 @@ Leur porte est brisée !|Entre et éteins le feu de leur cour.
 Notre bélier avance !|Marche à côté jusqu'à leur porte et protège-le.
 Éteins le grand feu de leur château. S'ils éteignent le tien, tu perds.
 À nous : descends et marche avec tes hommes jusqu'à leur porte. La nôtre s'ouvre quand tu approches.
-À notre tour : réparer, ramener des hommes, barils
+À notre tour : réparer, hommes, barils, chevaliers, bélier
 Tu gagnes 25% d'or en plus
 Notre porte et nos murs se réparent seuls
 Une fois par bataille, tu te relèves aussitôt au lieu de tomber
@@ -198,7 +198,7 @@ Il loro portone è rotto!|Entra e spegni il fuoco nel loro cortile.
 Il nostro ariete è partito!|Cammina al suo fianco fino al loro portone e proteggilo.
 Spegni il grande fuoco nel loro castello. Se spengono il tuo, perdi.
 Tocca a noi: scendi e marcia con i tuoi uomini fino al loro portone. Il nostro si apre quando ti avvicini.
-Quando tocca a noi: riparare, riportare uomini, barili
+Quando tocca a noi: riparare, uomini, barili, cavalieri, ariete
 Guadagni il 25% di oro in più
 Il nostro portone e le mura si riparano da soli
 Una volta per battaglia ti rialzi subito invece di cadere

@@ -19,7 +19,7 @@ export class Battle{
     if(0){if(!this.me){this.me=true;this.orb=this.I.yaw+PI*.8;this.camD=4.8;p.cheer=1;p.titan=0;p.grow=0}this.orb+=rd*.22;this.I.mx=this.I.mz=0}
     this.camera(rd*(ts>0?Math.max(ts,.5):0),al,rd);const cam=this.gfx.cam;const foc=s.phase==='day'&&!this.o.menu?new T.Vector3(0,0,8):this.shot>0?new T.Vector3(cam.position.x*.5,0,cam.position.z-30):new T.Vector3(cam.position.x+Math.sin(p.yaw)*18,0,cam.position.z+Math.cos(p.yaw)*18);foc.y=W.landH(foc.x,foc.z);this.foc=foc;
     this.view.draw(s,al,rd*ts,cam,foc,this.me);this.fp.update(rd*Math.max(ts,.12),s,cam,this.I,{show:!this.me&&p.st!=='cata'&&p.st!=='rope'&&!this.free&&!p.bal&&!(this.shot>0)&&s.phase!=='day',dyaw:this.dy,dpitch:this.dp,land:this.landed});this.landed=0;
-    this.fx.arrowsFrom(s.arrows,ts>0);this.fx.aim(p.st==='cata'&&!!p.aim&&!s.over,p,p.aim,ts>0);const ps=this.world.push;ps[0].set(p.x,p.z,p.titan>0?3.2:1.0,p.st==='ground'?1:0);let i=1;for(const u of s.units){if(i>5)break;if(u.isP||u.st==='wait')continue;if(Math.hypot(u.x-cam.position.x,u.z-cam.position.z)<9)ps[i++].set(u.x,u.z,u.boss?3:.95,.8)}for(;i<6;i++)ps[i].w=0;
+    this.fx.arrowsFrom(s.arrows,ts>0,cam.position);this.fx.aim(p.st==='cata'&&!!p.aim&&!s.over,p,p.aim,ts>0);const ps=this.world.push;ps[0].set(p.x,p.z,p.titan>0?3.2:1.0,p.st==='ground'?1:0);let i=1;for(const u of s.units){if(i>5)break;if(u.isP||u.st==='wait')continue;if(Math.hypot(u.x-cam.position.x,u.z-cam.position.z)<9)ps[i++].set(u.x,u.z,u.boss?3:.95,.8)}for(;i<6;i++)ps[i].w=0;
     this.parts(rd*ts,al);this.wyrms(rd*ts,al,cam);this.ambient(rd*ts,cam);this.rings();this.world.update(cam,rd*ts,foc);this.fx.update(rd*ts,cam);
     const f=this.gfx.fx;f.uHurt.value=cl(Math.max((1-p.hp/p.mhp-.45)*1.5*(p.st==='ground'?1:0)*(.92+.08*Math.sin(this.time*4)),.42*(1-p.hurtT*2.6)),0,1);if(p.st==='dead')f.uHurt.value=.8;f.uSatu.value+=((p.st==='dead'?.25:1)-f.uSatu.value)*Math.min(1,rd*5);const spd=p.st==='fly'?cl(Math.hypot(p.vx,p.vy,p.vz)/45,0,1)*1.1:p.run?.22:0;f.uSpeed.value+=(spd-f.uSpeed.value)*Math.min(1,rd*5);f.uFlash.value=Math.max(0,f.uFlash.value-rd*2.2);f.uTitan.value+=((p.titan>0?.5+.2*Math.sin(this.time*5):0)-f.uTitan.value)*Math.min(1,rd*4);
     if(this.au&&ts>0)this.au.frame(s,this,rd);if(this.ui)this.ui.frame(s,this,rd)}
@@ -32,7 +32,7 @@ export class Battle{
     // by day the lord looks down on his castle
     if(s.phase==='day'&&!this.o.menu){const k=this.dayT=(this.dayT||0)+rd,e=1-Math.exp(-k*2.2),A=.16*Math.sin(k*.16)-.30*(1-e),as=this.gfx.w/this.gfx.h,D=(as<1.9?62:56)+22*(1-e),el=.66+.12*(1-e);c.position.set(Math.sin(A)*Math.cos(el)*D,C.h+Math.sin(el)*D,3+Math.cos(A)*Math.cos(el)*D);c.fov=this.fov=46;c.rotation.order='YXZ';c.rotation.set(-el-.035,A,0);this.look(c);return}this.dayT=0;
     // the battle begins with one look from their wall across the field at ours
-    if(this.shot>0){const k=1-this.shot/this.shotT,X=-17+8*k,Z=101-4*k;c.position.set(X,WK+6.2-1.2*k,Z);c.fov=this.fov=46;c.rotation.order='YXZ';c.rotation.set(-.125,Math.atan2(X-3,Z-21),0);this.look(c);return}
+    if(this.shot>0){const k=1-this.shot/this.shotT,X=-20+3.5*k,Z=100-3*k;c.position.set(X,WK+6.2-1.2*k,Z);c.fov=this.fov=46;c.rotation.order='YXZ';c.rotation.set(-.125,Math.atan2(X-3,Z-21),0);this.look(c);return}
     // the battle ends where it was decided: at the fire that went out
     if(s.over&&!this.o.menu&&s.over.t>.35){const F=s.over.win?FIRE2:FIRE,a=this.la=(this.la??(s.over.win?PI-.5:Math.atan2(x-F.x,z-F.z)))+rd*.12,D=s.over.win?15:11.5;this.free=true;p.titan=0;p.grow=0;c.position.set(F.x+Math.sin(a)*D+ox*4,C.h+5.4+(s.over.win?1.4:0),F.z+Math.cos(a)*D);c.fov=this.fov=60;c.rotation.order='YXZ';c.rotation.set(-.20+oy,a,0);this.look(c);return}
     if(this.me){const o=this.orb;let d=this.camD||5.5;if(o!==undefined){yaw=o;pit=-.12;const m=this.back(x,y+1.5,z,yaw,pit,d);this.od=this.od===undefined?m:this.od+(m-this.od)*Math.min(1,rd*(m<this.od?9:2));d=this.od}c.position.set(x-Math.sin(yaw)*Math.cos(pit)*d,y+1.5*p.scale-Math.sin(pit)*d,z-Math.cos(yaw)*Math.cos(pit)*d)}
@@ -119,10 +119,11 @@ export class Battle{
     case'horn':for(let i=0;i<3;i++)fx.ring(e.x,e.z,e.storm?11.5-i*3:8-i*2.4,1.6+i*.35,[2.2,1.5,.45],.16,1.1,W.groundH(e.x,e.z));break;
     case'land':if(e.big)fx.boom(e.x,e.y+.3,e.z,4.2,[.7,1.2,2.4]);fx.ring(e.x,e.z,3.6,.45,TC[e.team].map(x=>x*.8),.5,.9,e.y);fx.dust(e.x,e.y,e.z,10,1.2);if(dist<18)this.shake(.4*near(20));break;
     case'pland':fx.boom(e.x,e.y,e.z,e.r,[2.0,1.5,.8]);fx.ring(e.x,e.z,e.r*2,.9,[.5,.7,1.5],.25,.8,e.y);fx.sparks(e.x,e.y+.3,e.z,20,0,0,undefined,1.6);this.shake(1.1);this.cy=1.05;this.gfx.fx.uFlash.value=.12;this.landed=1;break;
-    case'plaunch':this.heroV=15;this.shake(.7);break;
+    case'plaunch':if(!e.leap)this.heroV=15;this.shake(.7);break;
     case'pfoot':if(e.land){this.cy=Math.min(.35,Math.abs(e.v||0)*.022);this.landed=1;fx.dust(p.x,p.y,p.z,4,.7)}else if(e.wet)fx.splash(p.x,W.WATER+.05,p.z,8);else if(p.run)fx.dust(p.x,p.y,p.z,2,.45);break;
     case'titan':case'risen':{const q=e.t==='risen'?p:e;fx.boom(q.x,q.y,q.z,7,[2.4,1.7,.6]);for(let i=0;i<40;i++){const a=R()*6.28,r=1+R()*2.5;fx.add(q.x+Math.sin(a)*r,q.y+R()*3,q.z+Math.cos(a)*r,{ty:2,vy:3+R()*6,s:.12,s1:.02,T:.8+R()*.7,c:[2.6,1.7,.5]})}this.gfx.fx.uFlash.value=.35;this.shake(1.1);break}
     case'boss':this.shake(.8);break;
+    case'champdie':fx.boom(e.x,e.y,e.z,5,[2.2,1.6,.6]);fx.sparks(e.x,e.y+1.4,e.z,30,0,0,[3,2.2,.7],1.6);this.shake(.6*near(40));break;
     case'bossdie':fx.boom(e.x,e.y,e.z,11,[2.4,1.6,.6]);this.shake(1.2);break;
     case'spawn':if(dist<50)fx.dust(e.x,e.y,e.z,5,.8);break;
     case'stick':if(dist<(e.pl?50:25))fx.dust(e.x,e.y,e.z,e.pl?3:2,e.pl?.55:.3);break;
@@ -149,7 +150,7 @@ export class Battle{
     case'dland':fx.boom(e.x,e.y,e.z,e.k==='king'?9:6);if(dist<35)this.shake(.8*near(35));break;
     case'bite':fx.dust(e.x,e.y,e.z,6,1);if(dist<14)this.shake(.4);break;
     // the hours
-    case'nightfall':{const c=this.o.weather?this.wth[1+(e.k&1)]:'sunset';this.goSky([c,c,.01]);this.shot=this.shotT=this.noShot?0:3.4;break}
+    case'nightfall':{const c=this.o.weather?this.wth[1+(e.k&1)]:'sunset';this.goSky([c,c,.01]);this.shot=this.shotT=this.noShot?0:this.o.first&&s.n===1?2.3:3;break}
     case'wave':/* the light goes out of the sky while the night wears on */if(!this.o.weather&&!this.o.menu&&this.sky[1]==='sunset'&&e.i===1)this.goSky([this.sky[1],'dusk',14]);else if(!this.o.weather&&!this.o.menu&&this.sky[1]==='dusk'&&e.i>1)this.goSky(['dusk','night',16]);break;
     case'burst':fx.dust(e.x,e.y,e.z,5,1);break;
     case'dawn':this.goSky([this.sky[1],'dawn',2.2]);break;
