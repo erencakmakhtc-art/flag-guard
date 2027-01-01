@@ -8,7 +8,7 @@ mat4 bm(float b,float r){int x=int(b)*3,y=int(r);vec4 a=texelFetch(uBones,ivec2(
 export class Army{
   constructor(gfx,pack,max=128){this.max=max;this.pack=pack;this.gfx=gfx;this.data=new Float32Array(ROW*max*4);this.tex=new T.DataTexture(this.data,ROW,max,T.RGBAFormat,T.FloatType);this.tex.needsUpdate=true;const u={uBones:{value:this.tex},uS:{value:1},uPlHit:{value:0}};
     this.J=pack.h.J;this.PAR=pack.h.PAR;
-    const vs=VH+SV+`uniform float uS;out vec3 vP,vN;out vec4 vC,vE;out vec2 vU;flat out vec4 vI;void main(){vec3 p=position*uS;mat4 A=bm(aB.x,iA.x);vec3 w=(A*vec4(p,1.)).xyz,n=mat3(A)*normal;if(aB.z<254.){mat4 B=bm(aB.y,iA.x);float k=aB.z/255.;w=mix((B*vec4(p,1.)).xyz,w,k);n=mix(mat3(B)*normal,n,k);}
+    const vs=VH+SV+`uniform float uS;out vec3 vP,vN;out vec4 vC,vE;out vec2 vU;flat out vec4 vI;void main(){vec3 p=position*uS;/* the flag on his own back folds away when the eye is right behind it */if(iB.x>0.&&p.y>1.52&&p.z<-.2&&aB.x==2.)p=mix(p,vec3(0.,1.5,-.215),iB.x);mat4 A=bm(aB.x,iA.x);vec3 w=(A*vec4(p,1.)).xyz,n=mat3(A)*normal;if(aB.z<254.){mat4 B=bm(aB.y,iA.x);float k=aB.z/255.;w=mix((B*vec4(p,1.)).xyz,w,k);n=mix(mat3(B)*normal,n,k);}
 #ifdef DEPTH
 gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 #else
@@ -51,6 +51,6 @@ emit(fogged(c,vP),1.);}`;
     s.hx=W[3*12+3];s.hy=W[3*12+7]+.12*sc;s.hz=W[3*12+11]}
   begin(cam){this.cnt=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];this.pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.pm);this.cx=cam.position.x;this.cy=cam.position.y;this.cz=cam.position.z;this.tris=0}
   vis(s){this.sp.center.set(s.x,s.y+1,s.z);this.sp.radius=1.7*s.scale;return this.fr.intersectsSphere(this.sp)}
-  put(s,row){const d=Math.hypot(s.x-this.cx,s.y-this.cy,s.z-this.cz)/s.scale/Q.lod;const q=d<7?0:d<26?1:d<58?2:3,k=s.kind,L=this.lods[k][q],c=this.cnt[k][q]++,A=L.iA.array,B=L.iB.array,i=c*4;A[i]=row;A[i+1]=s.team;A[i+2]=s.flash||0;A[i+3]=s.seed||0;B[i]=0}
-  end(){for(let k=0;k<4;k++)for(let q=0;q<4;q++){const L=this.lods[k][q],n=this.cnt[k][q];L.ig.instanceCount=n;L.me.visible=n>0;if(L.sm)L.sm.geometry.instanceCount=n,L.sm.visible=n>0&&(q<2||Q.level>1);if(n){L.iA.needsUpdate=true;L.iA.clearUpdateRanges();L.iA.addUpdateRange(0,n*4)}}this.tex.needsUpdate=true}
+  put(s,row){const d=Math.hypot(s.x-this.cx,s.y-this.cy,s.z-this.cz)/s.scale/Q.lod;const q=d<7?0:d<26?1:d<58?2:3,k=s.kind,L=this.lods[k][q],c=this.cnt[k][q]++,A=L.iA.array,B=L.iB.array,i=c*4;A[i]=row;A[i+1]=s.team;A[i+2]=s.flash||0;A[i+3]=s.seed||0;B[i]=s.nf||0}
+  end(){for(let k=0;k<4;k++)for(let q=0;q<4;q++){const L=this.lods[k][q],n=this.cnt[k][q];L.ig.instanceCount=n;L.me.visible=n>0;if(L.sm)L.sm.geometry.instanceCount=n,L.sm.visible=n>0&&(q<2||Q.level>1);if(n){L.iA.needsUpdate=true;L.iA.clearUpdateRanges();L.iA.addUpdateRange(0,n*4);L.iB.needsUpdate=true;L.iB.clearUpdateRanges();L.iB.addUpdateRange(0,n*4)}}this.tex.needsUpdate=true}
 }

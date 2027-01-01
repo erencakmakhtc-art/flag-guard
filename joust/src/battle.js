@@ -15,7 +15,7 @@ export class Battle{
     if(!this.o.menu){this.aim();const c=p.c;c.yaw=I.yaw;c.mx=I.mx;c.mz=I.mz;c.br=I.br;if(I.th){c.th=true;I.th=false}if(I.jump){c.jump=true;I.jump=false}if(I.sp){c.sp=true;I.sp=false}}
     const h=this.h;this.acc+=rd*ts;let n=0;while(this.acc>=h&&n<5){this.hook?.(s,h);s.step(h);this.acc-=h;n++;if(s.ev.length)for(const e of s.ev.splice(0))this.event(e)}if(n===5)this.acc=0;const al=this.al=cl(this.acc/h,0,1),dt=rd*ts;
     const cam=this.gfx.cam;this.camera(dt,al,rd);this.v2.set(0,0,-1).applyQuaternion(cam.quaternion);const fy=Math.atan2(this.v2.x,this.v2.z);this.foc.set(cam.position.x+sin(fy)*16,0,cam.position.z+cos(fy)*16);this.foc.y=W.groundH(cl(this.foc.x,-126,126),cl(this.foc.z,-126,126));
-    const hide=!this.third&&p.st==='ride';this.crowd.draw(s,al,dt,cam,{hide,mine:hide?L=>this.mine(L,dt,cam):null});if(!hide)this.hands.hide();
+    const hide=!this.third&&p.st==='ride';{const on=this.third&&this.view===2&&!this.menuCam&&!s.over&&!(this.intro<2.5);this.nf=cl((this.nf||0)+(on?dt*3:-dt*3),0,1)}this.crowd.draw(s,al,dt,cam,{hide,nf:this.nf,mine:hide?L=>this.mine(L,dt,cam):null});if(!hide)this.hands.hide();
     // grass gives way
     const ps=this.world.push;let i=0;for(const b of s.beasts){if(i>5)break;if(hyp(b.x-cam.position.x,b.z-cam.position.z)<16)ps[i++].set(b.x,b.z,1.15*b.K.r,1)}for(;i<6;i++)ps[i].w=0;
     if(dt>0)this.trails(dt,cam);this.world.update(cam,dt,this.foc);this.fx.update(dt,cam);
