@@ -18,9 +18,10 @@ env = {'s': s, 'rep': rep, 'ST': str(T / 'stats'), 'os': os, 'shutil': NoCopy, '
 s = s.replace('src="assets/aa-config.js"', 'src="akici/ek/aa-config.js"').replace('assets/Soldier_m.glb', 'tools/stats/Soldier_m.glb')
 s = rep(s, '<script src="assets/l10n-data.js"></script>', '<script src="assets/l10n-data.js"></script><script src="akici/ek/l10n-ek.js"></script>')
 (EK / 'aa-config.js').write_text('/* trial page: no Firebase config, nothing is sent */\nwindow.AA_CFG = ' + json.dumps({'firebase': None, 'privacyUrl': '', 'notice': False}) + ';\n')
-# 2026-12-29: every opening of the trial is a first visit (training, then the gift card); it keeps its own place, so an earlier trial's place is not touched
+# 2026-12-29: the trial keeps its own place, so an earlier trial's place is not touched
 s = s.replace("'ka_tut'", "'dk_tut'").replace("'knight-arena-climb-1'", "'dk-climb'")
-s = rep(s, '<base href="../">', '<base href="../"><script>try { for (const k of ["dk_tut", "dk_tut3", "dk_tut5", "dk-climb"]) localStorage.removeItem(k); } catch (e) {}</script>')
+# 2027-01-01: the trial of the one get-up opens at stage 5 with the training behind it, once; after that it keeps its place like the live game, so a reload can be tried
+s = rep(s, '<base href="../">', '<base href="../"><script>try { if (!localStorage.getItem("dk_bir")) { localStorage.setItem("dk_bir", "1"); for (const k of ["dk_tut", "dk_tut3", "dk_tut5"]) localStorage.setItem(k, "1"); localStorage.setItem("dk-climb", JSON.stringify({ best: 5, at: 5, mile: 0, cards: [] })); } } catch (e) {}</script>')
 add = json.load(open(T / 'stats/l10n-add.json')); (EK / 'l10n-ek.js').write_text(''.join('Object.assign(window.L10N_DATA[%s], %s);\n' % (json.dumps(l), json.dumps(d, ensure_ascii=False)) for l, d in add.items()), encoding='utf-8')
 m = list(re.finditer(r'<script type="module">(.*?)</script>', s, re.S)); assert len(m) == 1
 with tempfile.TemporaryDirectory() as d:

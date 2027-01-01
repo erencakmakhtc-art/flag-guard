@@ -94,7 +94,7 @@ rep(".kc.open .qgw { opacity: .95; }", ".kc.open .qgw { opacity: .95; transition
 rep("get LODW() { return LODW; }, EZ, STK, ", "get LODW() { return LODW; }, EZ, STK, GIFT, ")
 # ---- 2026-12-31: getting up by himself after a fall in stage 1 (8_first_minute.js); the training stays as it was (Eren: "o zaman eğitimi düzeltme")
 rep("function deal3(k, w, offer, gift) {", (S / '8_first_minute.js').read_text(encoding='utf-8') + "function deal3(k, w, offer, gift) {")
-rep("if (T.isPlayer) { game.over = true; game.overT = 0; game.goneT = -1; SAVE.fell(Math.max(1, game.wave)); }", "if (T.isPlayer) { if (GU.can()) GU.fall(); else { game.over = true; game.overT = 0; game.goneT = -1; SAVE.fell(Math.max(1, game.wave)); } }")
+rep("if (T.isPlayer) { game.over = true; game.overT = 0; game.goneT = -1; SAVE.fell(Math.max(1, game.wave)); }", "if (T.isPlayer) { if (GU.can()) GU.fall(); else { game.over = true; game.overT = 0; game.goneT = -1; if (!game.explore) SAVE.d.up = 0; SAVE.fell(Math.max(1, game.wave)); } }")
 rep("  if (game.over) { game.overT += raw;", "  GU.step(raw); if (game.over) { game.overT += raw;")
 rep("else if (p.dead && game.down && p.D) {", "else if (p.dead && game.down && p.D && !GU.on) {")
 rep("skip = false;   /* the last lesson is done: Enter now is no skip */", "skip = false;   /* the last lesson is done: Enter now is no skip */ if (skip) try { const S = window.__aaStat; if (S) S.log('training_skip', { stage: 1, step: 's1_' + (T.i + 1) + 'of' + STEPS.length }); } catch (e) {}   /* tells a skip from a finish; tutorial_complete counts both */")
@@ -102,4 +102,8 @@ rep("skip = false;   /* the last lesson is done: Enter now is no skip */", "skip
 rep("if (T.bn >= 3) { done(); return; }", "if (T.bn >= 2) { done(); return; }")
 rep("${[0, 1, 2].map(n => `<i${n < T.bn", "${[0, 1].map(n => `<i${n < T.bn")
 rep("get LODW() { return LODW; }, EZ, STK, GIFT, ", "get LODW() { return LODW; }, EZ, STK, GIFT, GU, ")
+# ---- 2027-01-01 (Eren: "sadece 1 'i yap"): one get-up where he fell in every run, in any stage (8_first_minute.js); the used chance is kept with the place
+rep("SAVE.d = { best: Math.max(n(o.best), at), at, mile: n(o.mile), cards:", "SAVE.d = { best: Math.max(n(o.best), at), at, mile: n(o.mile), up: o.up ? 1 : 0, cards:")
+rep("over() { SAVE.d.at = 0; SAVE.d.mile = 0;", "over() { SAVE.d.at = 0; SAVE.d.up = 0; SAVE.d.mile = 0;")
+rep("if (game.down && p.dead) { if (!game.rev || game.rev.dead)", "if (game.down && p.dead && !GU.on) { if (!game.rev || game.rev.dead)")   # his friends fight on, they do not come to raise him
 OUT.write_text(s, encoding='utf-8'); print(OUT, len(s.encode()))
