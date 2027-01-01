@@ -1,7 +1,7 @@
 // Behind a rock, a wall, a trunk: hidden, and with an aim one leans round the nearest edge or comes up over the top just far enough to see. Part of the Sim (mixed into it).
 // Only what sticks out can be hit: the head and a shoulder.
 import * as P from './phys.js';import {GUNS} from './guns.js';
-const hyp=Math.hypot,cl=(x,a,b)=>x<a?a:x>b?b:x,EYE=1.64,LOW=1.10,DUCK=.30;
+const hyp=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c),cl=(x,a,b)=>x<a?a:x>b?b:x,EYE=1.64,LOW=1.10,DUCK=.30;
 export const Cover={
   // height of the eye: standing, crouched, or right down behind something low
   eye(u){return u.y+(EYE-(EYE-LOW)*(u.cr||0)-DUCK*(u.dk||0))*(u.scale||1)},

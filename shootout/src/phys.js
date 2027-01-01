@@ -1,19 +1,20 @@
 // Walking and shooting against the plain data of the map: solids in a grid, the height field below them.
 import * as W from './terrain.js';
-const {WATER}=W,C=2,GX=80,GZ=100,NX=GX*2/C,NZ=GZ*2/C;let G=null;const cl=(x,a,b)=>x<a?a:x>b?b:x;
+const hyq=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c); // Math.hypot is many times slower
+const {WATER}=W,C=2,GX=W.RX+4,GZ=W.RZ+4,NX=GX*2/C,NZ=GZ*2/C;let G=null;const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export const STEP=.5,DEEP=-1.95;
 export function build(){G=Array.from({length:NX*NZ},()=>[]);W.SOL.forEach((s,id)=>{s.id=id;s.q=0;const ax=s.t?s.r:Math.abs(s.hx*s.c)+Math.abs(s.hz*s.s),az=s.t?s.r:Math.abs(s.hx*s.s)+Math.abs(s.hz*s.c);s.ax=ax;s.az=az;for(let j=cl((s.z-az+GZ)/C|0,0,NZ-1);j<=cl((s.z+az+GZ)/C|0,0,NZ-1);j++)for(let i=cl((s.x-ax+GX)/C|0,0,NX-1);i<=cl((s.x+ax+GX)/C|0,0,NX-1);i++)G[j*NX+i].push(s)})}
 export const near=(x,z)=>G[cl((z+GZ)/C|0,0,NZ-1)*NX+cl((x+GX)/C|0,0,NX-1)];
 // how far (x,z) is outside a solid, seen from above; negative inside. n gets the way out
-const nn=[0,0];export function out(s,x,z,n=nn){const dx=x-s.x,dz=z-s.z;if(s.t){const l=Math.hypot(dx,dz)||1e-6;n[0]=dx/l;n[1]=dz/l;return l-s.r}const a=dx*s.c-dz*s.s,b=dx*s.s+dz*s.c,u=Math.abs(a)-s.hx,v=Math.abs(b)-s.hz,sa=a<0?-1:1,sb=b<0?-1:1;let p,q,d;if(u>0&&v>0){d=Math.hypot(u,v);p=sa*u/d;q=sb*v/d}else if(u>v){d=u;p=sa;q=0}else{d=v;p=0;q=sb}n[0]=p*s.c+q*s.s;n[1]=-p*s.s+q*s.c;return d}
+const nn=[0,0];export function out(s,x,z,n=nn){const dx=x-s.x,dz=z-s.z;if(s.t){const l=hyq(dx,dz)||1e-6;n[0]=dx/l;n[1]=dz/l;return l-s.r}const a=dx*s.c-dz*s.s,b=dx*s.s+dz*s.c,u=Math.abs(a)-s.hx,v=Math.abs(b)-s.hz,sa=a<0?-1:1,sb=b<0?-1:1;let p,q,d;if(u>0&&v>0){d=hyq(u,v);p=sa*u/d;q=sb*v/d}else if(u>v){d=u;p=sa;q=0}else{d=v;p=0;q=sb}n[0]=p*s.c+q*s.s;n[1]=-p*s.s+q*s.c;return d}
 // the highest thing one can stand on at (x,z) that is not above y+step
 export function floor(x,z,y,r=.16,step=STEP){let h=W.landH(x,z);for(const s of near(x,z))if(s.y1<=y+step&&s.y1>h&&out(s,x,z)<r)h=s.y1;return h}
 export function ceil(x,z,y,r=.2){let h=99;for(const s of near(x,z))if(s.y0>=y&&s.y0<h&&out(s,x,z)<r)h=s.y0;return h}
 const N=[0,0,0];
 // moves a body by (dx,dz): pushed out of walls, no climbing of cliffs, no way into deep water
-export function slide(u,dx,dz,r,h){/* who was carried out over the lake comes back at the pace of the wind, never at a jump */const BX=Math.max(75,Math.abs(u.x)),BZ=Math.max(95,Math.abs(u.z)),L=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(L/.22));dx/=n;dz/=n;let hit=0;for(let k=0;k<n;k++){let x=u.x+dx,z=u.z+dz;const g0=W.landH(u.x,u.z),g=W.landH(x,z);
+export function slide(u,dx,dz,r,h){/* who was carried out over the lake comes back at the pace of the wind, never at a jump */const BX=Math.max(W.PX+3,Math.abs(u.x)),BZ=Math.max(W.PZ+3,Math.abs(u.z)),L=hyq(dx,dz),n=Math.max(1,Math.ceil(L/.22));dx/=n;dz/=n;let hit=0;for(let k=0;k<n;k++){let x=u.x+dx,z=u.z+dz;const g0=W.landH(u.x,u.z),g=W.landH(x,z);
       // steep ground: only along it
-      if(u.y<g+.35&&(g>g0+.0005&&g-g0>Math.hypot(dx,dz)*1.05)||g<DEEP&&g<g0){W.slopeN(x,z,N);const l=Math.hypot(N[0],N[2])||1,nx=N[0]/l,nz=N[2]/l,d=dx*nx+dz*nz;x-=nx*d;z-=nz*d;const g2=W.landH(x,z);if(g2>g0+Math.hypot(dx,dz)*1.3&&u.y<g2+.3||g2<DEEP&&g2<g0-.002){x=u.x;z=u.z}hit=1}
+      if(u.y<g+.35&&(g>g0+.0005&&g-g0>hyq(dx,dz)*1.05)||g<DEEP&&g<g0){W.slopeN(x,z,N);const l=hyq(N[0],N[2])||1,nx=N[0]/l,nz=N[2]/l,d=dx*nx+dz*nz;x-=nx*d;z-=nz*d;const g2=W.landH(x,z);if(g2>g0+hyq(dx,dz)*1.3&&u.y<g2+.3||g2<DEEP&&g2<g0-.002){x=u.x;z=u.z}hit=1}
       for(let it=0;it<3;it++){let any=0;for(const s of near(x,z)){if(s.y1<=u.y+STEP||s.y0>=u.y+h)continue;const d=out(s,x,z);if(d<r){x+=nn[0]*(r-d);z+=nn[1]*(r-d);any=1;hit=1;u.wx=nn[0];u.wz=nn[1]}}if(!any)break}
       u.x=cl(x,-BX,BX);u.z=cl(z,-BZ,BZ)}return hit}
 export const free=(x,z,y,r,h)=>{for(const s of near(x,z))if(s.y1>y+STEP&&s.y0<y+h&&out(s,x,z)<r)return false;return true};
@@ -28,4 +29,4 @@ export function ray(x,y,z,dx,dy,dz,max,quick){stamp++;let best=max,hs=null,n0=0,
   let a=0,p=0;for(let g=0;g<400&&a<best;g++){const h=y+dy*a-W.landH(x+dx*a,z+dz*a);if(h<0){let lo=p,hi=a;for(let k=0;k<7;k++){const m=(lo+hi)/2;if(y+dy*m<W.landH(x+dx*m,z+dz*m))hi=m;else lo=m}if(hi<best){best=hi;hs=null;if(quick)return best;W.slopeN(x+dx*hi,z+dz*hi,N);n0=N[0];n1=N[1];n2=N[2];R.g=1;R.t=best;R.nx=n0;R.ny=n1;R.nz=n2;R.s=null;R.m=landM(x+dx*hi,z+dz*hi);return best}break}p=a;a+=Math.max(.25,Math.min(4,h*.55));if(y+dy*a>14&&dy>0)break}
   R.t=best;R.g=0;R.s=hs;R.nx=n0;R.ny=n1;R.nz=n2;R.m=hs?hs.m:best<max?'dirt':'';return best}
 export const landM=(x,z)=>W.landH(x,z)<WATER-.05?'water':W.zoneN(x,z)>.55?'snow':W.zoneE(x,z)>.55?'ash':W.zoneW(x,z)>.55?'sand':W.grassAt(x,z)>.45?'grass':'dirt';
-export const see=(ax,ay,az,bx,by,bz)=>{const dx=bx-ax,dy=by-ay,dz=bz-az,l=Math.hypot(dx,dy,dz)||1e-6;return ray(ax,ay,az,dx/l,dy/l,dz/l,l-.05,true)>=l-.06};
+export const see=(ax,ay,az,bx,by,bz)=>{const dx=bx-ax,dy=by-ay,dz=bz-az,l=hyq(dx,dy,dz)||1e-6;return ray(ax,ay,az,dx/l,dy/l,dz/l,l-.05,true)>=l-.06};

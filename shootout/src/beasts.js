@@ -1,5 +1,6 @@
 // The animals one can ride, on screen (from Absurd Arena: Joust): one draw call per kind and detail level; legs are solved so that a foot on the ground stays where it stands.
 import {T,U,mat,VH,HEAD,LIT,OUT,PBR,Q} from './gfx.js';
+const hyq=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c); // Math.hypot is many times slower
 const NB=16,ROW=NB*3,PI=Math.PI,cl=(x,a,b)=>x<a?a:x>b?b:x,sin=Math.sin,cos=Math.cos,io=t=>t*t*(3-2*t);
 const VS=VH+`uniform highp sampler2D uBones;in vec4 aC,aE,aB,iA,iB;uniform float uS;out vec3 vP,vN,vL,vLN;out vec4 vC,vE;flat out vec4 vI,vJ;flat out float vK;
 mat4 bm(float b,float r){int x=int(b)*3,y=int(r);vec4 a=texelFetch(uBones,ivec2(x,y),0),c=texelFetch(uBones,ivec2(x+1,y),0),d=texelFetch(uBones,ivec2(x+2,y),0);return mat4(a.x,c.x,d.x,0.,a.y,c.y,d.y,0.,a.z,c.z,d.z,0.,a.w,c.w,d.w,1.);}
@@ -48,7 +49,7 @@ export const qe=(q,b,x,y,z)=>{const i=b*4,a=sin(x/2),b1=sin(y/2),c=sin(z/2),A=co
 export const COAT={chicken:[[.47,.44,.39],[.34,.13,.045],[.055,.05,.06],[.58,.36,.12]],trex:[[.17,.29,.10],[.36,.17,.06]],ostrich:[[.05,.045,.05],[.16,.115,.085],[.11,.12,.16]]};
 export class Beasts{
   constructor(gfx,pack,max=12){const uCo={value:[U.uTeam.value[0],U.uTeam.value[1],new T.Color(.42,.30,.16)]};this.max=max;this.K=pack.h.K;this.data=new Float32Array(ROW*max*4);this.tex=new T.DataTexture(this.data,ROW,max,T.RGBAFormat,T.FloatType);this.tex.needsUpdate=true;this.W=new Float32Array(NB*12);this.fr=new T.Frustum();this.pm=new T.Matrix4();this.sp=new T.Sphere(new T.Vector3(),1);this.P={};
-    for(const k in this.K){const J=this.K[k].J,G=GAIT[k];if(G)G.S=G.legs.map(([b,pr,pw,kn])=>{const q=[0,1,2].map(i=>{const a=J[b+i],c=i<2?J[b+i+1]:G.bip?J[b+3]:[a[0],0,a[2]+.03];return{l:Math.hypot(c[1]-a[1],c[2]-a[2]),r:ang(c[1]-a[1],c[2]-a[2])}});return{b,pr,pw,kn,q,H:J[b],F:G.bip?J[b+3]:[J[b+2][0],0,J[b+2][2]+.03]}});
+    for(const k in this.K){const J=this.K[k].J,G=GAIT[k];if(G)G.S=G.legs.map(([b,pr,pw,kn])=>{const q=[0,1,2].map(i=>{const a=J[b+i],c=i<2?J[b+i+1]:G.bip?J[b+3]:[a[0],0,a[2]+.03];return{l:hyq(c[1]-a[1],c[2]-a[2]),r:ang(c[1]-a[1],c[2]-a[2])}});return{b,pr,pw,kn,q,H:J[b],F:G.bip?J[b+3]:[J[b+2][0],0,J[b+2][2]+.03]}});
       const lods=[];for(let q=0;q<4;q++){if(!pack.h[k+(3-q)])continue;const g0=pack.geo(k+(3-q)),mk=()=>{const g=new T.InstancedBufferGeometry();g.index=g0.index;for(const n in g0.attributes)g.setAttribute(n,g0.attributes[n]);return g},at=()=>{const a=new T.InstancedBufferAttribute(new Float32Array(max*4),4);a.setUsage(T.DynamicDrawUsage);return a};const g=mk(),a=at(),b=at();g.setAttribute('iA',a);g.setAttribute('iB',b);g.instanceCount=0;const mm=d=>mat({v:VS,f:d?`precision highp float;out vec4 o;void main(){o=vec4(1.);}`:FS,u:{uBones:{value:this.tex},uS:{value:g0.userData.s},uCo},defines:d?{DEPTH:1}:{},side:T.DoubleSide,poly:d?1.5:0});const me=new T.Mesh(g,mm());me.frustumCulled=false;gfx.scene.add(me);const L={g,a,b,me,n:0};
         if(Q.shadow&&q>0){const s=mk(),sa=at();s.setAttribute('iA',sa);s.instanceCount=0;const sm=new T.Mesh(s,mm(1));sm.frustumCulled=false;gfx.shScene.add(sm);L.s={g:s,a:sa,me:sm,n:0}}lods.push(L)}this.P[k]=lods}
     this.free=[...Array(max).keys()].reverse();this.rows=new Map()}
@@ -74,7 +75,7 @@ export class Beasts{
       const[a1,a2,a3]=L.q,Hy=L.H[1],Hz=L.H[2];
       // the last link: its lean follows the step, rolling over the toes at the end of it
       const ph=p<Dd?p/Dd:1,sw=p<Dd?0:sin((p-Dd)/(1-Dd)*PI);let mu=a3.r+(G.bip?(.34*(ph-.42)*m+sw*.75*m):(.55*(ph-.45)*m+sw*(L.kn>0?1.15:.9)*m))*(.6+.4*r)-pit+air*(G.bip?.5:.8);let ay=ty+cos(mu)*a3.l,az=tz+sin(mu)*a3.l;
-      let dy2=ay-Hy,dz=az-Hz,l=Math.hypot(dy2,dz),mx=(a1.l+a2.l)*.997;if(l>mx){dy2*=mx/l;dz*=mx/l;l=mx;ay=Hy+dy2;az=Hz+dz}l=Math.max(l,Math.abs(a1.l-a2.l)*1.05+.02);const c=cl((a1.l*a1.l+l*l-a2.l*a2.l)/(2*a1.l*l),-1,1),be=ang(dy2,dz)-L.kn*Math.acos(c);const ky=Hy-cos(be)*a1.l,kz=Hz-sin(be)*a1.l,g2=ang(ay-ky,az-kz),g3=ang(ty-ay,tz-az);
+      let dy2=ay-Hy,dz=az-Hz,l=hyq(dy2,dz),mx=(a1.l+a2.l)*.997;if(l>mx){dy2*=mx/l;dz*=mx/l;l=mx;ay=Hy+dy2;az=Hz+dz}l=Math.max(l,Math.abs(a1.l-a2.l)*1.05+.02);const c=cl((a1.l*a1.l+l*l-a2.l*a2.l)/(2*a1.l*l),-1,1),be=ang(dy2,dz)-L.kn*Math.acos(c);const ky=Hy-cos(be)*a1.l,kz=Hz-sin(be)*a1.l,g2=ang(ay-ky,az-kz),g3=ang(ty-ay,tz-az);
       const r1=be-a1.r,r2=g2-a2.r,r3=g3-a3.r;qx(q,L.b,r1);qx(q,L.b+1,r2-r1);qx(q,L.b+2,r3-r2);if(G.bip)qx(q,L.b+3,-pit*(1-sw)+sw*.55*m+(ph>.72&&p<Dd?-(ph-.72)*.0:0)+air*.55-r3)}
     // the matrices
     qe(q,0,pit,0,roll);this.mats(v,J,K.PAR,x,y,z,yaw,sc,bx,by,bz);
@@ -93,6 +94,6 @@ export class Beasts{
       W[t]=r0;W[t+1]=r1;W[t+2]=r2;W[t+3]=tx;W[t+4]=r3;W[t+5]=r4;W[t+6]=r5;W[t+7]=ty;W[t+8]=r6;W[t+9]=r7;W[t+10]=r8;W[t+11]=tz;
       D[o]=r0;D[o+1]=r1;D[o+2]=r2;D[o+3]=tx-(r0*jx+r1*jy+r2*jz);D[o+4]=r3;D[o+5]=r4;D[o+6]=r5;D[o+7]=ty-(r3*jx+r4*jy+r5*jz);D[o+8]=r6;D[o+9]=r7;D[o+10]=r8;D[o+11]=tz-(r6*jx+r7*jy+r8*jz);o+=12}}
   // team: whose cloth it wears (2: nobody's)
-  put(b,team,coat,flash=0,sh=true){const v=this.rows.get(b),sc=b.scale||1,d=Math.hypot(v.x-this.c.x,v.y+1-this.c.y,v.z-this.c.z)/sc/Q.lod,P=this.P[b.k],q=Math.min(P.length-1,d<7?0:d<19?1:d<46?2:3);this.sp.center.set(v.x,v.y+1.3*sc,v.z);this.sp.radius=3.1*sc;if(this.fr.intersectsSphere(this.sp)){const L=P[q],i=L.n++*4,A=L.a.array,B=L.b.array;A[i]=v.row;A[i+1]=team;A[i+2]=flash;A[i+3]=b.seed||0;B[i]=coat[0];B[i+1]=coat[1];B[i+2]=coat[2];B[i+3]=v.run}if(sh){const S=P[Math.min(P.length-1,Math.max(1,q))].s;if(S){const i=S.n++*4;S.a.array[i]=v.row;S.a.array[i+1]=team}}}
+  put(b,team,coat,flash=0,sh=true){const v=this.rows.get(b),sc=b.scale||1,d=hyq(v.x-this.c.x,v.y+1-this.c.y,v.z-this.c.z)/sc/Q.lod,P=this.P[b.k],q=Math.min(P.length-1,d<7?0:d<19?1:d<46?2:3);this.sp.center.set(v.x,v.y+1.3*sc,v.z);this.sp.radius=3.1*sc;if(this.fr.intersectsSphere(this.sp)){const L=P[q],i=L.n++*4,A=L.a.array,B=L.b.array;A[i]=v.row;A[i+1]=team;A[i+2]=flash;A[i+3]=b.seed||0;B[i]=coat[0];B[i+1]=coat[1];B[i+2]=coat[2];B[i+3]=v.run}if(sh){const S=P[Math.min(P.length-1,Math.max(1,q))].s;if(S){const i=S.n++*4;S.a.array[i]=v.row;S.a.array[i+1]=team}}}
   end(){const up=(a,n)=>{a.clearUpdateRanges();a.addUpdateRange(0,n*4);a.needsUpdate=true};for(const k in this.P)for(const L of this.P[k]){L.g.instanceCount=L.n;L.me.visible=L.n>0;if(L.n){up(L.a,L.n);up(L.b,L.n)}if(L.s){L.s.g.instanceCount=L.s.n;L.s.me.visible=L.s.n>0;if(L.s.n)up(L.s.a,L.s.n)}}this.tex.needsUpdate=true}
 }

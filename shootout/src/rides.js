@@ -1,4 +1,4 @@
-// Draws what is ridden: motorbikes in three pieces, saddles, parachutes. One draw call for each piece.
+// Draws what is ridden: motorbikes in three pieces. One draw call for each piece.
 import {T,Q} from './gfx.js';
 const E=new T.Euler(),M1=new T.Matrix4(),M2=new T.Matrix4(),M3=new T.Matrix4(),V=new T.Vector3(),QT=new T.Quaternion(),ONE=new T.Vector3(1,1,1);
 export const AXF=[0,.37,.86],AXR=[0,.38,-.74],HEADP=[0,.96,.46];
@@ -10,7 +10,7 @@ class Lot{ // instances of one model that move
   end(){for(const L of[this.a,this.f,this.s])if(L){L.g.instanceCount=L.n;L.me.visible=L.n>0;if(L.n){L.b.clearUpdateRanges();L.b.addUpdateRange(0,L.n*16);L.b.needsUpdate=true}}}
 }
 export class RideView{
-  constructor(world){const D={side:T.DoubleSide};this.body=new Lot(world,'bike',12,D);this.fork=new Lot(world,'bikef',12,D);this.wheel=new Lot(world,'bikew',24);this.sad=new Lot(world,'saddle',4,D);this.chute=new Lot(world,'chute',8,{...D,def:{CLOTHLIT:1},near:60});this.all=[this.body,this.fork,this.wheel,this.sad,this.chute]}
+  constructor(world){const D={side:T.DoubleSide};this.body=new Lot(world,'bike',12,D);this.fork=new Lot(world,'bikef',12,D);this.wheel=new Lot(world,'bikew',24);this.all=[this.body,this.fork,this.wheel]}
   begin(cam){this.c=cam.position;for(const l of this.all)l.begin()}
   end(){for(const l of this.all)l.end()}
   // b: x,y,z place between the wheels, yaw, pit, roll, steer, spin, team
@@ -18,6 +18,4 @@ export class RideView{
     // the fork turns about its own leaning axis
     V.set(0,1,-.52).normalize();M2.makeTranslation(...HEADP).multiply(M3.makeRotationAxis(V,b.steer||0)).multiply(M3.makeTranslation(-HEADP[0],-HEADP[1],-HEADP[2])).premultiply(M1);this.fork.put(M2,t,0,d);
     M3.makeRotationX(b.spin||0).setPosition(...AXF);this.wheel.put(M2.multiply(M3),2,0,d);M3.makeRotationX(b.spin||0).setPosition(...AXR);this.wheel.put(M2.copy(M1).multiply(M3),2,0,d)}
-  saddle(m,team){this.sad.put(m,team,0,V.setFromMatrixPosition(m).distanceTo(this.c))}
-  canopy(x,y,z,yaw,sw,k,team){E.set(sw,yaw,sw*.6,'YXZ');M1.compose(V.set(x,y,z),QT.setFromEuler(E),M3.a=new T.Vector3(k,1,k));this.chute.put(M1,team,0,V.distanceTo(this.c))}
 }

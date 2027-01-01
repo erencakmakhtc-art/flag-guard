@@ -3,14 +3,14 @@
 // out of cover and back into it, one of a squad round the side, away when hurt and back when healed. He knows only what he sees, hears, or is told by somebody near who sees it.
 // How well he aims and how quick he is (sk) goes with the strength of the match; how he thinks (wt) is never far below good, and some are bolder than others (dar).
 import * as W from './terrain.js';import * as P from './phys.js';import * as N from './nav.js';import {GUNS} from './guns.js';
-const PI=Math.PI,hyp=Math.hypot,cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{a=(a+PI)%(2*PI);if(a<0)a+=2*PI;return a-PI},CAPR=W.CAPR,GRAV=17.5;
+const PI=Math.PI,hyp=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c),cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{a=(a+PI)%(2*PI);if(a<0)a+=2*PI;return a-PI},CAPR=W.CAPR,GRAV=17.5;
 const ENG={rifle:58,smg:40,shotgun:28,sniper:95,pistol:34};
 export const Brain={
   brain(u,first){return{tgt:null,see:-9,react:0,on:0,mem:null,path:null,pi:0,goal:-1,think:this.R()*.2,wait:first?this.R()*.8:0,burst:0,pause:0,ex:0,ey:0,nx:this.R()*9,ny:this.R()*9,vy:0,vp:0,mode:'go',stuck:0,jit:0,jd:0,post:-1,key:'',plan:0,sup:0,at:this.t,pk:'',home:-1,edge:null,up:0,ut:0,hot:0,D:{k:'',f:null,x:0,z:0}}},
   // ---- eyes and ears
   sense(u,A){const ey=this.eye(u),ex=u.hx,ez=u.hz,s=Math.sin(u.yaw),c=Math.cos(u.yaw),far=ENG[u.gun];let b=null,bs=1e9;const mad0=A.hitBy&&this.t-A.hitBy.t<2?A.hitBy.u:null;
     for(const v of this.units){if(v.team===u.team||v.st!=='alive')continue;const dx=v.x-u.x,dz=v.z-u.z,d=hyp(dx,dz),f=(dx*s+dz*c)/(d||1),mad=mad0===v,old=v===A.tgt;
-      if(d>(mad?100:v.ride?.k==='dragon'?Math.max(62,far):far)||f<(old?-.2:.35)&&!(d<6&&v.spd>3)&&!mad)continue;const cr=v.cr||0,dk=.3*(v.dk||0),chest=P.see(ex,ey,ez,v.x,v.y+1.05-.4*cr-dk*.6,v.z);if(!chest&&!P.see(ex,ey,ez,v.hx,v.y+1.6-.5*cr-dk,v.hz))continue;
+      if(d>(mad?100:far)||f<(old?-.2:.35)&&!(d<6&&v.spd>3)&&!mad)continue;const cr=v.cr||0,dk=.3*(v.dk||0),chest=P.see(ex,ey,ez,v.x,v.y+1.05-.4*cr-dk*.6,v.z);if(!chest&&!P.see(ex,ey,ez,v.hx,v.y+1.6-.5*cr-dk,v.hz))continue;
       let sc=d*(old?.62:1)*(mad?.6:1)+(v.inv>0?30:0);if(u.sk>.3&&v.hp<45)sc*=.85;if(sc<bs){bs=sc;b=v;A.part=chest?0:1}}
     if(b){const d=hyp(b.x-u.x,b.z-u.z);if(b!==A.tgt){A.on=0;/* quicker when he knew where to look */const knew=A.mem&&this.t-A.mem.t<3&&hyp(A.mem.x-b.x,A.mem.z-b.z)<7;A.react=((.62-.40*u.sk)*(.75+this.R()*.5)+d*.006+(b.cr>.5?.12:0)+(b.isP&&u.team?.10+(d>30?.15:0):0))*(knew?.7:1);A.tgt=b;A.burst=0;A.tell=this.t+.25+.7*(1-u.wt)}
       A.see=this.t;A.mem={x:b.x,y:b.y,z:b.z,vx:b.vx||0,vz:b.vz||0,t:this.t,u:b};A.vis=true;
@@ -20,8 +20,8 @@ export const Brain={
   // ---- ways
   // which places somebody at m looks onto, found out as they are asked for, on a coarse grid
   veil(m){const S=new Map(),K=4.5;return(x,z)=>{const i=Math.floor(x/K),j=Math.floor(z/K),k=i*512+j;let v=S.get(k);if(v===undefined){const X=(i+.5)*K,Z=(j+.5)*K;v=hyp(X-m.x,Z-m.z)<46&&P.see(m.x,m.y+1.5,m.z,X,W.landH(X,Z)+1.1,Z)?1:0;S.set(k,v)}return v}},
-  go(u,A,n,o={}){const a=N.at(u.x,u.y,u.z);if(n<0||a<0){A.path=null;return false}if(this.pn===this.n){A.again=.04;A.ask=[n,o];return false}this.pn=this.n;A.ask=null;const m=A.mem&&this.t-A.mem.t<8?A.mem:null,veil=o.veil&&m?this.veil(m):null,F=this.fires;
-    A.path=N.path(a,n,m||F.length?k=>{let c=0;const x=N.cx(k),z=N.cz(k);if(m){const d=hyp(x-m.x,z-m.z);if(o.fear&&d<9)c+=1.5;if(veil)c+=veil(x,z)*o.veil*(d<30?1:.6)}for(const f of F)if(hyp(x-f.x,z-f.z)<f.r+1)c+=8;return c}:null);A.pi=0;A.stuck=0;A.goal=n;return!!A.path},
+  go(u,A,n,o={}){const a=N.at(u.x,u.y,u.z);if(n<0||a<0){A.path=null;return false}if(this.pn===this.n){A.again=.04;A.ask=[n,o];return false}this.pn=this.n;A.ask=null;const m=A.mem&&this.t-A.mem.t<8?A.mem:null,veil=o.veil&&m?this.veil(m):null;
+    A.path=N.path(a,n,m?k=>{let c=0;const x=N.cx(k),z=N.cz(k),d=hyp(x-m.x,z-m.z);if(o.fear&&d<9)c+=1.5;if(veil)c+=veil(x,z)*o.veil*(d<30?1:.6);return c}:null);A.pi=0;A.stuck=0;A.goal=n;return!!A.path},
   // ---- orders, as they stand now
   duty(u,A){const D=A.D,t=u.team,p=this.p,c=this.sq[t][u.sq];let f=null,k='';
     if(u.guard!==undefined){f=this.flags[u.guard];k='guard'}
@@ -38,9 +38,9 @@ export const Brain={
   edge(X,Y,Z,m,my){const w=Math.atan2(m.x-X,m.z-Z),rx=-Math.cos(w),rz=Math.sin(w),D=this.R()<.5?[1,-1]:[-1,1];for(const k of D)for(let o=.3;o<=2.4;o+=.3){const x=X+rx*k*o,z=Z+rz*k*o;if(!P.free(x,z,Y,.30,1.7))break;if(P.see(m.x,my,m.z,x,Y+1.55,z)){const h=Math.max(0,o-.52),hx=X+rx*k*h,hz=Z+rz*k*h;if(!P.free(hx,hz,Y,.34,1.7)||P.see(m.x,my,m.z,hx+rx*k*.2,Y+1.1,hz+rz*k*.2))break;return[hx,hz,rx*k,rz*k]}}return null},
   // a place near by against the one he deals with: something to duck behind with a view over or past it (fight), or no view at all (hide)
   // the others who can hurt him here and whom he knows of: they have just fired on him, or a friend near has them in his eyes
-  others(u,A){const L=[];for(const v of this.units){if(v.team===u.team||v.st!=='alive'||v===A.tgt||v.ride?.k==='dragon')continue;const d=hyp(v.x-u.x,v.z-u.z);if(d>58)continue;const me=v.since<2&&((u.dmgBy.get(v)||0)>0||A.sup>.4&&v.ai?.tgt===u);if(me||this.units.some(w=>w!==u&&w.team===u.team&&w.ai?.tgt===v&&w.ai.vis&&hyp(w.x-u.x,w.z-u.z)<22))L.push([me?d*.6:d,v])}return L.sort((a,b)=>a[0]-b[0]).slice(0,hyp(1,1)*1.5+u.wt|0).map(q=>q[1])},
+  others(u,A){const L=[];for(const v of this.units){if(v.team===u.team||v.st!=='alive'||v===A.tgt)continue;const d=hyp(v.x-u.x,v.z-u.z);if(d>58)continue;const me=v.since<2&&((u.dmgBy.get(v)||0)>0||A.sup>.4&&v.ai?.tgt===u);if(me||this.units.some(w=>w!==u&&w.team===u.team&&w.ai?.tgt===v&&w.ai.vis&&hyp(w.x-u.x,w.z-u.z)<22))L.push([me?d*.6:d,v])}return L.sort((a,b)=>a[0]-b[0]).slice(0,hyp(1,1)*1.5+u.wt|0).map(q=>q[1])},
   place(u,A,hide,circ){const O=this.others(u,A),m=A.mem,rng=GUNS[u.gun].rng,mid=(rng[0]+rng[1])/2,my=m.y+1.5,L=[],wide=hide?11:circ?5.5:8.5;
-    for(let k=0;k<30;k++){const a=this.R()*6.283,r=(k<3?.5:1.3)+this.R()*wide,n=N.at(u.x+Math.sin(a)*r,u.y,u.z+Math.cos(a)*r);if(n<0)continue;const X=N.cx(n),Z=N.cz(n),Y=N.HT[n];if(Math.abs(Y-u.y)>3)continue;const bit=N.bit(X,Z,m.x,m.z),d=hyp(X-m.x,Z-m.z);let s=this.R()*1.5-hyp(X-u.x,Z-u.z)*(hide?.45:.3);if(N.CV[n]&bit)s+=3;if(hide)s+=Math.min(d,32)*.14;else s-=Math.abs(d-mid)*(d>mid?.20:.34);if(circ&&hyp(X-circ.x,Z-circ.z)>CAPR-.7)s-=6;for(const v of this.units)if(v!==u&&v.st==='alive'&&v.team===u.team&&hyp(v.x-X,v.z-Z)<2)s-=4;for(const f of this.fires)if(hyp(X-f.x,Z-f.z)<f.r+1.5)s-=9;L.push([s,n,X,Y,Z])}
+    for(let k=0;k<30;k++){const a=this.R()*6.283,r=(k<3?.5:1.3)+this.R()*wide,n=N.at(u.x+Math.sin(a)*r,u.y,u.z+Math.cos(a)*r);if(n<0)continue;const X=N.cx(n),Z=N.cz(n),Y=N.HT[n];if(Math.abs(Y-u.y)>3)continue;const bit=N.bit(X,Z,m.x,m.z),d=hyp(X-m.x,Z-m.z);let s=this.R()*1.5-hyp(X-u.x,Z-u.z)*(hide?.45:.3);if(N.CV[n]&bit)s+=3;if(hide)s+=Math.min(d,32)*.14;else s-=Math.abs(d-mid)*(d>mid?.20:.34);if(circ&&hyp(X-circ.x,Z-circ.z)>CAPR-.7)s-=6;for(const v of this.units)if(v!==u&&v.st==='alive'&&v.team===u.team&&hyp(v.x-X,v.z-Z)<2)s-=4;L.push([s,n,X,Y,Z])}
     L.sort((a,b)=>b[0]-a[0]);let b=null,bs=-1e9;const tr=Math.min(L.length,7+(7*u.wt|0));for(let i=0;i<tr;i++){let[s,n,X,Y,Z]=L[i],pk='',q=null;const hi=P.see(m.x,my,m.z,X,Y+1.55,Z),lo=hi&&P.see(m.x,my,m.z,X,Y+.9,Z);
         if(!hi){q=this.edge(X,Y,Z,m,my);if(q){pk='side';s+=hide?9:6}else s+=hide?8:-7}
         else if(!lo){pk='low';s+=hide?5:6}else if(hide)s-=10;for(const v of O){const h=this.eye(v);if(P.see(v.x,h,v.z,X,Y+.9,Z))s-=hide?6:2.6;else if(pk!=='low'&&P.see(v.x,h,v.z,X,Y+1.5,Z))s-=hide?1.2:1}if(s>bs){bs=s;b=[n,pk,q,O.length]}}
@@ -56,7 +56,7 @@ export const Brain={
       if(A.mode==='flank'&&A.path&&A.pi<A.path.length&&!(A.vis&&d<16))return;
       if(A.plan>0&&A.mode!=='go'&&A.mode!=='post'&&A.mode!=='hunt')return;
       const camp=T.an&&this.t-T.an[2]>6;// one of a squad goes round while the others keep him busy
-      if(u.wt>.22&&u.gun!=='sniper'&&d>13&&d<46&&!inC&&this.t-A.t0>(camp?.5:1.2)&&(!sq.fl||this.t>sq.fl)&&this.R()<.25+.5*u.wt+(camp?.3:0)+(G.rng[1]<20?.25:0)&&this.units.some(v=>v!==u&&v.team===t&&v.st==='alive'&&v.ai?.tgt===T&&hyp(v.x-u.x,v.z-u.z)<24)){const a0=Math.atan2(u.x-T.x,u.z-T.z),sd=this.R()<.5?1:-1;for(const s of[sd,-sd]){const a=a0+s*(1.25+this.R()*.5),r=11+this.R()*6,n=N.at(T.x+Math.sin(a)*r,T.y,T.z+Math.cos(a)*r);if(n>=0&&Math.abs(N.cx(n))<70&&Math.abs(N.cz(n))<90){sq.fl=this.t+(camp?6:11);A.mode='flank';A.plan=8;this.go(u,A,n,{veil:1.6});return}}}
+      if(u.wt>.22&&u.gun!=='sniper'&&d>13&&d<46&&!inC&&this.t-A.t0>(camp?.5:1.2)&&(!sq.fl||this.t>sq.fl)&&this.R()<.25+.5*u.wt+(camp?.3:0)+(G.rng[1]<20?.25:0)&&this.units.some(v=>v!==u&&v.team===t&&v.st==='alive'&&v.ai?.tgt===T&&hyp(v.x-u.x,v.z-u.z)<24)){const a0=Math.atan2(u.x-T.x,u.z-T.z),sd=this.R()<.5?1:-1;for(const s of[sd,-sd]){const a=a0+s*(1.25+this.R()*.5),r=11+this.R()*6,n=N.at(T.x+Math.sin(a)*r,T.y,T.z+Math.cos(a)*r);if(n>=0&&Math.abs(N.cx(n))<W.PX-2&&Math.abs(N.cz(n))<W.PZ-2){sq.fl=this.t+(camp?6:11);A.mode='flank';A.plan=8;this.go(u,A,n,{veil:1.6});return}}}
       const run=D.k==='take'&&!inC&&f&&!A.far,near=f?hyp(u.x-f.x,u.z-f.z):99,pals=f?f.n[t]:0;
       // the base comes first: on towards it, shooting as he goes, when the other one is far or friends already stand there
       if(run&&u.hp>45&&(d>G.rng[1]*1.25||d>24&&this.R()<(.45+.3*u.wt)*u.dar||near<20&&pals>0&&this.R()<.6)){A.mode='push';A.plan=1.6+this.R()*1.8;if(A.post<0)A.post=this.spot(u,A,D);/* who has a short gun does not cross the open in plain sight */if(G.rng[1]<20&&d>20){this.go(u,A,A.post,{veil:1.1});return}if(!A.path||A.goal!==A.post)this.go(u,A,A.post,{fear:0});return}
@@ -64,7 +64,7 @@ export const Brain={
     // ---- nobody in sight
     if(A.hot){A.hot=0;const d=m?hyp(m.x-u.x,m.z-u.z):99,gone=m?.u&&m.u.st!=='alive';
       if(A.mode==='hide'&&u.hp<70&&A.plan>0){}
-      else if(m&&!gone&&age<7&&!inC&&D.k!=='guard'&&u.hp>50&&d<34&&!A.far&&this.R()<(.25+.55*u.wt)*u.dar){/* after him, to where he was going */A.mode='hunt';A.plan=5;const k=.9+.6*u.wt;this.go(u,A,N.at(cl(m.x+m.vx*k,-71,71),m.y,cl(m.z+m.vz*k,-91,91)),{veil:.5})}
+      else if(m&&!gone&&age<7&&!inC&&D.k!=='guard'&&u.hp>50&&d<34&&!A.far&&this.R()<(.25+.55*u.wt)*u.dar){/* after him, to where he was going */A.mode='hunt';A.plan=5;const k=.9+.6*u.wt;this.go(u,A,N.at(cl(m.x+m.vx*k,-W.PX+1,W.PX-1),m.y,cl(m.z+m.vz*k,-W.PZ+1,W.PZ-1)),{veil:.5})}
       else{A.mode='go';A.path=null;A.wait=this.R()*.5}}
     if(A.mode==='fight'||A.mode==='push'){A.mode='go';if(A.goal!==A.post)A.path=null}
     if(A.mode==='hide'){if(u.hp<78&&A.plan>-5&&u.hurtT<9)return;A.mode='go';A.path=null}
@@ -73,19 +73,19 @@ export const Brain={
     else if(A.post<0||A.far&&(f.n[t]>0&&f.s[1-t]===0||this.t-A.pt>16)||A.mode==='post'&&this.t-A.pt>(A.rest||12)){A.post=this.spot(u,A,D);A.rest=9+this.R()*9;A.path=null;A.mode='go'}
     if(A.mode==='go'&&!A.path&&!(A.again>0)){const X=N.cx(A.post),Z=N.cz(A.post),d=hyp(X-u.x,Z-u.z);if(d<1.3){A.mode='post';return}if(A.wait>0){A.wait-=el;return}if(d>38&&D.k!=='escort'&&this.wantRide(u,A))return;
       /* whoever comes second takes the other side of a base that is held */
-      let g=A.post;if(f&&D.k==='take'&&f.s[1-t]>0&&this.nth(u)===1&&u.wt>.3&&d>30&&this.t-(A.vt||-99)>20){A.vt=this.t;const a=Math.atan2(u.x-f.x,u.z-f.z)+(u.seed<.5?1:-1)*1.35,n=N.at(f.x+Math.sin(a)*17,f.y,f.z+Math.cos(a)*17);if(n>=0&&Math.abs(N.cx(n))<70&&Math.abs(N.cz(n))<90)g=n}
+      let g=A.post;if(f&&D.k==='take'&&f.s[1-t]>0&&this.nth(u)===1&&u.wt>.3&&d>30&&this.t-(A.vt||-99)>20){A.vt=this.t;const a=Math.atan2(u.x-f.x,u.z-f.z)+(u.seed<.5?1:-1)*1.35,n=N.at(f.x+Math.sin(a)*17,f.y,f.z+Math.cos(a)*17);if(n>=0&&Math.abs(N.cx(n))<W.PX-2&&Math.abs(N.cz(n))<W.PZ-2)g=n}
       this.go(u,A,g,{fear:1,veil:m&&m.u&&u.wt>.4?.35:0})}
     else if(A.mode==='go'&&A.path&&A.pi>=A.path.length){const d=hyp(N.cx(A.post)-u.x,N.cz(A.post)-u.z);if(d<1.5)A.mode='post';else A.path=null}
     else if(A.mode==='post'&&hyp(N.cx(A.post)-u.x,N.cz(A.post)-u.z)>2.4){A.mode='go';A.path=null}},
   // ---- every tick: legs, eyes, finger
   think(u,dt){const A=u.ai,q=u.q,G=GUNS[u.gun];if(u.ride){A.think-=dt;if(A.think<=0){A.think=.2;this.duty(u,A)}this.rideAI(u,q,dt);return}
     q.mx=q.mz=0;q.run=q.crouch=q.fire=q.aim=q.jump=q.stop=q.dk=false;q.ln=0;
-    if(A.mode==='mount'){const r=A.want;if(!r||r.drv||r.shell||r.state==='flee'||r.k==='dragon'&&r.state!=='perch'||A.tgt&&A.vis&&r.g&&hyp(A.tgt.x-u.x,A.tgt.z-u.z)<24){A.mode='go';A.path=null}else if(this.nearRide(u)===r){A.path=null;A.mode='go';A.post=-1;this.mount(u,r);A.rt=0;A.pc=0;return}else if((!A.path||A.pi>=A.path.length)&&!(A.again>0)){A.mode='go';A.path=null}}
+    if(A.mode==='mount'){const r=A.want;if(!r||r.drv||r.shell||r.state==='flee'||A.tgt&&A.vis&&hyp(A.tgt.x-u.x,A.tgt.z-u.z)<24){A.mode='go';A.path=null}else if(this.nearRide(u)===r){A.path=null;A.mode='go';A.post=-1;this.mount(u,r);A.rt=0;A.pc=0;return}else if((!A.path||A.pi>=A.path.length)&&!(A.again>0)){A.mode='go';A.path=null}}
     A.think-=dt;if(A.think<=0){const el=this.t-A.at;A.at=this.t;A.think=.13+this.R()*.06;this.sense(u,A);if(A.mode!=='mount')this.mind(u,A,el)}
     if(A.again>0){A.again-=dt;if(A.again<=0&&A.ask)this.go(u,A,A.ask[0],A.ask[1])}
     const T=A.tgt,m=A.mem,age=m?this.t-m.t:99,fresh=age<(m?.h?2.2:4.5),busy=A.path&&A.pi<A.path.length;let face=null,pit=0;
-    // a bomb at the feet, fire: away from it
-    let flee=null;{const B=this.p.titan>0&&this.p.team!==u.team?this.p:this.boss&&this.boss.team!==u.team?this.boss:null;if(B&&!B.fly&&hyp(B.x-u.x,B.z-u.z)<(B.boss?8:9+6*u.seed))flee=B}for(const g of this.nades)if(g.u.team!==u.team&&hyp(g.x-u.x,g.z-u.z)<6&&g.t<1.3-.6*u.sk)flee=g;for(const f of this.fires)if(hyp(f.x-u.x,f.z-u.z)<f.r+1.5)flee=f;
+    // a bomb at the feet, a giant: away from it
+    let flee=null;{const B=this.p.titan>0&&this.p.team!==u.team?this.p:this.boss&&this.boss.team!==u.team?this.boss:null;if(B&&!B.fly&&hyp(B.x-u.x,B.z-u.z)<(B.boss?8:9+6*u.seed))flee=B}for(const g of this.nades)if(g.u.team!==u.team&&hyp(g.x-u.x,g.z-u.z)<6&&g.t<1.3-.6*u.sk)flee=g;
     const to=(x,z,k=1)=>{const r=wrap(Math.atan2(x-u.x,z-u.z)-u.yaw);q.mz=Math.cos(r)*k;q.mx=-Math.sin(r)*k;return r};
     if(flee){to(2*u.x-flee.x,2*u.z-flee.z)}
     else if(busy){// along the way, cutting corners that are clear

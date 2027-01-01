@@ -9,5 +9,6 @@ export async function mesh(buf){const u=await inflate(new Uint8Array(buf)),n=new
 export const STEP=400;
 export async function land(buf,N,H,A){const u=await inflate(new Uint8Array(buf)),M=N*N,v=new Int32Array(M);for(let k=0;k<M;k++){const z=u[k]|u[M+k]<<8,d=z&1?~(z>>1):z>>1,x=k%N,l=x?v[k-1]:0,t=k>=N?v[k-N]:0,q=x&&k>=N?v[k-N-1]:0;v[k]=d+(x&&k>=N?l+t-q:x?l:t);H[k]=v[k]/STEP}
   A.forEach((a,j)=>{const o=(2+j)*M,w=new Uint8Array(M);for(let k=0;k<M;k++){const x=k%N,p=x?w[k-1]:k>=N?w[k-N]:0;w[k]=p+u[o+k]&255;a[k]=w[k]/255}})}
-// the far shores (build/backdrop.py): A angles x B distances, each row as the difference to the row nearer to us
-export async function shores(buf,img){const A=1024,B=64,M=A*B,u=await inflate(new Uint8Array(buf)),H=new Float32Array(M),q=new Int32Array(M);for(let k=0;k<M;k++){const z=u[k]|u[M+k]<<8;q[k]=((z&1?~(z>>1):z>>1)+(k>=A?q[k-A]:0))&65535;H[k]=(q[k]/10-64)*.56-.95}return{H,A,B,R0:86,R1:1560,img}}
+// the far shores (build/backdrop.py): A angles x B distances, each row as the difference to the row nearer to us. They were shaped round a smaller island: all of it stands FAR times further off and is as much higher
+export const FAR=1.34;
+export async function shores(buf,img){const A=1024,B=64,M=A*B,u=await inflate(new Uint8Array(buf)),H=new Float32Array(M),q=new Int32Array(M);for(let k=0;k<M;k++){const z=u[k]|u[M+k]<<8;q[k]=((z&1?~(z>>1):z>>1)+(k>=A?q[k-A]:0))&65535;H[k]=(q[k]/10-64)*.56*FAR-.95}return{H,A,B,R0:86*FAR,R1:1560*FAR,img}}

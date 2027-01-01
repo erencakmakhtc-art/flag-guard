@@ -1,13 +1,13 @@
-// Six flags, two morale bars: the rules of Capture the Flag, carried over to guns and wheels. Part of the Sim (mixed into it): nothing here draws or sounds.
+// Seven flags, two morale bars: the rules of Capture the Flag, carried over to guns and wheels. Part of the Sim (mixed into it): nothing here draws or sounds.
 // Who stands at a pole takes it, the more the faster; an enemy beside it slows that down or stops it. Falls, lost flags and, above all, holding fewer flags wear the morale down. At nothing it is over.
 import * as W from './terrain.js';import * as P from './phys.js';import * as N from './nav.js';
-const PI=Math.PI,hyp=Math.hypot,cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{a=(a+PI)%(2*PI);if(a<0)a+=2*PI;return a-PI};
-export const FLAGS=W.FLAGS,CAPR=W.CAPR;export const LOSS={fall:.33,mine:.46,cap:3,myCap:5,hold:.10,champ:11};
+const PI=Math.PI,hyp=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c),cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{a=(a+PI)%(2*PI);if(a<0)a+=2*PI;return a-PI};
+export const FLAGS=W.FLAGS,CAPR=W.CAPR;export const LOSS={fall:.21,mine:.40,cap:2.4,myCap:4.5,hold:.078,champ:10};
 export const Flags={
-  flags0(){this.flags=FLAGS.map((f,i)=>({i,k:f.k,x:f.x,z:f.z,y:W.landH(f.x,f.z),hill:!!f.hill,owner:f.own,prog:0,taker:-1,h:f.own<0?.15:1,glow:0,n:[0,0],s:[0,0],contest:false,pIn:false,since:0}));this.morale=[100,100];this.cnt=[2,2];this.lead=0;this.cmdT=[0,0];this.scanT=0;this.sq=[[],[]];this.here=-1;
-    for(const t of[0,1]){const L=this.units.filter(u=>u.team===t&&!u.isP),size=t===0&&this.p.isP?[2,3,2,2,2,2]:[3,3,2,2,2,2];let q=0,n=0;for(const u of L){/* the first two of the own side go with the player */u.sq=q;if(++n>=(size[q]||2)){n=0;q++}}this.sq[t]=Array.from({length:q+(n?1:0)},()=>({goal:-1,x:0,z:0,n:0,lock:0,t:0}));if(t===0&&this.p.isP)this.sq[0][0].esc=1}},
-  // whoever counts at a pole: on foot or on a motorbike, never from the back of a dragon
-  counts(u){return u.st==='alive'&&u.ride?.k!=='dragon'&&!u.chute},
+  flags0(){this.flags=FLAGS.map((f,i)=>({i,k:f.k,x:f.x,z:f.z,y:W.landH(f.x,f.z),hill:!!f.hill,mid:!!f.mid,owner:f.own,prog:0,taker:-1,h:f.own<0?.15:1,glow:0,n:[0,0],s:[0,0],contest:false,pIn:false,since:0}));this.morale=[100,100];this.cnt=[2,2];this.lead=0;this.cmdT=[0,0];this.scanT=0;this.sq=[[],[]];this.here=-1;
+    for(const t of[0,1]){const L=this.units.filter(u=>u.team===t&&!u.isP),size=t===0&&this.p.isP?[2,3,3,3,2,3,2,3]:[3,3,3,3,2,3,2,3];let q=0,n=0;for(const u of L){/* the first two of the own side go with the player */u.sq=q;if(++n>=(size[q]||2)){n=0;q++}}this.sq[t]=Array.from({length:q+(n?1:0)},()=>({goal:-1,x:0,z:0,n:0,lock:0,t:0}));if(t===0&&this.p.isP)this.sq[0][0].esc=1}},
+  // whoever counts at a pole: on foot or in the saddle
+  counts(u){return u.st==='alive'},
   flagStep(dt){const F=this.flags,p=this.p;this.here=-1;for(const f of F){f.n[0]=f.n[1]=0;f.pIn=false;f.glow=Math.max(0,f.glow-dt*1.2);f.since+=dt}
     for(const u of this.units){if(!this.counts(u))continue;for(const f of F)if(hyp(u.x-f.x,u.z-f.z)<CAPR&&Math.abs(u.y-f.y)<4.5){f.n[u.team]+=u.isP?1.5:1;if(u===p){f.pIn=true;this.here=f.i}}}
     if(this.over)return;for(const f of F){const a=f.n[0],b=f.n[1],t=a>b?0:b>a?1:-1;f.contest=a>0&&b>0;
@@ -21,7 +21,7 @@ export const Flags={
   base(u){const T=u.team,p=this.p,g=u.isP?this.hot():this.sq[T][u.sq].esc&&p.st==='alive'?p:this.flags[this.goalOf(u)]||this.hot(T);let b=null,bs=hyp(W.CAMP[T].x-g.x,W.CAMP[T].z-g.z)-6;for(const f of this.flags){if(f.owner!==T||f.n[1-T]>0||f.taker===1-T)continue;const d=hyp(f.x-g.x,f.z-g.z);if(d<12&&!u.isP||d>=bs)continue;let safe=true;for(const v of this.units)if(v.team!==T&&v.st==='alive'&&hyp(v.x-f.x,v.z-f.z)<27){safe=false;break}if(safe){bs=d;b=f}}return b},
   spawnAt(u,f){const T=u.team,back=Math.atan2(W.CAMP[T].x-f.x,W.CAMP[T].z-f.z);let b=null,bs=-1e9;for(let k=0;k<16;k++){const a=back+(this.R()-.5)*2.6,r=8.5+this.R()*5.5,n=N.at(f.x+Math.sin(a)*r,f.y,f.z+Math.cos(a)*r);if(n<0)continue;const x=N.cx(n),z=N.cz(n),y=N.HT[n];if(!P.free(x,z,y,.5,1.8))continue;let s=this.R()*2-Math.abs(wrap(a-back));for(const v of this.units){if(v===u||v.st!=='alive')continue;const d=hyp(v.x-x,v.z-z);if(d<2)s-=30;if(v.team!==T&&d<70&&P.see(v.x,v.y+1.6,v.z,x,y+1.2,z))s-=12}if(s>bs){bs=s;b=[x,z,y]}}return bs>-20?b:null},
   // the flag that needs somebody most, seen from where the player stands
-  hot(T=0){const u=T===this.p.team?this.p:null,X=u?u.x:W.CAMP[T].x,Z=u?u.z:W.CAMP[T].z,e=1-T;let b=this.flags[0],bs=-1e9;for(const f of this.flags){let v=-hyp(f.x-X,f.z-Z)*.035-hyp(f.x-W.CAMP[T].x,f.z-W.CAMP[T].z)*.02;if(f.owner!==T)v+=4;if(f.contest)v+=2;if(f.owner===T&&f.taker===e)v+=5;if(f.owner===T&&!f.n[e])v-=7;if(v>bs){bs=v;b=f}}return b},
+  hot(T=0){const u=T===this.p.team?this.p:null,X=u?u.x:W.CAMP[T].x,Z=u?u.z:W.CAMP[T].z,e=1-T;let b=this.flags[0],bs=-1e9;for(const f of this.flags){let v=-hyp(f.x-X,f.z-Z)*.035-hyp(f.x-W.CAMP[T].x,f.z-W.CAMP[T].z)*.02;if(f.owner!==T)v+=4;if(f.contest)v+=2;if(f.owner===T&&f.taker===e)v+=5;if(f.owner===T&&!f.n[e])v-=7;else v+=Math.min(1.8,f.s[e]*.45)/* where somebody is to be met */;if(v>bs){bs=v;b=f}}return b},
   // ---- the head of each side: who is where, how strong is each base, which squad goes to which
   // they come back in twos and threes: whoever fell first waits a little for the next one
   ready(u){if(u.dead>6.6)return true;for(const v of this.units)if(v!==u&&v.team===u.team&&!v.isP&&v.st==='dead'&&v.dead>2)return true;return false},
@@ -37,7 +37,7 @@ export const Flags={
   // What a side knows of the other: its own flags tell of whoever stands at them; of the rest it knows only what somebody sees
   known(t,f){const e=1-t;if(f.owner===t||f.n[t]>0)return f.s[e];let n=f.owner===e?.6:0;for(const u of this.units)if(u.team===t&&u.ai&&u.st==='alive'&&u.ai.tgt&&u.ai.vis&&hyp(u.ai.tgt.x-f.x,u.ai.tgt.z-f.z)<24)n+=.6;return Math.min(n,f.s[e]+1)},
   command(t){const F=this.flags,e=1-t,S=this.sq[t],load=F.map(()=>0),men=F.map(()=>0),own=this.cnt[t],sk=.5+.5*this.skill,p=this.p,wit=cl(.35+sk,0,1);const order=S.map((_,i)=>i).sort((a,b)=>S[b].n-S[a].n);
-    for(const q of order){const c=S[q];if(c.esc&&p.isP){/* the two beside the player: where he goes; while he is down, far off or stands about they see to the nearest work */if(p.st==='alive'&&p.ride?.k!=='dragon'&&hyp(c.x-p.x,c.z-p.z)<(c.goal<0?40:26)&&!(p.an&&this.t-p.an[2]>12&&p.since>6)){c.goal=-1;continue}}
+    for(const q of order){const c=S[q];if(c.esc&&p.isP){/* the two beside the player: where he goes; while he is down, far off or stands about they see to the nearest work */if(p.st==='alive'&&hyp(c.x-p.x,c.z-p.z)<(c.goal<0?40:26)&&!(p.an&&this.t-p.an[2]>12&&p.since>6)){c.goal=-1;continue}}
       let best=null,bs=-1e9;for(const f of F){const d=hyp(f.x-c.x,f.z-c.z),near=d<20,foe=this.known(t,f),us=f.s[t]-(near?c.n:0)+men[f.i];let v=-d*.050;
         if(f.owner===t){v+=f.taker===e?5.8:f.n[e]>0?4.6:foe>1?2.6:-3.2;if(foe>0&&us>foe+2)v-=3.5}
         else{v+=f.owner===e?3.0:4.3;if(f.taker===t)v+=1.6;if(own<=2)v+=1;const gap=foe-us-c.n;v-=gap>0?Math.min(4,gap*.75)*wit:Math.max(-1.2,gap*.2)}
@@ -47,5 +47,5 @@ export const Flags={
     const G=own<2?0:own>3?2:1,want=Math.round(G*cl(.45+sk,0,1)+.2),L=this.units.filter(u=>u.team===t&&u.ai&&u.guard!==undefined);for(const u of L)if(F[u.guard].owner!==t||u.st!=='alive'||this.t-u.gt>34&&F[u.guard].s[e]<1)u.guard=undefined;
     let have=L.filter(u=>u.guard!==undefined).length;if(have<want){const M=F.filter(f=>f.owner===t&&f.since>2&&!this.units.some(u=>u.team===t&&u.guard===f.i)).map(f=>{let d=1e9;for(const g of F)if(g.owner!==t)d=Math.min(d,hyp(g.x-f.x,g.z-f.z));return[d+(f.hill?-14:0),f]}).sort((a,b)=>a[0]-b[0]);if(M.length){const f=M[0][1];let b=null,bd=34;for(const u of this.units)if(u.team===t&&u.ai&&u.st==='alive'&&u.guard===undefined&&!u.ride&&!(S[u.sq].esc)&&S[u.sq].goal!==f.i){const d=hyp(u.x-f.x,u.z-f.z)+(u.gun==='sniper'?-10:u.gun==='shotgun'||u.gun==='smg'?-6:0);if(d<bd){bd=d;b=u}}if(b){b.guard=f.i;b.gt=this.t}}}},
   // from where trouble comes for side t at flag f: the nearest base that is not its own, else the other camp
-  threat(t,f){let b=null,bd=1e9;for(const g of this.flags)if(g!==f&&g.owner!==t){const d=hyp(g.x-f.x,g.z-f.z);if(d<bd){bd=d;b=g}}const c=W.CAMP[1-t];return b&&bd<62?[b.x*.6+c.x*.4,b.z*.6+c.z*.4]:[c.x,c.z]}
+  threat(t,f){let b=null,bd=1e9;for(const g of this.flags)if(g!==f&&g.owner!==t){const d=hyp(g.x-f.x,g.z-f.z);if(d<bd){bd=d;b=g}}const c=W.CAMP[1-t];return b&&bd<88?[b.x*.6+c.x*.4,b.z*.6+c.z*.4]:[c.x,c.z]}
 };
