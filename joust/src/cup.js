@@ -5,15 +5,15 @@ export const BEASTS=['chicken','boar','trex','goat','ostrich','frog','snail','ho
 // sk: how well the rivals ride, press: how many at once may come for the player, r: the champion's helmet
 export const CUP=[
  {land:0,sk:.14,press:1,k:'goat',win:'goat',r:0},
- {land:1,sk:.22,press:1,k:'chicken',lance:1,r:2},
- {land:2,sk:.34,press:2,k:'ostrich',win:'ostrich',r:1},
- {land:3,sk:.42,press:2,k:'boar',lance:2,r:3},
- {land:4,sk:.47,press:2,k:'frog',win:'frog',r:2},
- {land:5,sk:.51,press:2,k:'trex',lance:3,r:0},
- {land:0,sk:.57,press:2,k:'boar',lance:4,r:3},
- {land:1,sk:.60,press:3,k:'snail',win:'snail',r:1},
- {land:2,sk:.66,press:3,k:'trex',lance:5,r:2},
- {land:3,sk:.72,press:3,k:'goat',lance:6,r:0},
+ {land:1,sk:.27,press:1,k:'chicken',lance:1,r:2},
+ {land:2,sk:.40,press:2,k:'ostrich',win:'ostrich',r:1},
+ {land:3,sk:.47,press:2,k:'boar',lance:2,r:3},
+ {land:4,sk:.53,press:2,k:'frog',win:'frog',r:2},
+ {land:5,sk:.57,press:2,k:'trex',lance:3,r:0},
+ {land:0,sk:.61,press:2,k:'boar',lance:4,r:3},
+ {land:1,sk:.64,press:3,k:'snail',win:'snail',r:1},
+ {land:2,sk:.68,press:3,k:'trex',lance:5,r:2},
+ {land:3,sk:.73,press:3,k:'goat',lance:6,r:0},
  {land:4,sk:.78,press:3,k:'frog',lance:7,r:3},
  {land:5,sk:.85,press:3,k:'horse',win:'horse',r:1}];
 // what walks about in tournament i: the three common ones, and whatever has been met before
