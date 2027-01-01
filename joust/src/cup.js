@@ -23,4 +23,7 @@ export const STAT={chicken:[78,55,45],boar:[68,52,62],trex:[40,80,100],goat:[70,
 // helmets open with the longest throw
 export const HELM=[0,35,50,65];
 // how much a newcomer, or one who keeps losing, is helped: nothing after the first three tournaments
-export const aid=(i,ad)=>Math.min(1,Math.max(0,.42-.14*i)+Math.min(.45,-ad*1.6));
+const aid=(i,ad)=>Math.min(1,Math.max(0,.42-.14*i)+Math.min(.45,-ad*1.6));
+// the strength of a match. ad: made easier after defeats; first: the very first match of all.
+// soft: how hard a rival's blow is for the player, heat: how gladly they pick him, help: how much his beast leans to the mark by itself, host: rivals come to him when he finds none
+export const rules=(i,ad,first)=>{const C=CUP[i],sk=Math.max(.06,Math.min(.95,C.sk+ad));return{skill:sk,soft:.55+.60*Math.min(1.25,sk/.75),sharp:first?1.25:1,press:C.press,heat:first?-6:sk<.4?1:sk<.78?4:8,help:first?1:aid(i,ad),host:first?1:i<2||ad<-.1?.5:0}};
