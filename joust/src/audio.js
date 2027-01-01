@@ -23,6 +23,9 @@ export class Audio2{
   play(n,v=1,pan=0,rate=1,far=0){const c=this.c;if(!c||this.mute||!(v>=.012)||(c.state!=='running'&&performance.now()-this.ut>900))return;let k=n;if(SET[n]){const S=SET[n];let i;do i=Math.random()*S.length|0;while(S.length>1&&i===this.last[n]);this.last[n]=i;k=n+S[i]}const b=this.b[k];if(!b||this.n>30&&v<.4)return;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=rate*(.95+Math.random()*.10);g.gain.value=v;let o=g;if(far>.12){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=11000*Math.pow(1-far,1.7)+420;g.connect(f);o=f}if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));o.connect(p);o=p}s.connect(g);o.connect(this.sfx);this.n++;s.onended=()=>{this.n--;s.disconnect();g.disconnect();o.disconnect()};s.start()}
   side(e,b){const c=b.gfx.cam,f=b.v2.set(0,0,-1).applyQuaternion(c.quaternion);return Math.sin(-wrap(Math.atan2(e.x-c.position.x,e.z-c.position.z)-Math.atan2(f.x,f.z)))}
   at(n,e,d,v,D,b,rate=1){if(d>D)return;const k=1-d/D;this.play(n,v*k*k,this.side(e,b)*Math.min(1,d/3)*.8,rate,Math.min(.85,d/D))}
+  // coins one after the other, each a little higher; and something that got better
+  coins(i=0){this.unlock();this.play('parry',.16,0,1.9+Math.min(i,7)*.10);this.play('pick',.30,0,1.5+Math.min(i,7)*.08)}
+  grow(){this.unlock();this.play('round0',.34,0,1.25);this.play('parry',.22,0,1.45)}
   ui(n='pick',v=.4){this.unlock();this.play(n,v,0,1.35)}
   cry(k,e,d,mine,b,v=1){const c=CRY[k];if(mine)this.play(c[0],c[1]*v,0,c[2]);else this.at(c[0],e,d,c[1]*v*1.1,48,b,c[2])}
   // the stands
@@ -45,13 +48,15 @@ export class Audio2{
     case'bow':this.at('whiz',e,d,.35,45,b,1.25);break;case'stick':this.at('clang',e,d,.45,34,b,1.35);break;
     case'land':this.at('boom',e,d,.45,50,b,1.25);break;case'fling':this.at('whiz',e,d,.5,110,b,.7);break;
     // the crown: gold ringing, and a horn when it is his
-    case'take':if(e.u===p){this.play('round0',.55,0,1.12);this.play('pick',.7,0,1);this.crowd(.8,1)}else{this.at('pick',e,d,.9,90,b,.8);if(e.team===0)this.play('pick',.35,0,1.2);else this.play('round1',.16,0,1.1)}break;
+    case'take':if(e.u===p){this.play('hen',.6,0,1.08);this.play('round0',.55,0,1.12);this.play('pick',.7,0,1);this.crowd(.8,1)}else{this.at('pick',e,d,.9,90,b,.8);if(e.team===0)this.play('pick',.35,0,1.2);else this.play('round1',.16,0,1.1)}break;
     case'drop':this.at('clang',e,d,.9,80,b,1.5);if(e.by===p){this.play('break',.6,0,1.2);this.play('pick',.6,0,.8);this.crowd(.7,1)}break;
     case'pass':this.at('swoosh',e,d,.8,60,b,.8);this.at('pick',e,d,.5,60,b,1.4);break;case'clink':this.at('clang',e,d,Math.min(.8,e.v*.08),50,b,1.7);break;
     case'sec':{const left=s.need-e.n;if(e.u===p)this.play('pick',left<=6?.38:.15,0,left<=6?1.5+.05*(6-left):1.25);else if(left<=6)this.play('step',.55,0,1.5);if(left>0&&left<=5){/* the last five: a drum under every second, and the stands wake up */this.play('thud',.34+.05*(5-left),0,.8+.05*(5-left));if(left===5)this.crowd(.6,1)}break}
     case'beat':{const v=e.v,me=v===p;if(me){this.play('hurt',.6);this.play('gasp',.5)}else this.at('xhurt',v.m,d,e.a===p?1:.6,40,b);if(e.a===p){this.play('hitbig',.9,0,.85);this.crowd(.75,1);if(R()<.45)this.play('laugh',.26)}if(me||e.a===p||d<46)setTimeout(()=>this.cry(v.m.k,v.m,d,me,b,.9),420);break}
     case'back':if(e.u===p){this.cry(e.m.k,e.m,0,1,b,.7);this.play('round0',.25,0,1.3)}break;
     case'hop':e.b.u===p?this.play('swoosh',.22,0,.8):0;break;
+    case'hoop':{const m=e.u===p,v=m?1:Math.max(0,1-d/80)*.5;this.play('parry',.5*v,0,1.5);this.play('pick',.8*v,0,1.5);this.play('round0',.35*v,0,1.35);if(m)this.crowd(.7,.8);break}case'hoopon':if(e.team===0)this.play('pick',.28,0,1.9);break;case'lay':if(e.u===p)this.play('hen',.55,0,1.35);this.at('pick',e,d,.5,40,b,.7);break;case'tailup':this.at('growl',e.b,d,.9,50,b,.9);break;case'tail':this.at('swoosh',e.b,d,1,50,b,.6);this.at('hitbig',e.b,d,.6,50,b,.8);break;case'egg':this.at('thud',e,d,.5,40,b,1.5);break;case'burst':this.at('boom',e,d,.9,90,b,1.35);this.at('break',e,d,.8,60,b,1.4);break;case'claw':if(e.u===p){this.play('hen',.8,0,.85);this.play('hitbig',.6,0,1);this.crowd(1,1.2)}break;
+    case'corn':this.play('pick',.5,0,.7);break;case'cornland':this.at('boom',e,d,.6,70,b,1.3);break;case'eat':{const k=e.b.k,m=e.u===p,v=m?1:Math.max(0,1-d/90);this.play(k==='trex'?'roar':k==='boar'?'growl':'hen',.9*v,0,k==='chicken'?.5:.75);this.play('boom',.6*v,0,.9);if(m){this.play('round0',.4,0,.9);this.crowd(.7,1)}break}case'shrink':if(e.u===p)this.play('hen',.4,0,1.35);else this.at('thud',e.b,d,.5,40,b,1.3);break;
     case'fly':if(e.u===p){this.play('flap',.6,0,1);this.play('hen',.3,0,1.05)}break;case'wbeat':if(e.u===p)this.play('flap',.42,0,e.b.wing<.3?1.25:1.08);break;
     case'tired':if(e.u===p)this.play('hen',.5,0,1.2);break;case'pluck':if(e.u===p)this.play('hen',.5,0,1.1);break;case'leaves':if(e.b.u===p)this.play('swoosh',.35,0,.6);break;
     case'thud':if(!e.b){this.at('fall',e,d,.6,36,b);break}if(e.b.u===p)this.play('thud',Math.min(.8,.15+e.f*.05));else this.at('thud',e.b,d,Math.min(.8,.1+e.f*.05),30,b);break;
@@ -60,6 +65,7 @@ export class Audio2{
     case'ram':e.pl?this.play('hitbig',.6,0,.9):this.at('hitbig',e,d,.5,44,b,.8);break;
     case'snap':if(e.v){e.u===p||e.v===p?(this.play('heavy',.9,0,.7),this.play('growl',.7)):this.at('heavy',e.b,d,.9,44,b,.7)}break;
     case'over':this.play(e.win?'round0':'round1',.9,0,e.win?1.1:.85);this.crowd(.9,1);if(e.win)for(let i=0;i<4;i++)setTimeout(()=>this.play('fw',.5,R()-.5),700+i*520);this.mood('res');break}}
+  tread(m,d,b){if(!this.c)return;const k=m.u===b.sim.p;if(k)this.play('thud',.34,0,.75);else this.at('thud',m,d,.75,60,b,.7)}
   // feet: one beat for every foot that comes down
   frame(s,b,dt){if(!this.c)return;const p=s.p,c=b.gfx.cam.position;for(const m of s.beasts){if(m.off)continue;const v=m.vw,f=FOOT[m.k];if(!v||!f[0])continue;const four=m.k==='boar',n=Math.floor(v.ph*2);if(n===m.fn||m.air){m.fn=n;continue}m.fn=n;if(Math.abs(m.v)<1.2)continue;const d=Math.hypot(m.x-c.x,m.z-c.z),k=Math.min(1,.45+Math.abs(m.v)/16)*f[0];if(m.u===p){this.play('step',k*.62,0,f[1]);if(four)setTimeout(()=>this.play('step',k*.4,0,f[1]*1.06),62);if(m.k==='trex')this.play('thud',k*.16,0,1.4)}else if(d<24)this.at('step',m,d,k*.9,24,b,f[1])}
     // wind of the ride
