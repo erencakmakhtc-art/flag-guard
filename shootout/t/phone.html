@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>frame</title><body style="margin:0;background:#333;color:#fff;font:12px monospace"><div id="h"></div><pre id="o">wait</pre><script>
 const q=new URLSearchParams(location.search),O=document.getElementById('o'),H=document.getElementById('h');
-const SEL='.tb,#stick,#vit,#amo,#rid,#gd,#use,#top,#feed>div,#bfs,#bps,#dead .by,#dead .rs,#dead .gn,#dead button,#ban,#rk,#sb,#res h1,#res .tbl,#res .btns,#res button,#home button,#home .logo,#pause button,#pause .keys,#sets button,#sets .box';
+const SEL='.tb,#mm,#tm,#cov,#stick,#vit,#amo,#rid,#gd,#use,#top,#feed>div,#bfs,#bps,#dead .by,#dead .rs,#dead .gn,#dead button,#ban,#rk,#sb,#res h1,#res .tbl,#res .btns,#res button,#home button,#home .logo,#pause button,#pause .keys,#sets button,#sets .box';
 const N=e=>e.id||e.className||e.tagName;
 function look(f,w,h,n){const D=f.contentDocument,W=f.contentWindow,vis=e=>{for(let x=e;x&&x!==D;x=x.parentElement){const c=W.getComputedStyle(x);if(c.visibility==='hidden'||c.display==='none'||+c.opacity<.05)return false}return true};
 const L=[...D.querySelectorAll(SEL)].map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.width>1&&r.height>1&&vis(e));let o=[];
