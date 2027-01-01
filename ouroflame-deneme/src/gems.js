@@ -1,6 +1,6 @@
 // Purple crystals that hang over the land: each gives the staff new spells, then grows back.
 import * as T from 'three';import {U,COM,land} from './core.js';import {TAU,clamp,damp,hyp,rng} from './lib.js';
-export const GIVE=6,BACK=30;const SPOTS=[[-300,1150],[560,930],[1100,-40],[330,-900],[-700,-700],[-1130,260],[-60,640]];
+export const GIVE=6,BACK=30;const SPOTS=[[-300,1150],[330,860],[1100,-40],[640,-740],[-700,-700],[-1160,560],[-60,640]];
 export class Gems{
   constructor(scene){this.L=SPOTS.map(([x,z],i)=>({x,z,y:x||z?Math.max(0,land.h(x,z))+62:560,t:0,s:1,i}));this.L.push({x:0,y:-999,z:0,t:1e9,s:0,i:99,own:1});this.own=this.L[this.L.length-1];const n=this.L.length;
     const P=[],N=[],K=[],s=7,R=[[-1.35,0],[-.5,.62],[.55,.68],[1.75,0]],r=rng(4),jr=Array.from({length:s},()=>.82+r()*.34),at=(i,j)=>{const A=j%s/s*TAU+(i===2?.42:0),q=R[i][1]*jr[j%s];return[Math.cos(A)*q,R[i][0],Math.sin(A)*q]},tri=(a,b,c,k,o=[0,0,0],S=1)=>{const x=b.map((v,i)=>v-a[i]),y=c.map((v,i)=>v-a[i]);let m=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];const l=Math.hypot(...m)||1,g=[0,1,2].map(i=>a[i]+b[i]+c[i]);const f=m[0]*g[0]+m[2]*g[2]+m[1]*g[1]*.2<0?-1:1;for(const w of[a,b,c]){P.push(w[0]*S+o[0],w[1]*S+o[1],w[2]*S+o[2]);N.push(...m.map(v=>v/l*f));K.push(k)}};

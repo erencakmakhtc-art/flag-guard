@@ -22,6 +22,6 @@ export async function loadData(base,tick,aniso){let n=0;const N=12,t=p=>p.then(x
   const th=new T.DataTexture(HF,HN,HN,T.RedFormat,T.FloatType);th.needsUpdate=true;U.tH.value=th;land.H=HF;
   const cv=document.createElement('canvas');cv.width=cv.height=1024;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(ctl,0,0);land.ctl=g.getImageData(0,0,1024,1024).data;
   const tx=(i,rep,mip=1,an=aniso)=>{const x=new T.Texture(i);x.flipY=false;x.wrapS=x.wrapT=rep?T.RepeatWrapping:T.ClampToEdgeWrapping;x.minFilter=mip?T.LinearMipmapLinearFilter:T.LinearFilter;x.generateMipmaps=!!mip;x.anisotropy=an;x.needsUpdate=true;return x};
-  U.tAlb.value=tx(alb);U.tNrm.value=tx(nrm);U.tCtl.value=tx(ctl);U.tScale.value=tx(sc,1);U.tN.value=tx(noi,1,1,1);
+  U.tAlb.value=tx(alb);land.alb=alb;U.tNrm.value=tx(nrm);U.tCtl.value=tx(ctl);U.tScale.value=tx(sc,1);U.tN.value=tx(noi,1,1,1);
   cv.width=512;cv.height=2048;g.drawImage(det,0,0);const dd=new Uint8Array(g.getImageData(0,0,512,2048).data.buffer);const da=new T.DataArrayTexture(dd,512,512,4);da.format=T.RGBAFormat;da.wrapS=da.wrapT=T.RepeatWrapping;da.minFilter=T.LinearMipmapLinearFilter;da.magFilter=T.LinearFilter;da.generateMipmaps=true;da.anisotropy=aniso;da.needsUpdate=true;U.tDet.value=da;tick(1);
   return{cl0:tx(c0,0,1,1),cl1:tx(c1,0,1,1),dragon:inflateSync(new Uint8Array(dg)).buffer,staff:st}}
