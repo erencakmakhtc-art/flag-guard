@@ -1,10 +1,12 @@
 // The land and the castle as plain data (no rendering): heights, masks, roads, walls, floors, colliders, prop placement.
-export const S=420,N=512,CELL=S/N,WATER=-.95,PX=128,ZA=-46,ZB=124;
+export const S=420,N=512,CELL=S/N,WATER=-.95,PX=128,ZA=-46,ZB=156;
+// the other castle is the same one turned round half way down the field: a point there is (-x, E-z) here
+export const E=110,MID=E/2;
 // the castle: half sizes to the middle of the wall, height of the yard and of the wall walk. The gate looks to +z.
 export const C={w:26,d:21,h:9,gate:{x:0,z:21}},WK=C.h+6,TOP2=C.h+9.5,TOP3=C.h+9.97;
 export const FIRE={x:0,z:-1};
-// where the enemy gathers: in front, to the west, to the east
-export const LANES=[{x:-4,z:112},{x:-112,z:22},{x:112,z:6}];
+// where dragons come from: from behind the other castle, from the west, from the east
+export const LANES=[{x:0,z:142},{x:-112,z:22},{x:112,z:6}];
 const cl=(x,a,b)=>x<a?a:x>b?b:x;export const ss=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const P=new Uint8Array(512);{const r=rng(11),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)P[i]=a[i&255]}
@@ -12,25 +14,24 @@ export function noise(x,y){const X=Math.floor(x),Y=Math.floor(y),u=x-X,v=y-Y,f=u
 const fbm=(x,y,o=4)=>{let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*noise(x*f+i*17,y*f-i*9);a*=.5;f*=2.03}return s};
 export const streamZ=x=>-60+7*Math.sin(x*.045);
 export const streamD=(x,z)=>{const s=.315*Math.cos(x*.045);return Math.abs(z-streamZ(x))/Math.sqrt(1+s*s)};
-export const ROADS=[[[0,14],[0,30],[2,52],[-6,80],[-4,112]],[[-112,22],[-78,12],[-48,34],[0,48]],[[112,6],[82,2],[50,32],[1,50]],[[2,52],[20,58],[38,60]]];
-const FARM=[[-24,50],[26,46],[44,66]],FIELDS=[[-46,58,12,9],[52,44,11,8],[-20,74,9,8],[66,74,12,10],[-84,40,12,9],[88,30,10,9]];
+export const ROADS=[[[0,14],[0,30],[4,44],[-4,66],[0,80],[0,96]],[[40,26],[30,40],[3,50]],[[-40,84],[-30,70],[-3,60]],[[-40,26],[-26,44],[-2,57]],[[40,84],[26,66],[2,53]]];
+const FARM=[[-24,50],[26,46],[44,66]],FIELDS=[[-50,58,12,9],[50,52,12,9],[-84,40,12,9],[84,70,11,9]];
 function roadD(x,z){let m=1e9;for(const r of ROADS)for(let i=0;i+1<r.length;i++){const[a,b]=r[i],[c,d]=r[i+1],ex=c-a,ez=d-b,t=cl(((x-a)*ex+(z-b)*ez)/(ex*ex+ez*ez),0,1),q=Math.hypot(x-a-ex*t,z-b-ez*t);if(q<m)m=q}return m}
 function hill(x,z,cx,cz,R,H,f){const dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz)*(1+.10*Math.sin(Math.atan2(dz,dx)*3+cx)+.05*Math.sin(Math.atan2(dz,dx)*7));return H*ss(R,f,d)}
 export const H=new Float32Array(N*N),GM=new Float32Array(N*N),WH=new Float32Array(N*N),RD=new Float32Array(N*N);
 const yard=(x,z)=>Math.hypot(Math.max(Math.abs(x)-33,0),Math.max(Math.abs(z)-28,0));
 function raw(x,z){let h=2.3+2.2*fbm(x*.016+3,z*.016)+2.6*fbm(x*.0065-7,z*.0065+2,3);
-  h+=hill(x,z,-86,78,30,8,5)+hill(x,z,88,92,32,9,5)+hill(x,z,78,-28,26,5,4)+hill(x,z,-80,-24,26,5,4)+hill(x,z,44,66,20,2.6,8);
-  {const q=yard(x,z)*(1+.12*noise(x*.07,z*.07)),k=ss(24,0,q);h=h*(1-k)+C.h*k}
-  for(const f of LANES){const k=ss(26,13,Math.hypot(x-f.x,z-f.z));h=h*(1-k)+4.4*k}
-  for(const[a,b]of FARM){const k=ss(13,6,Math.hypot(x-a,z-b));if(k>0){const y=a===44?5.6:a<0?4.4:4.9;h=h*(1-k)+y*k}}
+  h+=hill(x,z,-90,74,28,8,5)+hill(x,z,94,38,28,8,5)+hill(x,z,80,-28,26,5,4)+hill(x,z,-82,-24,26,5,4)+hill(x,z,82,138,26,5,4)+hill(x,z,-84,134,26,5,4);
+  /* the ground between the castles stays low and easy to walk */{const k=ss(74,44,Math.abs(x))*ss(20,34,z)*ss(E-20,E-34,z);h=h*(1-k*.6)+2.6*k*.6}
+  for(const o of[z,E-z]){const q=yard(x,o)*(1+.12*noise(x*.07,o*.07)),k=ss(24,0,q);h=h*(1-k)+C.h*k}
   const ex=ss(PX+2,PX+42,Math.abs(x)),ez=ss(ZB+4,ZB+44,z),eb=ss(-70,-112,z),e=Math.min(1,ex+ez+eb);h+=e*(17+14*(fbm(x*.02+5,z*.02)+.4));
   const sd=streamD(x,z),w=4.6+.9*noise(x*.08,3);h=h*(1-ss(19,6,sd)*(1-.55*ex))+(-.1)*ss(19,6,sd)*(1-.55*ex);h=h*(1-ss(w+3.2,w-1.5,sd))+-1.65*ss(w+3.2,w-1.5,sd);return h}
 let done=false;
 // the page loads the baked field (data/land.z); without it the same field is computed, which takes over a second
 export const baked=()=>{done=true};
 export function buildTerrain(){if(done)return;done=true;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2,k=j*N+i;H[k]=raw(x,z)}
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2,k=j*N+i;const a=H[j*N+Math.min(N-1,i+1)]-H[j*N+Math.max(0,i-1)],b=H[Math.min(N-1,j+1)*N+i]-H[Math.max(0,j-1)*N+i],sl=Math.hypot(a,b)/(2*CELL);const rd=Math.abs(x)<140&&z>0&&z<140?roadD(x,z)+1.5*noise(x*.22,z*.22)+.5*noise(x*.9,z*.9):99;let p=ss(3.4,1.3,rd);for(const f of LANES)p=Math.max(p,ss(15,8,Math.hypot(x-f.x,z-f.z)+3*noise(x*.2,z*.2))*.95);for(const[a0,b0]of FARM)p=Math.max(p,ss(6.4,3.6,Math.hypot(x-a0,z-b0)+1.4*noise(x*.3,z*.3))*.85);
-    {const q=Math.max(Math.abs(x)-C.w,Math.abs(z)-C.d)+1.6*noise(x*.3,z*.3);p=Math.max(p,ss(3.4,1,q)*.97)}
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2,k=j*N+i;const a=H[j*N+Math.min(N-1,i+1)]-H[j*N+Math.max(0,i-1)],b=H[Math.min(N-1,j+1)*N+i]-H[Math.max(0,j-1)*N+i],sl=Math.hypot(a,b)/(2*CELL);const rd=Math.abs(x)<140&&z>0&&z<120?roadD(x,z)+1.5*noise(x*.22,z*.22)+.5*noise(x*.9,z*.9):99;let p=ss(3.4,1.3,rd);
+    for(const o of[z,E-z]){const q=Math.max(Math.abs(x)-C.w,Math.abs(o)-C.d)+1.6*noise(x*.3,z*.3);p=Math.max(p,ss(3.4,1,q)*.97)}
     let g=1-p;g*=ss(-.75,-.25,H[k]);g*=ss(1.12,.86,sl+.2*noise(x*.2,z*.2));GM[k]=cl(g,0,1);RD[k]=p;
     let wh=0;for(const[fx,fz,a1,b1]of FIELDS)wh=Math.max(wh,ss(1.5,-1.5,Math.max(Math.abs(x-fx)-a1+2*noise(x*.1,z*.1),Math.abs(z-fz)-b1+2*noise(z*.1,x*.1))));WH[k]=wh*(1-p)}
   return true}
@@ -61,23 +62,33 @@ export function tooth(k,v,c){const[x,y,z]=v;if(y<5.8||y>7.45)return false;const 
 export const TEETH=[];
 for(const s of SEGS)for(const i of[-1,1]){const o=i*TX;TEETH.push(s.ax?{x:s.x+s.nx*1.35,z:s.z+o,a:.36,b:.54,seg:s.i}:{x:s.x+o,z:s.z+s.nz*1.35,a:.54,b:.36,seg:s.i})}
 for(const t of GT)if(t[2])TEETH.push({x:t[0],z:C.d+t[1],r:.6});for(const[i,j]of[[-1,1],[1,1]])for(const t of CT)if(t[2]){const[x,z]=i>0?[t[0],t[1]]:[-t[1],t[0]];TEETH.push({x:i*C.w+x,z:j*C.d+z,r:.6})}
-export function toothAt(x,y,z){if(y<WK||y>WK+TOOTH)return false;for(const t of TEETH){const a=x-t.x,b=z-t.z;if(a>1||a<-1||b>1||b<-1||t.seg!==undefined&&!up[t.seg])continue;if(t.r?a*a+b*b<t.r*t.r:Math.abs(a)<t.a&&Math.abs(b)<t.b)return true}return false}
+export function toothAt(x,y,z){return z>MID?there(()=>toothC(-x,y,E-z)):toothC(x,y,z)}
+function toothC(x,y,z){if(y<WK||y>WK+TOOTH)return false;for(const t of TEETH){const a=x-t.x,b=z-t.z;if(a>1||a<-1||b>1||b<-1||t.seg!==undefined&&!cu[t.seg])continue;if(t.r?a*a+b*b<t.r*t.r:Math.abs(a)<t.a&&Math.abs(b)<t.b)return true}return false}
 export const inside=(x,z,m=0)=>Math.abs(x)<C.w+m&&Math.abs(z)<C.d+m;
 // which wall stretches still stand; the simulation owns the values
 export const up=SEGS.map(()=>1);export const ups={gate:1};
+// the same for the other castle; `cu` and `cg` are those of the castle being asked about right now
+const UP2=SEGS.map(()=>1);export const ups2={gate:1};let cu=up,cg=ups;
+const there=(f)=>{cu=UP2;cg=ups2;const r=f();cu=up;cg=ups;return r};
+// a body in the other castle is turned into this one, treated as if it stood here, and turned back
+export const flip=u=>{u.x=-u.x;u.z=E-u.z;u.vx=-u.vx;u.vz=-u.vz};
+export function asHere(u,f){if(u.z<=MID)return f(u);cu=UP2;cg=ups2;flip(u);const r=f(u);flip(u);cu=up;cg=ups;return r}
+export const isUp=i=>cu[i],gateUp=()=>cg.gate;
 // the ring of the wall walk: is there a floor at 6 m here?
-export function walkAt(x,z){const a=Math.abs(x),b=Math.abs(z);if(a>C.w+4||b>C.d+4)return false;
+function walkC(x,z){const a=Math.abs(x),b=Math.abs(z);if(a>C.w+4||b>C.d+4)return false;
   if(Math.hypot(a-C.w,b-C.d)<3.5)return true;if(z>0&&Math.hypot(a-5.2,z-C.d-.7)<2.75)return true;
-  if(z>0&&a<7.9&&z>C.d-1.7-WX&&z<C.d+1.35)return true;if(z>0&&z>C.d-1.7-WX&&z<C.d-1.5&&a<24.4&&a>=22.5)return!!up[x<0?0:3];
-  if(b>C.d-1.7-(z>0?WX:0)&&b<C.d+1.35&&a<C.w){for(const s of SEGS)if(!s.ax&&(s.z>0)===(z>0)&&Math.abs(x-s.x)<=4.02&&up[s.i])return true;return false}
-  if(a>C.w-1.7&&a<C.w+1.35&&b<C.d){for(const s of SEGS)if(s.ax&&(s.x>0)===(x>0)&&Math.abs(z-s.z)<=4.02)return!!up[s.i]}return false}
+  if(z>0&&a<7.9&&z>C.d-1.7-WX&&z<C.d+1.35)return true;if(z>0&&z>C.d-1.7-WX&&z<C.d-1.5&&a<24.4&&a>=22.5)return!!cu[x<0?0:3];
+  if(b>C.d-1.7-(z>0?WX:0)&&b<C.d+1.35&&a<C.w){for(const s of SEGS)if(!s.ax&&(s.z>0)===(z>0)&&Math.abs(x-s.x)<=4.02&&cu[s.i])return true;return false}
+  if(a>C.w-1.7&&a<C.w+1.35&&b<C.d){for(const s of SEGS)if(s.ax&&(s.x>0)===(x>0)&&Math.abs(z-s.z)<=4.02)return!!cu[s.i]}return false}
 const stairAt=(x,z)=>{for(const s of STAIRS){const u=s.ax?z:x,v=s.ax?x:z;if(Math.abs(v-s.c)>s.w)continue;const t=(u-s.a)/(s.b-s.a);if(t>=-.02&&t<=1.02)return C.h+6*cl(t,0,1)}return-1e9};
 // the floor under feet at height y: the highest one not more than a step above them. step: how high this body can step
-export function floorAt(x,z,y,step=.75){let f=landH(x,z);if(Math.abs(x)<32&&Math.abs(z)<27){if(Math.abs(x)<C.w-1&&Math.abs(z)<C.d-1&&f>C.h-1)f=C.h+.02;const s=stairAt(x,z);if(s>f&&s<=y+step)f=s;if(WK<=y+step&&WK>f&&walkAt(x,z))f=WK;
-    for(const q of SEGS)if(!up[q.i]){const a=q.ax?z-q.z:x-q.x,b=q.ax?x-q.x:z-q.z;if(Math.abs(a)<4&&Math.abs(b)<3.4){const h=C.h+1.15*(1-Math.abs(b)/3.4);if(h>f)f=h}}}return f}
+export function floorAt(x,z,y,step=.75){const f=landH(x,z);return z>MID?(z<E-27?f:there(()=>floorC(-x,E-z,y,step,f))):floorC(x,z,y,step,f)}
+function floorC(x,z,y,step,f){if(Math.abs(x)<32&&Math.abs(z)<27){if(Math.abs(x)<C.w-1&&Math.abs(z)<C.d-1&&f>C.h-1)f=C.h+.02;const s=stairAt(x,z);if(s>f&&s<=y+step)f=s;if(WK<=y+step&&WK>f&&walkC(x,z))f=WK;
+    for(const q of SEGS)if(!cu[q.i]){const a=q.ax?z-q.z:x-q.x,b=q.ax?x-q.x:z-q.z;if(Math.abs(a)<4&&Math.abs(b)<3.4){const h=C.h+1.15*(1-Math.abs(b)/3.4);if(h>f)f=h}}}return f}
 export const groundH=(x,z)=>floorAt(x,z,-1e3);
 // is the straight line between two points free of standing walls?
-export function clear(x0,y0,z0,x1,y1,z1){const dx=x1-x0,dz=z1-z0;for(const b of BOX){if(b.seg!==undefined&&!up[b.seg]||b.gate&&!ups.gate)continue;let a=0,c=1;for(const[o,d,l,h]of[[x0,dx,b.x0,b.x1],[z0,dz,b.z0,b.z1]]){if(Math.abs(d)<1e-6){if(o<l||o>h){a=2;break}continue}let t0=(l-o)/d,t1=(h-o)/d;if(t0>t1)[t0,t1]=[t1,t0];if(t0>a)a=t0;if(t1<c)c=t1;if(a>c)break}if(a>c)continue;const t=(a+c)/2,y=y0+(y1-y0)*t;if(y<b.top-.1)return false}return true}
+export function clear(x0,y0,z0,x1,y1,z1){return clearC(x0,y0,z0,x1,y1,z1)&&(z0<MID&&z1<MID||there(()=>clearC(-x0,y0,E-z0,-x1,y1,E-z1)))}
+function clearC(x0,y0,z0,x1,y1,z1){const dx=x1-x0,dz=z1-z0;for(const b of BOX){if(b.seg!==undefined&&!cu[b.seg]||b.gate&&!cg.gate)continue;let a=0,c=1;for(const[o,d,l,h]of[[x0,dx,b.x0,b.x1],[z0,dz,b.z0,b.z1]]){if(Math.abs(d)<1e-6){if(o<l||o>h){a=2;break}continue}let t0=(l-o)/d,t1=(h-o)/d;if(t0>t1)[t0,t1]=[t1,t0];if(t0>a)a=t0;if(t1<c)c=t1;if(a>c)break}if(a>c)continue;const t=(a+c)/2,y=y0+(y1-y0)*t;if(y<b.top-.1)return false}return true}
 export const COL=[]; // round things {x,z,r,h,top}
 export const PLACE=[]; // props {k,x,z,y,yaw,s,team,hid}
 export const TREES=[]; // {x,z,s,v,far}
@@ -97,6 +108,7 @@ export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={
   put('well',-7.5,-5.2,{},1.25,2.9);put('barrel',12.6,-16.8,{},.45);put('barrel',13.4,-17.2);put('crate',12.4,-15.4,{yaw:.4},.7);put('hay',-13.4,-17,{yaw:.3},.9);put('cart',20.6,.8,{yaw:.2},1.2);put('rack',9.6,-7.4,{yaw:-.3},.8);put('barrel',-21.6,9.6,{},.45);put('crate',-21.4,11.0,{yaw:.2},.7);
   // the hero's catapult always stands ready
   DYN.hero=put('cata',9.5,7.6,{yaw:0},1.7,3.4);DYN.heroArm=put('cataarm',9.5,7.6,{yaw:0,dy:1.35});
+  const c0=COL.length;// what stands in every castle from the start
   // what can be built
   DYN.mango=put('cata',-9.5,7.6,{yaw:0,hid:1});DYN.mangoArm=put('cataarm',-9.5,7.6,{yaw:0,dy:1.35,hid:1});DYN.mangoC={x:-9.5,z:7.6,r:0,h:3,top:y+3.4};COL.push(DYN.mangoC);
   const house=(k,v,x,z,yaw,o={})=>({p:add(k,x,z,{yaw,abs:o.abs??landH(x,z)-.05,hid:1,team:0}),cols:(v===1?[-1.7,0,1.7]:[-2.4,-.8,.8,2.4]).map(a=>{const c={x:x+a*Math.cos(yaw),z:z-a*Math.sin(yaw),r:0,R:2.55,h:9,top:(o.abs??landH(x,z))+6.5};COL.push(c);return c})});
@@ -110,17 +122,21 @@ export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={
   // the enemy's gear, kept out of sight until it is needed
   const pool=(k,n,o={})=>Array.from({length:n},()=>add(k,0,300,{abs:-50,hid:1,dyn:1,...o}));
   DYN.ram=pool('ram',2,{team:1});DYN.ramlog=pool('ramlog',2);DYN.stower=pool('stower',3,{team:1});DYN.bridge=pool('bridge',3);DYN.ecata=pool('cata',3);DYN.earm=pool('cataarm',3);DYN.ladder=pool('ladder',12);DYN.keg=pool('barrel',10,{s:.75});DYN.stone=pool('rock0',10);DYN.std=pool('stand',8,{team:1});
-  // tents of the great camp behind the army
-  for(const[x,z,b,s]of[[-52,104,1,1],[-38,112,0,1],[-62,92,0,.9],[52,104,1,1],[38,113,0,1],[63,94,0,.9],[-24,116,0,1],[24,117,0,1]]){add(b?'tentbig':'tent',x,z,{yaw:Math.atan2(x,z-20)+Math.PI,team:1,s});col(x,z,(b?4.2:2.8)*s)}for(const[x,z]of[[-45,98],[45,98],[-30,106],[30,107]]){add('brazier',x,z,{lamp:1,foe:1});col(x,z,.5)}
-  // the front row of tents: whoever attacks comes out of these doors
-  for(const[x,z]of[[12.5,88],[26,84],[39,86],[52,81]])for(const s of[-1,1]){const X=x*s,yaw=Math.atan2(X,z-20)+Math.PI;add('tent',X,z,{yaw,team:1,s:.95});col(X,z,2.5);DOORS.push({x:X+Math.sin(yaw)*3.1,z:z+Math.cos(yaw)*3.1})}for(const x of[-19,19,-33,33]){add('brazier',x,80,{lamp:1,foe:1});col(x,80,.5)}
-  // enemy camps where the roads end
-  LANES.forEach((c,i)=>{const out=Math.atan2(c.x,c.z);for(const[a,d,b,s=1]of[[0,13,1],[.9,13,0],[-.9,13,0],[1.7,14,0,.85],[-1.7,14,0,.85]]){const x=c.x+Math.sin(out+a)*d,z=c.z+Math.cos(out+a)*d;add(b?'tentbig':'tent',x,z,{yaw:out+a+Math.PI,team:1,s});col(x,z,(b?4.2:2.8)*s)}for(const s of[-1,1]){const x=c.x+Math.sin(out+s*2.5)*9,z=c.z+Math.cos(out+s*2.5)*9;add('brazier',x,z,{lamp:1,foe:1});col(x,z,.5);const u=c.x+Math.sin(out+s*2.2)*11,v=c.z+Math.cos(out+s*2.2)*11;add('stand',u,v,{yaw:out+Math.PI,team:1});col(u,v,.3);for(let k=0;k<3;k++){const a=out+s*(1.95+k*.16),x=c.x+Math.sin(a)*19,z=c.z+Math.cos(a)*19;add('stake',x,z,{yaw:a});col(x,z,1.1)}}});
+  // the other castle: everything of this one that never moves, turned round, in the enemy's colours
+  {const cols=COL.slice(0,c0),KEEP=new Set(['deck','wall','corner','gateh','stairs','keep','beacon','brazier','stand','well','barrel','crate','hay','cart','rack','ballista','ballistah']),n=PLACE.length,put=(k,x,z,o)=>{const p={k,x:-x,z:E-z,yaw:0,s:1,...o,team:1};p.y=o.y;PLACE.push(p);return p};
+    for(let i=0;i<n;i++){const p=PLACE[i];if(p.dyn||p.hid||!KEEP.has(p.k)||Math.abs(p.x)>33||Math.abs(p.z)>27||p.s===.75)continue;const q=put(p.k,p.x,p.z,{yaw:p.yaw+Math.PI,s:p.s,y:p.y,lamp:p.lamp,foe:p.k==='brazier'?1:undefined});if(p.k==='ballistah')DYN.gbow2=q}
+    DYN.leaf2=[-1,1].map(s=>put('leaf',s*2.48,C.d-.35,{y,yaw:(s>0?Math.PI:0)+Math.PI}));
+    for(const[a,b]of[[-1,1],[1,1],[-1,-1],[1,-1]]){const yaw=(a>0?(b>0?0:Math.PI/2):(b>0?-Math.PI/2:Math.PI))+Math.PI;for(const k of b>0?['gallery']:['spire'])put(k,a*C.w,b*C.d,{y,yaw})}
+    for(const c of cols)if(c.r&&Math.abs(c.x)<27&&Math.abs(c.z)<22&&!(Math.abs(c.x-9.5)<.1&&c.z===7.6))COL.push({...c,x:-c.x,z:E-c.z})}
+  // tents on both sides of each castle: whoever does not come through the gate comes out of these
+  for(const[x,z,b]of[[38,20,0],[47,15,1],[41,8,0]])for(const s of[-1,1])for(const t of[0,1]){const X=x*s,Z=t?E-z:z,yaw=Math.atan2(X*.6,Z-MID)+Math.PI;add(b?'tentbig':'tent',X,Z,{yaw,team:t,s:b?.85:.95});col(X,Z,b?3.6:2.5);if(!b||1)DOORS.push({x:X+Math.sin(yaw)*(b?4.4:3.1),z:Z+Math.cos(yaw)*(b?4.4:3.1),t})}
+  for(const s of[-1,1])for(const t of[0,1]){const X=33.5*s,Z=t?E-25:25;add('brazier',X,Z,{lamp:1,foe:t});col(X,Z,.5)}
+  DOORS.push({x:0,z:C.d+1.5,t:0,gate:1},{x:0,z:C.d+1.5,t:0,gate:1},{x:0,z:E-C.d-1.5,t:1,gate:1},{x:0,z:E-C.d-1.5,t:1,gate:1},{x:0,z:E-C.d-1.5,t:1,gate:1});
   // old giants' things left on the field
   add('titanhelm',-62,-8,{yaw:1.1,dy:-1.2});col(-62,-8,4.6);add('titansword',66,46,{yaw:-.5,dy:-.5});col(66,46,1.5);for(let i=0;i<5;i++){const a=i/5*6.283+.4,x=66+Math.cos(a)*9.5,z=46+Math.sin(a)*9.5;if(landH(x,z)<0)continue;const m=add('mega'+(i%2),x,z,{yaw:-a+1.57+r()*.3,s:.8+r()*.4,dy:-.4});col(x,z,.8,9,(i%2?2.6:3.6)*m.s-.4)}
   for(const[x,z,yw,n]of[[-70,47,.2,3],[72,38,-.3,3],[-77,66,1.3,2]])for(let i=0;i<n;i++)add('fence',x+Math.cos(yw)*3.6*i,z-Math.sin(yw)*3.6*i,{yaw:yw});
   // nothing grows or stands between the walls and the place where the army gathers
-  const free=(x,z,m)=>{if(yard(x,z)<13+m)return false;if(Math.abs(x)<62&&z>18&&z<104)return false;for(const f of LANES)if(Math.hypot(x-f.x,z-f.z)<22+m)return false;for(const f of FARM)if(Math.hypot(x-f[0],z-f[1])<13+m)return false;if(at(RD,x,z)>.02||at(WH,x,z)>.05||streamD(x,z)<9)return false;for(const p of PLACE)if(!p.dyn&&Math.abs(p.x-x)<4+m&&Math.abs(p.z-z)<4+m)return false;return true};
+  const free=(x,z,m)=>{if(yard(x,z)<13+m||yard(x,E-z)<13+m)return false;if(Math.abs(x)<62&&z>4&&z<E-4)return false;if(at(RD,x,z)>.02||at(WH,x,z)>.05||streamD(x,z)<9)return false;for(const p of PLACE)if(!p.dyn&&Math.abs(p.x-x)<4+m&&Math.abs(p.z-z)<4+m)return false;return true};
   for(let i=0,k=0;i<26&&k<900;k++){const x=(r()*2-1)*PX,z=ZA+r()*(ZB-ZA);if(!free(x,z,1))continue;const v=r()*3|0,q=.8+r()*1.5;add('rock'+v,x,z,{yaw:r()*6.28,s:q,dy:-.25*q});col(x,z,1.15*q,1.6*q,(ROCKH[v]-.25)*q);i++}
   for(let i=0;i<40;i++){const x=(r()*2-1)*150,z0=streamZ(x),z=z0+(r()<.5?-1:1)*(5.4+r()*2.6),q=.4+r()*.9,v=r()*3|0;add('rock'+v,x,z,{yaw:r()*6.28,s:q,dy:-.15});if(q>.6)col(x,z,.9*q,1.4*q,ROCKH[v]*q-.15)}
   const tree=(x,z,q,v=r()*3|0)=>{TREES.push({x,z,s:q,v,y:landH(x,z)});col(x,z,.55*q)};

@@ -1,11 +1,11 @@
 // One siege on screen: runs the sim, moves the camera and the castle's moving parts, turns sim events into light, dust and sound.
-import {T,U,Q,setSky,WEATHER,LIGHT} from './gfx.js';import {Sim,newInput,DT,adiff,ROPES,UK,zone} from './sim.js';import * as W from './terrain.js';import {dress,SPOTS,padY} from './castle.js';import {Dragon,DCOL} from './dragon.js';
+import {T,U,Q,setSky,WEATHER,LIGHT} from './gfx.js';import {Sim,newInput,DT,adiff,ROPES,UK,zone,FIRE2,GZ} from './sim.js';import * as W from './terrain.js';import {dress,SPOTS,padY} from './castle.js';import {Dragon,DCOL} from './dragon.js';
 const cl=(x,a,b)=>x<a?a:x>b?b:x,R=Math.random,PI=Math.PI;const TC=[[.35,.65,1.6],[1.6,.4,.28]],{DYN,C,WK,FIRE}=W;
 const GOLD=[1.9,1.25,.3],GREY=[.55,.52,.46],BLUE=[.4,.8,1.9];
 export class Battle{
   constructor(S,o){Object.assign(this,S);this.o=o;this.sim=new Sim(o);this.I=newInput();this.acc=0;this.time=0;this.sh=0;this.kick=0;this.roll=0;this.cy=0;this.fov=72;this.view.reset();this.pit=0;this.dy=this.dp=0;this.ly=this.I.yaw;this.lp=this.I.pitch;this.fp.reset();this.fp.weapon(o.player?.weapon||'sword',this.sim.p.w.head,o.wlen||.95);this.simDt=Q.level===0?1/45:DT;
     this.wth=WEATHER[o.weather||0];this.sq=[];this.sky=[this.wth[0],this.wth[0]];this.st=1;this.sT=1;setSky(...this.sky,1);
-    this.fires=W.PLACE.filter(p=>p.k==='brazier').map(p=>({x:p.x,y:p.y+1.15*p.s,z:p.z,s:p.s,L:{x:p.x,y:p.y+1.9*p.s,z:p.z,r:p.foe?11:9.5,c:p.foe?[2.3,.8,.22]:[2.2,1.15,.42],p:p.lamp?1:.8}}));this.beac={x:FIRE.x,y:C.h+4.6,z:FIRE.z,r:19,c:[3.2,1.6,.55],p:2.2};
+    this.fires=W.PLACE.filter(p=>p.k==='brazier').map(p=>({x:p.x,y:p.y+1.15*p.s,z:p.z,s:p.s,L:{x:p.x,y:p.y+1.9*p.s,z:p.z,r:p.foe?11:9.5,c:p.foe?[2.3,.8,.22]:[2.2,1.15,.42],p:p.lamp?1:.8}}));this.beac={x:FIRE.x,y:C.h+4.6,z:FIRE.z,r:19,c:[3.2,1.6,.55],p:2.2};this.beac2={x:FIRE2.x,y:C.h+4.6,z:FIRE2.z,r:19,c:[3.2,1.2,.35],p:2};
     this.dv=new Map();this.rs=new Map();this.leafA=1;this.heroA=0;this.heroV=0;this.mstone=[];this.dir=1;for(const k in DYN)for(const p of[DYN[k]].flat(3))if(p&&p.it){p.sy=1}
     this.dragons?.clear();for(const p of[...DYN.ram,...DYN.ramlog,...DYN.stower,...DYN.bridge,...DYN.ecata,...DYN.earm,...DYN.ladder,...DYN.keg,...DYN.stone,...DYN.std])this.world.show(p,false);dress(this.world,this.sim)}
   // only what happens to the player, or close by, moves the eye
@@ -16,7 +16,7 @@ export class Battle{
   get dark(){return U.uSunC.value.r}
   update(rd){rd=Math.min(rd,.1);this.time+=rd;const s=this.sim,p=s.p;U.uT.value+=rd;let ts=1;if(s.slow>0){s.slow-=rd;ts=.32}if(s.hitstop>0){s.hitstop-=rd;ts*=.06}if(this.pause)ts=0;this.dy=this.I.yaw-this.ly;this.dp=this.I.pitch-this.lp;if(this.shot>0){this.shot-=rd*(ts>0?1:0);const I=this.I;I.mx=I.mz=0;I.atk=I.block=false;I.tap=0}const h=this.simDt;this.acc+=rd*ts;let n=0;while(this.acc>=h&&n<4){this.hook?.(s,this.I,h);s.step(h,this.I);this.acc-=h;n++;if(s.ev.length){for(const e of s.ev.splice(0))this.event(e)}}if(n===4)this.acc=0;const al=this.acc/h;this.al=al;if(Math.abs(this.I.yaw-this.ly-this.dy)>.01)this.dy=0;this.ly=this.I.yaw;this.lp=this.I.pitch;
     if(ts>0)this.skies(rd);
-    if(s.over&&s.over.win&&s.over.t>.6&&p.st==='ground'&&!this.o.menu){if(!this.me){this.me=true;this.orb=this.I.yaw+PI*.8;this.camD=4.8;p.cheer=1;p.titan=0;p.grow=0}this.orb+=rd*.22;this.I.mx=this.I.mz=0}
+    if(0){if(!this.me){this.me=true;this.orb=this.I.yaw+PI*.8;this.camD=4.8;p.cheer=1;p.titan=0;p.grow=0}this.orb+=rd*.22;this.I.mx=this.I.mz=0}
     this.camera(rd*(ts>0?Math.max(ts,.5):0),al,rd);const cam=this.gfx.cam;const foc=s.phase==='day'&&!this.o.menu?new T.Vector3(0,0,8):this.shot>0?new T.Vector3(cam.position.x*.5,0,cam.position.z-30):new T.Vector3(cam.position.x+Math.sin(p.yaw)*18,0,cam.position.z+Math.cos(p.yaw)*18);foc.y=W.landH(foc.x,foc.z);this.foc=foc;
     this.view.draw(s,al,rd*ts,cam,foc,this.me);this.fp.update(rd*Math.max(ts,.12),s,cam,this.I,{show:!this.me&&p.st!=='cata'&&p.st!=='rope'&&!this.free&&!p.bal&&!(this.shot>0)&&s.phase!=='day',dyaw:this.dy,dpitch:this.dp,land:this.landed});this.landed=0;
     this.fx.arrowsFrom(s.arrows,ts>0);this.fx.aim(p.st==='cata'&&!!p.aim&&!s.over,p,p.aim,ts>0);const ps=this.world.push;ps[0].set(p.x,p.z,p.titan>0?3.2:1.0,p.st==='ground'?1:0);let i=1;for(const u of s.units){if(i>5)break;if(u.isP||u.st==='wait')continue;if(Math.hypot(u.x-cam.position.x,u.z-cam.position.z)<9)ps[i++].set(u.x,u.z,u.boss?3:.95,.8)}for(;i<6;i++)ps[i].w=0;
@@ -31,10 +31,10 @@ export class Battle{
     if(this.view3!=null){/* the start screen looks at the castle from the field, with the castle in the free half of the picture */const w=this.gfx.w>this.gfx.h,A=.50+Math.sin(this.view3*.07)*.16,D=w?66:84;c.position.set(Math.sin(A)*D,20+Math.sin(this.view3*.11)*1.2,Math.cos(A)*D+4);c.fov=w?42:56;c.rotation.order='YXZ';c.rotation.set(w?-.045:-.10,A+(w?.22:0),0);this.look(c);return}
     // by day the lord looks down on his castle
     if(s.phase==='day'&&!this.o.menu){const k=this.dayT=(this.dayT||0)+rd,e=1-Math.exp(-k*2.2),A=.16*Math.sin(k*.16)-.30*(1-e),as=this.gfx.w/this.gfx.h,D=(as<1.9?62:56)+22*(1-e),el=.66+.12*(1-e);c.position.set(Math.sin(A)*Math.cos(el)*D,C.h+Math.sin(el)*D,3+Math.cos(A)*Math.cos(el)*D);c.fov=this.fov=46;c.rotation.order='YXZ';c.rotation.set(-el-.035,A,0);this.look(c);return}this.dayT=0;
-    // nightfall: one look over the heads of the army at the walls
-    if(this.shot>0){const k=1-this.shot/this.shotT,X=-15+9*k,Z=101-7*k;c.position.set(X,W.landH(X,Z)+5.2+1.2*k,Z);c.fov=this.fov=44;c.rotation.order='YXZ';c.rotation.set(.012,Math.atan2(X-2,Z-21),0);this.look(c);return}
-    // a lost night ends where it was lost: at the dead fire
-    if(s.over&&!s.over.win&&!this.o.menu&&s.over.t>.35){const a=this.la=(this.la??Math.atan2(x-FIRE.x,z-FIRE.z))+rd*.12,D=11.5;this.free=true;c.position.set(FIRE.x+Math.sin(a)*D+ox*4,C.h+5.4,FIRE.z+Math.cos(a)*D);c.fov=this.fov=60;c.rotation.order='YXZ';c.rotation.set(-.20+oy,a,0);this.look(c);return}
+    // the battle begins with one look from their wall across the field at ours
+    if(this.shot>0){const k=1-this.shot/this.shotT,X=-17+8*k,Z=101-4*k;c.position.set(X,WK+6.2-1.2*k,Z);c.fov=this.fov=46;c.rotation.order='YXZ';c.rotation.set(-.125,Math.atan2(X-3,Z-21),0);this.look(c);return}
+    // the battle ends where it was decided: at the fire that went out
+    if(s.over&&!this.o.menu&&s.over.t>.35){const F=s.over.win?FIRE2:FIRE,a=this.la=(this.la??(s.over.win?PI-.5:Math.atan2(x-F.x,z-F.z)))+rd*.12,D=s.over.win?15:11.5;this.free=true;p.titan=0;p.grow=0;c.position.set(F.x+Math.sin(a)*D+ox*4,C.h+5.4+(s.over.win?1.4:0),F.z+Math.cos(a)*D);c.fov=this.fov=60;c.rotation.order='YXZ';c.rotation.set(-.20+oy,a,0);this.look(c);return}
     if(this.me){const o=this.orb;let d=this.camD||5.5;if(o!==undefined){yaw=o;pit=-.12;const m=this.back(x,y+1.5,z,yaw,pit,d);this.od=this.od===undefined?m:this.od+(m-this.od)*Math.min(1,rd*(m<this.od?9:2));d=this.od}c.position.set(x-Math.sin(yaw)*Math.cos(pit)*d,y+1.5*p.scale-Math.sin(pit)*d,z-Math.cos(yaw)*Math.cos(pit)*d)}
     else if(p.bal){const cp=Math.cos(pit);c.position.set(-Math.sin(yaw)*cp*1.55,WK+2.42-Math.sin(pit)*1.3,C.d-.1-Math.cos(yaw)*cp*1.55);fov=66}
     else if(p.st==='cata')c.position.set(x-Math.sin(yaw)*2.0,y+1.75,z-Math.cos(yaw)*2.0);
@@ -50,7 +50,7 @@ export class Battle{
   parts(dt,al){const s=this.sim,w=this.world,L=(u,k)=>u['p'+k]+(u[k]-u['p'+k])*al;dress(w,s,this.o.menu||this.time<.2?null:p=>this.rise(p));
     for(const[p,t]of this.rs){const n=t+dt;this.rs.set(p,n);const k=cl((n-.05)/.62,0,1),e=1-Math.pow(1-k,3)*Math.cos(k*7)*(1-k*.15);p.sy=Math.max(.02,k>=1?1:e);w.put(p);if(k>=1)this.rs.delete(p)}
     // the gate: open by day, shut at night, thrown down when broken
-    const go=s.gate.broken?3:s.phase==='night'?0:1;this.leafA+=((go===3?1:go)-this.leafA)*Math.min(1,dt*(go?1.6:3.4));DYN.leaf.forEach((p,i)=>{const q=i?1:-1;if(go===3){if(!p.dn){p.dn=1;p.rx=-1.5;p.y=C.h+.22;p.x=q*1.5;p.z=C.d-3.0+i*.7;p.yaw=(q>0?PI:0)+q*.35;w.put(p)}return}if(p.dn){p.dn=0;p.rx=0;p.y=C.h;p.x=q*2.48;p.z=C.d-.35;p.la=undefined}const a=this.leafA+s.gate.sh*.03*Math.sin(this.time*60);if(p.la===undefined||Math.abs(p.la-a)>.0005){p.la=a;p.yaw=(q>0?PI:0)+(q>0?-1:1)*a*1.45*-1;w.put(p)}});
+    this.leaf2(dt,s);const go=s.gate.broken?3:s.phase==='night'&&!s.gate.open?0:1;this.leafA+=((go===3?1:go)-this.leafA)*Math.min(1,dt*(go?(s.phase==='night'?5:1.6):3.4));DYN.leaf.forEach((p,i)=>{const q=i?1:-1;if(go===3){if(!p.dn){p.dn=1;p.rx=-1.5;p.y=C.h+.22;p.x=q*1.5;p.z=C.d-3.0+i*.7;p.yaw=(q>0?PI:0)+q*.35;w.put(p)}return}if(p.dn){p.dn=0;p.rx=0;p.y=C.h;p.x=q*2.48;p.z=C.d-.35;p.la=undefined}const a=this.leafA+s.gate.sh*.03*Math.sin(this.time*60);if(p.la===undefined||Math.abs(p.la-a)>.0005){p.la=a;p.yaw=(q>0?PI:0)+(q>0?-1:1)*a*1.45*-1;w.put(p)}});
     for(let i=0;i<s.segs.length;i++){const q=s.segs[i],p=DYN.seg[i].w;if(q.sh>0||p.jit){const k=q.sh>0?Math.sin(this.time*70+i)*.035*q.sh:0,g=W.SEGS[i];p.x=g.x+g.nx*k;p.z=g.z+g.nz*k;p.jit=q.sh>0;w.put(p)}}
     // the hero's catapult and the castle's own
     const pl=s.p,at=pl.st==='cata'||pl.st==='launch';if(this.heroV>0){this.heroA+=this.heroV*dt;if(this.heroA>1.9){this.heroA=1.9;this.heroV=-.6}}else if(this.heroV<0){this.heroA=Math.max(0,this.heroA+this.heroV*dt);if(!this.heroA)this.heroV=0}const hy=at?pl.yaw:DYN.hero.yaw;if(at||this.heroV||DYN.heroArm.la!==this.heroA){DYN.heroArm.la=this.heroA;DYN.hero.yaw=hy;w.put(DYN.hero);const q=DYN.heroArm;q.yaw=hy;q.rx=this.heroA;w.put(q)}
@@ -59,7 +59,7 @@ export class Battle{
     {const g=s.bal,A=DYN.gbow[1],r=Math.max(0,(g.cd-.75)/.3);A.yaw=g.yaw;A.rx=-g.p;A.x=-Math.sin(g.yaw)*r*.22;A.z=C.d-.1-Math.cos(g.yaw)*r*.22;w.put(A)}
     // the enemy's engines
     let nr=0,nt=0,nc=0,nk=0;for(const u of s.units){if(u.kind<4||u.st==='wait'){continue}const x=L(u,'x'),z=L(u,'z'),dk=u.st==='dead'?u.dead:0,y=L(u,'y')-dk*dk*.25,tl=Math.min(.5,dk*.8),j=u.flash>.3?Math.sin(this.time*80)*.03:0,sn=Math.sin(u.yaw),cs=Math.cos(u.yaw);
-      if(u.kind===4&&nr<2){this.place(DYN.ram[nr],x,y,z,u.yaw,{rz:tl*.5+j,rx:-tl*.3});const t=u.swing>0?1.1-u.swing:0,o=u.swing>0?(t<.45?-1.1*Math.sin(t/.45*1.57):t<.68?-1.1+2.3*(t-.45)/.23:1.2-1.2*(t-.68)/.42):0;this.place(DYN.ramlog[nr],x+sn*o,y+1.6+Math.abs(o)*.12,z+cs*o,u.yaw,{rz:tl*.5});nr++}
+      if(u.kind===4&&nr<2){DYN.ram[nr].team=u.team;this.place(DYN.ram[nr],x,y,z,u.yaw,{rz:tl*.5+j,rx:-tl*.3});const t=u.swing>0?1.1-u.swing:0,o=u.swing>0?(t<.45?-1.1*Math.sin(t/.45*1.57):t<.68?-1.1+2.3*(t-.45)/.23:1.2-1.2*(t-.68)/.42):0;this.place(DYN.ramlog[nr],x+sn*o,y+1.6+Math.abs(o)*.12,z+cs*o,u.yaw,{rz:tl*.5});nr++}
       else if(u.kind===5&&nt<3){this.place(DYN.stower[nt],x,y,z,u.yaw,{rz:tl*1.2+j*.4});const b=DYN.bridge[nt],a=-1.5*(1-(u.dock||0))**2;this.place(b,x+sn*2.2,y+(WK-C.h)+.35+0*a,z+cs*2.2,u.yaw,{rx:a,rz:tl*1.2});nt++}
       else if(u.kind===6&&nc<3){this.place(DYN.ecata[nc],x,y,z,u.yaw,{rz:tl+j});this.place(DYN.earm[nc],x,y+1.35,z,u.yaw,{rx:u.arm||0,rz:tl});nc++}}
     for(;nr<2;nr++){w.show(DYN.ram[nr],0);w.show(DYN.ramlog[nr],0)}for(;nt<3;nt++){w.show(DYN.stower[nt],0);w.show(DYN.bridge[nt],0)}for(;nc<3;nc++){w.show(DYN.ecata[nc],0);w.show(DYN.earm[nc],0)}
@@ -67,6 +67,7 @@ export class Battle{
       else if(l.st==='rise'){const k=cl(l.t/.9,0,1),e=k*k*(3-2*k);this.place(p,l.foot[0],l.fy+.05,l.foot[1],l.yaw,{rx:-(1.45-(1.45+lean)*e)})}else if(l.st==='fall'){const k=l.drop?1:cl(l.t/1.15,0,1),sk=l.t>1.8?(l.t-1.8)*.5:0;this.place(p,l.drop?l.x:l.foot[0],(l.drop?W.groundH(l.x,l.z)+.1:l.fy+.05)-sk,l.drop?l.z:l.foot[1],l.drop?(l.cy||0):l.yaw,{rx:l.drop?PI/2:lean-(lean+1.5)*k*k})}else this.place(p,l.foot[0],l.fy+.05,l.foot[1],l.yaw,{rx:lean})}for(;nl<12;nl++)w.show(DYN.ladder[nl],0);
     for(const u of s.units)if(u.role==='bomb'&&u.st==='alive'&&nk<10){const y=L(u,'y')+1.62;this.place(DYN.keg[nk++],L(u,'x')-Math.sin(u.yaw)*.18,y,L(u,'z')-Math.cos(u.yaw)*.18,u.yaw,{rz:PI/2,rx:0});if(R()<dt*40)this.fx.add(L(u,'x'),y+.25,L(u,'z'),{ty:1,vx:R()*2-1,vy:1+R()*2,vz:R()*2-1,g:6,s:.012,T:.3,c:[3,1.6,.5],len:.05})}for(const k of s.kegs)if(nk<10)this.place(DYN.keg[nk++],k.x,k.y+.02,k.z,k.x,{rz:0,rx:0});for(;nk<10;nk++)w.show(DYN.keg[nk],0);
     let ns=0;for(const q of s.stones){if(ns>9)break;q.a=(q.a||0)+dt*5;this.place(DYN.stone[ns++],q.x,q.y-.35,q.z,q.a,{rx:q.a*1.3,s:.62});if(R()<dt*22)this.fx.add(q.x,q.y,q.z,{ty:0,s:.3,s1:.9,T:.7,c:[.4,.36,.3],a:.25})}for(;ns<10;ns++)w.show(DYN.stone[ns],0)}
+  leaf2(dt,s){const w=this.world,b=s.gate2.broken;DYN.leaf2.forEach((p,i)=>{const q=i?1:-1;if(b){if(!p.dn){p.dn=1;p.rx=-1.5;p.y=C.h+.22;p.x=-q*1.5;p.z=W.E-C.d+3-i*.7;p.yaw=(q>0?PI:0)+q*.35+PI;w.put(p)}return}if(p.dn){p.dn=0;p.rx=0;p.y=C.h;p.x=-q*2.48;p.z=W.E-C.d+.35;p.la=undefined}const a=s.gate2.sh*.04*Math.sin(this.time*60);if(p.la===undefined||Math.abs(p.la-a)>.0005){p.la=a;p.yaw=(q>0?PI:0)+PI+(q>0?1:-1)*a*1.45;w.put(p)}})}
   // dragons: the drawn body follows the sim's chest and heading
   wyrms(dt,al,cam){const s=this.sim,D=this.dragons;if(!D)return;const f=new T.Vector3(),seen=new Set();for(const d of s.drag){let v=this.dv.get(d);seen.add(d);const F=s.dfwd(d);f.set(...F);const x=d.px+(d.x-d.px)*al,y=d.py+(d.y-d.py)*al,z=d.pz+(d.z-d.pz)*al,hd=3.1*d.sc;
       if(!v){v=new Dragon(d.kind,d.sc,DCOL[d.col]||DCOL.ember,{lava:d.kind==='king'?.55:0});v.place(new T.Vector3(x+F[0]*hd,y+F[1]*hd,z+F[2]*hd),f);D.add(v);this.dv.set(d,v)}
@@ -85,6 +86,7 @@ export class Battle{
     for(const f of this.fires){const d=Math.hypot(f.x-X,f.z-Z);if(d<near)this.flameAt(f.x,f.y,f.z,(f.s<1?.78:.95)*f.s,dt,d<40?26:14);if(d<40&&R()<dt*3)fx.add(f.x,f.y+.35,f.z,{ty:1,vx:R()-.5,vy:1.5+R(),vz:R()-.5,g:-.6,s:.010,T:1.4,c:[2.4,1.1,.3],len:.05});if(d<120)lamps.push(f.L)}
     // the great fire shows how the castle is doing
     const k=s.fire.hp/s.fire.mhp,fs=.55+1.35*k,bf=.95+.03*Math.sin(this.time*5)+.02*Math.sin(this.time*8.3);if(k>0){for(let i=0;i<3;i++)this.flameAt(FIRE.x+(R()-.5)*1.1*fs,C.h+3.2+R()*.5,FIRE.z+(R()-.5)*1.1*fs,1.5*fs,dt,20);if(R()<dt*9)fx.add(FIRE.x+(R()-.5),C.h+4,FIRE.z+(R()-.5),{ty:1,vx:(R()-.5)*2,vy:3+R()*3,vz:(R()-.5)*2,g:-.4,s:.014,T:2.2,c:[2.6,1.2,.3],len:.06});if(R()<dt*2.4)fx.add(FIRE.x,C.h+6,FIRE.z,{ty:0,vx:1,vy:2.4,vz:.5,s:.8,s1:3.2,T:3,c:[.16,.15,.15],a:.28})}else if(R()<dt*8)fx.add(FIRE.x+(R()-.5)*2,C.h+3,FIRE.z+(R()-.5)*2,{ty:0,vy:2,s:.7,s1:3,T:2.6,c:[.09,.08,.08],a:.5});
+    {const k=s.fire2.hp/s.fire2.mhp,fs=.55+1.35*k,near=Math.hypot(FIRE2.x-X,FIRE2.z-Z)<150;if(k>0){if(near)for(let i=0;i<3;i++)this.flameAt(FIRE2.x+(R()-.5)*1.1*fs,C.h+3.2+R()*.5,FIRE2.z+(R()-.5)*1.1*fs,1.7*fs,dt,18);if(R()<dt*2.4)fx.add(FIRE2.x,C.h+6,FIRE2.z,{ty:0,vx:1,vy:2.4,vz:.5,s:.8,s1:3.4,T:3,c:[.16,.13,.12],a:.3});this.beac2.r=13+9*fs;this.beac2.c=[2.8*fs*bf,1.05*fs*bf,.3*fs*bf];lamps.push(this.beac2)}else if(R()<dt*12)fx.add(FIRE2.x+(R()-.5)*2,C.h+3,FIRE2.z+(R()-.5)*2,{ty:0,vy:2.4,s:.8,s1:3.4,T:2.8,c:[.09,.08,.08],a:.55})}
     this.beac.r=13+9*fs;this.beac.c=[2.6*fs*bf,1.3*fs*bf,.45*fs*bf];lamps.push(this.beac);
     for(const b of s.burns){const e=Math.min(1,(b.T-b.t)*1.4);if(R()<dt*(Q.level?34:16))this.flameAt(b.x+(R()-.5)*b.r*1.6,b.y+.35,b.z+(R()-.5)*b.r*1.6,(1.6+R()*1.5)*e,1,99,.62);if(b.i===undefined)b.i=R();if(b.i<.45)lamps.push({id:b,x:b.x,y:b.y+1.4,z:b.z,r:9,c:[2.8*e,1.1*e,.25*e],p:1.3})}
     for(const d of s.drag)if(d.breath>0&&d.aim)lamps.push({id:d,x:d.aim[0],y:d.aim[1]+2.4,z:d.aim[2],r:16,c:[4,1.7,.4],p:3});
@@ -128,6 +130,7 @@ export class Battle{
     case'struct':if(dist<90){if(e.k==='gate'||e.k==='farm')fx.chips(e.x,e.y,e.z,e.d>30?14:4,[.36,.24,.13],e.d>30?1.6:1);else if(e.k==='seg')fx.chips(e.x,e.y,e.z,e.d>30?16:4,[.55,.52,.47],e.d>30?1.8:1);else fx.sparks(e.x,e.y,e.z,8,0,0,[3,1.4,.4]);fx.dust(e.x,e.y-.4,e.z,e.d>30?8:2,e.d>30?1.6:.7);if(e.d>30&&dist<28)this.shake(.32*near(30))}break;
     case'wallbreak':this.crumble(e.x,e.y+1,e.z,7,Q.level?34:18);fx.boom(e.x,e.y,e.z,7);this.shake(1.1*near(45));break;
     case'gatebreak':this.crumble(e.x,e.y+1,e.z,4,8);fx.boom(e.x,e.y,e.z,6);fx.chips(e.x,e.y+2,e.z,40,[.36,.24,.13],2);this.shake(1*near(45));break;
+    case'gate2break':this.crumble(e.x,e.y+1,e.z,4,8);fx.boom(e.x,e.y,e.z,7);fx.chips(e.x,e.y+2,e.z,46,[.36,.24,.13],2.2);this.shake(1*near(70));break;
     case'farmburn':fx.boom(e.x,e.y,e.z,6,[2.4,1.2,.3]);for(let i=0;i<14;i++)this.flameAt(e.x+(R()-.5)*5,e.y+1+R()*2,e.z+(R()-.5)*5,2.6,1,99);break;
     case'blast':for(let i=0;i<(Q.level?20:10);i++){const a=R()*6.28,v=R()*5;fx.add(e.x,e.y+.8,e.z,{ty:4,vx:Math.sin(a)*v,vy:1+R()*4,vz:Math.cos(a)*v,k:2,s:.8,s1:2.4,T:.5+R()*.4,c:[1.5,1,1]})}fx.boom(e.x,e.y,e.z,6,[3,1.6,.5]);fx.add(e.x,e.y+1,e.z,{ty:2,s:5,s1:8,T:.18,c:[4,2.6,1]});fx.sparks(e.x,e.y+1,e.z,30,0,0,undefined,2);if(dist<30)this.shake(1.1*near(30));break;
     case'crash':fx.boom(e.x,e.y,e.z,e.r*1.3);this.crumble(e.x,e.y,e.z,2,10);if(dist<28)this.shake(.9*near(28));break;
@@ -146,7 +149,7 @@ export class Battle{
     case'dland':fx.boom(e.x,e.y,e.z,e.k==='king'?9:6);if(dist<35)this.shake(.8*near(35));break;
     case'bite':fx.dust(e.x,e.y,e.z,6,1);if(dist<14)this.shake(.4);break;
     // the hours
-    case'nightfall':{const c=this.o.weather?this.wth[1+(e.k&1)]:LIGHT[e.th]||'night';this.goSky([c,c,.01]);this.shot=this.shotT=this.noShot?0:3.4;break}
+    case'nightfall':{const c=this.o.weather?this.wth[1+(e.k&1)]:'sunset';this.goSky([c,c,.01]);this.shot=this.shotT=this.noShot?0:3.4;break}
     case'wave':/* the light goes out of the sky while the night wears on */if(!this.o.weather&&!this.o.menu&&this.sky[1]==='sunset'&&e.i===1)this.goSky([this.sky[1],'dusk',14]);else if(!this.o.weather&&!this.o.menu&&this.sky[1]==='dusk'&&e.i>1)this.goSky(['dusk','night',16]);break;
     case'burst':fx.dust(e.x,e.y,e.z,5,1);break;
     case'dawn':this.goSky([this.sky[1],'dawn',2.2]);break;
