@@ -11,7 +11,8 @@ FONTS
 Grenze Gotisch and Alegreya Sans, SIL Open Font License 1.1, the same files as in Absurd Arena: Capture the Flag (texts in fonts/).
 
 SOUNDS AND MUSIC
-The sounds and the music are computed from nothing by our own program, build/sounds.py, but for the five voices of animals below, recordings in the public domain (CC0 1.0, creativecommons.org/publicdomain/zero/1.0), the same files as in Absurd Arena: Joust. No sound service.
+The music (music) is the music of Absurd Arena, the same file as in that game (assets/sfx/music0.m4a). It was made with ElevenLabs Music on the game owner's own account; use follows the terms of that account's plan.
+The sounds are computed from nothing by our own program, build/sounds.py, but for the five voices of animals below, recordings in the public domain (CC0 1.0, creativecommons.org/publicdomain/zero/1.0), the same files as in Absurd Arena: Joust. No sound service.
 hen0, hen1    felix.blume: https://freesound.org/people/felix.blume/sounds/187549/ (cut from the ESC-50 collection's list of CC0 clips)
 hen2          leosalom: https://freesound.org/people/leosalom/sounds/234879/ (the same)
 growl0, growl1  from Absurd Arena: Dragons, cut there from CC0 recordings; the full list of makers is in ouroflame/LICENSES.txt
