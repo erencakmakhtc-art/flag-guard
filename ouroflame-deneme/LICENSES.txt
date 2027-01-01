@@ -24,6 +24,8 @@ horn and win hold the round signal of Absurd Arena (war drums and a low horn), m
 ALL OTHER SOUNDS: RECORDINGS IN THE PUBLIC DOMAIN (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/)
 Fire, wings, wind, dragon voices, hits, explosions, spells, lightning, water, crystals and buttons were cut, slowed, layered and levelled for this game from the recordings below. CC0 asks for no credit; they are listed with thanks.
 
+The voice of the dragon you ride (my_roar, my_big, my_growl, my_breath, my_snort, my_hurt, my_fire, my_dive) is made from the pig, cow and bull recordings of felix.blume, JarredGibb, TheAcidRomance and lolamadeus below and from rubberduck's creature packs, slowed down and layered (build/snd/make_me.py). All CC0 1.0.
+
 Recordings from freesound.org, taken from the clips that the ESC-50 collection (https://github.com/karolpiczak/ESC-50) lists as CC0. Maker, name, source:
 Adam_N: "Fire.wav", https://freesound.org/people/Adam_N/sounds/164661/
 Agaxly: "Breaking Glass #3.wav", https://freesound.org/people/Agaxly/sounds/233605/
