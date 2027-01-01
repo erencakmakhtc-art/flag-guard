@@ -1,7 +1,7 @@
 // Sound: the takes of build/sounds.py, placed by distance and side. A shot far away is another take, not a quieter one.
 import {wrap} from './sim.js';
-const SET={s_rifle:3,s_smg:3,s_shotgun:2,s_sniper:2,s_pistol:3,far:3,farbig:2,shell:2,case:3,i_stone:3,i_dirt:3,i_wood:2,i_metal:2,i_glass:2,i_water:2,body:2,whiz:3,st_dirt:4,st_stone:4,st_snow:3,st_water:3,clink:2,boom:2,crash:2};
-const ONE=['magout','magin','rack','bolt','pump','draw','dry','pin','toss','hitm','headm','killm','hurt','heart','jump','land','slide','fall','boomfar','roar0','roar1','flap','fire','air','theme','go','win','lose','beep','lead','lost','ui','pickup','ready','engine','breath','nitro','kick','spring'];
+const SET={s_rifle:3,s_smg:3,s_shotgun:2,s_sniper:2,s_pistol:3,far:3,farbig:2,shell:2,case:3,i_stone:3,i_dirt:3,i_wood:2,i_metal:2,i_glass:2,i_water:2,body:2,whiz:3,st_dirt:4,st_stone:4,st_snow:3,st_water:3,clink:2,boom:2,crash:2,hen:3,growl:2};
+const ONE=['magout','magin','rack','bolt','pump','draw','dry','pin','toss','hitm','headm','killm','hurt','heart','jump','land','slide','fall','boomfar','roar0','roar1','flap','fire','air','theme','go','win','lose','beep','lead','lost','ui','pickup','ready','engine','breath','nitro','kick','spring','capg','capb','alarm','tick'];
 const GR={stone:'i_stone',rock:'i_stone',bone:'i_wood',wood:'i_wood',sand:'i_dirt',dirt:'i_dirt',grass:'i_dirt',snow:'i_dirt',ash:'i_dirt',cloth:'i_dirt',metal:'i_metal',glass:'i_glass',water:'i_water'},ST={stone:'st_stone',rock:'st_stone',bone:'st_stone',wood:'st_stone',metal:'st_stone',snow:'st_snow',water:'st_water'};
 export class Audio2{
   constructor(){this.b={};this.vs=.8;this.vm=.6;this.last={};this.n=0;this.ut=-1e9;this.lt={}}
@@ -45,12 +45,17 @@ export class Audio2{
     case'boom':if(d<45)this.at('boom',e,d,1.25,70,b);if(d>22)this.play('boomfar',Math.max(.15,1-d/130)*.8,this.side(e,b)*.5);break;
     case'kill':this.at('fall',e,d,e.v===p?.9:.5,26,b);break;
     case'go':this.play('go',.8);break;case'over':setTimeout(()=>{this.play(e.win===p.team?'win':'lose',.95)},500);this.mood('menu');break;
-    case'mount':if(e.r.k==='bike')mine?this.play('kick',.8):this.at('kick',e,d,.6,34,b);else mine?this.play('roar1',.9):this.at('roar1',e,d,.9,90,b);break;case'leave':if(mine)this.play('slide',.35);break;
-    case'crash':case'ram':{const q=Math.min(1,.35+(e.t==='ram'?e.s:e.v)*.03);e.r.drv===p?this.play('crash',q):this.at('crash',e,d,q,40,b);break}case'bland':e.r.drv===p?this.play('spring',Math.min(.8,.2+e.v*.05)):this.at('spring',e,d,.5,24,b);break;case'hop':if(e.r.drv===p)this.play('jump',.4);break;case'nitro':e.r.drv===p?this.play('nitro',.7):this.at('nitro',e,d,.6,40,b);break;
+    case'mount':if(e.r.k==='bike')mine?this.play('kick',.8):this.at('kick',e,d,.6,34,b);else if(e.r.b)this.cry(e.r,mine?0:d,b,.9);else mine?this.play('roar1',.9):this.at('roar1',e,d,.9,90,b);break;case'leave':if(mine)this.play('slide',.35);break;
+    case'crash':case'ram':{const q=Math.min(1,.35+(e.t==='ram'?e.s:e.v)*.03);if(e.r.b){e.r.k==='trex'?(e.r.drv===p?this.play('growl',q,0,1.2):this.at('growl',e,d,q,50,b,1.2)):e.r.drv===p?this.play('body',q):0;this.at('body',e,d,q,34,b);break}e.r.drv===p?this.play('crash',q):this.at('crash',e,d,q,40,b);break}
+    case'foot':{const big=e.r.k==='trex',n=ST[e.m]||'st_dirt',own=e.r.drv===p;own?this.play(n,(big?.55:.30)*(.5+.5*e.q),0,big?.62:.9):this.at(n,e,d,(big?1:.55)*(.5+.5*e.q),big?34:20,b,big?.62:.95);if(big)own?this.play('land',.28*e.q,0,.6):this.at('land',e,d,.9*e.q,32,b,.6);break}
+    case'bhop':e.r.drv===p?this.play('jump',.45):0;break;case'bflap':e.r.drv===p?this.play('flap',.55,0,1.5):this.at('flap',e,d,.7,40,b,1.5);if(R()<.25)this.cry(e.r,e.r.drv===p?0:d,b,.5);break;case'bolt':this.cry(e.r,d,b,1);break;
+    case'cap':e.team===p.team?this.play('capg',e.mine?.9:.5):e.was===p.team?this.play('capb',.6):0;break;case'alarm':this.play('alarm',.5);break;case'bland':e.r.drv===p?this.play('spring',Math.min(.8,.2+e.v*.05)):this.at('spring',e,d,.5,24,b);break;case'hop':if(e.r.drv===p)this.play('jump',.4);break;case'nitro':e.r.drv===p?this.play('nitro',.7):this.at('nitro',e,d,.6,40,b);break;
     case'breathe':this.at('roar1',e,d,.55,80,b,.9);break;case'down':this.at('roar0',e,Math.min(d,60),1.1,120,b,.85);break;case'fell':this.at('boom',e,Math.min(d,50),.9,90,b);break;case'tired':if(mine)this.play('roar1',.5,0,.7);break;
-    case'roar':this.play('roar0',1);break;case'dbreath':this.play('roar1',.8,0,.8);break;case'flap':this.at('flap',e,d,1,80,b);break;case'ready':this.play('ready',.8);break;case'bell':this.play(e.good?'lead':'lost',.5);break;case'beep':this.play('beep',.4);break}}
-  frame(s,b,dt){if(!this.c)return;const p=s.p;this.motors(s,b,dt);if(p.st==='alive'&&p.hp<34){this.ht=(this.ht||0)-dt;if(this.ht<=0){this.ht=.95;this.play('heart',.75*(1-p.hp/50))}}
+    case'roar':this.play('roar0',1);break;case'dbreath':this.play('roar1',.8,0,.8);break;case'flap':this.at('flap',e,d,1,80,b);break;case'ready':this.play('ready',.8);break;case'beep':this.play('beep',.4);break}}
+  // what an animal says
+  cry(r,d,b,v){const[n,q,k]=r.k==='trex'?['roar1',.8,1.05]:r.k==='ostrich'?['hen',.7,.62]:['hen',.8,.95];d>1?this.at(n,r,d,v*q,r.k==='trex'?90:38,b,k):this.play(n,v*q*.8,0,k)}
+  frame(s,b,dt){if(!this.c)return;const p=s.p;/* a soft tick while the own side pulls a flag up */{const f=s.here>=0?s.flags[s.here]:null;if(f&&f.taker===p.team&&f.prog>0&&!s.over){this.tk=(this.tk||0)-dt;if(this.tk<=0&&f.n[1-p.team]===0){this.tk=.55-.30*f.prog;this.play('tick',.35,0,.8+.5*f.prog)}}}this.motors(s,b,dt);if(p.st==='alive'&&p.hp<34){this.ht=(this.ht||0)-dt;if(this.ht<=0){this.ht=.95;this.play('heart',.75*(1-p.hp/50))}}
     // the bed of the dragon's fire
     let f=0;if(!s.over)for(const q of s.fires)f=Math.max(f,1-Math.hypot(q.x-b.gfx.cam.position.x,q.z-b.gfx.cam.position.z)/40);if(f>0&&!this.fb&&this.b.fire)this.fb=this.bed('fire',this.sfx,0);if(this.fb&&Math.abs((this.fv||0)-f)>.03){this.fv=f;this.fb.to(Math.max(0,f)*.8,.12)}
-    const last=Math.max(...s.score)>=s.goal-5&&!s.over;if(last!==this.lastF){this.lastF=last;if(!s.over)this.mood(last?'end':'fight')}}
+    const last=(Math.min(...s.morale)<22||s.limit-s.t<40)&&!s.over;if(last!==this.lastF){this.lastF=last;if(!s.over)this.mood(last?'end':'fight')}}
 }

@@ -10,7 +10,10 @@ export function noise(x,y){const X=Math.floor(x),Y=Math.floor(y),u=x-X,v=y-Y,f=u
 export const zoneW=(x,z)=>ss(-36,-54,x+4.5*Math.sin(z*.07+1)+2.*Math.sin(z*.19)),zoneE=(x,z)=>ss(36,54,x+4.5*Math.sin(z*.065+2)+2.*Math.sin(z*.17)),zoneN=(x,z)=>ss(-34,-72,z+6.*Math.sin(x*.06)+3.*Math.sin(x*.15+1))*(1-.92*zoneW(x,z))*(1-.80*zoneE(x,z));
 export const H=new Float32Array(N*N),GM=new Float32Array(N*N),RD=new Float32Array(N*N),AO=new Float32Array(N*N);
 export const BASE=1.9; // the floor of the two camps
-const ROADS=[[[0,84],[1.5,66],[-4,48],[3,30],[0,14],[0,0]],[[0,68],[-20,54],[-38,38],[-49,20],[-56,4]],[[0,68],[20,55],[39,39],[49,20],[56,4]]];
+// the six bases, as in Capture the Flag: two of each side, and two on hills in the middle that belong to nobody at first. Turned about the middle, so the way is the same for both
+export const FLAGS=[{k:'helm',x:-42,z:20,own:-1,hill:1},{k:'sword',x:42,z:-20,own:-1,hill:1},{k:'mill',x:34,z:54,own:0,l:[42.6,61.8,4]},{k:'chapel',x:-34,z:-54,own:1,l:[-42.8,-63.6,8.5]},{k:'oak',x:-34,z:54,own:0,l:[-41.8,60.6,3]},{k:'tower',x:34,z:-54,own:1,l:[42.4,-61,4.5]}]/* l: where its landmark stands */;
+export const CAPR=7,CAMP=[{x:0,z:78},{x:0,z:-78}];
+const ROADS=[[[0,84],[1.5,66],[-4,48],[3,30],[0,14],[0,0]],[[0,68],[-18,60],[-34,54],[-41,38],[-42,20],[-48,9],[-56,4]],[[0,68],[18,60],[34,54],[41,38],[42,20],[48,9],[56,4]]];
 const roadD=(x,z)=>{z=Math.abs(z);let m=1e9;for(const r of ROADS)for(let i=0;i+1<r.length;i++){const[a,b]=r[i],[c,d]=r[i+1],ex=c-a,ez=d-b,t=cl(((x-a)*ex+(z-b)*ez)/(ex*ex+ez*ez),0,1),q=Math.hypot(x-a-ex*t,z-b-ez*t);if(q<m)m=q}return m};
 export const shoreD=(x,z)=>Math.pow((Math.abs(x)/76)**4+(Math.abs(z)/96)**4,.25)+.020*noise(x*.05,z*.05)+.010*noise(x*.15,z*.15);
 // soft hills, high enough to hide behind and to jump from: x, z, height, radius
@@ -23,10 +26,12 @@ function raw(x,z){const az=Math.abs(z);let h=1.15+1.15*noise(x*.021+3,az*.021+5)
   {const m=1-ss(34,46,Math.abs(x)),w=2.2+1.1*noise(x*.07,2),f=-1.17+.06*noise(x*.3,az*.3);h+=(f-h)*(1-ss(w,w+8.5,az))*m}
   for(const[a]of PERCH){const d=Math.hypot(x-a,z)+.9*noise(x*.2,az*.2);h+=(HIGH-h)*(1-ss(7,19,d))}
   h+=(BASE-h)*ss(62,71,az)*ss(40,27,Math.abs(x));
+  // the floor of the bases; the two in the middle lie on a hill one sees from far away
+  for(const f of FLAGS){const d=Math.hypot(x-f.x,z-f.z);if(f.hill){h+=(4.9-h)*ss(22,8.5,d+1.2*noise(x*.13,z*.13))}else{h+=(2.25-h)*ss(15,8,d);const[a,b,r]=f.l;h+=(2.25-h)*ss(r+6,r,Math.hypot(x-a,z-b))}}
   const s=shoreD(x,z);h+=(-4.2-h)*ss(.93,1.08,s);return h}
 export function buildTerrain(){for(let j=0;j<N;j++)for(let i=0;i<N;i++){H[j*N+i]=raw((i+.5)*CELL-S/2,(j+.5)*CELL-S/2)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL-S/2,z=(j+.5)*CELL-S/2,k=j*N+i;const a=H[j*N+Math.min(N-1,i+1)]-H[j*N+Math.max(0,i-1)],b=H[Math.min(N-1,j+1)*N+i]-H[Math.max(0,j-1)*N+i],sl=Math.hypot(a,b)/(2*CELL);const s=shoreD(x,z);
-    const rd=s<1.05?roadD(x,z)+1.2*noise(x*.16,z*.16)+.45*noise(x*.7,z*.7):99;let p=ss(2.7,.9,rd)*.92;p=Math.max(p,ss(9.5,6.5,Math.hypot(x,Math.abs(z)-78)+2.5*noise(x*.2,z*.2))*.85);for(const[a]of PERCH)p=Math.max(p,ss(9.5,6.,Math.hypot(x-a,z)+1.6*noise(x*.25,z*.25)));
+    const rd=s<1.05?roadD(x,z)+1.2*noise(x*.16,z*.16)+.45*noise(x*.7,z*.7):99;let p=ss(2.7,.9,rd)*.92;p=Math.max(p,ss(9.5,6.5,Math.hypot(x,Math.abs(z)-78)+2.5*noise(x*.2,z*.2))*.85);for(const f of FLAGS)p=Math.max(p,ss(6.8,4.4,Math.hypot(x-f.x,z-f.z)+1.3*noise(x*.35,z*.35))*.80);for(const[a]of PERCH)p=Math.max(p,ss(9.5,6.,Math.hypot(x-a,z)+1.6*noise(x*.25,z*.25)));
     const W=zoneW(x,z),E=zoneE(x,z);let g=1-p;g*=ss(-.78,-.30,H[k]);g*=ss(1.0,.7,sl+.2*noise(x*.2,z*.2));const c=.5+.5*noise(x*.11+7,z*.11);g*=1-W*(1-.42*ss(.45,.75,c));g*=1-E*(1-.40*ss(.45,.78,c));GM[k]=cl(g,0,1);RD[k]=p}
   contact();return true}
 const at=(A,x,z)=>{let u=(x+S/2)/CELL-.5,v=(z+S/2)/CELL-.5;u=cl(u,0,N-1.001);v=cl(v,0,N-1.001);const i=u|0,j=v|0,f=u-i,g=v-j,k=j*N+i;return(A[k]*(1-f)+A[k+1]*f)*(1-g)+(A[k+N]*(1-f)+A[k+N+1]*f)*g};
@@ -40,6 +45,7 @@ export const post=(x,z,r,y0,y1,m='stone',o)=>{const b={t:1,x,z,r,y0,y1,m,...o};S
 function contact(){const A=new Float32Array(N*N);for(const s of SOL){if(s.soft)continue;const R=s.r+1.6,i0=Math.max(0,((s.x-R+S/2)/CELL)|0),i1=Math.min(N-1,((s.x+R+S/2)/CELL)|0),j0=Math.max(0,((s.z-R+S/2)/CELL)|0),j1=Math.min(N-1,((s.z+R+S/2)/CELL)|0);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+.5)*CELL-S/2-s.x,z=(j+.5)*CELL-S/2-s.z,k=j*N+i,g=H[k];if(s.y1<g+.25||s.y0>g+3.2)continue;let d;if(s.t)d=Math.hypot(x,z)-s.r;else{const u=Math.abs(x*s.c-z*s.s)-s.hx,v=Math.abs(x*s.s+z*s.c)-s.hz;d=u>0&&v>0?Math.hypot(u,v):Math.max(u,v)}const up=s.y0>g+1?.75:1,q=Math.min(1,(s.y1-g)/1.2)*up*ss(1.5,-.2,d)*.62;if(q>A[k])A[k]=q}}for(let k=0;k<N*N;k++){AO[k]=1-A[k];if(A[k]>.35)GM[k]*=1-ss(.45,.60,A[k])*.55}}
 // ---- the things of the map: few, and each of them good for something. The meadow itself stays free
 export const SPAWN=[[],[]];export const CRY=[]; // where the violet stones give light
+export const BEASTS=[]; // and the animals one can ride: x, z, yaw, whose side, which
 export const BIKES=[]; // where the motorbikes stand: x, z, yaw, whose side
 export const BONES=1.75; // the first dragon is this much bigger than its model
 export function populate(){if(PLACE.length)return;const r=rng(77),g=(x,z)=>raw(x,z);const add=(k,x,z,o={})=>{const p={k,x,z,yaw:0,s:1,team:2,...o};p.y=(o.y??g(x,z))+(o.dy||0);PLACE.push(p);return p};
@@ -49,16 +55,19 @@ export function populate(){if(PLACE.length)return;const r=rng(77),g=(x,z)=>raw(x
   const q=BONES,st=2.55*q,spY=u=>12.4-.0040*u*u;for(let i=-4;i<=4;i++){add('vert',i*st,0,{y:spY(i*st),yaw:Math.PI/2,s:q*(1-.018*Math.abs(i)),rx:-.0080*i*st*-1});box(i*st,0,st/2+.05,.85,spY(i*st)-1.0,spY(i*st)+1.3,0,'bone');}
   for(let i=-4;i<=4;i+=2){const u=i*st,k=q*(1-.035*Math.abs(i));for(const s of[-1,1]){add('rib',u,0,{y:spY(u),yaw:s>0?-Math.PI/2:Math.PI/2,s:k});for(const[a,y]of RIB){const Z=s*a*k,Y=spY(u)+y*k;if(Y<4)post(u,Z,.42,Y-.95*q,Y+.95*q,'bone')}}}
   {const x=27.5,k=1.45,y=-.95;add('skull',x,0,{yaw:Math.PI/2,s:k,y});box(x-.2*k,0,2.7*k,1.75*k,-2,y+4.1*k,0,'bone');box(x+3.7*k,0,1.35*k,1.1*k,-2,y+2.4*k,0,'bone')}
-  two(s=>{const Z=z=>z*s,tm=s>0?0:1;const wall=(k,x,z,L,h,yaw=0,th=.42,o={})=>{const y=g(x,Z(z));add(k,x,Z(z),{yaw:yw(yaw,s),dy:-.06,...o});return box(x,Z(z),L/2,th,y-.6,y+h-.06,yw(yaw,s),'stone')};const crate=(x,z,q=1.15,yaw=0,dy=0)=>{const y=g(x,Z(z))+dy;add('crate',x,Z(z),{yaw:yw(yaw,s),s:q,dy,team:tm});box(x,Z(z),.52*q,.52*q,y-.1,y+1.02*q,yw(yaw,s),'wood')};const bags=(x,z,yaw)=>{const y=g(x,Z(z));add('bags',x,Z(z),{yaw:yw(yaw,s)});box(x,Z(z),1.35,.38,y-.3,y+1.08,yw(yaw,s),'sand')};const acase=(x,z,yaw,dy=0)=>{const y=g(x,Z(z))+dy;add('acase',x,Z(z),{yaw:yw(yaw,s),dy,team:tm});box(x,Z(z),.66,.38,y,y+.72,yw(yaw,s),'metal')};
+  const clear=(x,z,m=12.5)=>FLAGS.every(f=>Math.hypot(x-f.x,z-f.z)>m);
+  bases(add,g);
+  two(s=>{const Z=z=>z*s,tm=s>0?0:1;const wall=(k,x,z,L,h,yaw=0,th=.42,o={})=>{if(!clear(x,Z(z)))return;const y=g(x,Z(z));add(k,x,Z(z),{yaw:yw(yaw,s),dy:-.06,...o});return box(x,Z(z),L/2,th,y-.6,y+h-.06,yw(yaw,s),'stone')};const crate=(x,z,q=1.15,yaw=0,dy=0)=>{const y=g(x,Z(z))+dy;add('crate',x,Z(z),{yaw:yw(yaw,s),s:q,dy,team:tm});box(x,Z(z),.52*q,.52*q,y-.1,y+1.02*q,yw(yaw,s),'wood')};const bags=(x,z,yaw)=>{if(!clear(x,Z(z)))return;const y=g(x,Z(z));add('bags',x,Z(z),{yaw:yw(yaw,s)});box(x,Z(z),1.35,.38,y-.3,y+1.08,yw(yaw,s),'sand')};const acase=(x,z,yaw,dy=0)=>{const y=g(x,Z(z))+dy;add('acase',x,Z(z),{yaw:yw(yaw,s),dy,team:tm});box(x,Z(z),.66,.38,y,y+.72,yw(yaw,s),'metal')};
     // the camp: open to the field, tents at its back, two banners in front
     add('tentbig',0,Z(87.5),{yaw:s>0?Math.PI:0,team:tm});post(0,Z(87.5),3.5,1,7,'cloth');for(const[x,z,a]of[[-13.5,85.5,2.7],[13.5,85.5,-2.7]]){add('tent',x,Z(z),{yaw:yw(a,s),team:tm});post(x,Z(z),2.2,1,6,'cloth')}
     for(const x of[-15,15]){add('stand',x,Z(69.5),{yaw:s>0?Math.PI:0,team:tm,s:1.35});post(x,Z(69.5),.14,1,8,'wood')}
     for(const[x,z,a]of[[-6.8,82.6,.5],[6.8,82.6,-.5]]){add('grack',x,Z(z),{yaw:yw(a,s),team:tm});box(x,Z(z),.95,.3,1.5,3.4,yw(a,s),'wood')}for(const x of[-19.5,19.5]){add('brazier',x,Z(76.5),{});post(x,Z(76.5),.42,1.5,3.2,'metal')}
     acase(-4.4,84.0,.3);crate(18.4,81.5,1.15,.2);crate(-18.6,81.8,1.15,-.3);
     for(let i=0;i<10;i++)SPAWN[tm].push([(i%5-2)*4.4+(i>4?2.0:0),Z(75.4+(i>4?2.8:0))]);
-    for(const[x,z,a]of[[-10.5,71.5,0],[10.5,71.5,0],[-14.2,73.2,.12],[-31,33,.6],[33.5,47,-.5]])BIKES.push([x,Z(z),s>0?Math.PI-a:a,tm]);
+    for(const[x,z,a]of[[-11.5,71.5,0],[11.5,71.5,0],[22.5,61.5,-.5]])BIKES.push([x*s,Z(z),s>0?Math.PI-a:-a,tm]);
+    for(const[x,z,a,k]of[[-4.6,67.5,.25,'chicken'],[4.8,67.2,-.2,'ostrich'],[18.5,70.5,-.3,'trex'],[-22.5,60.5,.5,'ostrich']])BEASTS.push([x*s,Z(z),s>0?Math.PI-a:-a,tm,k]);
     // cover in the field, far apart: boulders, low walls one can look over, sandbags
-    const boul=(k,x,z,q,yaw,tint=0,R=1.18,h=1.55)=>{add(k,x,Z(z),{s:q,yaw:yw(yaw,s),tint,dy:-.22*q});post(x,Z(z),R*q,-2,g(x,Z(z))+h*q-.22*q,'rock')};
+    const boul=(k,x,z,q,yaw,tint=0,R=1.18,h=1.55)=>{if(!clear(x,Z(z)))return;add(k,x,Z(z),{s:q,yaw:yw(yaw,s),tint,dy:-.22*q});post(x,Z(z),R*q,-2,g(x,Z(z))+h*q-.22*q,'rock')};
     boul('rock0',-13.5,51.5,1.6,.4);boul('rock2',19.5,42.5,1.7,1.2);boul('rock1',14.8,17.5,1.7,.9);boul('rock0',37.5,55.0,1.7,2.4,2);boul('rock1',-32.5,49.5,1.5,2.0);boul('mrock',-46.5,33.5,1.35,.8,1,1.36,2.4);boul('mrock',-41.5,8.6,1.25,2.2,1,1.36,2.4);boul('rock2',47.5,30.5,1.8,3.0,2);
     wall('lowwall',-4.2,38.5,4.4,1.12,.14,.36);wall('lowwall',31.5,12.5,4.4,1.12,-.55,.36);wall('lowwall',-24.5,12.8,4.4,1.12,.35,.36);bags(8.6,31.5,-.2);bags(-20.5,32.2,.3);bags(3.2,61.0,.05);
     // the rim: black columns in the east, red rock in the west, two great crystals
@@ -71,7 +80,21 @@ export function populate(){if(PLACE.length)return;const r=rng(77),g=(x,z)=>raw(x
   const free=(x,z,m)=>{for(const s of SOL)if(Math.hypot(x-s.x,z-s.z)<s.r+m)return false;return true};
   for(let i=0,k=0;i<54&&k<4000;k++){const a=r()*6.283,q=1.012+r()*.045,f=Math.pow(Math.abs(Math.cos(a))**4+Math.abs(Math.sin(a))**4,-.25),x=Math.cos(a)*76*q*f,z=Math.sin(a)*96*q*f;if(!free(x,z,.8))continue;const v=.45+r()*.95;add('rock'+(r()*3|0),x,z,{yaw:r()*6.28,s:v,dy:-.2*v,tint:zoneE(x,z)>.5?2:zoneW(x,z)>.5?1:0});if(v>.6)post(x,z,1.0*v,-4,g(x,z)+.8*v,'rock',{soft:1});i++}
   // trees: along the rim and by the tents, never in the way
-  for(const[x,z,q,v]of[[-24.5,86,1.1,0],[25,87,1.05,1],[-33,80,1.15,2],[35,81,1.1,0],[-52,74,1.2,1],[53,75,1.2,2],[-60,66,1.0,0],[62,64,1.1,1],[59,31,.95,0],[-58,46,1.0,2],[-7.5,90.5,1.0,2],[22,63,1.05,0],[-53.5,24.5,.9,1],[-37,68,1.1,0]])two(s=>{const X=x,Zz=z*s;if(shoreD(X,Zz)>1.0||!free(X,Zz,.8))return;TREES.push({x:X,z:Zz,s:q,v,y:g(X,Zz)-.05});post(X,Zz,.34*q,-1,g(X,Zz)+3.2*q,'wood')});
+  for(const[x,z,q,v]of[[-24.5,86,1.1,0],[25,87,1.05,1],[-33,80,1.15,2],[35,81,1.1,0],[-52,74,1.2,1],[53,75,1.2,2],[-60,66,1.0,0],[62,64,1.1,1],[59,31,.95,0],[-58,46,1.0,2],[-7.5,90.5,1.0,2],[22,63,1.05,0],[-53.5,24.5,.9,1],[-37,68,1.1,0]])two(s=>{const X=x,Zz=z*s;if(shoreD(X,Zz)>1.0||!free(X,Zz,.8)||!clear(X,Zz,9.5))return;TREES.push({x:X,z:Zz,s:q,v,y:g(X,Zz)-.05});post(X,Zz,.34*q,-1,g(X,Zz)+3.2*q,'wood')});
 }
+// every base has a landmark of its own, seen from far away, and a little to duck behind round its pole; the rest stays open
+function bases(add,g){const loc=(f,yaw)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return(a,b)=>[f.x+a*c+b*s,f.z-a*s+b*c]};
+  const bag=(x,z,yaw)=>{const y=g(x,z);add('bags',x,z,{yaw});box(x,z,1.35,.38,y-.3,y+1.08,yaw,'sand')},crate=(x,z,q,yaw,tm,dy=0)=>{const y=g(x,z)+dy;add('crate',x,z,{yaw,s:q,dy,team:tm});box(x,z,.52*q,.52*q,y-.1,y+1.02*q,yaw,'wood')},hay=(x,z,yaw)=>{const y=g(x,z);add('hay',x,z,{yaw,dy:-.05});box(x,z,.64,.78,y-.2,y+1.58,yaw,'sand')},low=(x,z,yaw)=>{const y=g(x,z);add('lowwall',x,z,{yaw,dy:-.06});box(x,z,2.2,.36,y-.6,y+1.06,yaw,'stone')},mega=(i,x,z,q,yaw)=>{const y=g(x,z);add('mega'+i,x,z,{s:q,yaw,dy:-.35});box(x,z,.74*q,.44*q,y-.5,y+(i?2.6:3.6)*q-.35,yaw,'rock')};
+  for(const f of FLAGS){const y=g(f.x,f.z);post(f.x,f.z,.16,y+.4,y+8,'wood');post(f.x,f.z,.92,y-.4,y+.20,'stone');const F=f.hill?(f.x<0?0:Math.PI):f.own?0:Math.PI,L=loc(f,F)/* a: to the side, b: to the front, where the other camp lies */,at=(a,b,fn,...o)=>fn(...L(a,b),...o);
+    if(f.k==='helm'){const[x,z]=L(-7.6,8.2),h=g(x,z);add('titanhelm',x,z,{yaw:F+2.3,dy:-1.1,tint:1});post(x,z,4.1,h-2,h+6.6,'rock')}
+    if(f.k==='sword'){const[x,z]=L(-7.2,7.4),h=g(x,z);add('titansword',x,z,{yaw:F+.9,dy:-.5,tint:2});post(x,z,1.35,h-1,h+11,'rock')}
+    if(f.hill){for(const[a,b,i,q,w]of[[8.3,4.6,0,.92,1.1],[-8.4,-3.9,1,1.0,-1.2],[5.2,-7.8,0,.82,.5],[-2.6,-9.0,1,.9,-.2]]){const[x,z]=L(a,b);mega(i,x,z,q,F+w)}bagAt(3.9,4.4,-.25);bagAt(-3.6,-4.4,2.9)}
+    if(f.k==='mill'){const[x,z]=f.l,h=g(x,z);/* the sails look at the pole */const w=Math.atan2(f.x-x,f.z-z);add('mill',x,z,{yaw:w});add('blades',x+Math.sin(w)*3.0,z+Math.cos(w)*3.0,{yaw:w,y:h+8.1,dyn:1});post(x,z,2.95,h-1,h+7.6,'wood');at(7.6,-2.4,hay,.5);at(6.0,-5.2,hay,1.8);at(-3.5,4.5,bag,F+.3);at(4.4,3.9,bag,F-.45)}
+    if(f.k==='oak'){const[x,z]=f.l,h=g(x,z);TREES.push({x,z,s:2.15,v:3,y:h-.1});post(x,z,.86,h-1,h+6,'wood');at(3.6,4.5,low,F-.3);at(-4.6,4.2,bag,F+.5);at(-6.4,-3.6,crate,1.2,F+.3,f.own);at(-7.5,-3.1,crate,1.0,F+.9,f.own)}
+    if(f.k==='chapel'){/* a ruin one can walk through: a gate in front, a gap in the side */const w=F+.62,[x,z]=f.l,h=g(x,z),q=loc({x,z},w);add('chapel',x,z,{yaw:w,y:h+.02});const wl=(a0,b0,a1,b1,hi)=>{const[X,Z]=q((a0+a1)/2,(b0+b1)/2),al=Math.abs(a1-a0)>Math.abs(b1-b0);box(X,Z,al?Math.abs(a1-a0)/2:.38,al?.42:Math.abs(b1-b0)/2,h-1,h+hi,w,'stone')};
+      wl(-4,-7.4,-4,-1.6,4.3);wl(-4,-1.6,-4,7.4,2.5);wl(4,-7.4,4,-1.3,4.5);wl(4,-1.3,4,1.8,.72);wl(4,1.8,4,7.4,3.5);wl(-4.3,-7.4,4.3,-7.4,5.6);wl(-4.3,7.4,-1.1,7.4,4.9);wl(1.1,7.4,4.3,7.4,2.2);{const[X,Z]=q(0,-5.6);box(X,Z,1.1,.55,h-.5,h+1.0,w,'stone')}
+      at(-3.8,4.4,low,F+.3);at(4.6,3.8,bag,F-.5)}
+    if(f.k==='tower'){const[x,z]=f.l,h=g(x,z);add('tower',x,z,{yaw:F+2.2});post(x,z,3.5,h-1,h+10.5,'stone');at(3.7,4.4,bag,F-.3);at(-4.3,4.3,low,F+.45);at(-6.6,-3.2,crate,1.2,F+.2,f.own);at(-6.2,-4.5,crate,1.0,F+.8,f.own)}
+    function bagAt(a,b,w){at(a,b,bag,F+w)}}}
 // the curve of one rib: distance from the spine and height below it, used by the model and by the solids
 export const RIB=[[4.9,-1.15],[6.35,-2.85],[6.95,-4.6],[6.75,-6.3],[6.2,-7.7]];

@@ -11,7 +11,13 @@ FONTS
 Grenze Gotisch and Alegreya Sans, SIL Open Font License 1.1, the same files as in Absurd Arena: Capture the Flag (texts in fonts/).
 
 SOUNDS AND MUSIC
-Every sound and the music are computed from nothing by our own program, build/sounds.py. No recordings, no sound library, no sound service.
+The sounds and the music are computed from nothing by our own program, build/sounds.py, but for the five voices of animals below, recordings in the public domain (CC0 1.0, creativecommons.org/publicdomain/zero/1.0), the same files as in Absurd Arena: Joust. No sound service.
+hen0, hen1    felix.blume: https://freesound.org/people/felix.blume/sounds/187549/ (cut from the ESC-50 collection's list of CC0 clips)
+hen2          leosalom: https://freesound.org/people/leosalom/sounds/234879/ (the same)
+growl0, growl1  from Absurd Arena: Dragons, cut there from CC0 recordings; the full list of makers is in ouroflame/LICENSES.txt
+
+ANIMALS
+The chicken, the ostrich and the T-Rex are sculpted by this game family's own program for Absurd Arena: Joust (joust/build/beasts.mjs); build/bcut.mjs takes them over.
 
 MIT LICENSE (three.js)
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
