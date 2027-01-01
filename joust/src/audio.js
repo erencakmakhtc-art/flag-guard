@@ -48,10 +48,12 @@ export class Audio2{
     case'take':if(e.u===p){this.play('round0',.55,0,1.12);this.play('pick',.7,0,1);this.crowd(.8,1)}else{this.at('pick',e,d,.9,90,b,.8);if(e.team===0)this.play('pick',.35,0,1.2);else this.play('round1',.16,0,1.1)}break;
     case'drop':this.at('clang',e,d,.9,80,b,1.5);if(e.by===p){this.play('break',.6,0,1.2);this.play('pick',.6,0,.8);this.crowd(.7,1)}break;
     case'pass':this.at('swoosh',e,d,.8,60,b,.8);this.at('pick',e,d,.5,60,b,1.4);break;case'clink':this.at('clang',e,d,Math.min(.8,e.v*.08),50,b,1.7);break;
-    case'sec':{const left=s.need-e.n;if(e.u===p)this.play('pick',left<=6?.34:.15,0,left<=6?1.5+.05*(6-left):1.25);else if(left<=6)this.play('step',.55,0,1.5);break}
+    case'sec':{const left=s.need-e.n;if(e.u===p)this.play('pick',left<=6?.38:.15,0,left<=6?1.5+.05*(6-left):1.25);else if(left<=6)this.play('step',.55,0,1.5);if(left>0&&left<=5){/* the last five: a drum under every second, and the stands wake up */this.play('thud',.34+.05*(5-left),0,.8+.05*(5-left));if(left===5)this.crowd(.6,1)}break}
     case'beat':{const v=e.v,me=v===p;if(me){this.play('hurt',.6);this.play('gasp',.5)}else this.at('xhurt',v.m,d,e.a===p?1:.6,40,b);if(e.a===p){this.play('hitbig',.9,0,.85);this.crowd(.75,1);if(R()<.45)this.play('laugh',.26)}if(me||e.a===p||d<46)setTimeout(()=>this.cry(v.m.k,v.m,d,me,b,.9),420);break}
     case'back':if(e.u===p){this.cry(e.m.k,e.m,0,1,b,.7);this.play('round0',.25,0,1.3)}break;
     case'hop':e.b.u===p?this.play('swoosh',.22,0,.8):0;break;
+    case'fly':if(e.u===p){this.play('flap',.6,0,1);this.play('hen',.3,0,1.05)}break;case'wbeat':if(e.u===p)this.play('flap',.42,0,e.b.wing<.3?1.25:1.08);break;
+    case'tired':if(e.u===p)this.play('hen',.5,0,1.2);break;case'pluck':if(e.u===p)this.play('hen',.5,0,1.1);break;case'leaves':if(e.b.u===p)this.play('swoosh',.35,0,.6);break;
     case'thud':if(!e.b){this.at('fall',e,d,.6,36,b);break}if(e.b.u===p)this.play('thud',Math.min(.8,.15+e.f*.05));else this.at('thud',e.b,d,Math.min(.8,.1+e.f*.05),30,b);break;
     case'bonk':{const v=Math.min(.9,.2+e.f*.04),m=e.b?.u===p||e.b2?.u===p;m?this.play(e.m==='body'?'hit':'heavy',v):this.at(e.m==='body'?'hit':'heavy',e,d,v,30,b);break}
     case'special':{const m=e.u===p;this.cry(e.b.k,e.b,d,m,b);const X={flap:['flap',.8,1],rage:['growl',.8,1.1],bite:['growl',.5,.9]}[e.k];if(X)m?this.play(X[0],X[1],0,X[2]):this.at(X[0],e.b,d,X[1],44,b,X[2]);if(m)this.play('boom',.5,0,1.2);break}
