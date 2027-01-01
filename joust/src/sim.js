@@ -72,7 +72,7 @@ export class Sim{
   reach(u){return REACH+(u.th>0?LONG*Math.min(1,(.30-u.th)/.06+.2):0)}
   joust(){const g=this._g||(this._g=[0,0,0]),H=[];for(const u of this.units){if(u.st!=='ride'||u.lance!==1||u.br||u.m.prey)continue;const q=u.ld,L=this.reach(u);this.grip(u,g);for(const v of this.units){if(v===u||v.st!=='ride'||v.safe>0)continue;const M=v.m,cx=M.x-g[0],cz=M.z-g[2];if(cx*cx+cz*cz>42)continue;
       // the nearest the lance comes to his trunk
-      const y0=M.y+M.K.seat*M.scale-.05,cy=y0+.45-g[1];let t=cl(cx*q[0]+cy*q[1]+cz*q[2],1.2,L);const dx=cx-q[0]*t,dz=cz-q[2]*t,y=g[1]+q[1]*t,dy=y<y0?y0-y:y>y0+.95?y-y0-.95:0,R=(u.isP?.80:.62);if(dx*dx+dz*dz+dy*dy*.7>R*R)continue;
+      const y0=M.y+M.K.seat*M.scale-.05,cy=y0+.45-g[1];let t=cl(cx*q[0]+cy*q[1]+cz*q[2],1.2,L);const dx=cx-q[0]*t,dz=cz-q[2]*t,y=g[1]+q[1]*t,dy=y<y0?y0-y:y>y0+.95?y-y0-.95:0,R=(u.isP?.80:.58+.20*(u.ai.sk||0));if(dx*dx+dz*dz+dy*dy*.7>R*R)continue;
       const rel=(u.m.vx-M.vx)*q[0]+(u.m.vz-M.vz)*q[2]+(u.m.vy*(u.m.air?1:0))*q[1];if(rel<3.2)continue;H.push([u,v,rel,g[0]+q[0]*t,y,g[2]+q[2]*t])}}
     for(const[a,v,rel,x,y,z]of H){if(a.lance!==1||v.st!=='ride'&&!v.now)continue;this.strike(a,v,rel,x,y,z)}for(const u of this.units)u.now=0}
   strike(a,v,rel,x,y,z){const ka=a.m?.K||KINDS.boar,th=a.th>0?1:0,air=a.m&&a.m.air?1:0,mf=Math.pow(ka.mass/1.1,.30);let F=rel*mf*(th?1.38:1)*(air?1.28:1),q=a.ld;const s=v.ld,front=v.m?-(q[0]*sin(v.yaw)+q[2]*cos(v.yaw)):0;

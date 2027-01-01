@@ -115,7 +115,7 @@ export const SKIES={ // sun elevation/azimuth(deg), colours are linear multiplie
   noon:{el:50,az:-38,sun:0xfff1d6,si:3.5,zen:0x2f7fd8,hor:0xcfe6f7,glow:0xfff0c8,sky:0xa9cdf2,gnd:0x74764a,ai:1.0,fog:[.0018,.95,5,.02],cl:[.48,.95,.8,0],exp:.86},
   sunset:{el:14,az:-74,sun:0xff9a4a,si:3.9,zen:0x4a5fa8,hor:0xffb56b,glow:0xff7a2a,sky:0x9a9cd0,gnd:0x6b4d3a,ai:.84,fog:[.0024,.96,3,.02],cl:[.55,.95,.5,0],exp:1.0},
   frost:{el:24,az:-52,sun:0xffe6cc,si:3.1,zen:0x4f86c8,hor:0xdfe6f0,glow:0xffe0c0,sky:0xa9c4ea,gnd:0x8a94a8,ai:1.0,fog:[.0026,.95,5,.02],cl:[.50,.95,.55,0],exp:.84,snow:1},
-  dusk:{el:11,az:-60,sun:0xff8a5a,si:3.0,zen:0x3a3f78,hor:0xe08a78,glow:0xff6a4a,sky:0x8088c0,gnd:0x5a4a50,ai:.92,fog:[.0034,.96,4,.03],cl:[.58,.95,.4,.25],exp:1.12},
+  dusk:{el:13,az:-60,sun:0xffb27c,si:3.1,zen:0x46589a,hor:0xe6b49a,glow:0xff9a66,sky:0x8fa0cc,gnd:0x5a5250,ai:.92,fog:[.0034,.96,4,.03],cl:[.58,.95,.4,.25],exp:1.12},
   night:{el:38,az:-48,sun:0x9fb8ff,si:1.5,zen:0x0c1538,hor:0x33477c,glow:0x6a86d8,sky:0x4a62a8,gnd:0x2e3448,ai:.80,fog:[.0024,.94,4,.02],cl:[.40,.75,.35,1],exp:1.42}};
 const tmp=new T.Color();
 export function setSky(a,b=a,t=0){const L=(x,y)=>x+(y-x)*t,A=SKIES[a],Z=SKIES[b];const el=L(A.el,Z.el)*Math.PI/180,az=L(A.az,Z.az)*Math.PI/180;U.uSun.value.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));const c=(u,k,m=1)=>{u.value.set(A[k]);tmp.set(Z[k]);u.value.lerp(tmp,t).multiplyScalar(m)};
