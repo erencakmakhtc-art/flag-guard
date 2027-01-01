@@ -11,9 +11,9 @@
 @font-face{font-family:GG;src:url(fonts/gg-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2000-206F;font-display:swap}
 @font-face{font-family:AS;src:url(fonts/as-latin-ext.woff2) format('woff2');unicode-range:U+0100-02FF,U+1E00-1EFF;font-display:swap}
 @font-face{font-family:AS;src:url(fonts/as-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2000-206F;font-display:swap}
-:root{--vw:1vw;--vh:1vh;--gold:#ffc548;--ink:#10131b;--gl:#0d1119b8;--txt:#f3f1ea;--red:#ff4b38;--blue:#4b8dff;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--u:clamp(9px,min(1.25*var(--vw),2.1*var(--vh)),16px)}
+:root{--vw:1vw;--vh:1vh;--gold:#ffc548;--ink:#10131b;--gl:#0d1119b8;--txt:#f3f1ea;--red:#ff4b38;--blue:#4b8dff;--st:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sb:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--sl:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--sr:var(--safe-area-inset-right,env(safe-area-inset-right,0px));--u:clamp(9px,min(1.25*var(--vw),2.1*var(--vh)),16px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#12141c;color:var(--txt);font:800 calc(var(--u)*1.35)/1.25 AS,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#12141c;color:var(--txt);font:800 calc(var(--u)*1.35)/1.25 AS,system-ui,sans-serif;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -91,7 +91,7 @@ kbd{display:inline-grid;place-items:center;min-width:1.6em;height:1.5em;padding:
 :where(.tiny) #tF{width:80px;height:80px;right:calc(22px + var(--sr));bottom:calc(38px + var(--sb))}:where(.tiny) #tA{width:62px;height:62px;right:calc(114px + var(--sr));bottom:calc(20px + var(--sb))}:where(.tiny) #tJ{width:50px;height:50px;right:calc(28px + var(--sr));bottom:calc(132px + var(--sb))}:where(.tiny) #tD{width:64px;height:64px;right:calc(102px + var(--sr));bottom:calc(100px + var(--sb))}.tiny #stick{width:104px;height:104px;margin:-52px;left:calc(88px + var(--sl));bottom:calc(82px + var(--sb))}
 @media (prefers-reduced-motion:reduce){#trk.go,#tD.go{animation:none}}
 /* a phone held upright: the whole stage lies on its side; fit() below sets the class and the two lengths */
-.rot{--vw:1vh;--vh:1vw;--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px);--sl:env(safe-area-inset-top,0px)}.rot body{position:fixed;left:0;top:0;width:var(--H);height:var(--W);transform-origin:0 0;transform:translateX(var(--W)) rotate(90deg)}#trn{display:none;width:52px;height:52px}.rot #trn{display:block;transform:rotate(-90deg);animation:trn 1.8s infinite ease-in-out}@keyframes trn{0%,25%{transform:rotate(-90deg)}65%,100%{transform:rotate(-180deg)}}.rot .box{touch-action:pan-x pan-y}.rot input[type=range]{touch-action:none}
+.rot{--vw:1vh;--vh:1vw;--st:var(--safe-area-inset-right,env(safe-area-inset-right,0px));--sr:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--sb:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--sl:var(--safe-area-inset-top,env(safe-area-inset-top,0px))}.rot body{position:fixed;left:0;top:0;width:var(--H);height:var(--W);transform-origin:0 0;transform:translateX(var(--W)) rotate(90deg)}#trn{display:none;width:52px;height:52px}.rot #trn{display:block;transform:rotate(-90deg);animation:trn 1.8s infinite ease-in-out}@keyframes trn{0%,25%{transform:rotate(-90deg)}65%,100%{transform:rotate(-180deg)}}.rot .box{touch-action:pan-x pan-y}.rot input[type=range]{touch-action:none}
 </style>
 <script>/* layout classes for the page; touch: true once the game knows it is played by hand (until then a guess) */
 (()=>{const n=navigator,ua=n.userAgent;window.__ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&n.maxTouchPoints>2);window.__mob=__ios||/Android|Mobi/.test(ua)||n.maxTouchPoints>0&&!!window.matchMedia?.('(pointer:coarse)').matches;let T=__mob;
@@ -106,4 +106,4 @@ window.fit=t=>{if(typeof t==='boolean')T=t;const w=innerWidth,h=innerHeight,e=do
 <div id="tch"><div id="stick"><i></i></div><button class="tb" id="tF"></button><button class="tb" id="tA"></button><button class="tb" id="tJ"></button><button class="tb" id="tD"></button></div>
 <div id="ui"></div>
 <div id="load" class="lay"><div class="logo">Absurd <b>Arena</b><small>Joust</small></div><div id="bar"><i></i></div><div id="lt"></div><svg id="trn" viewBox="0 0 40 40" fill="none" stroke="#ffe9b8" stroke-width="2.600"><rect x="11.500" y="4" width="17" height="32" rx="3.500"/><path d="M18 8h4" stroke-linecap="round"/></svg></div>
-<script src="game.js?v=2029344785"></script></body></html>
+<script src="game.js?v=2994705416"></script></body></html>
