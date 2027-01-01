@@ -91,7 +91,7 @@ export class Battle{
     DYN.farm.forEach((f,i)=>{if(f.ruin.hid)return;const y=W.landH(f.x,f.z),a=s.phase==='night';if(a&&R()<dt*20)this.flameAt(f.x+(R()-.5)*4,y+.8+R(),f.z+(R()-.5)*4,1.7,1,99);if(R()<dt*4)fx.add(f.x+(R()-.5)*3,y+2,f.z+(R()-.5)*3,{ty:0,vx:.7,vy:2.4,s:1,s1:4,T:3.4,c:[.09,.08,.08],a:.42});if(a)lamps.push({id:f,x:f.x,y:y+2.5,z:f.z,r:15,c:[2.8,1.1,.25],p:1.2})});
     // some men carry a light, so an army at night is a string of torches
     // fires carried by the ranks that wait
-    if(s.host.length){const H=this.ti=(this.ti||0);let i=0;for(const L of[s.host,s.res])for(const m of L){if(m.gone||m.seed>.16)continue;const d=Math.hypot(m.x-X,m.z-Z);if(R()<dt*(Q.level?13:7))fx.add(m.x+.4+(R()-.5)*.25,m.y+2.15,m.z-.2+(R()-.5)*.25,{ty:4,vy:1.6+R(),s:.42+Math.min(.5,d*.007),s1:.12,T:.45+R()*.3,c:[1,1,0],w:1});if(++i%4===0&&i<30)lamps.push({id:m,x:m.x,y:m.y+2.6,z:m.z,r:11,c:[2.2,.9,.25],p:.8})}}
+    if(s.host.length){const H=this.ti=(this.ti||0);let i=0;for(const m of s.host){if(m.gone||m.seed>.16)continue;const d=Math.hypot(m.x-X,m.z-Z);if(R()<dt*(Q.level?13:7))fx.add(m.x+.4+(R()-.5)*.25,m.y+2.15,m.z-.2+(R()-.5)*.25,{ty:4,vy:1.6+R(),s:.42+Math.min(.5,d*.007),s1:.12,T:.45+R()*.3,c:[1,1,0],w:1});if(++i%4===0&&i<30)lamps.push({id:m,x:m.x,y:m.y+2.6,z:m.z,r:11,c:[2.2,.9,.25],p:.8})}}
     let n=0;for(const u of s.units){if(u.st!=='alive'||u.isP)continue;if(u.burn>0&&R()<dt*16)this.flameAt(u.x,u.y+1,u.z,1.1*u.scale,1,99);if(!dk||u.team===0||u.kind>3||u.role==='carry')continue;if(u.id%5===0){const x=u.x+Math.cos(u.yaw)*.45,z=u.z-Math.sin(u.yaw)*.45,y=u.y+2.05*u.scale,d=Math.hypot(x-X,z-Z);if(d<near*1.4)this.flameAt(x,y,z,.55+(d>50?.35:0),dt,18);if(++n<9)lamps.push({id:u,x,y:y+.3,z,r:7.5,c:[2,.8,.22],p:.7})}}
     this.world.lamps(lamps,cam,dt||.016);
     const sn=U.uSnow.value,wt=U.uWet.value;if(R()<dt*(sn>.4?90:wt>.4?0:14)){const a=R()*6.28,r=3+R()*16,x=X+Math.sin(a)*r,z=Z+Math.cos(a)*r;if(sn>.4)fx.add(x,cam.position.y+4+R()*4,z,{ty:2,vx:.8,vy:-1.6,vz:.6,s:.035,T:4,c:[1.1,1.2,1.3]});else fx.add(x,cam.position.y-1+R()*2.4,z,{ty:2,vx:.5+R()*.6,vy:.12,vz:.4,s:.016,T:3,c:dk?[1.6,.7,.2]:[1.1,.9,.45],a:.8})}
@@ -147,7 +147,8 @@ export class Battle{
     case'bite':fx.dust(e.x,e.y,e.z,6,1);if(dist<14)this.shake(.4);break;
     // the hours
     case'nightfall':{const c=this.o.weather?this.wth[1+(e.k&1)]:LIGHT[e.th]||'night';this.goSky([c,c,.01]);this.shot=this.shotT=this.noShot?0:3.4;break}
-    case'wave':break;
+    case'wave':/* the light goes out of the sky while the night wears on */if(!this.o.weather&&!this.o.menu&&this.sky[1]==='sunset'&&e.i===1)this.goSky([this.sky[1],'dusk',14]);else if(!this.o.weather&&!this.o.menu&&this.sky[1]==='dusk'&&e.i>1)this.goSky(['dusk','night',16]);break;
+    case'burst':fx.dust(e.x,e.y,e.z,5,1);break;
     case'dawn':this.goSky([this.sky[1],'dawn',2.2]);break;
     case'morning':this.goSky([this.sky[1],this.wth[0],3]);break;
     case'over':if(e.win)this.goSky([this.sky[1],'dawn',3]);break}}

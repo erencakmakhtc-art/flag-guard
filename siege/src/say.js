@@ -2,7 +2,7 @@
 const KEYS=`dayline tx_ladders tx_ram tx_towers tx_cata tx_dragons tx_sappers tx_giant tx_king tbest d_t1 d_t2 d_g1 d_g2 d_g3 d_w d_b d_c1 d_c2 d_c3 d_s d_f d_m d_full
 o_next o_wave o_gate o_men o_kegs s_drake s_king s_ram s_tower s_cata s_bomb s_giant s_ladder s_brute s_gate s_wall s_fire s_dead
 l_gate l_wall l_ladder l_ram l_dragon l_cata l_giant l_again goal g_bow g_bal g_walls g_melee g_cata g_ult g_rope g_calm k_jump k_ord strd vitd bowd armyd titand stormd legiond
-b_fired b_tripled b_vampd b_slamd b_bootd b_shockd b_windd b_irond b_raged b_captaind b_eagled b_taxd b_masond b_whirld b_rised b_hungerd g_gun k_sp u_bal u_on`.split(/\s+/);
+b_fired b_tripled b_vampd b_slamd b_bootd b_shockd b_windd b_irond b_raged b_captaind b_eagled b_taxd b_masond b_whirld b_rised b_hungerd g_gun k_sp u_bal u_on g_vol k_vol`.split(/\s+/);
 const S={
 en:`Everything broken has been repaired for free. Spend your gold, then sound the horn: that starts the night.
 They lean ladders on your walls. Kick each ladder down with {F}.
@@ -91,7 +91,9 @@ Your power fills 50% faster
 {L} fires the great crossbow: one bolt goes through a whole row. {SP} steps away from it.
 Space
 {SP} takes the great crossbow
-{L} shoots, {SP} leaves the crossbow`,
+{L} shoots, {SP} leaves the crossbow
+{V} makes every archer on the wall loose at once, where you are looking.
+All archers loose together`,
 tr:`Kırılan her şey ücretsiz onarıldı. Altınını harca, sonra boruyu çal: gece böyle başlar.
 Surlarına merdiven dayıyorlar. Her merdiveni {F} ile tekmeleyip devir.
 Kapıya bir koçbaşı geliyor. Yoldayken kapının üstündeki dev yayla parçala.
@@ -179,7 +181,9 @@ Gücün %50 daha hızlı dolar
 {L} dev yayı atar: tek ok bütün bir sırayı deler. Başından kalkmak için {SP}.
 Boşluk
 {SP} tuşuna bas, dev yayın başına geç
-{L} oku atar, {SP} yayı bırakır`,
+{L} oku atar, {SP} yayı bırakır
+{V} surdaki bütün okçulara aynı anda ok attırır, baktığın yere yağar.
+Bütün okçular birden atar`,
 es:`Todo lo roto se ha reparado gratis. Gasta tu oro y toca el cuerno: así empieza la noche.
 Apoyan escaleras en tus murallas. Derriba cada una de una patada con {F}.
 Un ariete viene hacia la puerta. Rómpelo por el camino con la gran ballesta.
@@ -267,7 +271,9 @@ Tu poder se llena un 50% más rápido
 {L} dispara la gran ballesta: una flecha atraviesa toda una fila. {SP} para soltarla.
 Espacio
 {SP} para usar la gran ballesta
-{L} dispara, {SP} suelta la ballesta`,
+{L} dispara, {SP} suelta la ballesta
+{V} hace que todos los arqueros disparen a la vez hacia donde miras.
+Todos los arqueros disparan a la vez`,
 pt:`Tudo o que quebrou foi consertado de graça. Gaste seu ouro e toque a trompa: assim começa a noite.
 Eles encostam escadas nas muralhas. Derrube cada uma com um chute: {F}.
 Um aríete vem para o portão. Quebre-o no caminho com a grande besta.
@@ -355,7 +361,9 @@ Seu poder enche 50% mais rápido
 {L} dispara a grande besta: um tiro atravessa uma fila inteira. {SP} para sair dela.
 Espaço
 {SP} para usar a grande besta
-{L} dispara, {SP} larga a besta`,
+{L} dispara, {SP} larga a besta
+{V} faz todos os arqueiros dispararem juntos para onde você olha.
+Todos os arqueiros disparam juntos`,
 de:`Alles Zerstörte wurde kostenlos repariert. Gib dein Gold aus und blas dann das Horn: So beginnt die Nacht.
 Sie stellen Leitern an deine Mauern. Tritt jede Leiter mit {F} um.
 Ein Rammbock kommt zum Tor. Zerschieß ihn unterwegs mit der Riesenarmbrust.
@@ -443,7 +451,9 @@ Deine Macht füllt sich 50% schneller
 {L} schießt die Riesenarmbrust ab: Ein Bolzen durchschlägt eine ganze Reihe. {SP} zum Verlassen.
 Leertaste
 {SP} übernimmt die Riesenarmbrust
-{L} schießt, {SP} verlässt die Armbrust`,
+{L} schießt, {SP} verlässt die Armbrust
+{V} lässt alle Bogenschützen zugleich dorthin schießen, wohin du blickst.
+Alle Bogenschützen schießen zugleich`,
 fr:`Tout ce qui était cassé a été réparé gratuitement. Dépensez votre or, puis sonnez du cor : la nuit commence.
 Ils posent des échelles contre vos murs. Renversez-les d'un coup de pied : {F}.
 Un bélier vient vers la porte. Brisez-le en route avec la grande arbalète.
@@ -531,7 +541,9 @@ Votre pouvoir se remplit 50% plus vite
 {L} tire à la grande arbalète : un carreau traverse toute une rangée. {SP} pour la quitter.
 Espace
 {SP} pour utiliser la grande arbalète
-{L} tire, {SP} quitte l’arbalète`,
+{L} tire, {SP} quitte l’arbalète
+{V} fait tirer tous les archers ensemble, là où vous regardez.
+Tous les archers tirent ensemble`,
 it:`Tutto ciò che era rotto è stato riparato gratis. Spendi l'oro, poi suona il corno: così comincia la notte.
 Appoggiano scale alle tue mura. Rovescia ogni scala con un calcio: {F}.
 Un ariete viene verso il portone. Spezzalo per strada con la grande balestra.
@@ -619,6 +631,8 @@ Il tuo potere si riempie il 50% più in fretta
 {L} scocca la grande balestra: un dardo trapassa una fila intera. {SP} per lasciarla.
 Spazio
 {SP} per usare la grande balestra
-{L} scocca, {SP} lascia la balestra`};
+{L} scocca, {SP} lascia la balestra
+{V} fa tirare tutti gli arcieri insieme, dove stai guardando.
+Tutti gli arcieri tirano insieme`};
 S.it=S.it.replace('contra la','contro la');
 export const SAY={};for(const l in S){const a=S[l].split('\n');if(a.length!==KEYS.length)console.warn('say',l,a.length,KEYS.length);SAY[l]=Object.fromEntries(KEYS.map((k,i)=>[k,a[i]]));SAY[l].g_goal=SAY[l].goal}

@@ -81,6 +81,7 @@ export function clear(x0,y0,z0,x1,y1,z1){const dx=x1-x0,dz=z1-z0;for(const b of 
 export const COL=[]; // round things {x,z,r,h,top}
 export const PLACE=[]; // props {k,x,z,y,yaw,s,team,hid}
 export const TREES=[]; // {x,z,s,v,far}
+export const DOORS=[];// where men step out of the tents: {x,z}
 export const DYN={};// props the game moves, shows and hides, by name
 const ROCKH=[1.17,.85,1.10],TOPS={hay:1.7,cart:1.7,barrel:1.3,crate:1.2,brazier:1.6,rack:2,stake:2.6,cata:3.4,tent:4.6,tentbig:6.4,well:2.9,stall:2.7,forge:3};let lk='';
 export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={})=>{const p={k,x,z,yaw:0,s:1,team:2,...o};p.y=(o.abs??landH(x,z))+(o.dy||0);PLACE.push(p);lk=k;return p},col=(x,z,q,h=9,tp)=>{const t=tp??TOPS[lk],c={x,z,r:q,h,...(t?{top:landH(x,z)+t}:{})};COL.push(c);return c};
@@ -111,6 +112,8 @@ export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={
   DYN.ram=pool('ram',2,{team:1});DYN.ramlog=pool('ramlog',2);DYN.stower=pool('stower',3,{team:1});DYN.bridge=pool('bridge',3);DYN.ecata=pool('cata',3);DYN.earm=pool('cataarm',3);DYN.ladder=pool('ladder',12);DYN.keg=pool('barrel',10,{s:.75});DYN.stone=pool('rock0',10);DYN.std=pool('stand',8,{team:1});
   // tents of the great camp behind the army
   for(const[x,z,b,s]of[[-52,104,1,1],[-38,112,0,1],[-62,92,0,.9],[52,104,1,1],[38,113,0,1],[63,94,0,.9],[-24,116,0,1],[24,117,0,1]]){add(b?'tentbig':'tent',x,z,{yaw:Math.atan2(x,z-20)+Math.PI,team:1,s});col(x,z,(b?4.2:2.8)*s)}for(const[x,z]of[[-45,98],[45,98],[-30,106],[30,107]]){add('brazier',x,z,{lamp:1,foe:1});col(x,z,.5)}
+  // the front row of tents: whoever attacks comes out of these doors
+  for(const[x,z]of[[12.5,88],[26,84],[39,86],[52,81]])for(const s of[-1,1]){const X=x*s,yaw=Math.atan2(X,z-20)+Math.PI;add('tent',X,z,{yaw,team:1,s:.95});col(X,z,2.5);DOORS.push({x:X+Math.sin(yaw)*3.1,z:z+Math.cos(yaw)*3.1})}for(const x of[-19,19,-33,33]){add('brazier',x,80,{lamp:1,foe:1});col(x,80,.5)}
   // enemy camps where the roads end
   LANES.forEach((c,i)=>{const out=Math.atan2(c.x,c.z);for(const[a,d,b,s=1]of[[0,13,1],[.9,13,0],[-.9,13,0],[1.7,14,0,.85],[-1.7,14,0,.85]]){const x=c.x+Math.sin(out+a)*d,z=c.z+Math.cos(out+a)*d;add(b?'tentbig':'tent',x,z,{yaw:out+a+Math.PI,team:1,s});col(x,z,(b?4.2:2.8)*s)}for(const s of[-1,1]){const x=c.x+Math.sin(out+s*2.5)*9,z=c.z+Math.cos(out+s*2.5)*9;add('brazier',x,z,{lamp:1,foe:1});col(x,z,.5);const u=c.x+Math.sin(out+s*2.2)*11,v=c.z+Math.cos(out+s*2.2)*11;add('stand',u,v,{yaw:out+Math.PI,team:1});col(u,v,.3);for(let k=0;k<3;k++){const a=out+s*(1.95+k*.16),x=c.x+Math.sin(a)*19,z=c.z+Math.cos(a)*19;add('stake',x,z,{yaw:a});col(x,z,1.1)}}});
   // old giants' things left on the field
