@@ -68,7 +68,7 @@ vP=w;vN=normalize(vec3(dot(i0.xyz,n),dot(i1.xyz,n),dot(i2.xyz,n)));vC=aC;vE=vec4
 float D=length(vP-uCam);if(D<22.&&l<4.5){float e=.012/s;vec3 T1=normalize(abs(ln.y)<.9?cross(ln,vec3(0.,1.,0.)):cross(ln,vec3(1.,0.,0.))),B1=cross(ln,T1);float h0=dot(tx,vec3(.33)),h1=dot(trip(l,vL+T1*e,ln,s),vec3(.33)),h2=dot(trip(l,vL+B1*e,ln,s),vec3(.33));vec3 g=(T1*(h0-h1)+B1*(h0-h2))*2.6*(1.-D/22.);n=normalize(n+g-0.*n);}
 #endif
 if(l>1.5&&l<3.5){float mo=smoothstep(.45,.7,texture(uNoise,vP.xz*.09+vP.y*.05).r)*smoothstep(.1,.8,n.y*.6+.35);a=mix(a,vec3(.10,.15,.04),mo*.6);a*=mix(vec3(.72,.74,.62),vec3(1.),smoothstep(0.,1.4,vL.y+texture(uNoise,vP.xz*.2+vP.y*.1).r-.3));}}
-if(vE.z>.5&&vI.x<1.5)a*=uTeam[int(vI.x+.5)]*1.15;if(vE.x>.99&&vC.r>.9&&vC.g<.7)a=a;a=mix(a,vec3(.74,.80,.90),uSnow*smoothstep(.45,.8,n.y)*.9);float ro=mix(vE.y,vE.y*.5,uWet);
+if(vE.z>.5&&vI.x<1.5)a*=uTeam[int(vI.x+.5)]*1.15;if(vE.x>.99&&vC.r>.9&&vC.g<.7)a=a;a=mix(a,vec3(.74,.80,.90),uSnow*smoothstep(.45,.8,n.y)*(vI.y>0.?0.:.9));float ro=mix(vE.y,vE.y*.5,uWet);
 float sh=shadow(vP,n)*cloudSh(vP);vec3 c=shade(a,vE.x,ro,mix(.12,1.,vC.a),n,vP,sh);c+=a*vI.y*(.55+.45*pow(1.-sat(dot(n,normalize(uCam-vP))),2.));
 #ifdef CLOTHLIT
 c+=a*uSunC*.25*max(dot(-n,uSun),0.)*sh;
