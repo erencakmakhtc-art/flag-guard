@@ -8,7 +8,7 @@ LAND, BUILDINGS, BONES, SOLDIERS, GUNS, HANDS, SKY, PICTURES
 Shaped and painted by this game family's own programs (build/, src/). The engine, the grass, trees, stones and part of the props come from Absurd Arena: Capture the Flag; the idea of the map and the far mountains come from Absurd Arena: Dragons. The five guns are designs of our own: they copy no real weapon and carry no real name. No outside models, no image generator.
 
 FONTS
-Grenze Gotisch and Alegreya Sans, SIL Open Font License 1.1, the same files as in Absurd Arena: Capture the Flag (texts in fonts/).
+Grenze Gotisch and Alegreya Sans, SIL Open Font License 1.1, the same files as in Absurd Arena: Capture the Flag (texts in fonts/). The Cyrillic letters (as-cyrillic.woff2) are Alegreya Sans too, from Fontsource (@fontsource/alegreya-sans 6.0.3), same license. Japanese and Korean use the letters of the player's own device.
 
 SOUNDS AND MUSIC
 The music (music) is the music of Absurd Arena, the same file as in that game (assets/sfx/music0.m4a). It was made with ElevenLabs Music on the game owner's own account; use follows the terms of that account's plan.
