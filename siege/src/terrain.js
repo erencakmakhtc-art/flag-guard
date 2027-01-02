@@ -102,7 +102,7 @@ export function populate(){if(PLACE.length)return;const r=rng(77),add=(k,x,z,o={
   DYN.corner=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([a,b])=>{const x=a*C.w,z=b*C.d,yaw=a>0?(b>0?0:Math.PI/2):(b>0?-Math.PI/2:Math.PI);add('corner',x,z,{...own,yaw});return['turret','spire','gallery'].map(k=>add(k,x,z,{...own,yaw,hid:1}))});
   add('gateh',0,C.d,own);for(const s of[-1,1])add('deck',s*3.9,C.d,{...own,dy:-.01});DYN.leaf=[-1,1].map(s=>add('leaf',s*2.48,C.d-.35,{abs:y,yaw:s>0?Math.PI:0}));
   for(const s of STAIRS){const m=(s.a+s.b)/2;s.ax?add('stairs',s.c,m,{abs:y,yaw:s.a>s.b?Math.PI/2:-Math.PI/2}):add('stairs',m,s.c,{abs:y,yaw:s.b>s.a?0:Math.PI})}
-  add('keep',0,-14.5,own);add('beacon',FIRE.x,FIRE.z,own);COL.push({x:FIRE.x,z:FIRE.z,r:2.5,h:9,top:y+3.4});
+  add('keep',0,-14.5,own);add('beacon',FIRE.x,FIRE.z,own);COL.push({x:FIRE.x,z:FIRE.z,r:2.5,h:9,top:y+4.5,ar:1.75,ay:y+1.1});
   const put=(k,x,z,o={},q=0,h=1.6)=>{const p=add(k,x,z,{abs:y,...o});if(q)COL.push({x,z,r:q,h:3,top:y+h});return p};
   for(const s of[-1,1]){put('brazier',s*4.4,15.6,{},.5);put('stand',s*5.2,-7.6,{team:0},.3,5);put('brazier',s*4.6,-8.4,{},.5);put('brazier',s*21.3,-16.4,{},.5);add('brazier',s*C.w,C.d+0,{abs:WK,dy:.02,s:.8,lamp:1});add('brazier',s*C.w,-C.d,{abs:WK,dy:.02,s:.8,lamp:1});add('brazier',s*7,C.d+2.2,{abs:WK,dy:.02,s:.7,lamp:1})}
   put('well',-7.5,-5.2,{},1.25,2.9);put('barrel',12.6,-16.8,{},.45);put('barrel',13.4,-17.2);put('crate',12.4,-15.4,{yaw:.4},.7);put('hay',-13.4,-17,{yaw:.3},.9);put('cart',20.6,.8,{yaw:.2},1.2);put('rack',9.6,-7.4,{yaw:-.3},.8);put('barrel',-21.6,9.6,{},.45);put('crate',-21.4,11.0,{yaw:.2},.7);
