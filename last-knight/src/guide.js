@@ -9,9 +9,9 @@ export class Guide{
     // the red ground comes before everything else
     const hot=hud.hot;if(hot&&(!S.l_red||this.k==='l_red'))return this.show('l_red');
     if(this.k==='l_red'&&!hot)this.show('');
-    const near=s.units.some(u=>!u.isP&&u.st==='alive'&&Math.hypot(u.x-p.x,u.z-p.z)<9),need={l_atk:()=>this.T>7||hud.did.atk>1&&this.T>2.5,l_chest:()=>s.stats.chests>0||this.T>9,l_gift:()=>s.p.lv>0&&this.T>3||this.T>7,l_kick:()=>hud.did.kick||this.T>7,l_ult:()=>p.valor<100||this.T>7};
-    if(this.k&&need[this.k]?.())this.show('');if(this.k)return;
-    if(!S.l_atk)return this.show('l_atk');if(!S.l_gift&&s.stats.kills>2&&!near)return this.show('l_gift');if(!S.l_ult&&p.valor>=100&&near)return this.show('l_ult');if(!S.l_chest&&!near&&s.stats.chests<1)return this.show('l_chest');if(!S.l_kick&&near&&(hud.did.atk||0)>3)return this.show('l_kick');
+    const full=this.a.touch&&p.valor>=100;/* on touch a full power sits on the boot's button */const near=s.units.some(u=>!u.isP&&u.st==='alive'&&Math.hypot(u.x-p.x,u.z-p.z)<9),need={l_atk:()=>this.T>7||hud.did.atk>1&&this.T>2.5,l_chest:()=>s.stats.chests>0||this.T>9,l_gift:()=>s.p.lv>0&&this.T>3||this.T>7,l_kick:()=>hud.did.kick||full||this.T>7,l_ult:()=>p.valor<100||this.T>7};
+    if(this.k&&need[this.k]?.()){if(this.k==='l_kick'&&full&&!hud.did.kick&&this.T<3)S.l_kick=0;this.show('')}if(this.k)return;
+    if(!S.l_atk)return this.show('l_atk');if(!S.l_gift&&s.stats.kills>2&&!near)return this.show('l_gift');if(!S.l_ult&&p.valor>=100&&near)return this.show('l_ult');if(!S.l_chest&&!near&&s.stats.chests<1)return this.show('l_chest');if(!S.l_kick&&!full&&near&&(hud.did.atk||0)>3)return this.show('l_kick');
     if(S.l_atk&&S.l_kick&&S.l_ult&&S.l_red&&(S.l_chest||s.stats.chests))this.skip()}
   skip(){this.done=true;this.show('');const D=this.a.save.d;D.tl=1;this.a.save.put()}
   close(){this.el.classList.add('hid')}
